@@ -28,12 +28,23 @@ internal sealed class CommanderMatchRecord : ICommanderTickPersistent, ICommande
     private readonly Dictionary<Unit, Entry> known = new();
     private readonly Dictionary<FactionHQ, Side> sides = new();
     private readonly List<Unit> goneScratch = new();
+    private readonly List<Standing> standings = new();
     private readonly StringBuilder pending = new();
     private string? path;
     private float nextScanAt;
     private float nextSummaryAt;
     private bool started;
     private bool failed;
+
+    internal CommanderMatchRecord()
+    {
+        Instance = this;
+    }
+
+    internal static CommanderMatchRecord? Instance { get; private set; }
+
+    /// <summary>How each side stands, refreshed with every scan. Empty in a match that is not recorded.</summary>
+    internal IReadOnlyList<Standing> Standings => standings;
 
     public void TickPersistent()
     {
@@ -51,6 +62,7 @@ internal sealed class CommanderMatchRecord : ICommanderTickPersistent, ICommande
         ScanGone();
         ScanResearch();
         started = true;
+        RefreshStandings();
         if (CommanderScheduler.IsDue(ref nextSummaryAt, SummaryIntervalSeconds))
         {
             Summarise();
@@ -63,6 +75,7 @@ internal sealed class CommanderMatchRecord : ICommanderTickPersistent, ICommande
         Save();
         known.Clear();
         sides.Clear();
+        standings.Clear();
         path = null;
         nextScanAt = 0f;
         nextSummaryAt = 0f;
@@ -159,6 +172,8 @@ internal sealed class CommanderMatchRecord : ICommanderTickPersistent, ICommande
                 if (level > pair.Value.TechLevels[i])
                 {
                     Write(pair.Key, "researched", $"level {level}", CommanderEconomyService.GetTechName(Techs[i]), 0f);
+                    pair.Value.Researched += level - pair.Value.TechLevels[i];
+                    pair.Value.LatestTech = CommanderEconomyService.GetTechName(Techs[i]);
                 }
 
                 pair.Value.TechLevels[i] = level;
@@ -166,30 +181,38 @@ internal sealed class CommanderMatchRecord : ICommanderTickPersistent, ICommande
         }
     }
 
-    private void Summarise()
+    private void RefreshStandings()
     {
+        standings.Clear();
         foreach (KeyValuePair<FactionHQ, Side> pair in sides)
         {
-            FactionHQ hq = pair.Key;
-            if (hq == null)
+            if (pair.Key == null)
             {
                 continue;
             }
 
-            Dictionary<string, int> alive = new() { ["aircraft"] = 0, ["vehicle"] = 0, ["ship"] = 0, ["building"] = 0 };
+            Standing standing = new(pair.Key, CommanderEconomyService.GetEnemyIncomePerMinute(pair.Key), pair.Value);
             foreach (Entry entry in known.Values)
             {
-                if (ReferenceEquals(entry.Hq, hq))
+                if (ReferenceEquals(entry.Hq, pair.Key))
                 {
-                    alive[entry.Kind]++;
+                    standing.Count(entry.Kind);
                 }
             }
 
-            string field = $"{alive["aircraft"]} aircraft, {alive["vehicle"]} vehicles, {alive["ship"]} ships, {alive["building"]} buildings";
-            Write(hq, "funds", "now", field, hq.factionFunds);
-            Write(hq, "funds", "income a minute", field, CommanderEconomyService.GetEnemyIncomePerMinute(hq));
+            standings.Add(standing);
+        }
+    }
+
+    private void Summarise()
+    {
+        foreach (Standing side in standings)
+        {
+            string field = $"{side.Aircraft} aircraft, {side.Vehicles} vehicles, {side.Ships} ships, {side.Buildings} buildings";
+            Write(side.Hq, "funds", "now", field, side.Hq.factionFunds);
+            Write(side.Hq, "funds", "income a minute", field, side.Income);
             CommanderPlugin.Log.LogInfo(
-                $"Match record, {hq.faction.factionName}: funds {hq.factionFunds:0}, fielded {pair.Value.Fielded:0}, lost {pair.Value.Lost:0}; {field}.");
+                $"Match record, {side.Hq.faction.factionName}: funds {side.Hq.factionFunds:0}, fielded {side.Fielded:0}, lost {side.Lost:0}; {field}.");
         }
     }
 
@@ -240,11 +263,68 @@ internal sealed class CommanderMatchRecord : ICommanderTickPersistent, ICommande
         pending.Clear();
     }
 
-    private sealed class Side
+    /// <summary>One side as the spectator's overview shows it.</summary>
+    internal sealed class Standing
+    {
+        internal Standing(FactionHQ hq, float income, Side side)
+        {
+            Hq = hq;
+            Income = income;
+            Fielded = side.Fielded;
+            Lost = side.Lost;
+            Researched = side.Researched;
+            LatestTech = side.LatestTech;
+        }
+
+        internal FactionHQ Hq { get; }
+
+        internal float Income { get; }
+
+        internal float Fielded { get; }
+
+        internal float Lost { get; }
+
+        internal int Researched { get; }
+
+        internal string LatestTech { get; }
+
+        internal int Aircraft { get; private set; }
+
+        internal int Vehicles { get; private set; }
+
+        internal int Ships { get; private set; }
+
+        internal int Buildings { get; private set; }
+
+        internal void Count(string kind)
+        {
+            switch (kind)
+            {
+                case "aircraft":
+                    Aircraft++;
+                    break;
+                case "vehicle":
+                    Vehicles++;
+                    break;
+                case "ship":
+                    Ships++;
+                    break;
+                default:
+                    Buildings++;
+                    break;
+            }
+        }
+    }
+
+    internal sealed class Side
     {
         internal float Fielded { get; set; }
 
         internal float Lost { get; set; }
+
+        internal int Researched { get; set; }
+
+        internal string LatestTech { get; set; } = string.Empty;
 
         internal int[] TechLevels { get; } = new int[Techs.Length];
     }

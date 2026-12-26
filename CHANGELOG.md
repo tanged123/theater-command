@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.4.0
+
+- Spectators no longer get alerts about supplies and units that aren't theirs, or a CMD tab. The command key opens the choice of a side instead.
+- Spectating a match between AI commanders shows how both sides stand: funds, income, units, losses and research.
+
 ## Theater Command 0.3.1
 
 - The bundled missions are called "Theater Command ..." instead of "Ground Control ...", as the license asks. Unedited copies under the old names are removed when the new ones are installed.

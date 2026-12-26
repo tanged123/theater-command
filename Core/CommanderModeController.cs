@@ -57,6 +57,17 @@ internal sealed class CommanderModeController : MonoBehaviour
             return;
         }
 
+        if (IsSpectating())
+        {
+            // Commanding takes a side, so the key leads to the choice of one.
+            if (!LeaderboardMenu.IsOpen() && SceneSingleton<GameplayUI>.i != null)
+            {
+                SceneSingleton<GameplayUI>.i.ShowJoinMenu();
+            }
+
+            return;
+        }
+
         Activate();
     }
 
@@ -75,6 +86,13 @@ internal sealed class CommanderModeController : MonoBehaviour
         return GameManager.gameState is GameState.SinglePlayer or GameState.Multiplayer;
     }
 
+    /// <summary>In a match without a side: nothing to command, and alerts are about somebody else's units.
+    /// Asks the game, because on a match between AI commanders the mod's own local side goes round.</summary>
+    private static bool IsSpectating()
+    {
+        return IsInGame() && GameplayUI.ShouldShowSpectatorPanel();
+    }
+
     private static bool IsPlayerInOperationalAircraft()
     {
         return GetOperationalLocalAircraft() != null;
@@ -82,7 +100,7 @@ internal sealed class CommanderModeController : MonoBehaviour
 
     private static bool ShouldShowCommanderEntry()
     {
-        if (IsPlayerInOperationalAircraft() || !IsInGame())
+        if (IsPlayerInOperationalAircraft() || !IsInGame() || IsSpectating())
         {
             return false;
         }
@@ -322,6 +340,12 @@ internal sealed class CommanderModeController : MonoBehaviour
         {
             CommanderGodUi.Draw();
             CommanderPriceEditorUi.Draw();
+            if (!IsActive && IsSpectating())
+            {
+                CommanderSpectatorUi.Draw();
+                return;
+            }
+
             if (!IsActive)
             {
                 CommanderCockpitMarkerUi.DrawCockpit();
