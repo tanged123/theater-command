@@ -24,6 +24,14 @@ internal static class CommanderFactionVehiclePatches
     {
         CommanderFactionVehicleService.AutomaticDeploymentHq = __instance;
         automaticSpawns = 0;
+
+        // The game never sends out the last few of a type (two, unless the mission says otherwise). Its missions
+        // hand out stock by the dozen, but a commander buys one or two of each, so most of its army stayed in store.
+        if (CommanderFeatureGate.AdvancedFeaturesEnabled && CommanderUnitCap.IsAiSide(__instance))
+        {
+            __instance.reserveVehicles = 0;
+        }
+
         CommanderEnemyCommanderService.Instance?.OrderDepotsForGuard(__instance);
     }
 
