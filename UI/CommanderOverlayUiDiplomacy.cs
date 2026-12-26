@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using SystemRandom = System.Random;
 
 namespace GroundControlRts;
 
@@ -352,7 +353,7 @@ internal sealed partial class CommanderOverlayUi
 
         const int w = 280;
         const int h = 310;
-        System.Random random = new(7);
+        SystemRandom random = new(7);
         Color baseColour = new(0.91f, 0.84f, 0.67f);
         Color brown = new(0.55f, 0.38f, 0.18f);
         Vector2 ring = new(w * 0.78f, h * 0.2f);
@@ -417,7 +418,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         const int s = 128;
-        System.Random random = new(3);
+        SystemRandom random = new(3);
         Color paper = new(0.90f, 0.83f, 0.66f);
         Color[] pixels = new Color[s * s];
         for (int y = 0; y < s; y++)

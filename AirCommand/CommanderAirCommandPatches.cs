@@ -517,8 +517,7 @@ internal static class CommanderAirCommandPatches
         return CommanderAirTerrainGuard.ApplyRotor(__instance);
     }
 
-    [HarmonyPatch(typeof(AutopilotTiltwing), nameof(AutopilotTiltwing.AutoAim),
-        new[] { typeof(GlobalPosition), typeof(float), typeof(Vector3), typeof(Vector3), typeof(bool) })]
+    [HarmonyPatch(typeof(AutopilotTiltwing), nameof(AutopilotTiltwing.AutoAim), new[] { typeof(GlobalPosition), typeof(float), typeof(Vector3), typeof(Vector3), typeof(bool) })]
     [HarmonyPrefix]
     private static void TiltwingCruisePrefix(AutopilotTiltwing __instance, ref float altitudeHold, ref bool followTerrain)
     {

@@ -240,7 +240,7 @@ internal static class CommanderGameAccess
             return false;
         }
 
-        AircraftDefinition[] available = hangar.GetAvailableAircraft();
+        AircraftDefinition[] available = CommanderHangarStock.Of(hangar);
         bool any = false;
         for (int i = 0; i < available.Length; i++)
         {

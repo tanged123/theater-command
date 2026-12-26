@@ -662,7 +662,8 @@ internal sealed partial class CommanderOverlayUi
             CommanderUiTheme.MutedLabel);
         float delta = CommanderAirCommandUi.AltitudeSlider(
             new Rect(x + labelWidth, y + 4f, width - labelWidth - valueWidth - 6f, 12f),
-            altitude, CommanderAirCommandService.HasRotaryPilot(lead));
+            altitude,
+            CommanderAirCommandService.HasRotaryPilot(lead));
         CommanderUiTheme.FitLabel(
             new Rect(x + width - valueWidth, y, valueWidth, 20f),
             $"{CommanderAirCommandService.FormatTargetAltitude(altitude)}  |  {lead.radarAlt:0} m AGL",
@@ -1283,7 +1284,7 @@ internal sealed partial class CommanderOverlayUi
         float width = selectionBarRect.width - 28f;
         bool disabled = hangar.Disabled;
         int types = 0;
-        AircraftDefinition[] available = hangar.GetAvailableAircraft();
+        AircraftDefinition[] available = CommanderHangarStock.Of(hangar);
         for (int i = 0; i < available.Length; i++)
         {
             if (available[i] != null)

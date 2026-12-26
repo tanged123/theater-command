@@ -299,7 +299,7 @@ internal static class CommanderFreeAiPilots
     private static Airbase? FindAirbase(FactionHQ hq, AircraftDefinition definition)
     {
         return hq.GetAirbases().FirstOrDefault(airbase => airbase != null
-            && airbase.CanSpawnAircraft(definition)
+            && CommanderHangarStock.CanLaunch(airbase, definition)
             && CommanderAirCommandService.HasTakeoffRunway(airbase, definition, countOverruns: false));
     }
 

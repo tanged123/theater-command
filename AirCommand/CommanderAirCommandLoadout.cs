@@ -90,7 +90,7 @@ internal sealed partial class CommanderAirCommandService
             cost += sets[i].hardpoints.Count * perHardpoint;
         }
 
-        return Mathf.Max(0f, cost) * CommanderEconomyService.MunitionsFactor(hq)
+        return (Mathf.Max(0f, cost) * CommanderEconomyService.MunitionsFactor(hq))
             + CommanderSupplyHeliService.GetCargoCost(definition, loadout);
     }
 

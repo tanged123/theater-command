@@ -624,7 +624,7 @@ internal sealed partial class CommanderEconomyService
     private BuildingDefinition? labPictureSource;
     private float nextSignalsCheckAt;
 
-    /// <summary>Research is on for this match: GC RTS Settings, on by default.</summary>
+    /// <summary>Research is on for this match: Theater Command Settings, on by default.</summary>
     internal static bool ResearchEnabled => CommanderSettings.ResearchEnabled;
 
     internal static string GetTechName(CommanderTech tech)

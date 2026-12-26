@@ -312,7 +312,7 @@ internal sealed partial class CommanderAirCommandService
             if (candidate != null
                 && !ReferenceEquals(candidate, busy)
                 && !candidate.Disabled
-                && candidate.CanSpawnAircraft(definition))
+                && CommanderHangarStock.CanLaunch(candidate, definition))
             {
                 return candidate;
             }
@@ -389,7 +389,7 @@ internal sealed partial class CommanderAirCommandService
         {
             // The base game files each airframe under the hangars that can hold it, so a landing pad
             // lists helicopters and a hangar lists aeroplanes with no type test of the mod's own.
-            AircraftDefinition[] hangarAircraft = hangar.GetAvailableAircraft();
+            AircraftDefinition[] hangarAircraft = CommanderHangarStock.Of(hangar);
             for (int i = 0; i < hangarAircraft.Length; i++)
             {
                 if (hangarAircraft[i] != null && seen.Add(hangarAircraft[i]))
@@ -529,7 +529,7 @@ internal sealed partial class CommanderAirCommandService
         // and with nothing free the list is simply empty.
         foreach (Airbase airbase in hq.GetAirbases())
         {
-            if (!IsCompatibleAirbase(airbase, hq, option.Definition) || !airbase.CanSpawnAircraft(option.Definition))
+            if (!IsCompatibleAirbase(airbase, hq, option.Definition) || !CommanderHangarStock.CanLaunch(airbase, option.Definition))
             {
                 continue;
             }

@@ -52,7 +52,7 @@ internal static class CommanderSettings
     // How many units each side bans in the vote, of any kind. Clamped to the roster when read.
     internal static int UnitBanVoteCount { get => CommanderMapSettings.OverrideInt(CommanderMapSettings.BansPerSidePrefix) ?? Get("Gameplay", "UnitBanVoteCount", 2); set => Set("Gameplay", "UnitBanVoteCount", value); }
 
-    // The host's own bans, jsonKeys separated by commas, set on the GC RTS Settings page. Any
+    // The host's own bans, jsonKeys separated by commas, set on the Theater Command Settings page. Any
     // kind and any number; they apply whether or not the vote is on.
     internal static string HostBannedUnits { get => Get("Gameplay", "HostBannedUnits", string.Empty); set => Set("Gameplay", "HostBannedUnits", value); }
 
@@ -224,7 +224,7 @@ internal static class CommanderSettings
 
     internal static bool AlertWindow { get => Get("UI", "AlertWindow", true); set => Set("UI", "AlertWindow", value); }
 
-    /// <summary>Which missions get AI commanders: 0 the Ground Control missions (and Carrier Duel)
+    /// <summary>Which missions get AI commanders: 0 the Ground Control and the tagged missions
     /// only, 1 the other side on every mission, base game and custom alike, 2 every side, the host's
     /// own included. See <c>CommanderEnemyCommanderService.AiCommanders</c>.</summary>
     internal static int AiCommanders { get => CommanderMapSettings.OverrideInt(CommanderMapSettings.AiCommandersPrefix) ?? Get("Gameplay", "AiCommanders", 0); set => Set("Gameplay", "AiCommanders", value); }
@@ -401,15 +401,15 @@ internal static class CommanderSettings
 
     internal static KeyboardShortcut ToggleTacticalMap { get => GetShortcut("ToggleTacticalMap", KeyCode.J, "Open or close the tactical map."); set => Set("Keybinds", "ToggleTacticalMap", value); }
 
-    internal static KeyboardShortcut GameSpeed1 { get => GetShortcut("GameSpeed1", KeyCode.F5, "Set the game speed to 1x (host only)."); set => Set("Keybinds", "GameSpeed1", value); }
+    internal static KeyboardShortcut GameSpeed1 { get => GetShortcut("GameSpeed1", KeyCode.Keypad1, "Set the game speed to 1x (host only)."); set => Set("Keybinds", "GameSpeed1", value); }
 
-    internal static KeyboardShortcut GameSpeed2 { get => GetShortcut("GameSpeed2", KeyCode.F6, "Set the game speed to 2x (host only)."); set => Set("Keybinds", "GameSpeed2", value); }
+    internal static KeyboardShortcut GameSpeed2 { get => GetShortcut("GameSpeed2", KeyCode.Keypad2, "Set the game speed to 2x (host only)."); set => Set("Keybinds", "GameSpeed2", value); }
 
-    internal static KeyboardShortcut GameSpeed4 { get => GetShortcut("GameSpeed4", KeyCode.F7, "Set the game speed to 4x (host only)."); set => Set("Keybinds", "GameSpeed4", value); }
+    internal static KeyboardShortcut GameSpeed4 { get => GetShortcut("GameSpeed4", KeyCode.Keypad4, "Set the game speed to 4x (host only)."); set => Set("Keybinds", "GameSpeed4", value); }
 
     internal static KeyboardShortcut CameraCenterFollow { get => GetShortcut("CameraCenterFollow", KeyCode.Space, "Tap to center; hold to center and follow."); set => Set("Keybinds", "CameraCenterFollow", value); }
 
-    internal static KeyboardShortcut ToggleCommander { get => GetShortcut("ToggleCommander", KeyCode.F8, "Enter or leave the Commander view, also while flying; your aircraft holds its course meanwhile."); set => Set("Keybinds", "ToggleCommander", value); }
+    internal static KeyboardShortcut ToggleCommander { get => GetShortcut("ToggleCommander", KeyCode.F5, "Enter or leave the Commander view, also while flying; your aircraft holds its course meanwhile."); set => Set("Keybinds", "ToggleCommander", value); }
 
     internal static KeyboardShortcut ToggleUi { get => GetShortcut("ToggleUi", KeyCode.H, "Cycle visible, RTS UI hidden, and all UI hidden."); set => Set("Keybinds", "ToggleUi", value); }
 

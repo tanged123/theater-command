@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## Theater Command 0.1.0
+
+First version under this name, from legally-distinct-control 1.0.0.9. Not played yet.
+
+- Ask each hangar for its aircraft once a minute at most, and no more than two hangars in one frame. Before, the AI commander and the air windows asked every hangar about every aircraft each time.
+- Turn on the advanced features only in the bundled missions and in missions with the `Theater Command` tag, no longer by words in a mission's name.
+- Change unit prices only while those features are on, and put them back when the match ends.
+- Default keys: F5 for the command view, numpad 1, 2 and 4 for game speed.
+- New name, plugin identifier and settings file. The mission tag `GC RTS` is now `Theater Command`.
+
 ## legally-distinct-control 1.0.0.9 preview
 
 - Place each new ship's physics body and model together at the validated launch point for players, multiplayer guests and AI. Limit hull pivot heights to 0-15 m above global sea level.

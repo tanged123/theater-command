@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 namespace GroundControlRts;
 
 /// <summary>
-/// UNIT PRICES, the economy profile editor, opened from the Edit Unit Prices button on the GC RTS
+/// UNIT PRICES, the economy profile editor, opened from the Edit Unit Prices button on the Theater Command
 /// Settings page before a match: the profile picker, the income multiplier and one row per unit and
 /// building with its default, the player's price and, for ground vehicles, the depot tier.
 /// Everything it changes goes through <see cref="CommanderPriceProfile"/>, which saves as it goes.

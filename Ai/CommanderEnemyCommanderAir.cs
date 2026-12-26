@@ -183,6 +183,7 @@ internal sealed partial class CommanderEnemyCommanderService
 
     /// <summary>Per faction, what <see cref="GetAirRoster"/> built and on which frame.</summary>
     private static readonly Dictionary<FactionHQ, (int Frame, List<AircraftDefinition> List)> AirRosters = new();
+    private static readonly HashSet<AircraftDefinition> HangarOffers = new();
 
     private static readonly List<(Unit Unit, GlobalPosition At, float Weight)> SalvoCandidates = new();
 
@@ -407,15 +408,18 @@ internal sealed partial class CommanderEnemyCommanderService
             AddToRoster(roster, entry.Key, hq);
         }
 
+        HangarOffers.Clear();
         foreach (Airbase airbase in hq.GetAirbases())
         {
-            if (airbase != null && !airbase.disabled)
+            if (airbase != null)
             {
-                foreach (AircraftDefinition definition in airbase.GetAvailableAircraft())
-                {
-                    AddToRoster(roster, definition, hq);
-                }
+                CommanderHangarStock.Collect(airbase, HangarOffers);
             }
+        }
+
+        foreach (AircraftDefinition definition in HangarOffers)
+        {
+            AddToRoster(roster, definition, hq);
         }
 
         AirRosters[hq] = (Time.frameCount, roster);
@@ -1391,7 +1395,7 @@ internal sealed partial class CommanderEnemyCommanderService
                 && !airbase.disabled
                 && CommanderAirCommandService.IsCompatibleAirbase(airbase, hq, definition)
                 && CommanderAirCommandService.HasTakeoffRunway(airbase, definition)
-                && airbase.CanSpawnAircraft(definition))
+                && CommanderHangarStock.CanLaunch(airbase, definition))
             {
                 return true;
             }
@@ -1455,7 +1459,7 @@ internal sealed partial class CommanderEnemyCommanderService
             && !CommanderAirCommandService.IsDeckBusy(airbase)
             && CommanderAirCommandService.IsCompatibleAirbase(airbase, hq, definition)
             && CommanderAirCommandService.HasTakeoffRunway(airbase, definition)
-            && airbase.CanSpawnAircraft(definition)
+            && CommanderHangarStock.CanLaunch(airbase, definition)
             && CommanderAirCommandService.CanLandAnywhere(hq, definition);
     }
 

@@ -13,14 +13,6 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
     private const float EntryBandMapFraction = 0.08f;
     private const float MaximumRallySnapMeters = 12000f;
 
-    // Open water a launched hull keeps between its sides and the nearest land, on every side.
-    private static bool InlandMission =>
-        string.Equals(CommanderFeatureGate.MissionName, "legally-distinct-control Inland", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(CommanderFeatureGate.MissionName, "Ground Control Inland", StringComparison.OrdinalIgnoreCase);
-
-    // Inland waterways are narrower. Keep the depth and turning margin checks for every hull.
-    private static float ShoreClearMeters => InlandMission ? 150f : 500f;
-
     // Gaps between shore probes, so a spit or islet inside the ring cannot slip between them.
     private const float ShoreProbeStepMeters = 100f;
 
@@ -134,6 +126,14 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
     internal string? HeldReason => FindQueue(SelectedDock)?.Held;
 
     internal bool AwaitingRallySelection => rallySelectionDock != null;
+
+    private static bool InlandMission =>
+        string.Equals(CommanderFeatureGate.MissionName, "Theater Command Inland", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(CommanderFeatureGate.MissionName, "Ground Control Inland", StringComparison.OrdinalIgnoreCase);
+
+    // Open water a launched hull keeps between its sides and the nearest land, on every side.
+    // Inland waterways are narrower. Keep the depth and turning margin checks for every hull.
+    private static float ShoreClearMeters => InlandMission ? 150f : 500f;
 
     public void Activate()
     {
@@ -643,7 +643,7 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
     {
         bool lanes = HasNavalEntryNetwork();
         Vector2 size = NetworkSceneSingleton<LevelInfo>.i.LoadedMapSettings.MapSize;
-        float margin = ShoreClearMeters + Mathf.Max(definition.length, definition.width) * 0.5f;
+        float margin = ShoreClearMeters + (Mathf.Max(definition.length, definition.width) * 0.5f);
         float step = Mathf.Max(InlandMission ? 100f : DocksideStepMeters, definition.width);
         for (float radius = ShoreClearMeters; radius <= MaximumDockEntryMeters; radius += step)
         {

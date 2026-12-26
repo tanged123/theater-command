@@ -178,7 +178,6 @@ internal sealed class CommanderModeController : MonoBehaviour
         // GOD DIFFICULTY's voice. Core tier: it has to speak whether or not RTS mode is open.
         services.Register(new CommanderGodService());
 
-
         CommanderRepairService repairService = services.Register(new CommanderRepairService());
 
         // Routes tick last so orders act on this frame's spawns and kills.
@@ -242,7 +241,11 @@ internal sealed class CommanderModeController : MonoBehaviour
         CommanderUnitPreview.Tick();
         if (IsInGame())
         {
-            CommanderEconomyService.EnsureVehiclePrices();
+            if (CommanderFeatureGate.AdvancedFeaturesEnabled)
+            {
+                CommanderEconomyService.EnsureVehiclePrices();
+            }
+
             if (CommanderShortcutInput.IsDown(CommanderSettings.ToggleCommander))
             {
                 Toggle();

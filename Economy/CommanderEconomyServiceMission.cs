@@ -5,7 +5,7 @@ using NuclearOption.Networking;
 namespace GroundControlRts;
 
 /// <summary>
-/// Income buildings and naval docks a map maker put down in the mission editor's GC RTS tab
+/// Income buildings and naval docks a map maker put down in the mission editor's Theater Command tab
 /// (<c>CommanderMissionEditorPatches</c>). To the game each is the plain prefab; what makes it a
 /// gold mine is its name, "GC Gold Mine", "GC Gold Mine_1" and so on, because the unit's unique name
 /// is the one thing of ours a mission file keeps through a save. The host adopts them into the same
@@ -15,10 +15,10 @@ internal sealed partial class CommanderEconomyService
 {
     internal const string MissionNamePrefix = "GC ";
 
-    /// <summary>What an enrichment plant placed from the GC RTS tab is set to make.</summary>
+    /// <summary>What an enrichment plant placed from the Theater Command tab is set to make.</summary>
     internal const string MissionWarheadProduction = NuclearWarheadProduction;
 
-    /// <summary>The GC RTS tab's list, in the order a map maker reads it.</summary>
+    /// <summary>The Theater Command tab's list, in the order a map maker reads it.</summary>
     internal static readonly CommanderBuildKind[] MissionKinds =
     {
         CommanderBuildKind.Mine,
@@ -43,7 +43,7 @@ internal sealed partial class CommanderEconomyService
 
     /// <summary>
     /// Every ground unit any faction in the editor fields, A to Z, then every aircraft and ship the
-    /// BUILD window's factory list offers: the GC RTS tab offers a factory for each. Those factories
+    /// BUILD window's factory list offers: the Theater Command tab offers a factory for each. Those factories
     /// need no GC name, the game's own <c>factoryOptions</c> run them.
     /// </summary>
     internal static void CollectMissionFactoryProducts(List<UnitDefinition> into)
@@ -152,7 +152,7 @@ internal sealed partial class CommanderEconomyService
 
     /// <summary>
     /// Host, on the income tick, so a building a <c>SpawnUnit</c> outcome brings in later is found
-    /// too. Only on a GC RTS map, so a stock mission never pays for the walk over every unit.
+    /// too. Only on a Theater Command map, so a stock mission never pays for the walk over every unit.
     /// </summary>
     private void AdoptMissionBuildings()
     {

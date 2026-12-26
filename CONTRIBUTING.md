@@ -1,4 +1,4 @@
-﻿# Contributing to legally-distinct-control
+﻿# Contributing to Theater Command
 
 Include the game build, mission, mod version and reproduction steps with bug reports. For multiplayer, mention whether the issue occurred on the host or a guest. Remove personal information from logs before sharing them.
 

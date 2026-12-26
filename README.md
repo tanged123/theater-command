@@ -1,16 +1,35 @@
-# legally-distinct-control
+# Theater Command
+
+An RTS command mode for **Nuclear Option 0.35**, made to run inside a large set of aircraft and vehicle mods.
+
+It is based on Ground Control (RTS) by simonsimme and contributors: https://github.com/simonsimme/Ground-Controll-RTS. It starts from [legally-distinct-control](https://github.com/falcon256/legally-distinct-control) 1.0.0.9 by falcon256, the unofficial port to 0.35. It is not an official version of either, and it is non-commercial under the same [license](LICENSE).
 
 > [!WARNING]
-> **Experimental update for Nuclear Option 0.35.** Expect differences from the original mod. Some features may be missing or behave differently.
+> **Experimental.** This version builds against game version 0.35.4 but has not been played yet.
 
-An unofficial, non-commercial RTS command mod for **Nuclear Option 0.35**, based on Ground Control (RTS) by simonsimme and contributors. See the [original repository](https://github.com/simonsimme/Ground-Controll-RTS) and the [license](LICENSE).
+## What differs from the port
 
-## Install the preview
+- Aircraft lists are read from each hangar once and kept, instead of asking every hangar about every aircraft. See `AirCommand/CommanderHangarStock.cs` for why.
+- Bases, research, prices and AI commanders are only on in the bundled missions and in missions with the `Theater Command` tag. The port also turned them on in any mission with a name such as "Escalation". The host can still turn them on elsewhere with the AI COMMANDERS setting or the unlock button.
+- Unit prices go back to normal when a match ends.
+- New default keys, listed below.
+- Its own plugin identifier and settings file. It does not load beside Ground Control or legally-distinct-control.
+
+## Keys that changed
+
+| Action | Key | In the port |
+| --- | --- | --- |
+| Enter or leave the command view | F5 | F8 |
+| Game speed 1x, 2x, 4x (host only) | Numpad 1, 2, 4 | F5, F6, F7 |
+
+Every key can be changed under Settings > Shortcuts.
+
+## Install
 
 1. Install BepInEx 5 for Nuclear Option and close the game.
-2. Move any existing GroundControlRts plugin out of `BepInEx/plugins`. Both builds use the same plugin identifier and configuration. Back up any edits to the bundled missions before starting the game.
-3. Extract the [preview archive](https://github.com/falcon256/legally-distinct-control/releases/tag/v1.0.0.9-preview) into `BepInEx/plugins`. Keep the DLL and mission JSON files together.
-4. Start Nuclear Option. Select **legally-distinct-control Islands**, **legally-distinct-control Inland** or a supported mission and press **F8** to command.
+2. Move Ground Control or legally-distinct-control out of `BepInEx/plugins`.
+3. Build the mod (below) and copy everything from `bin/stage` into its own folder in `BepInEx/plugins`. Keep the DLL and the mission JSON files together.
+4. Start the game, select **Theater Command Islands** or **Theater Command Inland** and press **F5** to command.
 
 ## Command a transport
 
@@ -28,7 +47,7 @@ On Islands, Boscali starts at Cliffline in the northeast and Primeva at Broken A
 
 The bundled Inland scenario starts Boscali at Airbase10 and Primeva at Airbase11. Capture the opposing base to win. Docks can launch into local water without a nearby sea lane. The game still handles ship navigation, so routes across disconnected waterways may fail.
 
-The public build excludes the unpublished Leviathan event. Use matching builds for multiplayer. This preview needs in-game testing of deliveries, terrain clearance and ship routing.
+Use matching builds for multiplayer.
 
 ## Build from source
 

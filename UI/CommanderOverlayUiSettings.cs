@@ -143,7 +143,7 @@ internal sealed partial class CommanderOverlayUi
         CommanderSettings.AddToSelection = new KeyboardShortcut(KeyCode.LeftShift);
         CommanderSettings.RepeatDeployment = new KeyboardShortcut(KeyCode.LeftShift);
         CommanderSettings.ToggleUi = new KeyboardShortcut(KeyCode.H);
-        CommanderSettings.ToggleCommander = new KeyboardShortcut(KeyCode.F8);
+        CommanderSettings.ToggleCommander = new KeyboardShortcut(KeyCode.F5);
         CommanderSettings.QueueWaypoint = new KeyboardShortcut(KeyCode.LeftShift);
         CommanderSettings.AssignGroupModifier = new KeyboardShortcut(KeyCode.LeftControl);
         CommanderSettings.StopOrder = new KeyboardShortcut(KeyCode.X);
@@ -155,9 +155,9 @@ internal sealed partial class CommanderOverlayUi
         CommanderSettings.RotateBuilding = new KeyboardShortcut(KeyCode.R);
         CommanderSettings.CancelBlueprint = new KeyboardShortcut(KeyCode.Delete);
         CommanderSettings.MapBoxSelect = new KeyboardShortcut(KeyCode.LeftControl);
-        CommanderSettings.GameSpeed1 = new KeyboardShortcut(KeyCode.F5);
-        CommanderSettings.GameSpeed2 = new KeyboardShortcut(KeyCode.F6);
-        CommanderSettings.GameSpeed4 = new KeyboardShortcut(KeyCode.F7);
+        CommanderSettings.GameSpeed1 = new KeyboardShortcut(KeyCode.Keypad1);
+        CommanderSettings.GameSpeed2 = new KeyboardShortcut(KeyCode.Keypad2);
+        CommanderSettings.GameSpeed4 = new KeyboardShortcut(KeyCode.Keypad4);
     }
 
     private void DrawSettingsWindowIfVisible()

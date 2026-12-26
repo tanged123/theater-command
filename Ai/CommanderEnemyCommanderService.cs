@@ -265,7 +265,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     internal static int HostAiCommanders { get; set; }
 
     /// <summary>
-    /// Which missions have AI commanders, the host's choice on the GC RTS Settings page: the listed
+    /// Which missions have AI commanders, the host's choice on the Theater Command Settings page: the listed
     /// missions only, the other side on every mission, or every side. Read on guests too, because
     /// the advanced tier (<c>CommanderFeatureGate</c>) and the duel rules follow it there as well.
     /// </summary>
@@ -283,23 +283,21 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     /// side is the player's to drop or skip.</summary>
     internal static bool LocalSideRotates => BothSides;
 
-    /// <summary>The missions named for AI commanders whatever the setting says: the mod's own,
-    /// Carrier Duel and any map the editor tagged GC RTS. Their duel rules (the home base that loses the match) stay theirs alone.</summary>
+    /// <summary>The missions named for AI commanders whatever the setting says: the mod's own
+    /// and any map the editor tagged Theater Command. Their duel rules (the home base that loses the match) stay theirs alone.</summary>
     internal static bool IsListedDuelMission =>
         CommanderFeatureGate.MissionName.IndexOf("Ground Control Duel", System.StringComparison.OrdinalIgnoreCase) >= 0
         || CommanderFeatureGate.MissionName.IndexOf("Ground Control Team Duel", System.StringComparison.OrdinalIgnoreCase) >= 0
-        || CommanderFeatureGate.MissionName.IndexOf("Carrier Duel", System.StringComparison.OrdinalIgnoreCase) >= 0
         || IsChampionsMission
         || CommanderDraftService.IsDraftMission
         || CommanderTutorialService.IsTutorialMission
         || CommanderFeatureGate.IsTaggedMission;
 
     /// <summary>True on the missions the mod ships (the duel, Team Duel, Champions and the Draft),
-    /// which play themselves, and on the base game's Carrier Duel. Team Duel is named on its own:
+    /// which play themselves. Team Duel is named on its own:
     /// "Ground Control Team Duel" does not contain "Ground Control Duel", and the commander stayed
-    /// off there in singleplayer. Carrier Duel too: off this list, the base game's free AI aircraft
-    /// flew both sides and NORMAL and CHALLENGING played exactly the same match.</summary>
-    /// With AI COMMANDERS set past the listed missions, every mission is one, custom ones included.
+    /// off there in singleplayer.
+    /// With AI COMMANDERS set past the listed missions, every mission is one, custom ones included.</summary>
     internal static bool IsDuelMission => IsListedDuelMission
         || (CommandersEverywhere && CommanderFeatureGate.MissionName.Length > 0)
         || CommanderBaseScope.Active;
@@ -707,7 +705,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     {
         // Applied always: the authored balance is the base the head
         // start multiplies, single player or multiplayer alike.
-        // A GC RTS map may set its own multiple in the editor.
+        // A Theater Command map may set its own multiple in the editor.
         // NORMAL takes no head start; CHALLENGING keeps it.
         float headStart = CommanderMapSettings.AiHeadStart
             ?? (IsChampionsMission ? ChampionsHeadStart : IsChallenging(hq) ? DuelHeadStart : 1f);

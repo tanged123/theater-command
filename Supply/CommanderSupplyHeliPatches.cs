@@ -21,7 +21,6 @@ internal static class CommanderSupplyHeliPatches
         CommanderSupplyHeliService.NotifyFactionUnitRegistered(__instance, unit);
     }
 
-
     [HarmonyPatch(typeof(AIHeloTransportState), nameof(AIHeloTransportState.FixedUpdateState))]
     [HarmonyPrefix]
     private static void TransportFixedUpdatePrefix(AIHeloTransportState __instance)
@@ -122,7 +121,8 @@ internal static class CommanderSupplyHeliPatches
         typeof(AutopilotHelo),
         nameof(AutopilotHelo.AutoAim),
         new Type[] { typeof(GlobalPosition), typeof(float), typeof(Vector3), typeof(Vector3), typeof(bool) })]
-    [HarmonyPrefix, HarmonyPriority(Priority.Last)]
+    [HarmonyPrefix]
+    [HarmonyPriority(Priority.Last)]
     private static void HeloAutoAimPrefix(
         AutopilotHelo __instance,
         ref GlobalPosition __0,
@@ -140,7 +140,8 @@ internal static class CommanderSupplyHeliPatches
         typeof(AutopilotTiltwing),
         nameof(AutopilotTiltwing.AutoAim),
         new Type[] { typeof(GlobalPosition), typeof(float), typeof(Vector3), typeof(Vector3), typeof(bool) })]
-    [HarmonyPrefix, HarmonyPriority(Priority.Last)]
+    [HarmonyPrefix]
+    [HarmonyPriority(Priority.Last)]
     private static void TiltwingAutoAimPrefix(
         AutopilotTiltwing __instance,
         ref GlobalPosition __0,

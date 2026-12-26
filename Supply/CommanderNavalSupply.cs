@@ -105,7 +105,8 @@ internal sealed partial class CommanderSupplyHeliService
             null,
             aircraft.Definition,
             new LiveryKey(liveryIndex),
-            loadout, null!,
+            loadout,
+            null!,
             aircraft.Definition.aircraftParameters.DefaultFuelLevel);
         if (!result.Allowed)
         {

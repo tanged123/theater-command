@@ -21,6 +21,11 @@ internal sealed partial class CommanderSupplyHeliService
         return CommanderSettings.HeloMissionFollowRoads;
     }
 
+    internal static bool HasDeployableCargo(Aircraft aircraft)
+    {
+        return CountDeployableCargo(aircraft) > 0;
+    }
+
     private static int GetSamSiteId(string supportSummary)
     {
         int siteId = ParseFoundationSiteId(supportSummary);
@@ -431,6 +436,7 @@ internal sealed partial class CommanderSupplyHeliService
         {
             aircraft.AddDroppedCargo(station, (byte)station.Weapons.IndexOf(cargo), 1);
         }
+
         mission.ReleasedCargoCount++;
         mission.ActivatedCargoCount++;
         mission.LastCargoReleasedAt = Time.timeSinceLevelLoad;
@@ -647,11 +653,6 @@ internal sealed partial class CommanderSupplyHeliService
         station = null!;
         cargoWeapon = null!;
         return false;
-    }
-
-    internal static bool HasDeployableCargo(Aircraft aircraft)
-    {
-        return CountDeployableCargo(aircraft) > 0;
     }
 
     private static int CountDeployableCargo(Aircraft aircraft)
@@ -964,7 +965,7 @@ internal sealed partial class CommanderSupplyHeliService
                 continue;
             }
 
-            var slot = option.CargoSlots.Find(s => s.HardpointIndex == i);
+            CargoSlotOption slot = option.CargoSlots.Find(s => s.HardpointIndex == i);
             var choice = slot?.Mounts.Find(m => m.jsonKey + ":" + MountCargo[m][0].jsonKey == mountKey);
             if (choice != null && WeaponChecker.MountAllowedHQ(Bays[choice], hq)
                 && WeaponChecker.MountAllowedAirbase(Bays[choice], airbase))
@@ -1112,7 +1113,8 @@ internal sealed partial class CommanderSupplyHeliService
             null,
             definition,
             new LiveryKey(liveryIndex),
-            loadout, null!,
+            loadout,
+            null!,
             definition.aircraftParameters.DefaultFuelLevel);
 
         if (!result.Allowed)
@@ -1753,7 +1755,6 @@ internal sealed partial class CommanderSupplyHeliService
         {
             return true;
         }
-
 
         if (!mission.Airdrop && IsSamLogisticsMission(mission))
         {

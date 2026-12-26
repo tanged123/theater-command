@@ -8,6 +8,9 @@ namespace GroundControlRts;
 
 internal sealed partial class CommanderAirCommandService
 {
+    // A guess at what a loaded helicopter can reach, the slider goes to 12 km.
+    internal const float MaxHeloAltitudeMeters = 3000f;
+
     /// <summary>
     /// The highest an AI aeroplane may aim for. <c>AIPilotCombatModes.FixedUpdateState</c> clamps
     /// <c>targetHeight</c> to 8 km, and <c>CommanderAirCommandPatches.RaiseHeightCeiling</c> swaps that
@@ -31,9 +34,6 @@ internal sealed partial class CommanderAirCommandService
 
     /// <summary><c>AIHeloCombatState.CombatMode.NoTarget</c>; FlyingToTarget is 0 there as well.</summary>
     private const int HeloNoTargetMode = 3;
-
-    // A guess at what a loaded helicopter can reach, the slider goes to 12 km.
-    internal const float MaxHeloAltitudeMeters = 3000f;
 
     /// <summary><c>AttackMode.GlideBombing</c>. The game enters it as soon as a glide bomb is picked,
     /// 40 km out, and flies straight in from there.</summary>
@@ -89,6 +89,9 @@ internal sealed partial class CommanderAirCommandService
 
     private static readonly HarmonyLib.AccessTools.FieldRef<AIPilotCombatModes, bool> FollowTerrainRef =
         HarmonyLib.AccessTools.FieldRefAccess<AIPilotCombatModes, bool>("followTerrain");
+
+    private static readonly FieldInfo? RadarEvadeModeField =
+        HarmonyLib.AccessTools.Field(typeof(AIPilotCombatModes), "evadeMode");
 
     private static readonly FieldInfo? AttackModeField = HarmonyLib.AccessTools.Field(typeof(AIPilotCombatModes), "attackMode");
     private static readonly FieldInfo? HeloCombatModeField = HarmonyLib.AccessTools.Field(typeof(AIHeloCombatState), "combatMode");
@@ -688,21 +691,22 @@ internal sealed partial class CommanderAirCommandService
         altitudeHold = Mathf.Max(aircraft.GetAircraftParameters().minimumRadarAlt, Mathf.Min(altitude, MaxHeloAltitudeMeters));
     }
 
-    private static readonly FieldInfo? RadarEvadeModeField =
-        HarmonyLib.AccessTools.Field(typeof(AIPilotCombatModes), "evadeMode");
-
     // Command a flight path, not a height in the terrain follower. The game pulls
     // that height back toward 100 m on slow aircraft, even with a 12 km order.
     internal static float RadarFlightSlope(float error, float forwardSpeed, float takeoff, float landing)
     {
         float minimum = Mathf.Max(1f, Mathf.Max(takeoff, landing * 1.1f));
-        float margin = Mathf.Clamp01((forwardSpeed / minimum - 1f) / 0.4f);
+        float margin = Mathf.Clamp01(((forwardSpeed / minimum) - 1f) / 0.4f);
         return Mathf.Clamp(error / 4500f, -0.10f, 0.14f * margin);
     }
 
     internal static void ApplyRadarCruise(
-        AutopilotPlane autopilot, ref GlobalPosition destination, ref float altitudeHold,
-        ref bool aimVelocity, ref float bankAllowed, ref bool followTerrain)
+        AutopilotPlane autopilot,
+        ref GlobalPosition destination,
+        ref float altitudeHold,
+        ref bool aimVelocity,
+        ref float bankAllowed,
+        ref bool followTerrain)
     {
         Aircraft? aircraft = autopilot.aircraft;
         if (Instance == null || aircraft == null || aircraft.Player != null || aircraft.disabled
@@ -748,7 +752,7 @@ internal sealed partial class CommanderAirCommandService
         // Extend the bearing through the station so even a very short leg gives
         // the same pitch command. Never change the mission's stored map point.
         float distance = Mathf.Max(2000f, leg.magnitude);
-        destination = here + leg.normalized * distance + Vector3.up * (distance * slope);
+        destination = here + (leg.normalized * distance) + (Vector3.up * (distance * slope));
         followTerrain = false;
         aimVelocity = true;
         bankAllowed = Mathf.Min(bankAllowed, 35f);
@@ -1888,7 +1892,8 @@ internal sealed partial class CommanderAirCommandService
                     station,
                     aircraft,
                     tracking,
-                    out _, 0f,
+                    out _,
+                    0f,
                     range,
                     maxRangeMultiplier: 100f);
                 float score = assessment.GetCombinedScore() / range;
