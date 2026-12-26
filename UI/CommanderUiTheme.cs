@@ -620,7 +620,7 @@ internal static class CommanderUiTheme
         Vector2 anchor = new(point.x, top - 2f);
         if (CommanderTacticalMapService.Instance?.TryGetOpenMapRect(out Rect map) == true && map.Contains(point))
         {
-            label = FitLabel(label, map.width - 8f);
+            label = ShortenLabel(label, map.width - 8f);
             Vector2 text = WorldLabel.CalcSize(new GUIContent(label));
             anchor.x = Mathf.Clamp(anchor.x, map.x + 4f + (text.x * 0.5f), map.xMax - 4f - (text.x * 0.5f));
             anchor.y = Mathf.Max(anchor.y, map.y + text.y);
@@ -813,7 +813,7 @@ internal static class CommanderUiTheme
     }
 
     /// <summary>A world label cut short with dots until it is at most <paramref name="width"/> wide.</summary>
-    private static string FitLabel(string label, float width)
+    private static string ShortenLabel(string label, float width)
     {
         string fitted = label;
         for (int length = label.Length - 1; length > 0 && WorldLabel.CalcSize(new GUIContent(fitted)).x > width; length--)

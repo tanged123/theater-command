@@ -1943,7 +1943,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     /// a Boltstrike on a tie, since it is cheaper and comes a depot level earlier.</summary>
     private VehicleDefinition? ChooseRadarSam(FactionHQ hq, CommanderState state)
     {
-        VehicleDefinition? stratolance = state.WantsSamSite ? ChooseSamLauncherUnit(float.MaxValue) : null;
+        VehicleDefinition? stratolance = state.WantsSamSite && CanAimSamLauncher() ? DrawSamLauncherUnit(hq) : null;
         VehicleDefinition? boltstrike = FindInCatalog(BoltstrikeName);
         int boltstrikes = boltstrike != null ? CountOwned(hq, boltstrike) : 0;
 
@@ -1957,6 +1957,35 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         return stratolance == null ? boltstrike
             : boltstrike == null ? stratolance
             : boltstrikes <= CountSamLaunchers(hq) ? boltstrike : stratolance;
+    }
+
+    /// <summary>
+    /// Whether this side has a fire control truck or can buy one. Until its research unlocks the truck, a
+    /// launcher is money for something that cannot fire.
+    /// </summary>
+    private bool CanAimSamLauncher()
+    {
+        if (ChooseFireControlUnit(float.MaxValue) != null)
+        {
+            return true;
+        }
+
+        foreach (KeyValuePair<VehicleDefinition, int> owned in vehiclesOwned)
+        {
+            if (owned.Value > 0 && IsFireControlVehicle(owned.Key))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>A launcher for a SAM site, the longer-reaching ones likelier; the longest-reaching when none can be drawn.</summary>
+    private VehicleDefinition? DrawSamLauncherUnit(FactionHQ hq)
+    {
+        return DrawVehicle(hq, "SAM sites", definition => IsSamSiteLauncher(definition) ? Mathf.Max(1f, definition.value) : 0f)
+            ?? ChooseSamLauncherUnit(float.MaxValue);
     }
 
     /// <summary>The longest-reaching radar-guided launcher the fund allows. Price stands in for reach
