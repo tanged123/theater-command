@@ -174,8 +174,8 @@ internal sealed class CommanderMobileEmplacementService : ICommanderActivate, IC
     internal void BeginHitch()
     {
         // The tractor is driven by the host; a guest's hitch is asked for and the host picks the tractor.
-        if (NetworkManagerNuclearOption.i == null
-            || (!NetworkManagerNuclearOption.i.Server.Active && !CommanderNetwork.HostHasMod))
+        if (CommanderNetwork.Manager == null
+            || (!CommanderNetwork.Manager.Server.Active && !CommanderNetwork.HostHasMod))
         {
             SetStatus(CommanderNetwork.HostMissingReason);
             return;

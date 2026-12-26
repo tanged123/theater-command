@@ -1051,7 +1051,7 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
         }
 
         Spawner? spawner = NetworkSceneSingleton<Spawner>.i;
-        if (spawner == null || NetworkManagerNuclearOption.i == null || !NetworkManagerNuclearOption.i.Server.Active)
+        if (spawner == null || CommanderNetwork.Manager == null || !CommanderNetwork.Manager.Server.Active)
         {
             SetStatus("Ship purchasing is only available to the host.");
             return true;

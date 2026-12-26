@@ -225,11 +225,12 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     /// <summary>The player's opening airbase. See GetStrikeTarget.</summary>
     private Airbase? playerHomeBase;
 
-    /// <summary>How hard this review's buy leans on value, 0 (spread evenly over the roster) to 1
-    /// (weight proportional to price). Read by <see cref="Choose"/>. See <see cref="DearRosterDecades"/>.</summary>
     /// <summary>Set by <c>TryBuyRole</c> when it held the fund for this airframe instead of buying,
     /// so <c>BuyAirframe</c> does not fall through to the any-airframe pass and spend it anyway.</summary>
     private AircraftDefinition? savingFor;
+
+    /// <summary>How little this review's buys look at the price, 0 (poor) to 1 (rich). See
+    /// <see cref="PriceDamping"/> and <see cref="DearRosterDecades"/>.</summary>
     private float dearLean;
     private float nextAirLaunchAt;
     private int ownedCombat;
@@ -395,6 +396,9 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         CommanderTargetPriorityPatches.Reset();
         opposition.Clear();
         oppositionWeight = 0f;
+        oppositionAssumed = false;
+        vehiclesOwned.Clear();
+        recentVehicles.Clear();
         counterBuying = false;
         airborneSince.Clear();
         lostAircraft.Clear();
@@ -543,7 +547,6 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         CheckDefencePosture();
         CheckPlanWeights();
         CheckPurchaseScaling();
-        CheckCounterBatteryPick();
         CheckCounterWeights();
         CommanderTargetPriorityPatches.SelfCheck();
     }
@@ -566,36 +569,6 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
                 or VehicleType.ART
                 or VehicleType.LCV
             && !IsSupplyVehicle(definition);
-    }
-
-    /// <summary>Rating first, price only as a tie-break. Split out so <see cref="SelfCheck"/> can run
-    /// it with no scene: inverted to "cheapest first" this quietly buys a gun mount over a laser one
-    /// and the commander still loses the base it was defending.</summary>
-    private static bool IsBetterCounterBattery(float antiMissile, float value, float bestAntiMissile, float bestValue)
-    {
-        return antiMissile > bestAntiMissile || (antiMissile == bestAntiMissile && value < bestValue);
-    }
-
-    /// <summary>
-    /// The counter-battery pick. Reach for the best munition-killer on the roster whatever it costs,
-    /// and only then for the cheaper of two equals — the reverse of the fire-control truck's rule,
-    /// which is next door and is a plausible thing to copy by mistake.
-    /// </summary>
-    private static void CheckCounterBatteryPick()
-    {
-        if (!IsBetterCounterBattery(0.8f, 40f, 0.3f, 5f))
-        {
-            CommanderPlugin.Log.LogError(
-                "Enemy counter-battery self-check FAILED: the commander prefers a cheap mount to a better one, "
-                    + "so massed rocket artillery has no answer.");
-            return;
-        }
-
-        if (!IsBetterCounterBattery(0.5f, 8f, 0.5f, 12f) || IsBetterCounterBattery(0.5f, 12f, 0.5f, 8f))
-        {
-            CommanderPlugin.Log.LogError(
-                "Enemy counter-battery self-check FAILED: two equally rated mounts no longer tie-break on price.");
-        }
     }
 
     /// <summary>
@@ -829,7 +802,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
     /// <summary>
     /// How often a plan reaches for each kind of vehicle. Weights, not a filter: every plan can buy
-    /// anything the depot sells, and <see cref="Choose"/> divides the weight by what is already owned,
+    /// anything the depot sells, and <see cref="DrawVehicle"/> divides the weight by what is already owned,
     /// so the army converges on this mix instead of whatever type the roster has most of.
     /// </summary>
     private static float GetPlanWeight(EnemyPlan plan, VehicleType type)
@@ -1324,9 +1297,10 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         state.Challenging = counterBuying;
         state.Tactics = counterBuying;
         int reserveDepth = 0;
+        ReadOpposition(localHq, hq);
+        AssumeOpposition(localHq);
         if (counterBuying)
         {
-            ReadOpposition(localHq, hq);
             reserveDepth = NoteReserve(hq);
 
             // Its umbrella is a ring at each base plus an escort for the push, not a share of the army.
@@ -1428,10 +1402,10 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             // every launcher a Champions commander bought was an AFV6 AA.
             float pickBudget = forceAirDefence ? Mathf.Max(spendable, hq.factionFunds - reserve - state.SamFund) : spendable;
             VehicleDefinition? choice = purchase == 0 && needsCaptureUnit
-                ? ChooseCaptureUnit(spendable) ?? Pick(pickBudget, buyPlan, forceAirDefence)
+                ? ChooseCaptureUnit(hq, spendable) ?? Pick(hq, pickBudget, buyPlan, forceAirDefence)
                 : state.WantsReconUnit && purchase == purchases - 1
-                    ? ChooseReconUnit(spendable) ?? Pick(pickBudget, buyPlan, forceAirDefence)
-                    : Pick(pickBudget, buyPlan, forceAirDefence);
+                    ? ChooseReconUnit(spendable) ?? Pick(hq, pickBudget, buyPlan, forceAirDefence)
+                    : Pick(hq, pickBudget, buyPlan, forceAirDefence);
             if (choice == null)
             {
                 return;
@@ -1444,12 +1418,12 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             }
 
             hq.ModifyUnitSupply(choice, 1);
-            NoteOwned(choice);
+            NoteVehiclePurchase(hq, choice);
             spendable -= cost;
             TotalPurchases++;
             CommanderPlugin.Log.LogInfo(
                 $"Enemy commander ({hq.faction.name}, {(counterBuying && !forceAirDefence ? "COUNTER" : GetPlanLabel(buyPlan))}) bought "
-                    + $"{CommanderGameAccess.GetVehicleLabel(choice)} for {cost:0}.");
+                    + $"{CommanderGameAccess.GetVehicleLabel(choice)} for {cost:0}{DescribeChoice(choice)}.");
         }
     }
 
@@ -1546,75 +1520,6 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     }
 
     /// <summary>
-    /// One vehicle for the convoy: a weighted roll over everything the depot sells, the plan setting
-    /// the odds and the vehicles the commander already owns dividing them down. That division is what
-    /// makes the force spread over the whole arsenal and stay unpredictable - a plain roll over a
-    /// filtered list bought the same two carriers all match, because the roster has four of them.
-    /// </summary>
-    private VehicleDefinition? Choose(float budget, EnemyPlan plan, bool airDefenceOnly = false)
-    {
-        VehicleDefinition? pick = null;
-        float total = 0f;
-        for (int i = 0; i < catalog.Count; i++)
-        {
-            VehicleDefinition definition = catalog[i];
-
-            // A forced launcher is priced against the whole pot, so the AIR DEFENCE plan's tanks and
-            // guns cannot ride along: NORMAL Primeva bought artillery and a ballistic launcher on it
-            // before its bases had air defence.
-            if (definition.value > budget || !IsCombatVehicle(definition) || IsRadarGuidedAirDefence(definition)
-                || IsArtilleryCapped(definition) || IsOutclassedAirDefence(definition, budget)
-                || IsAirDefenceFull(definition) || (airDefenceOnly && !IsAirDefence(definition)))
-            {
-                continue;
-            }
-
-            float weight = GetPlanWeight(plan, definition.vehicleType) / (1 + CountOwnedType(definition.vehicleType));
-
-            // A commander sitting several tenfolds past what the mission authored should be fielding
-            // the dear end of the roster, not a random spread with scouts in it. The lean comes on
-            // gradually with the balance and the per-type damping above still runs, so the convoy
-            // stays mixed - it just stops being priced like a poor commander's. Affordability alone
-            // never did this: every vehicle on the roster clears a big budget.
-            if (dearLean > 0f)
-            {
-                weight *= Mathf.Pow(Mathf.Max(1f, definition.value), dearLean);
-            }
-
-            if (weight <= 0f)
-            {
-                continue;
-            }
-
-            total += weight;
-            if (Random.value * total <= weight)
-            {
-                pick = definition;
-            }
-        }
-
-        if (pick != null)
-        {
-            return pick;
-        }
-
-        // Nothing the plan wants is affordable, or this roster has none of it. The wrong vehicle
-        // beats no vehicle, the same second pass the air buy makes.
-        candidates.Clear();
-        for (int i = 0; i < catalog.Count; i++)
-        {
-            if (catalog[i].value <= budget && IsCombatVehicle(catalog[i]) && !IsRadarGuidedAirDefence(catalog[i])
-                && !IsOutclassedAirDefence(catalog[i], budget) && !IsAirDefenceFull(catalog[i])
-                && (!airDefenceOnly || IsAirDefence(catalog[i])))
-            {
-                candidates.Add(catalog[i]);
-            }
-        }
-
-        return candidates.Count == 0 ? null : candidates[Random.Range(0, candidates.Count)];
-    }
-
-    /// <summary>
     /// The cheapest munitions or fuel truck the budget allows: a convoy escort, not a fight. A
     /// builder is skipped even though it is not a combat vehicle either - <c>TryBuyBuilder</c> keeps
     /// its own count of those, and a builder bought here would never reach a blueprint.
@@ -1628,30 +1533,6 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             if (definition.value <= budget
                 && IsSupplyVehicle(definition)
                 && !IsBuilderVehicle(definition)
-                && (best == null || definition.value < best.value))
-            {
-                best = definition;
-            }
-        }
-
-        return best;
-    }
-
-    /// <summary>
-    /// The cheapest vehicle in the catalogue that can move an airbase's capture bar. Cheapest because
-    /// its job is to sit in the ring. Must be a fighting vehicle (not a supply truck) and never air
-    /// defence, which the capture squad refuses.
-    /// </summary>
-    private VehicleDefinition? ChooseCaptureUnit(float budget)
-    {
-        VehicleDefinition? best = null;
-        for (int i = 0; i < catalog.Count; i++)
-        {
-            VehicleDefinition definition = catalog[i];
-            if (definition.captureStrength > 0f
-                && IsCombatVehicle(definition)
-                && !IsAirDefence(definition)
-                && definition.value <= budget
                 && (best == null || definition.value < best.value))
             {
                 best = definition;
@@ -1692,6 +1573,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     {
         reviewArtilleryDistance = states.TryGetValue(hq, out CommanderState artilleryState) ? artilleryState.ArtilleryDistance : 0f;
         System.Array.Clear(ownedByType, 0, ownedByType.Length);
+        vehiclesOwned.Clear();
         ownedCombat = 0;
         ownedSupply = 0;
         ownedEscorts = 0;
@@ -1753,6 +1635,9 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         {
             ownedByType[index]++;
         }
+
+        vehiclesOwned.TryGetValue(definition, out int owned);
+        vehiclesOwned[definition] = owned + 1;
 
         if (IsCombatVehicle(definition))
         {
@@ -1965,13 +1850,13 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             VehicleDefinition? launcher = ChooseRingGun(hq);
             if (launcher == null && state.SamFundRingTurn && state.AirGuardShort)
             {
-                launcher = Choose(available, EnemyPlan.AirDefence, airDefenceOnly: true);
+                launcher = Pick(hq, available, EnemyPlan.AirDefence, airDefenceOnly: true);
             }
 
             launcher ??= ChooseRadarSam(hq, state);
             if (launcher == null && state.AirGuardShort)
             {
-                launcher = Choose(available, EnemyPlan.AirDefence, airDefenceOnly: true);
+                launcher = Pick(hq, available, EnemyPlan.AirDefence, airDefenceOnly: true);
             }
 
             if (launcher == null)
@@ -1993,14 +1878,14 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             }
 
             hq.ModifyUnitSupply(launcher, 1);
-            NoteOwned(launcher);
+            NoteVehiclePurchase(hq, launcher);
             state.SamFund -= cost;
             bool radarSam = IsSamSiteLauncher(launcher) || launcher.unitName == BoltstrikeName;
             state.SamFundRingTurn = radarSam;
             TotalPurchases++;
             CommanderPlugin.Log.LogInfo(
                 $"Enemy commander ({hq.faction.name}) bought a {CommanderGameAccess.GetVehicleLabel(launcher)} for {cost:0} "
-                    + (IsSamSiteLauncher(launcher) ? "to stand up a SAM site." : radarSam ? "for its radar SAM cover." : "for its air-defence ring."));
+                    + (IsSamSiteLauncher(launcher) ? "to stand up a SAM site." : radarSam ? "for its radar SAM cover." : $"for its air-defence ring{DescribeChoice(launcher)}."));
         }
 
         return taken;
@@ -2111,7 +1996,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         float spent = 0f;
         while (owned < playerGuns && spent < spendable && !IsAirDefenceAtMax())
         {
-            VehicleDefinition? mount = ChooseCounterBatteryUnit(spendable - spent);
+            VehicleDefinition? mount = ChooseCounterBatteryUnit(hq, spendable - spent);
             if (mount == null)
             {
                 break;
@@ -2124,44 +2009,16 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             }
 
             hq.ModifyUnitSupply(mount, 1);
-            NoteOwned(mount);
+            NoteVehiclePurchase(hq, mount);
             TotalPurchases++;
             owned++;
             spent += cost;
             CommanderPlugin.Log.LogInfo(
                 $"Enemy commander ({hq.faction.name}) bought a {CommanderGameAccess.GetVehicleLabel(mount)} "
-                    + $"for {cost:0} against the player's artillery ({owned} mounts to {playerGuns} guns).");
+                    + $"for {cost:0} against the player's artillery ({owned} mounts to {playerGuns} guns){DescribeChoice(mount)}.");
         }
 
         return spent;
-    }
-
-    /// <summary>The best munition-killer the budget allows: highest <c>antiMissile</c> first, price
-    /// only breaking a tie. There is no threshold to tune and no name to go stale — whatever this
-    /// game's roster rates highest against incoming rounds is what gets bought.</summary>
-    private VehicleDefinition? ChooseCounterBatteryUnit(float budget)
-    {
-        VehicleDefinition? best = null;
-        for (int i = 0; i < catalog.Count; i++)
-        {
-            VehicleDefinition definition = catalog[i];
-            if (definition.value > budget || !IsCounterBatteryDefence(definition))
-            {
-                continue;
-            }
-
-            if (best == null
-                || IsBetterCounterBattery(
-                    definition.roleIdentity.antiMissile,
-                    definition.value,
-                    best.roleIdentity.antiMissile,
-                    best.value))
-            {
-                best = definition;
-            }
-        }
-
-        return best;
     }
 
     /// <summary>The cheapest fire-control truck the budget allows. It fights nothing and its only
@@ -2200,6 +2057,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
                     && CommanderEconomyService.GetRequiredDepotLevel(definition) <= depotLevel
                     && !CommanderEconomyService.IsResearchLocked(hq, definition)
                     && !CommanderUnitBanService.IsBanned(definition)
+                    && CommanderPackRules.VehicleShare(definition, hq) > 0f
                     && !catalog.Contains(definition))
                 {
                     catalog.Add(definition);
@@ -2217,6 +2075,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             if (CommanderEconomyService.GetRequiredDepotLevel(part) <= depotLevel
                 && !CommanderEconomyService.IsResearchLocked(hq, part)
                 && !CommanderUnitBanService.IsBanned(part)
+                && CommanderPackRules.IsForSide(part, hq)
                 && !catalog.Contains(part))
             {
                 catalog.Add(part);
@@ -2259,7 +2118,8 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
                     || IsFireControlVehicle(definition)
                     || IsCounterBatteryDefence(definition)
                     || definition.vehicleType == VehicleType.ART
-                    || definition.vehicleType == VehicleType.RDR))
+                    || definition.vehicleType == VehicleType.RDR
+                    || (CommanderPackRules.HasVehicleRules && IsCombatVehicle(definition))))
             {
                 rosterParts.Add(definition);
             }

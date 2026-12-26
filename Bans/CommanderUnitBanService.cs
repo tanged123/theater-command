@@ -342,7 +342,7 @@ internal sealed class CommanderUnitBanService : ICommanderTickPersistent, IComma
     /// <summary>Nobody connected is still on the faction screen: readying alone must not lock out a guest still choosing a side.</summary>
     private static bool EveryoneOnAFaction()
     {
-        NetworkServer? server = NetworkManagerNuclearOption.i?.Server;
+        NetworkServer? server = CommanderNetwork.Manager?.Server;
         if (server == null || !server.Active)
         {
             return true;

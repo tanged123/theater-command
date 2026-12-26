@@ -288,7 +288,7 @@ internal sealed partial class CommanderAirCommandService
             return;
         }
 
-        if (NetworkManagerNuclearOption.i == null || !NetworkManagerNuclearOption.i.Server.Active)
+        if (CommanderNetwork.Manager == null || !CommanderNetwork.Manager.Server.Active)
         {
             RefuseLaunch("Air Command is host-only.");
             return;
@@ -688,7 +688,7 @@ internal sealed partial class CommanderAirCommandService
             return;
         }
 
-        if (NetworkManagerNuclearOption.i == null || !NetworkManagerNuclearOption.i.Server.Active)
+        if (CommanderNetwork.Manager == null || !CommanderNetwork.Manager.Server.Active)
         {
             RefuseLaunch("Air Command is host-only.");
             return;

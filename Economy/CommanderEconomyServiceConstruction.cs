@@ -190,6 +190,25 @@ internal sealed partial class CommanderEconomyService
         return service.finishingSite?.Builders.Contains(unit) == true;
     }
 
+    /// <summary>The blueprint this unit was sent to, and how far it is, 0 to 1.</summary>
+    internal bool TryGetBuildJob(Unit unit, out string label, out float progress)
+    {
+        for (int i = 0; i < constructionSites.Count; i++)
+        {
+            ConstructionSite site = constructionSites[i];
+            if (site.Builders.Contains(unit))
+            {
+                label = site.Label;
+                progress = Mathf.Clamp01(site.Progress);
+                return true;
+            }
+        }
+
+        label = string.Empty;
+        progress = 0f;
+        return false;
+    }
+
     /// <summary>
     /// Sends a builder that something else stopped back to its blueprint. A cargo run hands its
     /// vehicle over stopped and on hold, and <see cref="ReviewBuilders"/> never re-sends one already

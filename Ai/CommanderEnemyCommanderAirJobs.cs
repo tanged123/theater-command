@@ -69,6 +69,12 @@ internal sealed partial class CommanderEnemyCommanderService
     private static float StrikeSuitability(AircraftDefinition definition, bool bombing)
     {
         CommanderPackRules.AirJobs jobs = CommanderPackRules.JobsOf(definition);
+        if (Has(jobs, CommanderPackRules.AirJobs.SubmarineHunter))
+        {
+            // Only up for a choice while there is a submarine to hunt.
+            return bombing ? 0f : 1f;
+        }
+
         float weapons = Mathf.Clamp01(GetGroundArmament(definition) / FullGroundArmament);
         return (bombing ? BombingShare(jobs) : CloseSupportShare(jobs)) * (0.4f + (0.6f * weapons));
     }
@@ -101,7 +107,7 @@ internal sealed partial class CommanderEnemyCommanderService
 
     private static float HelicopterShare(CommanderPackRules.AirJobs jobs)
     {
-        return Has(jobs, CommanderPackRules.AirJobs.AttackHelo) ? 1f
+        return Has(jobs, CommanderPackRules.AirJobs.AttackHelo | CommanderPackRules.AirJobs.SubmarineHunter) ? 1f
             : Has(jobs, CommanderPackRules.AirJobs.UtilityHelo) ? 0.6f
             : 0.3f;
     }
@@ -189,6 +195,11 @@ internal sealed partial class CommanderEnemyCommanderService
     {
         if (!CommanderPackRules.MayFly(definition, hq)
             || !CommanderPackRules.IsRankReached(definition, GetAirRoster(hq)))
+        {
+            return false;
+        }
+
+        if (CommanderPackRules.IsSubmarineHunter(definition) && !CommanderPackRules.KnowsEnemySubmarines(hq))
         {
             return false;
         }

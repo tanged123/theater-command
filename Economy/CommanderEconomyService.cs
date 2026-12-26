@@ -1490,7 +1490,7 @@ internal sealed partial class CommanderEconomyService
         depotLevels.Remove(unit);
         researchLabs.Remove(unit);
 
-        NetworkManagerNuclearOption? manager = NetworkManagerNuclearOption.i;
+        NetworkManagerNuclearOption? manager = CommanderNetwork.Manager;
         if (unit.Identity == null || manager?.ServerObjectManager == null)
         {
             return false;

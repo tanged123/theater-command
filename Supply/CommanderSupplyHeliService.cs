@@ -1421,7 +1421,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
     private static bool CanHostSpawn(out FactionHQ? hq, out string error)
     {
         hq = null;
-        if (NetworkManagerNuclearOption.i == null || !NetworkManagerNuclearOption.i.Server.Active)
+        if (CommanderNetwork.Manager == null || !CommanderNetwork.Manager.Server.Active)
         {
             error = "Supply aircraft can only be spawned by the host.";
             return false;

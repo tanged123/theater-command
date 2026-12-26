@@ -746,6 +746,22 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
         return false;
     }
 
+    /// <summary>The base an AI commander sent this unit to take.</summary>
+    internal bool TryGetDriveTarget(Unit unit, out Airbase target)
+    {
+        foreach (EnemyDrive drive in drives.Values)
+        {
+            if (drive.Target != null && (drive.Launched.Contains(unit) || drive.Committed.Contains(unit)))
+            {
+                target = drive.Target;
+                return true;
+            }
+        }
+
+        target = null!;
+        return false;
+    }
+
     /// <summary>
     /// True for a depot at a base of <paramref name="hq"/>'s with no drive short of units: a convoy
     /// from it only drives through friendly ground to reach the front. False while no front is known

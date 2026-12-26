@@ -901,6 +901,13 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
         return missions.TryGetValue(aircraft, out AirMission mission) ? mission.Mode : null;
     }
 
+    /// <summary>On its way to a field, whatever its mission is.</summary>
+    internal bool IsReturning(Aircraft aircraft)
+    {
+        return missions.TryGetValue(aircraft, out AirMission mission)
+            && (mission.Returning || (mission.LandingBase != null && mission.Intent != LandingIntent.Capture));
+    }
+
     internal float GetMissionRadiusKm(Aircraft aircraft)
     {
         return missions.TryGetValue(aircraft, out AirMission mission)

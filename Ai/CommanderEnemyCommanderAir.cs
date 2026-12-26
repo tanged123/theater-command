@@ -2638,7 +2638,14 @@ internal sealed partial class CommanderEnemyCommanderService
             string theme = string.Empty;
             bool interceptor = wantCargo == null
                 && (role == AirRole.Fighter || GetAirRole(choice) == AirRole.Fighter);
-            if (interceptor)
+            if (CommanderPackRules.IsSubmarineHunter(choice))
+            {
+                standard = CommanderPackRules.PickLoadout(
+                    choice, CommanderPackRules.AirJobs.SubmarineHunter, hq, bestAirbase) ?? standard;
+                loadout = standard?.loadout;
+                theme = "submarines";
+            }
+            else if (interceptor)
             {
                 // A fighter flies AIR SUPERIORITY, which fires nothing at the ground. The random
                 // standard loadout put bombs and an anti-ship missile on the Ifrit, dead weight the
@@ -3077,6 +3084,14 @@ internal sealed partial class CommanderEnemyCommanderService
             }
 
             TrackAircraft(aircraft);
+
+            // The game's own pilots search for submarines better than an attack order would have them do.
+            if (aircraft.definition is AircraftDefinition hunter
+                && CommanderPackRules.IsSubmarineHunter(hunter)
+                && CommanderPackRules.KnowsEnemySubmarines(hq))
+            {
+                continue;
+            }
 
             // The airlift helicopter carries a hook and nothing to fight with; ReviewAirlift flies it.
             if (CommanderSlingLiftService.GetHook(aircraft) != null)
