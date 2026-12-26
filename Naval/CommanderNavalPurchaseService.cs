@@ -83,14 +83,6 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
     /// means no naval purchases at all.</summary>
     internal static int DockLevel => CommanderEconomyService.GetShipDockLevel(CommanderGameAccess.GetLocalHq(), Instance?.DockPoint(null));
 
-    private static bool InlandMission =>
-        string.Equals(CommanderFeatureGate.MissionName, "Theater Command Inland", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(CommanderFeatureGate.MissionName, "Ground Control Inland", StringComparison.OrdinalIgnoreCase);
-
-    // Open water a launched hull keeps between its sides and the nearest land, on every side.
-    // Inland waterways are narrower. Keep the depth and turning margin checks for every hull.
-    private static float ShoreClearMeters => InlandMission ? 150f : 500f;
-
     internal IReadOnlyList<ShipDefinition> ShipDefinitions
     {
         get
@@ -134,6 +126,14 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
     internal string? HeldReason => FindQueue(SelectedDock)?.Held;
 
     internal bool AwaitingRallySelection => rallySelectionDock != null;
+
+    private static bool InlandMission =>
+        string.Equals(CommanderFeatureGate.MissionName, "Theater Command Inland", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(CommanderFeatureGate.MissionName, "Ground Control Inland", StringComparison.OrdinalIgnoreCase);
+
+    // Open water a launched hull keeps between its sides and the nearest land, on every side.
+    // Inland waterways are narrower. Keep the depth and turning margin checks for every hull.
+    private static float ShoreClearMeters => InlandMission ? 150f : 500f;
 
     public void Activate()
     {
