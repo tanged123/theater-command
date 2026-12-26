@@ -7,6 +7,8 @@
 - Submarine hunters are bought only while an enemy submarine is known, armed for the hunt and left to search (Equalizer 2.7.9).
 - The log says why each vehicle was chosen.
 - Other plugins can ask what a unit was ordered to do (`CommanderUnitReport.TryDescribe`). NOWT's spectator panel shows it.
+- An AI side's new vehicles drive to a place of their own away from the depot and wait there until the commander calls them up. Before, they stopped at the exit, and the next one was pushed on top of them. A depot also holds the next vehicle until the last one has left its doorstep.
+- AI commanders no longer fail to launch a Vortex when none is in stock ("Insufficient shared airframes"), which also cut short whatever else they had to do that moment.
 - No more thousands of "NetworkManagerNuclearOption was not preloaded by menu" errors while the game starts.
 
 ## Theater Command 0.5.0

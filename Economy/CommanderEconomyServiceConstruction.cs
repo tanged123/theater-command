@@ -190,6 +190,24 @@ internal sealed partial class CommanderEconomyService
         return service.finishingSite?.Builders.Contains(unit) == true;
     }
 
+    /// <summary>
+    /// Sends a builder that something else stopped back to its blueprint. A cargo run hands its
+    /// vehicle over stopped and on hold, and <see cref="ReviewBuilders"/> never re-sends one already
+    /// on a site's list: a Jackknife flown in beside its blueprint stood still on the LZ.
+    /// </summary>
+    internal static void ResumeBuilder(Unit unit)
+    {
+        CommanderEconomyService? service = Instance;
+        for (int i = 0; service != null && i < service.constructionSites.Count; i++)
+        {
+            if (service.constructionSites[i].Builders.Contains(unit))
+            {
+                SendBuilder(service.constructionSites[i], unit);
+                return;
+            }
+        }
+    }
+
     /// <summary>The blueprint this unit was sent to, and how far it is, 0 to 1.</summary>
     internal bool TryGetBuildJob(Unit unit, out string label, out float progress)
     {
@@ -207,24 +225,6 @@ internal sealed partial class CommanderEconomyService
         label = string.Empty;
         progress = 0f;
         return false;
-    }
-
-    /// <summary>
-    /// Sends a builder that something else stopped back to its blueprint. A cargo run hands its
-    /// vehicle over stopped and on hold, and <see cref="ReviewBuilders"/> never re-sends one already
-    /// on a site's list: a Jackknife flown in beside its blueprint stood still on the LZ.
-    /// </summary>
-    internal static void ResumeBuilder(Unit unit)
-    {
-        CommanderEconomyService? service = Instance;
-        for (int i = 0; service != null && i < service.constructionSites.Count; i++)
-        {
-            if (service.constructionSites[i].Builders.Contains(unit))
-            {
-                SendBuilder(service.constructionSites[i], unit);
-                return;
-            }
-        }
     }
 
     /// <summary>

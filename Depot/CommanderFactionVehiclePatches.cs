@@ -162,6 +162,11 @@ internal static class CommanderFactionVehiclePatches
         }
 
         CommanderDepotLane.Clear(__instance!);
+        if (automatic && CommanderDepotLane.IsDoorBusy(__instance!))
+        {
+            __result = false;
+            return false;
+        }
 
         CommanderFactionVehicleService? service = CommanderFactionVehicleService.Instance;
         if (service != null && service.ShouldBlockAutomaticDeployment(__instance, vehicleDefinition))
@@ -221,15 +226,27 @@ internal static class CommanderFactionVehiclePatches
 
     /// <summary>
     /// A trailer cannot drive out of the door, so it sat in the lane until the stuck sweep moved it
-    /// to the side. It goes straight to the verge instead.
+    /// to the side. It goes straight to the verge instead. Anything else an AI side fields goes to the
+    /// depot's assembly point until the commander calls it up.
     /// </summary>
     [HarmonyPatch(typeof(GroundVehicle), nameof(GroundVehicle.MoveFromDepot))]
     [HarmonyPostfix]
     private static void MoveFromDepotPostfix(GroundVehicle __instance)
     {
-        if (spawningDepot != null && CommanderGameAccess.IsTrailerVehicleDefinition(__instance.definition as VehicleDefinition))
+        if (spawningDepot == null)
+        {
+            return;
+        }
+
+        if (CommanderGameAccess.IsTrailerVehicleDefinition(__instance.definition as VehicleDefinition))
         {
             CommanderDepotLane.ParkTrailer(spawningDepot, __instance);
+        }
+        else if (CommanderFeatureGate.AdvancedFeaturesEnabled
+            && CommanderFactionVehicleService.AutomaticDeploymentHq != null
+            && CommanderUnitCap.IsAiSide(spawningDepot.HQ))
+        {
+            CommanderDepotAssembly.Add(spawningDepot, __instance);
         }
     }
 

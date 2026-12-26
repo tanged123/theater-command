@@ -242,6 +242,11 @@ internal sealed partial class CommanderEnemyCommanderService
     /// <see cref="CommanderCaptureService"/> so an expansion squad and the home guard never fight
     /// over the same vehicle — one issues an ordinary order, the other a pinning one.
     /// </summary>
+    internal static bool HasCommandedDestination(GroundVehicle vehicle)
+    {
+        return CommandedDestinationRef(vehicle) || PendingPins.ContainsKey(vehicle);
+    }
+
     /// <summary>
     /// Un-pins a vehicle that was ordered somewhere with a player command. Nothing in the base game
     /// ever clears <c>commandedDestination</c> on a vehicle that has arrived, so this write is the
