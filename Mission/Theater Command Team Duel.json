@@ -5,7 +5,7 @@
     "Path": ""
   },
   "missionSettings": {
-    "description": "Team commander battle against the AI. Boscali holds North Boscali Airbase, Primeva holds Sandrift Airbase, and every other airbase on the map is neutral and capturable. Which side the players get is decided at random when the match loads; the AI commander plays the other one.\n\nEach side starts with two vehicle depots, a radar, a few AA mounts and two dozers. There is no pre-placed army and no pre-placed industry: build your economy with the Ground Control (RTS) BUILD window, buy ground forces at your depots, and take the fight to the enemy.\n\nWin by capturing the enemy home base.\n\nRequires the Ground Control (RTS) mod on every player.",
+    "description": "Team commander battle. Boscali holds North Boscali Airbase, Primeva holds Sandrift Airbase, and every other airbase on the map is neutral and capturable.\n\nEach side starts with two vehicle depots, a radar, a few AA mounts and two dozers. There is no pre-placed army and no pre-placed industry: build your economy with the Theater Command BUILD window, buy ground forces at your depots, and take the fight to the enemy.\n\nWin by capturing the enemy home base.\n\nRequires the Theater Command mod on every player.",
     "allowEventContent": false,
     "Tags": [],
     "playerMode": "SingleAndMultiplayer",

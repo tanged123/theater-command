@@ -259,7 +259,7 @@ internal sealed class CommanderVictoryService : ICommanderTickPersistent, IComma
     }
 
     /// <summary>
-    /// Ground Control Draft's win condition: nothing is ever produced, so a side with no fighting
+    /// Theater Command Draft's win condition: nothing is ever produced, so a side with no fighting
     /// unit on the field and none left in its drafted reserve has lost. "Fighting" is anything with
     /// a weapon or capture strength; a lone repair truck cannot win the match and must not hold it
     /// open. Aircraft recovered into stock and airframes a rescued pilot brought back count, because

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// Ground Control Champions: the player holds one airbase, dealt at random, and the enemy commander
+/// Theater Command Champions: the player holds one airbase, dealt at random, and the enemy commander
 /// holds every other one. A mission file cannot say "a random base" (no variables, no dice), so the
 /// JSON hands the player's faction one fixed base and no buildings, and this deals the real start
 /// once per mission. Winning needs nothing new: <see cref="CommanderVictoryService"/> already ends
@@ -188,7 +188,7 @@ internal sealed partial class CommanderEconomyService
     }
 
     /// <summary>
-    /// Ground Control Draft's one piece of setup: a munitions bunker near <paramref name="anchor"/>
+    /// Theater Command Draft's one piece of setup: a munitions bunker near <paramref name="anchor"/>
     /// (the side's first depot), because the duel's buildings carry no ammunition shelf and a draft
     /// cannot build one. It never runs dry once the battle starts (<c>RefillDraftBuildings</c>).
     /// </summary>

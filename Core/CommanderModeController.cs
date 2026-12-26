@@ -170,7 +170,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         // Core tier: bans are a rule of the match on every mission, RTS mode open or not.
         services.Register(new CommanderUnitBanService());
 
-        // Only does anything on Ground Control Tutorial; it reads the economy, supply and orders.
+        // Only does anything on Theater Command Tutorial; it reads the economy, supply and orders.
         services.Register(new CommanderTutorialService(), CommanderTier.Advanced);
         services.Register(new CommanderEnemyCommanderService(), CommanderTier.Advanced);
 

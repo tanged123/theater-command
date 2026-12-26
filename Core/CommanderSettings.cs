@@ -494,7 +494,7 @@ internal static class CommanderSettings
     /// or W (wait for all), then <c>vehicleKey;x;z</c> per vehicle, tab separated.</summary>
     internal static string ConvoyPresets { get => Get("Depot", "ConvoyPresets", string.Empty); set => Set("Depot", "ConvoyPresets", value); }
 
-    // The last army this player took into a Ground Control Draft battle, for the draft screen's LOAD LAST.
+    // The last army this player took into a Theater Command Draft battle, for the draft screen's LOAD LAST.
     internal static string DraftLastPicks { get => Get("Draft", "LastPicks", string.Empty); set => Set("Draft", "LastPicks", value); }
 
     internal static void Initialize(ConfigFile configFile)

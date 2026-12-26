@@ -240,7 +240,7 @@ internal sealed class CommanderGodService : ICommanderTickPersistent, ICommander
     internal static bool IsGodBudget()
     {
         if (CommanderSettings.ForceGodDifficulty
-            || CommanderFeatureGate.MissionName.IndexOf("Ground Control Champions GOD", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            || CommanderFeatureGate.MissionName.IndexOf("Theater Command Champions GOD", System.StringComparison.OrdinalIgnoreCase) >= 0)
         {
             return true;
         }

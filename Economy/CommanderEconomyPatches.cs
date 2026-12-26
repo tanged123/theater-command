@@ -33,7 +33,7 @@ internal static class CommanderEconomyPatches
     /// after the Basegame added its single unit.
     /// </summary>
     /// <summary>
-    /// Ground Control Draft has no production: what a side drafted is everything it gets. A mission
+    /// Theater Command Draft has no production: what a side drafted is everything it gets. A mission
     /// factory (or one a map update adds) keeps its schedule and simply produces nothing.
     /// </summary>
     /// <remarks>

@@ -5,7 +5,7 @@
     "Path": ""
   },
   "missionSettings": {
-    "description": "GOD DIFFICULTY. Champions under a thunderstorm, against an enemy commander with 10 billion to spend and a voice to go with it. You start with one airbase, dealt at random every match, two vehicle depots and a handful of AA mounts. God holds every other airbase on the map.\n\nWin by capturing every airbase on the map. Lose your only base and the match is over. All of you will perish.\n\nRequires the Ground Control (RTS) mod, and only the host can construct buildings.",
+    "description": "Champions: you against everyone, on the duel map. You start with one airbase, dealt at random every match, two vehicle depots and a handful of AA mounts. The enemy commander holds every other airbase on the map, attacks you from all of them and defends what it holds.\n\nWin by capturing every airbase on the map. Lose your only base and the match is over.\n\nRequires the Theater Command mod, and only the host can construct buildings.",
     "allowEventContent": false,
     "Tags": [],
     "playerMode": "SingleAndMultiplayer",
@@ -45,10 +45,10 @@
   "environment": {
     "timeOfDay": 9.5,
     "timeFactor": 1.0,
-    "weatherIntensity": 0.8,
-    "cloudAltitude": 4500.0,
-    "windSpeed": 10.0,
-    "windTurbulence": 0.15,
+    "weatherIntensity": 0.1,
+    "cloudAltitude": 2400.0,
+    "windSpeed": 3.0,
+    "windTurbulence": 0.0,
     "windHeading": 90.0,
     "windRandomHeading": 0.0,
     "moonPhase": 14.0
@@ -266,7 +266,7 @@
           "Count": 0
         }
       ],
-      "startingBalance": 4000.0,
+      "startingBalance": 1000.0,
       "playerJoinAllowance": 60.0,
       "playerTaxRate": 0.25,
       "regularIncome": 3.0,
@@ -364,7 +364,7 @@
           "Count": 0
         }
       ],
-      "startingBalance": 15000.0,
+      "startingBalance": 1000.0,
       "playerJoinAllowance": 60.0,
       "playerTaxRate": 0.25,
       "regularIncome": 3.0,

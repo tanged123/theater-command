@@ -2189,7 +2189,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
     }
 
     /// <summary>
-    /// Ground Control Draft: every side's buildings are bottomless once the battle starts, topped
+    /// Theater Command Draft: every side's buildings are bottomless once the battle starts, topped
     /// back up on every scan. Trucks still carry only what they loaded.
     /// </summary>
     private void RefillDraftBuildings()

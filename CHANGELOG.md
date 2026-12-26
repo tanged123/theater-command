@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.3.1
+
+- The bundled missions are called "Theater Command ..." instead of "Ground Control ...", as the license asks. Unedited copies under the old names are removed when the new ones are installed.
+
 ## Theater Command 0.3.0
 
 - New mission `Modpack Test RTS`: an AI commander on each side, at the highest difficulty and with more money than it can spend, on bases 20 km apart. It also plays while you spectate.

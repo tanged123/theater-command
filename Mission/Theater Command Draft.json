@@ -5,7 +5,7 @@
     "Path": ""
   },
   "missionSettings": {
-    "description": "Ground Control Draft. No money and no production: before the battle each side spends the same points budget on its whole army, air wing and supply stock, and that is everything it gets.\n\nPick your force on the ARMY DRAFT screen (it opens when you enter command mode). When both sides are ready, your ground units roll out of your two depots and your aircraft wait in stock at AIR COMMAND. Repair vehicles, munitions trucks, the fuel and ammunition on your shelves and RECOVERY helicopters (a rescued pilot returns his airframe to stock) are the only ways to keep it going.\n\nThe side that runs out of fighting units, or loses every base, loses. Every other airbase on the map is neutral and capturable.\n\nThe host sets the budget. Requires the Ground Control (RTS) mod.",
+    "description": "Theater Command Draft. No money and no production: before the battle each side spends the same points budget on its whole army, air wing and supply stock, and that is everything it gets.\n\nPick your force on the ARMY DRAFT screen (it opens when you enter command mode). When both sides are ready, your ground units roll out of your two depots and your aircraft wait in stock at AIR COMMAND. Repair vehicles, munitions trucks, the fuel and ammunition on your shelves and RECOVERY helicopters (a rescued pilot returns his airframe to stock) are the only ways to keep it going.\n\nThe side that runs out of fighting units, or loses every base, loses. Every other airbase on the map is neutral and capturable.\n\nThe host sets the budget. Requires the Theater Command mod.",
     "allowEventContent": false,
     "Tags": [],
     "playerMode": "SingleAndMultiplayer",

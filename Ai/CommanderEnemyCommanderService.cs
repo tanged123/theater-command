@@ -286,8 +286,8 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     /// <summary>The missions named for AI commanders whatever the setting says: the mod's own
     /// and any map the editor tagged Theater Command. Their duel rules (the home base that loses the match) stay theirs alone.</summary>
     internal static bool IsListedDuelMission =>
-        CommanderFeatureGate.MissionName.IndexOf("Ground Control Duel", System.StringComparison.OrdinalIgnoreCase) >= 0
-        || CommanderFeatureGate.MissionName.IndexOf("Ground Control Team Duel", System.StringComparison.OrdinalIgnoreCase) >= 0
+        CommanderFeatureGate.MissionName.IndexOf("Theater Command Duel", System.StringComparison.OrdinalIgnoreCase) >= 0
+        || CommanderFeatureGate.MissionName.IndexOf("Theater Command Team Duel", System.StringComparison.OrdinalIgnoreCase) >= 0
         || IsChampionsMission
         || CommanderDraftService.IsDraftMission
         || CommanderTutorialService.IsTutorialMission
@@ -295,7 +295,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
     /// <summary>True on the missions the mod ships (the duel, Team Duel, Champions and the Draft),
     /// which play themselves. Team Duel is named on its own:
-    /// "Ground Control Team Duel" does not contain "Ground Control Duel", and the commander stayed
+    /// "Theater Command Team Duel" does not contain "Theater Command Duel", and the commander stayed
     /// off there in singleplayer.
     /// With AI COMMANDERS set past the listed missions, every mission is one, custom ones included.</summary>
     internal static bool IsDuelMission => IsListedDuelMission
@@ -304,7 +304,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
     /// <summary>Team Duel and Team Duel PvE.</summary>
     internal static bool IsTeamDuelMission =>
-        CommanderFeatureGate.MissionName.IndexOf("Ground Control Team Duel", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        CommanderFeatureGate.MissionName.IndexOf("Theater Command Team Duel", System.StringComparison.OrdinalIgnoreCase) >= 0;
 
     /// <summary>Team Duel against the AI: the side the AI plays is closed to players at random when
     /// the mission loads (<c>CommanderTeamDuelPvePatches</c>), and that side is the only AI side.</summary>
@@ -316,7 +316,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
     /// <summary>The mod's own Champions maps, whose start bases are a hand-picked list.</summary>
     internal static bool IsShippedChampionsMission =>
-        CommanderFeatureGate.MissionName.IndexOf("Ground Control Champions", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        CommanderFeatureGate.MissionName.IndexOf("Theater Command Champions", System.StringComparison.OrdinalIgnoreCase) >= 0;
 
     /// <summary>
     /// A match hosted for other players (the game's own <c>GameState.Multiplayer</c>), as opposed to

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// The Ground Control Draft screen: a roster down the middle, the army being drafted on the right,
+/// The Theater Command Draft screen: a roster down the middle, the army being drafted on the right,
 /// the points budget and the opponent's state across the top, and READY at the bottom. Opens by
 /// itself when RTS mode is entered during the draft; outside RTS mode a banner on the map offers it.
 /// </summary>

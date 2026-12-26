@@ -167,7 +167,7 @@ internal static class CommanderMapSettings
 
     internal static bool IsGroundControlName(string? name)
     {
-        return (name ?? string.Empty).IndexOf("Ground Control", StringComparison.OrdinalIgnoreCase) >= 0;
+        return (name ?? string.Empty).IndexOf("Theater Command", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     /// <summary>

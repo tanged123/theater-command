@@ -26,7 +26,7 @@ internal enum DraftGroup
 }
 
 /// <summary>
-/// Ground Control Draft: no money and no production during the match. Before it starts each side
+/// Theater Command Draft: no money and no production during the match. Before it starts each side
 /// spends a points budget on a fixed army, air wing and supply stock, and that is everything it
 /// gets. Repair, resupply and pilot recovery are the only ways to keep a force alive, and the match
 /// ends when one side runs out of fighting units (<see cref="CommanderVictoryService"/>).
@@ -110,7 +110,7 @@ internal sealed class CommanderDraftService : ICommanderTickPersistent, ICommand
 
     /// <summary>The mission is a draft, which switches off income, factories and every purchase.</summary>
     internal static bool IsDraftMission =>
-        CommanderFeatureGate.MissionName.IndexOf("Ground Control Draft", StringComparison.OrdinalIgnoreCase) >= 0;
+        CommanderFeatureGate.MissionName.IndexOf("Theater Command Draft", StringComparison.OrdinalIgnoreCase) >= 0;
 
     /// <summary>True between mission load and the battle starting.</summary>
     internal static bool IsDrafting => Instance?.Phase == DraftPhase.Drafting;
