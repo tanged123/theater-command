@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## Theater Command 0.8.0
+
+- Helicopters carrying a vehicle on the hook set it down on level, clear ground beside a planned building. Before, they aimed for the middle of the site, where the load came to rest on the invisible box that keeps vehicles off it. It never counted as down, and the helicopter sank onto it and hung there for good.
+- A helicopter never comes down onto its own load, lets go if the load still isn't down 15 seconds after it got as low as it can, and brakes gently on the way in so the load does not swing up beside the rotor.
+- A transport that can't unload within 3 minutes at its landing zone flies home. A helicopter that finds no place to land there first tries to unload from the hover.
+- `CommanderUnitReport.TryDescribe` says what a delivery flight does, such as "Deliver M12 Jackknife".
+- Tooltips close when the mouse leaves the button.
+- Names on the map stay inside the map, and marks in the landscape behind the map no longer show through it.
+
 ## Theater Command 0.7.0
 
 - AI commanders choose ships by their weapons and armour against the enemy they have seen, by what their fleet already has, and with variety between ships that are about equally good. Before, they saved for the dearest one. A carrier still waits for two escorts, and ships that hunt submarines are wanted most while an enemy submarine is known.

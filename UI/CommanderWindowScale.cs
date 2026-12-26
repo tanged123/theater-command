@@ -363,6 +363,7 @@ internal static class CommanderWindowScale
 
         void Outer(int windowId)
         {
+            CommanderUiTheme.ForgetTooltip();
             Rect known = Rects.TryGetValue(windowId, out Rect stored) ? stored : default;
             Vector2 size = known.size;
             bool edges = MinSizes.TryGetValue(windowId, out Vector2 min);
