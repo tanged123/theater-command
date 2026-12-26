@@ -67,6 +67,12 @@ internal static class CommanderUnitReport
             return string.Empty;
         }
 
+        string delivery = DescribeDelivery(aircraft);
+        if (delivery.Length > 0)
+        {
+            return delivery;
+        }
+
         if (service.IsReturning(aircraft))
         {
             return "Return to base";
@@ -83,6 +89,29 @@ internal static class CommanderUnitReport
             CommanderAirCommandService.AirCommandMode.Standby => "Wait on the ground",
             _ => string.Empty,
         };
+    }
+
+    private static string DescribeDelivery(Aircraft aircraft)
+    {
+        string lift = CommanderSlingLiftService.Instance?.DescribeOrder(aircraft) ?? string.Empty;
+        if (lift.Length > 0)
+        {
+            return lift;
+        }
+
+        string run = CommanderSupplyHeliService.Instance?.DescribeOrder(aircraft) ?? string.Empty;
+        if (run.Length > 0)
+        {
+            return run;
+        }
+
+        // A transport the game's own pilots fly.
+        return aircraft.pilots != null
+            && aircraft.pilots.Length > 0
+            && aircraft.pilots[0] != null
+            && aircraft.pilots[0].currentState is AIHeloTransportState
+                ? "Deliver cargo"
+                : string.Empty;
     }
 
     private static string DescribeSurfaceUnit(Unit unit)

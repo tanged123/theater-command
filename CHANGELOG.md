@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## Theater Command 0.8.0
+
+- Helicopters carrying a vehicle on the hook set it down on level, clear ground beside a planned building. Before, they aimed for the middle of the site, where the load came to rest on the invisible box that keeps vehicles off it. It never counted as down, and the helicopter sank onto it and hung there for good.
+- A helicopter never comes down onto its own load, lets go if the load still isn't down 15 seconds after it got as low as it can, and brakes gently on the way in so the load does not swing up beside the rotor.
+- A transport that can't unload within 3 minutes at its landing zone flies home. A helicopter that finds no place to land there first tries to unload from the hover.
+- `CommanderUnitReport.TryDescribe` says what a delivery flight does, such as "Deliver M12 Jackknife".
+- AI commanders buy a radar-guided launcher only once they have, or can buy, the fire control truck that aims it, and choose between the launchers their side may have. One side bought twelve that could not fire.
+- Tooltips close when the mouse leaves the button.
+- Names on the map stay inside the map, and marks in the landscape behind the map no longer show through it.
+
 ## Theater Command 0.7.1
 
 - Where the Ground Traffic plugin is installed, it alone directs the aircraft on airfields: who has the runway, who waits, and whether a commander may launch one more. Before, an aircraft that stood in a queue for 90 seconds was moved to the runway or sent back, and its type counted as unable to take off there. Ships' decks, hangar exits and the turn at the start of the runway work as before.

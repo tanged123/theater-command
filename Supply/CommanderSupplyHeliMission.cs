@@ -2334,6 +2334,12 @@ internal sealed partial class CommanderSupplyHeliService
 
         internal bool HoverUnload { get; set; }
 
+        /// <summary>When it came over its LZ with cargo still to unload; -1 before that.</summary>
+        internal float OverLzSince { get; set; } = -1f;
+
+        /// <summary>Loads released when <see cref="OverLzSince"/> was last looked at.</summary>
+        internal int OverLzReleased { get; set; }
+
         internal bool FollowRoads { get; }
     }
 }

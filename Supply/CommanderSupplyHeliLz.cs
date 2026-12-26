@@ -32,6 +32,14 @@ internal sealed partial class CommanderSupplyHeliService
     /// <summary>Spacing between loads, so a stack does not leave the aircraft as one lump.</summary>
     private const float FixedWingDropIntervalSeconds = 1.5f;
 
+    /// <summary>How long a transport may stay over its LZ without unloading before it goes home.</summary>
+    private const float StuckOverLzSeconds = 180f;
+
+    private const float RotaryStuckRadiusMeters = 500f;
+
+    /// <summary>Wide enough to hold a fixed-wing transport's turn back for another pass.</summary>
+    private const float FixedWingStuckRadiusMeters = 3000f;
+
     /// <summary>How long a freshly launched run may show empty pylons before it counts as finished.</summary>
     private const float CargoLoadGraceSeconds = 20f;
 
@@ -45,6 +53,8 @@ internal sealed partial class CommanderSupplyHeliService
     private readonly System.Collections.Generic.List<Aircraft> completedFixedWingRuns = new();
 
     private readonly System.Collections.Generic.List<Aircraft> runsGoingToReserve = new();
+
+    private readonly System.Collections.Generic.List<Aircraft> stuckRuns = new();
 
     private Aircraft? pendingLzAircraft;
 
@@ -92,6 +102,14 @@ internal sealed partial class CommanderSupplyHeliService
         return unit is Aircraft aircraft
             && assignedMissions.TryGetValue(aircraft, out CargoMission mission)
             && mission.Airdrop;
+    }
+
+    /// <summary>What an aircraft on a cargo run is doing, as an order; empty when it is on none.</summary>
+    internal string DescribeOrder(Aircraft aircraft)
+    {
+        return assignedMissions.TryGetValue(aircraft, out CargoMission mission) && !mission.Cancelled && !mission.DeliveryCompleted
+            ? $"Deliver {mission.CargoLabel}"
+            : string.Empty;
     }
 
     /// <summary>One line for the selection bar: what is aboard and where it is going.</summary>
@@ -255,6 +273,46 @@ internal sealed partial class CommanderSupplyHeliService
             && CommanderAirCommandService.Instance?.IsCommandedAircraft(aircraft) == false;
     }
 
+    /// <summary>
+    /// Over its LZ for <see cref="StuckOverLzSeconds"/> without putting down one more load. A helicopter
+    /// still unable to land halfway through that unloads from where it hovers. SAM sites and ships have
+    /// deliveries that wait for others on purpose, so those are left alone.
+    /// </summary>
+    private static bool HasGivenUp(Aircraft aircraft, CargoMission mission)
+    {
+        bool waiting = !IsSamLogisticsMission(mission)
+            && mission.NavalTarget == null
+            && HasDeployableCargo(aircraft)
+            && CommanderGameAccess.HorizontalDistance(aircraft.transform.position, mission.Target.ToLocalPosition())
+                < (mission.FixedWing ? FixedWingStuckRadiusMeters : RotaryStuckRadiusMeters);
+        if (!waiting || mission.OverLzReleased != mission.ReleasedCargoCount)
+        {
+            // A fixed-wing transport leaves the circle between passes; only a new load or a new LZ restarts its clock.
+            if (!mission.FixedWing || mission.OverLzReleased != mission.ReleasedCargoCount)
+            {
+                mission.OverLzSince = -1f;
+            }
+
+            mission.OverLzReleased = mission.ReleasedCargoCount;
+            return false;
+        }
+
+        if (mission.OverLzSince < 0f)
+        {
+            mission.OverLzSince = Time.timeSinceLevelLoad;
+        }
+
+        float waited = Time.timeSinceLevelLoad - mission.OverLzSince;
+        if (!mission.FixedWing && !mission.Airdrop && !mission.HoverUnload && waited > StuckOverLzSeconds * 0.5f)
+        {
+            mission.HoverUnload = true;
+            CommanderPlugin.Log.LogInfo(
+                $"{CommanderGameAccess.GetUnitLabel(aircraft)} could not land at its LZ; unloading from {aircraft.radarAlt:0} m up.");
+        }
+
+        return waited > StuckOverLzSeconds;
+    }
+
     private static void RestartCargoApproach(CargoMission mission)
     {
         mission.TargetOverrideActive = true;
@@ -271,6 +329,7 @@ internal sealed partial class CommanderSupplyHeliService
         mission.DeliveryCompleted = false;
         mission.DropRunComplete = false;
         mission.LandingUnloadAt = 0f;
+        mission.OverLzSince = -1f;
         mission.VerticalDepartureActive = false;
         mission.LastLzDistance = float.PositiveInfinity;
 
@@ -466,6 +525,12 @@ internal sealed partial class CommanderSupplyHeliService
                 continue;
             }
 
+            if (HasGivenUp(aircraft, mission))
+            {
+                stuckRuns.Add(aircraft);
+                continue;
+            }
+
             if (!mission.FixedWing)
             {
                 if (IsRotaryRunFinished(aircraft, mission))
@@ -552,6 +617,15 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         completedFixedWingRuns.Clear();
+
+        for (int i = 0; i < stuckRuns.Count; i++)
+        {
+            CommanderPlugin.Log.LogWarning(
+                $"{CommanderGameAccess.GetUnitLabel(stuckRuns[i])} could not unload at its LZ and goes home with its cargo.");
+            EndCargoRun(stuckRuns[i]);
+        }
+
+        stuckRuns.Clear();
 
         // Outside the loop: the order goes through EndCargoRun, which reads this same dictionary.
         for (int i = 0; i < runsGoingToReserve.Count; i++)

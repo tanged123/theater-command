@@ -617,7 +617,16 @@ internal static class CommanderUiTheme
         Bar(right - thickness, bottom - arm, thickness, arm);
         GUI.color = previous;
 
-        DrawWorldLabel(new Vector2(point.x, top - 2f), label, color);
+        Vector2 anchor = new(point.x, top - 2f);
+        if (CommanderTacticalMapService.Instance?.TryGetOpenMapRect(out Rect map) == true && map.Contains(point))
+        {
+            label = ShortenLabel(label, map.width - 8f);
+            Vector2 text = WorldLabel.CalcSize(new GUIContent(label));
+            anchor.x = Mathf.Clamp(anchor.x, map.x + 4f + (text.x * 0.5f), map.xMax - 4f - (text.x * 0.5f));
+            anchor.y = Mathf.Max(anchor.y, map.y + text.y);
+        }
+
+        DrawWorldLabel(anchor, label, color);
         if (!string.IsNullOrEmpty(below))
         {
             DrawWorldLabel(new Vector2(point.x, bottom + 2f + WorldLabel.CalcSize(new GUIContent(below)).y), below!, color);
@@ -765,6 +774,18 @@ internal static class CommanderUiTheme
     }
 
     /// <summary>
+    /// Clears the hover text before a window or the whole view draws. IMGUI keeps the last hovered
+    /// control's text, so a button that vanished under the mouse left its tooltip on screen.
+    /// </summary>
+    internal static void ForgetTooltip()
+    {
+        if (Event.current.type == EventType.Repaint)
+        {
+            GUI.tooltip = string.Empty;
+        }
+    }
+
+    /// <summary>
     /// Draws the hover text of whatever control is under the mouse, beside the cursor and kept
     /// inside <paramref name="bounds"/>. Call it last, after every control: IMGUI only knows the
     /// tooltip once the hovered control has been drawn. With no <paramref name="text"/> it reads
@@ -789,6 +810,18 @@ internal static class CommanderUiTheme
             height);
         GUI.Box(rect, string.Empty, Toast);
         GUI.Label(new Rect(rect.x + 10f, rect.y + 7f, rect.width - 20f, rect.height - 14f), text, Label);
+    }
+
+    /// <summary>A world label cut short with dots until it is at most <paramref name="width"/> wide.</summary>
+    private static string ShortenLabel(string label, float width)
+    {
+        string fitted = label;
+        for (int length = label.Length - 1; length > 0 && WorldLabel.CalcSize(new GUIContent(fitted)).x > width; length--)
+        {
+            fitted = label.Substring(0, length).TrimEnd() + "...";
+        }
+
+        return fitted;
     }
 
     /// <summary>

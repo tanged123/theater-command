@@ -144,12 +144,30 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
     /// <summary>Seconds of speed error turned into hover setpoint offset: the gain of the speed hold.</summary>
     private const float VelocityGainSeconds = 2f;
 
-    /// <summary>On the way in the wanted speed is at most this fraction of the distance left, per
-    /// second, so it slows down instead of arriving at full speed.</summary>
-    private const float ApproachSlowdown = 0.25f;
+    /// <summary>How hard a loaded helicopter brakes on the way in, m/s². Braking harder swung the load
+    /// up beside the rotor.</summary>
+    private const float ApproachBraking = 1.2f;
+
+    /// <summary>The winch never comes closer to the load than this plus the load's own height.</summary>
+    private const float LoweringGapMeters = 4f;
+
+    /// <summary>At its lowest over the LZ for this long with the load still not down, the helicopter lets go.</summary>
+    private const float LoweringTimeoutSeconds = 15f;
 
     /// <summary>Inside this it holds position over the point instead of holding a speed.</summary>
     private const float PositionHoldMeters = 40f;
+
+    /// <summary>A drop needs this much level ground round it, free of anything up to
+    /// <see cref="DropClearHeight"/>.</summary>
+    private const float DropClearRadius = 6f;
+
+    private const float DropClearHeight = 30f;
+
+    /// <summary>How far from the wanted point a clear drop is looked for; the largest blueprint's
+    /// builder ring lies inside it.</summary>
+    private const float DropSearchRadius = 160f;
+
+    private const float DropSearchStep = 10f;
 
     /// <summary>
     /// How far above or below its current height a loaded helicopter's height target may be. The
@@ -165,6 +183,8 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
 
     /// <summary>Where along the look-ahead the probes go, as fractions of it.</summary>
     private static readonly float[] ScanFractions = { 0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f };
+
+    private static readonly Collider[] DropHits = new Collider[16];
 
     private static readonly FieldInfo? StateAircraftField = AccessTools.Field(typeof(PilotBaseState), "aircraft");
 
@@ -314,6 +334,12 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
                 NotifyOwner(job, stalled);
                 CommanderPlugin.Log.LogWarning($"Sling lift: {stalled}");
                 SetDownHere(job);
+            }
+            else if (job.SettingDown && !IsLowering(job) && Time.time - job.SettingDownSince > LiftOffTimeoutSeconds)
+            {
+                // It cannot reach the clear spot beside it either: straight down, whatever is there.
+                job.SettingDownSince = Time.time;
+                job.Drop = CommanderGameAccess.SnapToTerrain(job.Helo!.GlobalPosition());
             }
 
             if (job.SpawnedOnHook && !job.ChuteCleared)
@@ -486,6 +512,27 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
     {
         return (jobs.TryGetValue(helo, out SlingJob job) && job.Carrying)
             || (remoteLifts.TryGetValue(helo, out RemoteLift remote) && remote.Carrying);
+    }
+
+    /// <summary>What a lifting helicopter is doing, as an order; empty when it lifts nothing.</summary>
+    internal string DescribeOrder(Aircraft helo)
+    {
+        if (spawnLifts.TryGetValue(helo, out SpawnLift pending))
+        {
+            return $"Deliver {CommanderGameAccess.GetVehicleLabel(pending.Definition)}";
+        }
+
+        if (!jobs.TryGetValue(helo, out SlingJob job) || job.Load == null)
+        {
+            return string.Empty;
+        }
+
+        if (job.Rescue)
+        {
+            return "Rescue a pilot";
+        }
+
+        return $"{(job.Carrying ? "Deliver" : "Pick up")} {CommanderGameAccess.GetUnitLabel(job.Load)}";
     }
 
     internal string GetRowLabel(Aircraft helo)
@@ -700,7 +747,7 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
             return false;
         }
 
-        job.Drop = CommanderGameAccess.SnapToTerrain(drop);
+        job.Drop = FindClearDrop(drop, load);
         job.HasLz = true;
         return true;
     }
@@ -729,7 +776,7 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
 
         CommanderAirCommandService.Instance?.ClearAircraftRoute(helo, releaseParked: true);
         EnsureCombatState(helo);
-        spawnLifts[helo] = new SpawnLift(definition, CommanderGameAccess.SnapToTerrain(drop));
+        spawnLifts[helo] = new SpawnLift(definition, FindClearDrop(drop, null));
         return true;
     }
 
@@ -962,9 +1009,71 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
             return;
         }
 
-        job.Drop = below;
+        job.Drop = FindClearDrop(below, job.Load);
         job.HasLz = true;
         job.SettingDown = true;
+        job.SettingDownSince = Time.time;
+    }
+
+    /// <summary>
+    /// The nearest dry, level spot to <paramref name="wanted"/> with nothing standing on it, or
+    /// <paramref name="wanted"/> itself when there is none. A blueprint counts as standing there: its
+    /// blocker is a solid box that <c>radarAlt</c> does not see, so a load set down on one never read
+    /// as grounded and the helicopter hung over it for the rest of the match.
+    /// </summary>
+    private static GlobalPosition FindClearDrop(GlobalPosition wanted, Unit? load)
+    {
+        GlobalPosition centre = CommanderGameAccess.SnapToTerrain(wanted);
+        if (IsClearDrop(centre, load))
+        {
+            return centre;
+        }
+
+        for (float radius = DropSearchStep; radius <= DropSearchRadius; radius += DropSearchStep)
+        {
+            int spots = Mathf.CeilToInt(2f * Mathf.PI * radius / DropSearchStep);
+            for (int i = 0; i < spots; i++)
+            {
+                float angle = 2f * Mathf.PI * i / spots;
+                GlobalPosition spot = CommanderGameAccess.SnapToTerrain(new GlobalPosition(
+                    centre.x + (Mathf.Cos(angle) * radius),
+                    centre.y,
+                    centre.z + (Mathf.Sin(angle) * radius)));
+                if (IsClearDrop(spot, load))
+                {
+                    return spot;
+                }
+            }
+        }
+
+        return centre;
+    }
+
+    private static bool IsClearDrop(GlobalPosition spot, Unit? load)
+    {
+        if (CommanderGameAccess.IsBelowSeaLevel(spot) || !CommanderSupplyHeliService.IsFootprintLevel(spot, DropClearRadius))
+        {
+            return false;
+        }
+
+        // From just above the ground up, so the ground itself does not count.
+        Vector3 ground = spot.ToLocalPosition();
+        int count = Physics.OverlapCapsuleNonAlloc(
+            ground + (Vector3.up * (DropClearRadius + 1f)),
+            ground + (Vector3.up * DropClearHeight),
+            DropClearRadius,
+            DropHits,
+            ~(int)PhysicsLayers.ExclusionZonesMask,
+            QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            if (load == null || !DropHits[i].transform.IsChildOf(load.transform))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static void ResetProgress(SlingJob job)
@@ -1082,6 +1191,7 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
             return true;
         }
 
+        drop = FindClearDrop(drop, job.Load);
         job.Drop = drop;
         job.HasLz = true;
         job.SettingDown = false;
@@ -1383,10 +1493,22 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
             if (!job.Lowering)
             {
                 job.Lowering = true;
+                job.LowestSince = -1f;
                 job.HoverHeight = helo.GlobalPosition().y - job.Drop.y;
             }
 
-            job.HoverHeight = Mathf.Max(MinimumHoverHeight, job.HoverHeight - (LoweringSpeed * Time.fixedDeltaTime));
+            // Never down onto the load itself: one that came to rest on something ended up inside the cabin.
+            bool roomBelow = job.Hook.winch.position.y - load.transform.position.y > load.definition.height + LoweringGapMeters;
+            if (roomBelow && job.HoverHeight > MinimumHoverHeight)
+            {
+                job.HoverHeight = Mathf.Max(MinimumHoverHeight, job.HoverHeight - (LoweringSpeed * Time.fixedDeltaTime));
+                job.LowestSince = -1f;
+            }
+            else if (job.LowestSince < 0f)
+            {
+                job.LowestSince = Time.time;
+            }
+
             SetHover(helo, true);
             job.TargetY = job.Drop.y + job.HoverHeight;
             helo.autopilot.Hover(job.Drop, job.HoverHeight, helo.cockpit.xform.forward);
@@ -1488,7 +1610,7 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
         {
             Vector3 velocity = helo.rb.velocity;
             velocity.y = 0f;
-            Vector3 wanted = offset / distance * Mathf.Min(CarrySpeed * speedScale, distance * ApproachSlowdown);
+            Vector3 wanted = offset / distance * Mathf.Min(CarrySpeed * speedScale, Mathf.Sqrt(2f * ApproachBraking * distance));
             Vector3 lead = (wanted - velocity) * VelocityGainSeconds;
             setpoint = new GlobalPosition(at.x + lead.x, carryY, at.z + lead.z);
         }
@@ -1572,9 +1694,16 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
 
         // With the rope paid out, a helicopter down at its floor has its load on the ground whatever
         // the load's own reading says. Fly() refreshed that reading this frame.
-        if (load.radarAlt > GroundedLoadAltitude && job.Helo.radarAlt > MinimumHoverHeight + 1f)
+        bool timedOut = job.LowestSince >= 0f && Time.time - job.LowestSince > LoweringTimeoutSeconds;
+        if (load.radarAlt > GroundedLoadAltitude && job.Helo.radarAlt > MinimumHoverHeight + 1f && !timedOut)
         {
             return;
+        }
+
+        if (timedOut)
+        {
+            CommanderPlugin.Log.LogWarning($"Sling lift: {CommanderGameAccess.GetUnitLabel(job.Helo)} could not get "
+                + $"{CommanderGameAccess.GetUnitLabel(load)} onto the ground and lets go {load.radarAlt:0.0} m up.");
         }
 
         job.Helo.SetSlingLoadAttachment(load, SlingloadHook.DeployState.Retracting);
@@ -1755,6 +1884,8 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
         /// <summary>Coming down where it is: the player's SET IT DOWN HERE, or a stall.</summary>
         internal bool SettingDown { get; set; }
 
+        internal float SettingDownSince { get; set; }
+
         internal float HoverHeight { get; set; }
 
         internal float ProgressCheckAt { get; set; }
@@ -1765,6 +1896,9 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
 
         /// <summary>In the set-down, coming straight down from the height it arrived at.</summary>
         internal bool Lowering { get; set; }
+
+        /// <summary>When the set-down got as low as it can go; -1 while it still comes down.</summary>
+        internal float LowestSince { get; set; } = -1f;
 
         /// <summary>Last obstacle scan: the top of the highest thing ahead, above sea level.</summary>
         internal float ClearTopY { get; set; }

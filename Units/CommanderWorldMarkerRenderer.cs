@@ -540,7 +540,14 @@ internal sealed class CommanderWorldMarkerRenderer
             return;
         }
 
-        CommanderUiTheme.DrawWorldMarker(CommanderUiScale.ScreenToGui(screen), label, color, size);
+        // The map box is see-through, so a mark behind it read as one on the map, in the wrong place.
+        Vector2 point = CommanderUiScale.ScreenToGui(screen);
+        if (CommanderTacticalMapService.Instance?.TryGetOpenMapRect(out Rect map) == true && map.Contains(point))
+        {
+            return;
+        }
+
+        CommanderUiTheme.DrawWorldMarker(point, label, color, size);
     }
 
     /// <summary>

@@ -185,6 +185,13 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         return IsOpen && (dragging || resizing || gripRect.Contains(CommanderUiScale.ScreenToGui(screenPoint)));
     }
 
+    /// <summary>The map picture inside its window, in GUI units. False while the window is closed.</summary>
+    internal bool TryGetOpenMapRect(out Rect rect)
+    {
+        rect = IsOpen ? GetMapGuiRect() : default;
+        return IsOpen;
+    }
+
     internal bool ContainsScreenPoint(Vector2 screenPoint)
     {
         Vector2 guiPoint = CommanderUiScale.ScreenToGui(screenPoint);
