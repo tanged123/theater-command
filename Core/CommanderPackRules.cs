@@ -17,7 +17,7 @@ namespace GroundControlRts;
 /// <para>
 /// The rules stay with the plugins that own them and are read by reflection: Equalizer for how common an
 /// aircraft or vehicle is, its jobs, side and oversized weapons; Modpack Balance, through Equalizer, for the ready-made
-/// loadouts; Airfield Limits for which hangar takes which aircraft.
+/// loadouts; Airfield Limits for which hangar takes which aircraft; Ground Traffic for the queues at airfields.
 /// </para>
 /// <para>
 /// None of them is required. Without Equalizer every aircraft counts as common and its jobs come from its own
@@ -44,6 +44,9 @@ internal static class CommanderPackRules
     private static Func<AircraftDefinition, FactionHQ, bool>? isSideAllowed;
     private static Func<FactionHQ, bool>? knowsEnemySubmarines;
     private static Func<Hangar, AircraftDefinition, bool>? hangarAllows;
+    private static Func<Airbase, bool>? directsTraffic;
+    private static Func<Airbase, AircraftDefinition?, bool>? hasRoom;
+    private static Func<Aircraft, bool>? wasPutAway;
     private static Func<VehicleDefinition, FactionHQ, float>? vehicleShare;
     private static Func<string, string, bool>? isVehicleUsedBy;
     private static Func<VehicleDefinition, bool>? isVanillaVehicle;
@@ -220,6 +223,30 @@ internal static class CommanderPackRules
         return hangarAllows == null || hangarAllows(hangar, definition);
     }
 
+    /// <summary>
+    /// True for an airfield where Ground Traffic decides who taxis, who waits and who has the runway. This mod then
+    /// leaves the queue alone there. Never true for a ship.
+    /// </summary>
+    internal static bool IsTrafficDirected(Airbase? field)
+    {
+        Look();
+        return directsTraffic != null && field != null && directsTraffic(field);
+    }
+
+    /// <summary>False while too many aircraft are on their way to the runways of a directed airfield.</summary>
+    internal static bool HasRoom(Airbase field, AircraftDefinition? definition)
+    {
+        Look();
+        return hasRoom == null || hasRoom(field, definition);
+    }
+
+    /// <summary>True for an aircraft that Ground Traffic sent back to stock because it was in the way. Nothing is wrong with it.</summary>
+    internal static bool WasPutAway(Aircraft aircraft)
+    {
+        Look();
+        return wasPutAway != null && wasPutAway(aircraft);
+    }
+
     /// <summary>True for a weapon kept off ordinary AI aircraft: modded nuclear ones, lasers, railguns and the like.</summary>
     internal static bool IsOversized(WeaponMount mount)
     {
@@ -371,6 +398,7 @@ internal static class CommanderPackRules
         {
             FindEqualizer();
             FindAirfieldLimits();
+            FindGroundTraffic();
         }
         catch (Exception exception)
         {
@@ -380,7 +408,8 @@ internal static class CommanderPackRules
         CommanderPlugin.Log.LogInfo(
             $"AI commanders follow Equalizer's aircraft rules: {(useOf != null ? "yes" : "not installed")}, "
                 + $"its vehicle rules: {(vehicleShare != null ? "yes" : "no")}, its ship rules: {(shipShare != null ? "yes" : "no")}, its loadouts: {(chooseLoadout != null ? "yes" : "no")}, "
-                + $"Airfield Limits: {(hangarAllows != null ? "yes" : "not installed")}.");
+                + $"Airfield Limits: {(hangarAllows != null ? "yes" : "not installed")}, "
+                + $"Ground Traffic: {(directsTraffic != null ? "yes" : "not installed")}.");
     }
 
     private static void FindEqualizer()
@@ -441,6 +470,14 @@ internal static class CommanderPackRules
     {
         hangarAllows = Bind<Func<Hangar, AircraftDefinition, bool>>(
             FindType("AirfieldLimits", "AirfieldLimits.Plugin"), "Allows", new[] { typeof(Hangar), typeof(AircraftDefinition) });
+    }
+
+    private static void FindGroundTraffic()
+    {
+        Type? plugin = FindType("GroundTraffic", "GroundTraffic.Plugin");
+        directsTraffic = Bind<Func<Airbase, bool>>(plugin, "Directs", new[] { typeof(Airbase) });
+        hasRoom = Bind<Func<Airbase, AircraftDefinition?, bool>>(plugin, "HasRoom", new[] { typeof(Airbase), typeof(AircraftDefinition) });
+        wasPutAway = Bind<Func<Aircraft, bool>>(plugin, "WasPutAway", new[] { typeof(Aircraft) });
     }
 
     private static Type? FindType(string assemblyName, string typeName)
