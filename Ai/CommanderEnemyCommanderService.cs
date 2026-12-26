@@ -446,11 +446,23 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             && hq.faction != null
             && hq.IsServer
             && !ReferenceEquals(hq, localHq)
+            && !IsTakenOver(hq)
             && (CommanderSettings.EnemyCommanderHumanTeams || BothSides || !HasHumanPlayers(hq))
 
             // On PvE the players' side is never the AI's, even before anyone has joined it. With
             // both sides on AI it plays both, or the match is one AI against an empty side.
             && (LocalSideRotates || !IsTeamDuelPveMission || hq.preventJoin);
+    }
+
+    /// <summary>With an AI on every side, the host's own is the host's while the command view is open.
+    /// The game's own answer, not <c>CommanderGameAccess.GetLocalHq</c>: that names each side in turn here.</summary>
+    internal static bool IsTakenOver(FactionHQ hq)
+    {
+        return BothSides
+            && CommanderPlugin.Instance != null
+            && CommanderPlugin.Instance.IsCommanderModeActive
+            && GameManager.GetLocalHQ(out FactionHQ own)
+            && ReferenceEquals(hq, own);
     }
 
     internal static bool HasHumanPlayers(FactionHQ hq)

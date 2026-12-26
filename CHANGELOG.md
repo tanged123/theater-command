@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.3.0
+
+- New mission `Modpack Test RTS`: an AI commander on each side, at the highest difficulty and with more money than it can spend, on bases 20 km apart. It also plays while you spectate.
+- With an AI commander on every side, opening the command view takes your own side over from its AI until you close the view.
+- Those matches are recorded in `BepInEx/theater-command-matches`: what each side fields, loses and researches, with prices, and its funds every minute.
+
 ## Theater Command 0.2.0
 
 - Leaving the command view without an aircraft opens the full map again if it was open before, so the airbase choice comes back.
