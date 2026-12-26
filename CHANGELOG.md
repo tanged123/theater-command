@@ -7,6 +7,8 @@
 - Commanders know only the enemy units their side has spotted.
 - The log says why each aircraft was chosen.
 - One aircraft launch a second for each commander, never two in one frame, and two vehicles from a side's reserve at a time, against stutters. Unit definitions are searched for once a match.
+- `Modpack Test RTS` is fairer: both sides start on a full airbase, 49 km apart instead of 20, with a strip halfway and three more airfields to take. Before, Boscali had a neutral airport 9 km from its strip and Primeva had none within 18 km. `Modpack Test RTS Swapped` is the same match with the sides exchanged.
+- Commanders leave submarines from the Submarine Pack to their own captains. They are aircraft to the game, and one was sent to capture an airbase.
 
 ## Theater Command 0.4.0
 

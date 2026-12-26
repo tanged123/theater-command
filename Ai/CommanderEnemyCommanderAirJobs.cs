@@ -165,6 +165,25 @@ internal sealed partial class CommanderEnemyCommanderService
         return threat;
     }
 
+    /// <summary>
+    /// Pins the point of the scoring: a plane built for a job beats a trainer at it whichever mod it comes from,
+    /// and nothing is sent on a job it can't do.
+    /// </summary>
+    private static void CheckAirJobs()
+    {
+        bool sane = FighterShare(CommanderPackRules.AirJobs.Fighter) > FighterShare(CommanderPackRules.AirJobs.Light)
+            && FighterShare(CommanderPackRules.AirJobs.Attack) == 0f
+            && FighterShare(CommanderPackRules.AirJobs.Support) == 0f
+            && CloseSupportShare(CommanderPackRules.AirJobs.Attack) > CloseSupportShare(CommanderPackRules.AirJobs.Light)
+            && CloseSupportShare(CommanderPackRules.AirJobs.Transport) == 0f
+            && BombingShare(CommanderPackRules.AirJobs.Bomber) >= BomberSuitability
+            && BombingShare(CommanderPackRules.AirJobs.Prop) == 0f;
+        if (!sane)
+        {
+            CommanderPlugin.Log.LogError("Aircraft job self-check FAILED.");
+        }
+    }
+
     /// <summary>Whether the pack's rules let this side fly one more of the type now. Needs <c>airframesOwned</c>.</summary>
     private bool IsAllowedByPack(FactionHQ hq, AircraftDefinition definition)
     {
@@ -248,7 +267,7 @@ internal sealed partial class CommanderEnemyCommanderService
 
             AircraftDefinition choice = airCandidates[i].Definition;
             field = airCandidates[i].Field;
-            string job = antiShip ? "ships" : role == AirRole.Strike && bombing ? "bombing" : role?.ToString().ToLowerInvariant() ?? "any job";
+            string job = antiShip ? "ships" : role == AirRole.Fighter ? "air combat" : role == AirRole.Strike ? (bombing ? "bombing" : "strikes") : "any job";
             reason = $"for {job}, suited {GetSuitability(choice, role, bombing):0.00}, "
                 + $"{(total > 0f ? airWeights[i] / total : 1f):P0} odds among {airCandidates.Count}"
                 + (threat > 0f ? $", enemy fighters seen up to {threat:0.00}" : string.Empty);
@@ -270,25 +289,6 @@ internal sealed partial class CommanderEnemyCommanderService
         while (recent.Count > RecentLaunches)
         {
             recent.Dequeue();
-        }
-    }
-
-    /// <summary>
-    /// Pins the point of the scoring: a plane built for a job beats a trainer at it whichever mod it comes from,
-    /// and nothing is sent on a job it can't do.
-    /// </summary>
-    private static void CheckAirJobs()
-    {
-        bool sane = FighterShare(CommanderPackRules.AirJobs.Fighter) > FighterShare(CommanderPackRules.AirJobs.Light)
-            && FighterShare(CommanderPackRules.AirJobs.Attack) == 0f
-            && FighterShare(CommanderPackRules.AirJobs.Support) == 0f
-            && CloseSupportShare(CommanderPackRules.AirJobs.Attack) > CloseSupportShare(CommanderPackRules.AirJobs.Light)
-            && CloseSupportShare(CommanderPackRules.AirJobs.Transport) == 0f
-            && BombingShare(CommanderPackRules.AirJobs.Bomber) >= BomberSuitability
-            && BombingShare(CommanderPackRules.AirJobs.Prop) == 0f;
-        if (!sane)
-        {
-            CommanderPlugin.Log.LogError("Aircraft job self-check FAILED.");
         }
     }
 }

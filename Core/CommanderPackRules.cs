@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using BepInEx.Configuration;
 using HarmonyLib;
@@ -31,6 +32,7 @@ internal static class CommanderPackRules
     private static readonly Dictionary<AircraftDefinition, AirUse> Uses = new();
     private static readonly Dictionary<AircraftDefinition, AirJobs> Jobs = new();
     private static readonly Dictionary<WeaponMount, bool> Oversized = new();
+    private static readonly Dictionary<UnitDefinition, bool> Boats = new();
 
     private static bool looked;
     private static MethodInfo? useOf;
@@ -111,6 +113,27 @@ internal static class CommanderPackRules
         }
 
         return jobs;
+    }
+
+    /// <summary>
+    /// A submarine of the Submarine Pack, which is an aircraft to the game. It has a captain of its own, and a
+    /// commander that takes it for an aircraft sends it to strike a base and then to land there.
+    /// </summary>
+    internal static bool IsBoat(Aircraft aircraft)
+    {
+        UnitDefinition definition = aircraft.definition;
+        if (definition == null)
+        {
+            return false;
+        }
+
+        if (!Boats.TryGetValue(definition, out bool boat))
+        {
+            boat = aircraft.GetComponent("SubController") != null;
+            Boats[definition] = boat;
+        }
+
+        return boat;
     }
 
     /// <summary>True when an AI commander of this side may fly the aircraft at all, now or later.</summary>
@@ -234,6 +257,7 @@ internal static class CommanderPackRules
             : definition.value >= 100f ? AirJobs.Bomber : AirJobs.Attack | AirJobs.Light;
     }
 
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Another plugin's insides may change; its rules are then left out, and the commander plays on.")]
     private static void Look()
     {
         if (looked)

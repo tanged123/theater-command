@@ -2479,7 +2479,6 @@ internal sealed partial class CommanderEnemyCommanderService
             }
         }
 
-
         // The any-airframe pass must not fall back on a helicopter while there is no convoy for it
         // to ride with (ChooseAirRole's own rule). On Carrier Duel CHALLENGING bought Chicanes three
         // a review that way, and with nothing to escort they hovered over open sea between its own
@@ -2504,7 +2503,6 @@ internal sealed partial class CommanderEnemyCommanderService
             sawAnyAirbase = true;
             foreach (AircraftDefinition definition in airRosterNow)
             {
-
                 // The picket is only ever bought by TryBuyPicket. By role it is a fighter, and it
                 // is the dearest one, so once the wing was spending up every fighter buy was a
                 // Medusa - which SteerPickets then turned into a radar picket that CountRole does
@@ -2716,7 +2714,6 @@ internal sealed partial class CommanderEnemyCommanderService
                     loadout = standard?.loadout ?? BuildRoleLoadout(choice, hq, bestAirbase, ScoreStrikeStore);
                 }
             }
-
             else if (wantCargo == false && !HasTransportJob(choice))
             {
                 // Many modded helicopters come without a standard loadout and flew their escort unarmed.
@@ -2726,16 +2723,10 @@ internal sealed partial class CommanderEnemyCommanderService
                 loadout = standard?.loadout;
             }
 
-            if (TryLaunchAirframe(
-                hq,
-                state,
-                bestAirbase,
-                choice,
-                loadout,
-                DescribeAirframeJob(choice, wantCargo, standard, interceptor)
-                    + (antiShipArmed ? ", anti-ship" : radarHunter ? ", radar hunter" : theme.Length > 0 ? $", armed for {theme}" : string.Empty)
-                    + $"; chosen {reason}",
-                out float cost))
+            string task = DescribeAirframeJob(choice, wantCargo, standard, interceptor)
+                + (antiShipArmed ? ", anti-ship" : radarHunter ? ", radar hunter" : theme.Length > 0 ? $", armed for {theme}" : string.Empty)
+                + $"; chosen {reason}";
+            if (TryLaunchAirframe(hq, state, bestAirbase, choice, loadout, task, out float cost))
             {
                 return cost;
             }

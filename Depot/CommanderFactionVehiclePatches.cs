@@ -7,12 +7,12 @@ namespace GroundControlRts;
 [HarmonyPatch]
 internal static class CommanderFactionVehiclePatches
 {
+    /// <summary>Vehicles one side's depots may send out of the reserve in one round.</summary>
+    private const int AutomaticSpawnsPerRound = 2;
+
     /// <summary>Another faction's depots already logged as refusing a spawn for supply. Its refusals
     /// put nothing on screen, and a base that never fields anything reads as the AI ignoring it.</summary>
     private static readonly HashSet<VehicleDepot> LoggedRefusals = new();
-
-    /// <summary>Vehicles one side's depots may send out of the reserve in one round.</summary>
-    private const int AutomaticSpawnsPerRound = 2;
 
     /// <summary>The depot inside <c>TrySpawnVehicle</c>, for the <c>MoveFromDepot</c> it calls.</summary>
     private static VehicleDepot? spawningDepot;
@@ -127,6 +127,7 @@ internal static class CommanderFactionVehiclePatches
             __result = false;
             return false;
         }
+
         if (automatic
             && (CommanderEnemyCommanderService.HoldsArtilleryAt(__instance!, vehicleDefinition)
                 || CommanderEnemyCommanderService.HoldsSamLauncherAt(__instance!, vehicleDefinition)
