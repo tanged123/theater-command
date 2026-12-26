@@ -359,7 +359,6 @@ internal static class CommanderTacticalMapPatches
             {
                 __instance.iconImage.transform.localScale *= 1.4f;
             }
-
         }
     }
 

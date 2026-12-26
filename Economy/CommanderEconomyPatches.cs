@@ -92,7 +92,6 @@ internal static class CommanderEconomyPatches
         }
     }
 
-
     /// <summary>
     /// Enriched uranium is one faction-wide pool: every depot, airbase, carrier and rearm point sees
     /// all of it. The base game keeps it per base (a launcher or a jet could only use the bunker it
@@ -247,6 +246,7 @@ internal static class CommanderEconomyPatches
         {
             return;
         }
+
         Unit attached = __instance.attachedUnit;
         if (attached == null
             || __instance.ProductionUnit == null

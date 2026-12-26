@@ -251,10 +251,16 @@ internal sealed partial class CommanderSupplyHeliService
                 float drift = Mathf.Min(maxDistance, track.magnitude * 7f);
                 for (float d = ClearanceStepMeters; d <= drift; d += ClearanceStepMeters)
                 {
-                    Vector3 sample = from + track.normalized * d;
+                    Vector3 sample = from + (track.normalized * d);
                     sample.y = Datum.LocalSeaY + 5000f;
-                    if (Physics.SphereCast(sample, ScanRadiusMeters, Vector3.down, out RaycastHit obstacle,
-                        10000f, PhysicsLayers.StaticsMask | PhysicsLayers.ShipsMask, QueryTriggerInteraction.Ignore))
+                    if (Physics.SphereCast(
+                        sample,
+                        ScanRadiusMeters,
+                        Vector3.down,
+                        out RaycastHit obstacle,
+                        10000f,
+                        PhysicsLayers.StaticsMask | PhysicsLayers.ShipsMask,
+                        QueryTriggerInteraction.Ignore))
                     {
                         top = Mathf.Max(top, obstacle.point.ToGlobalPosition().y + StructureMarginMeters);
                     }

@@ -46,80 +46,6 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
     private static readonly Action<AIHeloTransportState, float> ManageLanding =
         AccessTools.MethodDelegate<Action<AIHeloTransportState, float>>(AccessTools.Method(typeof(AIHeloTransportState), "ManageLanding"));
 
-    // ChooseMission can order an immediate return to base for a loaded station whose
-    // definition it doesn't recognize. Bind our station before that first state change.
-    internal static bool BeginAssignedRun(AIHeloTransportState state, Aircraft aircraft, ref WeaponStation station)
-    {
-        if (Instance == null || aircraft == null || aircraft.disabled || aircraft.Player != null
-            || !Instance.assignedMissions.TryGetValue(aircraft, out CargoMission mission)
-            || mission.Cancelled || !mission.TargetOverrideActive || mission.NavalTarget != null
-            || !TrySelectNextCargoWeapon(aircraft, out WeaponStation loaded, out _))
-        {
-            return false;
-        }
-
-        station = loaded;
-        mission.LastLandingCheck = float.NegativeInfinity;
-        mission.LastTransportOverrideFixedTime = float.NegativeInfinity;
-        return TryOverrideTransportTarget(state);
-    }
-
-    internal static bool FlyAssignedRoute(AIHeloTransportState state, Aircraft aircraft, ref float altitude)
-    {
-        if (Instance == null || aircraft == null || aircraft.disabled
-            || !Instance.assignedMissions.TryGetValue(aircraft, out CargoMission mission)
-            || aircraft.Player != null || !mission.TargetOverrideActive || mission.Cancelled || mission.NavalTarget != null
-            || StateDestinationField?.GetValue(state) is not GlobalPosition target)
-        {
-            return false;
-        }
-
-        float distance = CommanderGameAccess.HorizontalDistance(aircraft.transform.position, target.ToLocalPosition());
-        if (mission.Airdrop || mission.RouteTransitActive)
-        {
-            if (aircraft.IsAutoHoverEnabled())
-            {
-                aircraft.GetControlsFilter().SetAutoHover(false);
-            }
-
-            altitude = mission.Airdrop ? 200f : 80f;
-            if (mission.RouteTransitActive)
-            {
-                return true;
-            }
-
-            if (distance < 2000f && HasDeployableCargo(aircraft))
-            {
-                OpenCargoDoors(aircraft, mission);
-            }
-
-            if (aircraft.radarAlt >= 30f && distance < Mathf.Max(80f, aircraft.speed * 6f))
-            {
-                Instance.DeployNextAssignedCargo(state);
-            }
-        }
-        else
-        {
-            ManageLanding(state, distance);
-            if (distance < 100f && aircraft.radarAlt < 3f && aircraft.speed < 10f)
-            {
-                Instance.DeployNextAssignedCargo(state);
-            }
-        }
-
-        // RunTransportMode is replaced, so it cannot take us out of the delivery state.
-        if (mission.ReleasedCargoCount > 0 && !HasDeployableCargo(aircraft)
-            && !mission.CargoClearancePending && !mission.HoverUnload
-            && Time.timeSinceLevelLoad - mission.LastCargoReleasedAt > (mission.Airdrop ? 2f : 9f)
-            && PilotField?.GetValue(state) is Pilot pilot)
-        {
-            CloseCargoDoors(mission);
-            pilot.SwitchState(mission.Airdrop ? pilot.AIHeloCombatState : pilot.AIHeloTakeoffState);
-        }
-
-        return true;
-    }
-
     private static readonly FieldInfo? GroundVehicleParachuteField = AccessTools.Field(typeof(GroundVehicle), "parachuteSystem");
     private static readonly FieldInfo? ContainerParachuteField = AccessTools.Field(typeof(Container), "parachuteSystem");
     private static readonly FieldInfo? LandingStatePointField =
@@ -325,6 +251,80 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
         statusText = string.Empty;
     }
 
+    // ChooseMission can order an immediate return to base for a loaded station whose
+    // definition it doesn't recognize. Bind our station before that first state change.
+    internal static bool BeginAssignedRun(AIHeloTransportState state, Aircraft aircraft, ref WeaponStation station)
+    {
+        if (Instance == null || aircraft == null || aircraft.disabled || aircraft.Player != null
+            || !Instance.assignedMissions.TryGetValue(aircraft, out CargoMission mission)
+            || mission.Cancelled || !mission.TargetOverrideActive || mission.NavalTarget != null
+            || !TrySelectNextCargoWeapon(aircraft, out WeaponStation loaded, out _))
+        {
+            return false;
+        }
+
+        station = loaded;
+        mission.LastLandingCheck = float.NegativeInfinity;
+        mission.LastTransportOverrideFixedTime = float.NegativeInfinity;
+        return TryOverrideTransportTarget(state);
+    }
+
+    internal static bool FlyAssignedRoute(AIHeloTransportState state, Aircraft aircraft, ref float altitude)
+    {
+        if (Instance == null || aircraft == null || aircraft.disabled
+            || !Instance.assignedMissions.TryGetValue(aircraft, out CargoMission mission)
+            || aircraft.Player != null || !mission.TargetOverrideActive || mission.Cancelled || mission.NavalTarget != null
+            || StateDestinationField?.GetValue(state) is not GlobalPosition target)
+        {
+            return false;
+        }
+
+        float distance = CommanderGameAccess.HorizontalDistance(aircraft.transform.position, target.ToLocalPosition());
+        if (mission.Airdrop || mission.RouteTransitActive)
+        {
+            if (aircraft.IsAutoHoverEnabled())
+            {
+                aircraft.GetControlsFilter().SetAutoHover(false);
+            }
+
+            altitude = mission.Airdrop ? 200f : 80f;
+            if (mission.RouteTransitActive)
+            {
+                return true;
+            }
+
+            if (distance < 2000f && HasDeployableCargo(aircraft))
+            {
+                OpenCargoDoors(aircraft, mission);
+            }
+
+            if (aircraft.radarAlt >= 30f && distance < Mathf.Max(80f, aircraft.speed * 6f))
+            {
+                Instance.DeployNextAssignedCargo(state);
+            }
+        }
+        else
+        {
+            ManageLanding(state, distance);
+            if (distance < 100f && aircraft.radarAlt < 3f && aircraft.speed < 10f)
+            {
+                Instance.DeployNextAssignedCargo(state);
+            }
+        }
+
+        // RunTransportMode is replaced, so it cannot take us out of the delivery state.
+        if (mission.ReleasedCargoCount > 0 && !HasDeployableCargo(aircraft)
+            && !mission.CargoClearancePending && !mission.HoverUnload
+            && Time.timeSinceLevelLoad - mission.LastCargoReleasedAt > (mission.Airdrop ? 2f : 9f)
+            && PilotField?.GetValue(state) is Pilot pilot)
+        {
+            CloseCargoDoors(mission);
+            pilot.SwitchState(mission.Airdrop ? pilot.AIHeloCombatState : pilot.AIHeloTakeoffState);
+        }
+
+        return true;
+    }
+
     internal static void NotifyFactionUnitRegistered(FactionHQ hq, Unit unit)
     {
         Instance?.TryAssignPendingAircraft(hq, unit);
@@ -406,6 +406,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
             if (run.Airdrop && !run.RouteTransitActive && leg.magnitude < 1200f)
             {
                 cruise = Mathf.Max(cruise, 60f);
+
                 // Fly through the drop instead of braking to hover over it.
                 Vector3 track = runAircraft.rb.linearVelocity;
                 track.y = 0f;
@@ -413,13 +414,13 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
                 Vector3 direction = passing ? track : leg;
                 if (direction.sqrMagnitude > 1f)
                 {
-                    destination = runAircraft.GlobalPosition() + direction.normalized * 2500f;
+                    destination = runAircraft.GlobalPosition() + (direction.normalized * 2500f);
                 }
             }
 
             if (!run.Airdrop && !run.RouteTransitActive)
             {
-                cruise = Mathf.Min(cruise, 45f + Mathf.Max(0f, leg.magnitude - 500f) * 0.1f);
+                cruise = Mathf.Min(cruise, 45f + (Mathf.Max(0f, leg.magnitude - 500f) * 0.1f));
             }
 
             altitudeHold = Mathf.Max(minimum, cruise);
@@ -468,6 +469,43 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
         }
 
         aircraft.GetInputs().customAxis1 = 0f;
+    }
+
+    /// <summary>
+    /// What the cargo itself costs (nothing rides free). A vehicle costs
+    /// what the depot sells it for, live, so the Unit Prices profile reaches it. The depot sells no
+    /// containers, so a load with a shelf is priced by the kilogram like a BUY.
+    /// </summary>
+    internal static float GetCargoCost(AircraftDefinition aircraft, Loadout? loadout)
+    {
+        HardpointSet[]? sets = aircraft.unitPrefab != null
+            ? aircraft.unitPrefab.GetComponent<Aircraft>()?.weaponManager?.hardpointSets
+            : null;
+        if (loadout == null || sets == null)
+        {
+            return 0f;
+        }
+
+        float cost = 0f;
+        for (int i = 0; i < loadout.mounts.Count && i < sets.Length; i++)
+        {
+            WeaponMount? mount = loadout.mounts[i].WeaponMount;
+            if (mount != null)
+            {
+                if (loadout.mounts[i].CargoLoad is CargoLoad payload)
+                {
+                    foreach (string key in payload.CarriedUnits)
+                    {
+                        if (Encyclopedia.Lookup.TryGetValue(key, out var item))
+                        {
+                            cost += sets[i].hardpoints.Count * GetCargoUnitCost(item);
+                        }
+                    }
+                }
+            }
+        }
+
+        return cost;
     }
 
     /// <summary>The same total as <see cref="GetCargoCost"/>, read off the window's bays.</summary>
@@ -1187,43 +1225,6 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
         return definition?.unitPrefab != null;
     }
 
-    /// <summary>
-    /// What the cargo itself costs (nothing rides free). A vehicle costs
-    /// what the depot sells it for, live, so the Unit Prices profile reaches it. The depot sells no
-    /// containers, so a load with a shelf is priced by the kilogram like a BUY.
-    /// </summary>
-    internal static float GetCargoCost(AircraftDefinition aircraft, Loadout? loadout)
-    {
-        HardpointSet[]? sets = aircraft.unitPrefab != null
-            ? aircraft.unitPrefab.GetComponent<Aircraft>()?.weaponManager?.hardpointSets
-            : null;
-        if (loadout == null || sets == null)
-        {
-            return 0f;
-        }
-
-        float cost = 0f;
-        for (int i = 0; i < loadout.mounts.Count && i < sets.Length; i++)
-        {
-            WeaponMount? mount = loadout.mounts[i].WeaponMount;
-            if (mount != null)
-            {
-                if (loadout.mounts[i].CargoLoad is CargoLoad payload)
-                {
-                    foreach (string key in payload.CarriedUnits)
-                    {
-                        if (Encyclopedia.Lookup.TryGetValue(key, out var item))
-                        {
-                            cost += sets[i].hardpoints.Count * GetCargoUnitCost(item);
-                        }
-                    }
-                }
-            }
-        }
-
-        return cost;
-    }
-
     /// <summary>A SAM site's own runs stay free: the player never picked that load.</summary>
     private static bool IsSamSiteRun(string supportSummary)
     {
@@ -1244,7 +1245,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
 
     private static UnitDefinition[] GetMountCargo(WeaponMount mount)
     {
-        return MountCargo.TryGetValue(mount, out var cargo) ? cargo : Array.Empty<UnitDefinition>();
+        return MountCargo.TryGetValue(mount, out UnitDefinition[]? cargo) ? cargo : Array.Empty<UnitDefinition>();
     }
 
     /// <summary>The profile's price wins for every load, whatever it would cost by default.</summary>

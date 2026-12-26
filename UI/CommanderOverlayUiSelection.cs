@@ -662,7 +662,8 @@ internal sealed partial class CommanderOverlayUi
             CommanderUiTheme.MutedLabel);
         float delta = CommanderAirCommandUi.AltitudeSlider(
             new Rect(x + labelWidth, y + 4f, width - labelWidth - valueWidth - 6f, 12f),
-            altitude, CommanderAirCommandService.HasRotaryPilot(lead));
+            altitude,
+            CommanderAirCommandService.HasRotaryPilot(lead));
         CommanderUiTheme.FitLabel(
             new Rect(x + width - valueWidth, y, valueWidth, 20f),
             $"{CommanderAirCommandService.FormatTargetAltitude(altitude)}  |  {lead.radarAlt:0} m AGL",
