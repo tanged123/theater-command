@@ -282,7 +282,8 @@ internal sealed partial class CommanderAirCommandService
         }
 
         float limit = nearHangar ? TaxiHangarExitSpeed : turning ? TaxiTurnSpeed : TaxiStraightSpeed;
-        float following = GetFollowingSpeed(aircraft, taxi);
+        bool directed = CommanderPackRules.IsTrafficDirected(taxi == null ? null : TaxiAirbaseRef(taxi));
+        float following = directed ? float.MaxValue : GetFollowingSpeed(aircraft, taxi);
         limit = Mathf.Min(limit, following);
 
         // Waiting for the aeroplane ahead is not stuck.
@@ -300,7 +301,10 @@ internal sealed partial class CommanderAirCommandService
         if (outbound && taxi != null)
         {
             FreeStuckDeck(aircraft, taxi);
-            GiveUpTaxiWait(aircraft, taxi);
+            if (!directed)
+            {
+                GiveUpTaxiWait(aircraft, taxi);
+            }
         }
     }
 
@@ -495,93 +499,12 @@ internal sealed partial class CommanderAirCommandService
             return false;
         }
 
-        // Not onto a runway someone is landing on (see MayTurnFinal), nor down one with an aeroplane
-        // standing on it. Only wait: shoving the blocker aside tips it over on rough ground. Past
-        // BlockedGiveUpSeconds the airframe goes back to stock to break mutual waits.
-        Aircraft? blocker = FindAircraftAhead(usage.Value, aircraft);
-        bool blocked = blocker != null;
-        if (!blocked)
-        {
-            BlockedSince.Remove(aircraft);
-        }
-        else if (!BlockedSince.TryGetValue(aircraft, out float since))
-        {
-            BlockedSince[aircraft] = Time.time;
-        }
-        else if (Time.time - since > BlockedGiveUpSeconds)
-        {
-            BlockedSince.Remove(aircraft);
-            CommanderPlugin.Log.LogInfo(
-                $"{CommanderGameAccess.GetUnitLabel(aircraft)} could not take off past aircraft standing on runway {usage.Value.Runway.GetName(usage.Value.Reverse)} for {BlockedGiveUpSeconds:0} s ({CommanderGameAccess.GetUnitLabel(blocker!)}, {blocker!.pilots[0].currentState?.GetType().Name} '{blocker.pilots[0].currentState?.stateDisplayName}'); returned to stock.");
-            aircraft.ReturnToInventory();
-            return true;
-        }
-
-        // Lined up for long, the takeoff goes first and only waits for a lander already rolling out;
-        // otherwise landers keep going round because it stands on the runway.
-        if (!LinedUpSince.TryGetValue(aircraft, out float linedUp))
-        {
-            if (LinedUpSince.Count > 256)
-            {
-                LinedUpSince.Clear();
-            }
-
-            LinedUpSince[aircraft] = linedUp = Time.time;
-        }
-
-        bool priority = Time.time - linedUp > TakeoffPrioritySeconds;
-        if (IsLandingTrafficFor(usage.Value.Runway, aircraft, groundOnly: priority) || blocked)
-        {
-            ControlInputs waiting = aircraft.GetInputs();
-            waiting.throttle = 0f;
-            waiting.brake = 1f;
-            return true;
-        }
-
-        Vector3 runway = usage.Value.Runway.GetDirection(usage.Value.Reverse);
-        runway.y = 0f;
-        Vector3 facing = aircraft.transform.forward;
-        facing.y = 0f;
-        float offDegrees = Vector3.Angle(facing, runway);
-        if (runway.sqrMagnitude < 0.01f || offDegrees < (LineUpTurns.Contains(aircraft) ? LineUpDoneDegrees : LineUpTurnDegrees))
-        {
-            LineUpTurns.Remove(aircraft);
-            LinedUpSince.Remove(aircraft);
-            return false;
-        }
-
-        if (aircraft.speed > LineUpStopSpeed)
-        {
-            ControlInputs inputs = aircraft.GetInputs();
-            inputs.throttle = 0f;
-            inputs.brake = 1f;
-            return true;
-        }
-
-        // Stopped: pivot on the spot a little every physics step, the way a tug turns it, yaw only so
-        // pitch and roll stay whatever the gear is sitting on. Every part moves with the airframe
-        // (MoveAircraft); turning the airframe alone is what tore the first version's Ifrits apart.
-        if (LineUpTurns.Add(aircraft))
-        {
-            CommanderPlugin.Log.LogInfo(
-                $"{CommanderGameAccess.GetUnitLabel(aircraft)} reached runway {usage.Value.Runway.GetName(usage.Value.Reverse)} "
-                    + $"{offDegrees:0} deg off its heading; stopped and pivoting on the spot instead of swinging round at the threshold.");
-        }
-
-        float step = Mathf.Min(offDegrees - LineUpDoneDegrees, LineUpPivotDegreesPerSecond * Time.fixedDeltaTime);
-        Quaternion pivot = Quaternion.AngleAxis(Mathf.Sign(Vector3.SignedAngle(facing, runway, Vector3.up)) * step, Vector3.up);
-        CommanderGameAccess.MoveAircraft(aircraft, aircraft.transform.position, pivot * aircraft.transform.rotation, Vector3.zero);
-        ControlInputs held = aircraft.GetInputs();
-        held.throttle = 0f;
-        held.brake = 1f;
-        if (offDegrees - step > LineUpDoneDegrees)
+        if (!CommanderPackRules.IsTrafficDirected(usage.Value.Runway.airbase) && HoldForRunwayTraffic(aircraft, usage.Value))
         {
             return true;
         }
 
-        LineUpTurns.Remove(aircraft);
-        LinedUpSince.Remove(aircraft);
-        return false;
+        return PivotToRunway(aircraft, usage.Value);
     }
 
     /// <summary>
@@ -833,6 +756,104 @@ internal sealed partial class CommanderAirCommandService
     internal static float GetSafeFuelLevel(Airbase? airbase, AircraftDefinition definition)
     {
         return airbase != null && GetRunwayOverruns(airbase, definition) > 0 ? definition.aircraftParameters.DefaultFuelLevel : 1f;
+    }
+
+    /// <summary>Holds an aeroplane at its runway while somebody lands on it or stands on it. True while it waits.</summary>
+    private static bool HoldForRunwayTraffic(Aircraft aircraft, Airbase.Runway.RunwayUsage usage)
+    {
+        // Not onto a runway someone is landing on (see MayTurnFinal), nor down one with an aeroplane
+        // standing on it. Only wait: shoving the blocker aside tips it over on rough ground. Past
+        // BlockedGiveUpSeconds the airframe goes back to stock to break mutual waits.
+        Aircraft? blocker = FindAircraftAhead(usage, aircraft);
+        bool blocked = blocker != null;
+        if (!blocked)
+        {
+            BlockedSince.Remove(aircraft);
+        }
+        else if (!BlockedSince.TryGetValue(aircraft, out float since))
+        {
+            BlockedSince[aircraft] = Time.time;
+        }
+        else if (Time.time - since > BlockedGiveUpSeconds)
+        {
+            BlockedSince.Remove(aircraft);
+            CommanderPlugin.Log.LogInfo(
+                $"{CommanderGameAccess.GetUnitLabel(aircraft)} could not take off past aircraft standing on runway {usage.Runway.GetName(usage.Reverse)} for {BlockedGiveUpSeconds:0} s ({CommanderGameAccess.GetUnitLabel(blocker!)}, {blocker!.pilots[0].currentState?.GetType().Name} '{blocker.pilots[0].currentState?.stateDisplayName}'); returned to stock.");
+            aircraft.ReturnToInventory();
+            return true;
+        }
+
+        // Lined up for long, the takeoff goes first and only waits for a lander already rolling out;
+        // otherwise landers keep going round because it stands on the runway.
+        if (!LinedUpSince.TryGetValue(aircraft, out float linedUp))
+        {
+            if (LinedUpSince.Count > 256)
+            {
+                LinedUpSince.Clear();
+            }
+
+            LinedUpSince[aircraft] = linedUp = Time.time;
+        }
+
+        bool priority = Time.time - linedUp > TakeoffPrioritySeconds;
+        if (IsLandingTrafficFor(usage.Runway, aircraft, groundOnly: priority) || blocked)
+        {
+            ControlInputs waiting = aircraft.GetInputs();
+            waiting.throttle = 0f;
+            waiting.brake = 1f;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Turns an aeroplane on the spot until it faces down its runway. True while it turns.</summary>
+    private static bool PivotToRunway(Aircraft aircraft, Airbase.Runway.RunwayUsage usage)
+    {
+        Vector3 runway = usage.Runway.GetDirection(usage.Reverse);
+        runway.y = 0f;
+        Vector3 facing = aircraft.transform.forward;
+        facing.y = 0f;
+        float offDegrees = Vector3.Angle(facing, runway);
+        if (runway.sqrMagnitude < 0.01f || offDegrees < (LineUpTurns.Contains(aircraft) ? LineUpDoneDegrees : LineUpTurnDegrees))
+        {
+            LineUpTurns.Remove(aircraft);
+            LinedUpSince.Remove(aircraft);
+            return false;
+        }
+
+        if (aircraft.speed > LineUpStopSpeed)
+        {
+            ControlInputs inputs = aircraft.GetInputs();
+            inputs.throttle = 0f;
+            inputs.brake = 1f;
+            return true;
+        }
+
+        // Stopped: pivot on the spot a little every physics step, the way a tug turns it, yaw only so
+        // pitch and roll stay whatever the gear is sitting on. Every part moves with the airframe
+        // (MoveAircraft); turning the airframe alone is what tore the first version's Ifrits apart.
+        if (LineUpTurns.Add(aircraft))
+        {
+            CommanderPlugin.Log.LogInfo(
+                $"{CommanderGameAccess.GetUnitLabel(aircraft)} reached runway {usage.Runway.GetName(usage.Reverse)} "
+                    + $"{offDegrees:0} deg off its heading; stopped and pivoting on the spot instead of swinging round at the threshold.");
+        }
+
+        float step = Mathf.Min(offDegrees - LineUpDoneDegrees, LineUpPivotDegreesPerSecond * Time.fixedDeltaTime);
+        Quaternion pivot = Quaternion.AngleAxis(Mathf.Sign(Vector3.SignedAngle(facing, runway, Vector3.up)) * step, Vector3.up);
+        CommanderGameAccess.MoveAircraft(aircraft, aircraft.transform.position, pivot * aircraft.transform.rotation, Vector3.zero);
+        ControlInputs held = aircraft.GetInputs();
+        held.throttle = 0f;
+        held.brake = 1f;
+        if (offDegrees - step > LineUpDoneDegrees)
+        {
+            return true;
+        }
+
+        LineUpTurns.Remove(aircraft);
+        LinedUpSince.Remove(aircraft);
+        return false;
     }
 
     /// <summary>

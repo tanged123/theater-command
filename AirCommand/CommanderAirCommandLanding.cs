@@ -230,6 +230,12 @@ internal sealed partial class CommanderAirCommandService
             return false;
         }
 
+        // Ground Traffic put it away to clear a jam: neither a failed takeoff nor anything to rescue.
+        if (CommanderPackRules.WasPutAway(aircraft))
+        {
+            return false;
+        }
+
         // Already on a commanded field: the landing tick owns this aeroplane and is either parking
         // it on a capture or servicing it. Blocking the ejection is the whole job.
         bool hasMission = service.missions.TryGetValue(aircraft, out AirMission mission);
