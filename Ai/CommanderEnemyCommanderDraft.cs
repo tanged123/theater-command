@@ -4,7 +4,7 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// The quartermaster: how the enemy commander drafts an army for Ground Control Draft, and what the
+/// The quartermaster: how the enemy commander drafts an army for Theater Command Draft, and what the
 /// player's AUTO-FILL runs. A partial of the enemy service because it reads the same classifiers the
 /// buy loop does (combat vehicle, air defence, air role, SAM site parts), so a vehicle that loop
 /// would never buy is not drafted either.

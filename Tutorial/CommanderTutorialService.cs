@@ -5,7 +5,7 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// Ground Control Tutorial: the duel's map against a passive enemy, walked through one step at a
+/// Theater Command Tutorial: the duel's map against a passive enemy, walked through one step at a
 /// time. Each step watches for the thing it asks for (a supply purchase, a blueprint, a captured
 /// base) and moves on by itself once it sees it, so the player learns by doing it rather than by
 /// reading about it. It only reads state the other services already keep.
@@ -116,7 +116,7 @@ internal sealed class CommanderTutorialService : ICommanderTickPersistent, IComm
 
     /// <summary>True on the shipped tutorial, which is also a duel mission (see <c>IsDuelMission</c>).</summary>
     internal static bool IsTutorialMission =>
-        CommanderFeatureGate.MissionName.IndexOf("Ground Control Tutorial", StringComparison.OrdinalIgnoreCase) >= 0;
+        CommanderFeatureGate.MissionName.IndexOf("Theater Command Tutorial", StringComparison.OrdinalIgnoreCase) >= 0;
 
     internal int StepIndex { get; private set; }
 

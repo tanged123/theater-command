@@ -4,7 +4,7 @@ using NuclearOption.SavedMission;
 namespace GroundControlRts;
 
 /// <summary>
-/// Ground Control Team Duel PvE: the host picks the AI's side at random when the mission loads, by
+/// Theater Command Team Duel PvE: the host picks the AI's side at random when the mission loads, by
 /// closing that faction to players (<c>preventJoin</c>). A mission file has no dice, so the JSON leaves
 /// both sides joinable and this decides. <c>FactionHQ.OnMissionLoad</c> runs on the server only and
 /// copies the mission's <c>preventJoin</c> into a SyncVar, so writing that SyncVar after it reaches
@@ -13,7 +13,7 @@ namespace GroundControlRts;
 [HarmonyPatch(typeof(FactionHQ), "OnMissionLoad")]
 internal static class CommanderTeamDuelPvePatches
 {
-    internal const string MissionName = "Ground Control Team Duel PvE";
+    internal const string MissionName = "Theater Command Team Duel PvE";
 
     /// <summary>Not <c>UnityEngine.Random</c>: the map seeds that with 42 while it loads.</summary>
     private static readonly System.Random Dice = new();

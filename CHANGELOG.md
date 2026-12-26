@@ -1,5 +1,20 @@
 ﻿# Changelog
 
+## Theater Command 0.3.1
+
+- The bundled missions are called "Theater Command ..." instead of "Ground Control ...", as the license asks. Unedited copies under the old names are removed when the new ones are installed.
+
+## Theater Command 0.3.0
+
+- New mission `Modpack Test RTS`: an AI commander on each side, at the highest difficulty and with more money than it can spend, on bases 20 km apart. It also plays while you spectate.
+- With an AI commander on every side, opening the command view takes your own side over from its AI until you close the view.
+- Those matches are recorded in `BepInEx/theater-command-matches`: what each side fields, loses and researches, with prices, and its funds every minute.
+
+## Theater Command 0.2.0
+
+- Leaving the command view without an aircraft opens the full map again if it was open before, so the airbase choice comes back.
+- No more stall of about 130 ms every 5 seconds: units and their parts come from the game's unit list instead of searches through every loaded object, and the techs reach the units in the field one kind a frame.
+
 ## Theater Command 0.1.0
 
 First version under this name, from legally-distinct-control 1.0.0.9. Not played yet.

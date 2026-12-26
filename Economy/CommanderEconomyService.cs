@@ -1814,7 +1814,7 @@ internal sealed partial class CommanderEconomyService
             CollectFactoryProducts(productionOptions, CommanderGameAccess.GetSupplyHq());
         }
 
-        Factory[] factories = Object.FindObjectsOfType<Factory>();
+        Factory[] factories = CommanderSceneIndex.OnUnits<Factory>();
         for (int i = 0; i < factories.Length; i++)
         {
             Factory factory = factories[i];

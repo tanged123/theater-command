@@ -1537,7 +1537,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
     {
         depots.Clear();
 
-        VehicleDepot[] sceneDepots = UnityEngine.Object.FindObjectsOfType<VehicleDepot>();
+        VehicleDepot[] sceneDepots = CommanderSceneIndex.OnUnits<VehicleDepot>();
         FactionHQ? localHq = CommanderGameAccess.GetLocalHq();
         for (int i = 0; i < sceneDepots.Length; i++)
         {

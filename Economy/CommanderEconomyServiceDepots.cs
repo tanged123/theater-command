@@ -494,7 +494,7 @@ internal sealed partial class CommanderEconomyService
         Unit? best = null;
         int bestRank = int.MinValue;
         List<Unit> owned = new();
-        foreach (VehicleDepot depot in Object.FindObjectsOfType<VehicleDepot>())
+        foreach (VehicleDepot depot in CommanderSceneIndex.OnUnits<VehicleDepot>())
         {
             Unit? owner = depot == null ? null : CommanderGameAccess.GetDepotOwner(depot);
             if (owner != null && !owner.disabled && owner.NetworkHQ == hq && !IsBuiltNavalDock(owner))

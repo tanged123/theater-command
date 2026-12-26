@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace GroundControlRts;
@@ -69,12 +69,12 @@ internal sealed partial class CommanderEconomyService
     }
 
     /// <summary>Every <c>Factory</c> in the scene, found once a frame: a review asks the ladder
-    /// several times, and <c>FindObjectsOfType</c> walks every object each time.</summary>
+    /// several times.</summary>
     private static Factory[] GetFactories()
     {
         if (factoriesFrame != Time.frameCount)
         {
-            factoriesThisFrame = Object.FindObjectsOfType<Factory>();
+            factoriesThisFrame = CommanderSceneIndex.OnUnits<Factory>();
             factoriesFrame = Time.frameCount;
         }
 

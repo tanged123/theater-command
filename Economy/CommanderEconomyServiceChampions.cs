@@ -4,7 +4,7 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// Ground Control Champions: the player holds one airbase, dealt at random, and the enemy commander
+/// Theater Command Champions: the player holds one airbase, dealt at random, and the enemy commander
 /// holds every other one. A mission file cannot say "a random base" (no variables, no dice), so the
 /// JSON hands the player's faction one fixed base and no buildings, and this deals the real start
 /// once per mission. Winning needs nothing new: <see cref="CommanderVictoryService"/> already ends
@@ -188,7 +188,7 @@ internal sealed partial class CommanderEconomyService
     }
 
     /// <summary>
-    /// Ground Control Draft's one piece of setup: a munitions bunker near <paramref name="anchor"/>
+    /// Theater Command Draft's one piece of setup: a munitions bunker near <paramref name="anchor"/>
     /// (the side's first depot), because the duel's buildings carry no ammunition shelf and a draft
     /// cannot build one. It never runs dry once the battle starts (<c>RefillDraftBuildings</c>).
     /// </summary>
@@ -201,7 +201,7 @@ internal sealed partial class CommanderEconomyService
     private static List<Transform> DoorsNear(Vector3 point, float meters)
     {
         List<Transform> doors = new();
-        foreach (VehicleDepot depot in Object.FindObjectsOfType<VehicleDepot>())
+        foreach (VehicleDepot depot in CommanderSceneIndex.OnUnits<VehicleDepot>())
         {
             Transform? door = depot != null ? CommanderGameAccess.GetDepotSpawnTransform(depot) : null;
             if (door != null && FastMath.InRange(door.position, point, meters))
@@ -242,7 +242,7 @@ internal sealed partial class CommanderEconomyService
     /// </summary>
     private static void DealRadarStations(GlobalPosition home, FactionHQ localHq, FactionHQ enemyHq)
     {
-        Building[] buildings = Object.FindObjectsOfType<Building>();
+        Building[] buildings = CommanderSceneIndex.Units<Building>();
         Building? nearest = null;
         float best = float.MaxValue;
         foreach (Building building in buildings)
@@ -618,7 +618,7 @@ internal sealed partial class CommanderEconomyService
         // Every base now has two depots side by side, and a verge clear of one door can be the
         // other's doorway: the clear-spot search sees buildings, not the empty lane in front of one.
         List<Transform> doors = new();
-        foreach (VehicleDepot other in Object.FindObjectsOfType<VehicleDepot>())
+        foreach (VehicleDepot other in CommanderSceneIndex.OnUnits<VehicleDepot>())
         {
             Transform? otherDoor = other != null && ReferenceEquals(other.HQ, hq)
                 ? CommanderGameAccess.GetDepotSpawnTransform(other)

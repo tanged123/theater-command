@@ -43,6 +43,10 @@ internal sealed class CommanderModeController : MonoBehaviour
     // the player just spawned from the map, which still hands them the cockpit.
     private Aircraft? flyingOnEntry;
 
+    // The full map was up on entry (the airbase choice, or the hangar, which goes back to it). With
+    // no aircraft it is the only way to one, so leaving the mode opens it again.
+    private bool mapOnEntry;
+
     internal bool IsActive { get; private set; }
 
     internal void Toggle()
@@ -106,6 +110,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         // First, so a guest's request is heard however the rest of the frame goes. Core tier: a
         // guest may be commanding while the host is flying and never opens RTS mode.
         services.Register(new CommanderNetwork());
+        services.Register(new CommanderSceneIndex());
 
         CommanderSelectionService selectionService = services.Register(new CommanderSelectionService());
         CommanderGroupService groupService = services.Register(new CommanderGroupService(selectionService));
@@ -165,12 +170,15 @@ internal sealed class CommanderModeController : MonoBehaviour
         // Core tier: bans are a rule of the match on every mission, RTS mode open or not.
         services.Register(new CommanderUnitBanService());
 
-        // Only does anything on Ground Control Tutorial; it reads the economy, supply and orders.
+        // Only does anything on Theater Command Tutorial; it reads the economy, supply and orders.
         services.Register(new CommanderTutorialService(), CommanderTier.Advanced);
         services.Register(new CommanderEnemyCommanderService(), CommanderTier.Advanced);
 
         // Core tier: the round has to be able to end whether or not RTS mode is open.
         services.Register(new CommanderVictoryService());
+
+        // Core tier: a match between two AI commanders is mostly watched from outside the view.
+        services.Register(new CommanderMatchRecord());
 
         // Core tier: fog of war is a rule of the match, RTS mode open or not.
         services.Register(new CommanderFogOfWarService());
@@ -378,6 +386,7 @@ internal sealed class CommanderModeController : MonoBehaviour
             CommanderAircraftMenuPatches.Current!.ReturnToMap();
         }
 
+        mapOnEntry = DynamicMap.mapMaximized;
         if (cameraController == null || !cameraController.TryActivate())
         {
             CommanderPlugin.Log.LogWarning("RTS mode could not start because the free camera is not available yet.");
@@ -442,6 +451,12 @@ internal sealed class CommanderModeController : MonoBehaviour
         }
 
         cameraController?.Deactivate(restorePreviousCamera);
+        if (restorePreviousCamera && flying == null && mapOnEntry && SceneSingleton<DynamicMap>.i is DynamicMap map && map != null)
+        {
+            DynamicMap.AllowedToOpen = true;
+            map.Maximize();
+        }
+
         flyingOnEntry = null;
         CommanderPlugin.Log.LogInfo($"RTS mode disabled ({reason}).");
     }

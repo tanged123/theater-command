@@ -5,7 +5,7 @@ An RTS command mode for **Nuclear Option 0.35**, made to run inside a large set 
 It is based on Ground Control (RTS) by simonsimme and contributors: https://github.com/simonsimme/Ground-Controll-RTS. It starts from [legally-distinct-control](https://github.com/falcon256/legally-distinct-control) 1.0.0.9 by falcon256, the unofficial port to 0.35. It is not an official version of either, and it is non-commercial under the same [license](LICENSE).
 
 > [!WARNING]
-> **Experimental.** This version builds against game version 0.35.4 but has not been played yet.
+> **Experimental.** This version builds against game version 0.35.4 and has only been tried briefly in the game.
 
 ## What differs from the port
 
