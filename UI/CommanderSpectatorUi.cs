@@ -4,7 +4,7 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// What a spectator sees of a match between AI commanders: one panel on the left with how each side
+/// What a spectator sees of a match between AI commanders: one panel at the top right with how each side
 /// stands, from <see cref="CommanderMatchRecord"/>. It takes no clicks.
 /// </summary>
 internal static class CommanderSpectatorUi
@@ -24,7 +24,7 @@ internal static class CommanderSpectatorUi
             return;
         }
 
-        Rect panel = new(Margin, Top, Width, (Padding * 2f) + (SideHeight * sides.Count) - 14f);
+        Rect panel = new(CommanderUiScale.Width - Margin - Width, Top, Width, (Padding * 2f) + (SideHeight * sides.Count) - 14f);
         GUI.Box(panel, string.Empty, CommanderUiTheme.Panel);
         float y = panel.y + Padding;
         foreach (CommanderMatchRecord.Standing side in sides)
