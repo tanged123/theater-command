@@ -156,7 +156,7 @@ internal sealed partial class CommanderEconomyService
     /// </summary>
     private void AdoptMissionBuildings()
     {
-        if (!CommanderFeatureGate.IsTaggedMission || NetworkManagerNuclearOption.i == null || !NetworkManagerNuclearOption.i.Server.Active)
+        if (!CommanderFeatureGate.IsTaggedMission || CommanderNetwork.Manager == null || !CommanderNetwork.Manager.Server.Active)
         {
             return;
         }

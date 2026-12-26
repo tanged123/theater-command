@@ -178,7 +178,7 @@ internal sealed partial class CommanderEnemyCommanderService
     }
 
     /// <summary>A weighted roll among the fighting vehicles that fit, damped by what is already drafted:
-    /// the same spread the buy loop's <see cref="Choose"/> gets from its owned counts.</summary>
+    /// the same spread the buy loop's <see cref="DrawVehicle"/> gets from its owned counts.</summary>
     private static DraftEntry? PickGround(
         IReadOnlyList<DraftEntry> roster,
         Dictionary<string, int> picks,

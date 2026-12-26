@@ -34,6 +34,7 @@ internal static class CommanderFeatureGate
         // Read every frame rather than cached with the name: the editor's toggle changes it under the
         // same name, and a scan of half a dozen tags is nothing.
         IsTaggedMission = GameManager.gameState != GameState.Editor && HasTag(MissionManager.CurrentMission);
+        CommanderPackRules.SetExactDepots(AdvancedFeaturesEnabled);
         string currentName = MissionManager.CurrentMission?.Name?.Trim() ?? string.Empty;
         if (initialized && string.Equals(MissionName, currentName, StringComparison.Ordinal))
         {
@@ -58,6 +59,7 @@ internal static class CommanderFeatureGate
         IsTaggedMission = false;
         manuallyUnlocked = false;
         initialized = false;
+        CommanderPackRules.SetExactDepots(false);
     }
 
     internal static bool HasTag(Mission? mission)

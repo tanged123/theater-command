@@ -122,12 +122,18 @@ internal sealed class CommanderNetwork : ICommanderTickPersistent
     /// <summary>True on the host while it is carrying out a guest's request.</summary>
     internal static bool IsHandlingGuest => Sender != null;
 
+    /// <summary>
+    /// The game's network manager, or null before the menu has loaded it. Asking the game itself that early
+    /// writes an error each time, and this is asked every frame.
+    /// </summary>
+    internal static NetworkManagerNuclearOption? Manager => NetworkManagerNuclearOption.IsLoaded ? NetworkManagerNuclearOption.i : null;
+
     /// <summary>A client in someone else's match: its commander clicks have to go to the host.</summary>
     internal static bool IsGuest
     {
         get
         {
-            NetworkManagerNuclearOption? manager = NetworkManagerNuclearOption.i;
+            NetworkManagerNuclearOption? manager = Manager;
             return manager != null
                 && manager.Client != null
                 && manager.Client.Active
@@ -169,7 +175,7 @@ internal sealed class CommanderNetwork : ICommanderTickPersistent
     {
         get
         {
-            NetworkServer? server = NetworkManagerNuclearOption.i?.Server;
+            NetworkServer? server = Manager?.Server;
             if (server == null || !server.Active)
             {
                 return false;
@@ -198,7 +204,7 @@ internal sealed class CommanderNetwork : ICommanderTickPersistent
     public void TickPersistent()
     {
         FlushDestinations();
-        NetworkManagerNuclearOption? manager = NetworkManagerNuclearOption.i;
+        NetworkManagerNuclearOption? manager = Manager;
         if (!registered || manager == null)
         {
             return;
@@ -478,7 +484,7 @@ internal sealed class CommanderNetwork : ICommanderTickPersistent
     /// </summary>
     internal static void SendToFaction(FactionHQ hq, string verb, params string[] args)
     {
-        NetworkServer? server = NetworkManagerNuclearOption.i?.Server;
+        NetworkServer? server = Manager?.Server;
         if (server == null || !server.Active)
         {
             return;
@@ -766,7 +772,7 @@ internal sealed class CommanderNetwork : ICommanderTickPersistent
     /// <summary>Sends one payload from a guest to the host, split if it is over the wire limit.</summary>
     private static void SendToHost(string text)
     {
-        NetworkClient? client = NetworkManagerNuclearOption.i?.Client;
+        NetworkClient? client = Manager?.Client;
         if (client != null)
         {
             SendPieces(text, piece => client.Send(new CommanderNetMessage { Text = piece }));
@@ -1106,7 +1112,7 @@ internal sealed class CommanderNetwork : ICommanderTickPersistent
 
     private static FactionHQ? GetDedicatedStandIn()
     {
-        NetworkManagerNuclearOption? manager = NetworkManagerNuclearOption.i;
+        NetworkManagerNuclearOption? manager = Manager;
         if (ActingHq != null || manager?.Server == null || !manager.Server.Active)
         {
             return null;

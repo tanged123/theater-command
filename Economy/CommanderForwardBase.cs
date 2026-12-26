@@ -82,7 +82,7 @@ internal static class CommanderForwardBase
             return;
         }
 
-        ServerObjectManager? som = NetworkManagerNuclearOption.i?.ServerObjectManager;
+        ServerObjectManager? som = CommanderNetwork.Manager?.ServerObjectManager;
         Mission? mission = MissionManager.CurrentMission;
         if (som == null || mission == null)
         {
@@ -646,7 +646,7 @@ internal static class CommanderForwardBase
         airbase.SetDisabled(true);
         airbase.CurrentHQ?.RemoveAirbase(airbase);
         MissionManager.CurrentMission?.airbases.Remove(airbase.SavedAirbase);
-        ServerObjectManager? som = NetworkManagerNuclearOption.i?.ServerObjectManager;
+        ServerObjectManager? som = CommanderNetwork.Manager?.ServerObjectManager;
         if (som != null && airbase.Identity != null)
         {
             som.Destroy(airbase.Identity, true);

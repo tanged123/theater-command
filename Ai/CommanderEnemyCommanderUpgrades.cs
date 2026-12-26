@@ -15,11 +15,6 @@ internal sealed partial class CommanderEnemyCommanderService
     /// launchers of nearly the same grade never trade places review after review.</summary>
     private const float AirDefenceUpgradeValueRatio = 2f;
 
-    /// <summary>A base launcher is outclassed by one on the roster costing up to this many times
-    /// more: the AFV6 AA (7.5) outclasses the LCV25 AA (1.5), while the 75-100 gun mounts are a
-    /// different purchase and leave the AFV6 alone.</summary>
-    private const float OutclassedAirDefenceRatio = 6f;
-
     /// <summary>Scaled seconds a builder may stand with no blueprint and nothing to repair before a
     /// capped commander scraps it.</summary>
     private const float IdleBuilderScrapSeconds = 600f;
@@ -67,37 +62,10 @@ internal sealed partial class CommanderEnemyCommanderService
             && !CommanderRadarService.IsRadarGuidedLauncherDefinition(definition);
     }
 
-    /// <summary>
-    /// A base launcher the plan roll skips because the roster has a better one. Air defence is weighed
-    /// by type, so without this the cheapest launcher in a class gets bought most.
-    /// Only one the budget can pay for counts.
-    /// </summary>
-    private bool IsOutclassedAirDefence(VehicleDefinition definition, float budget)
+    /// <summary>LADS and CRAM come before the Boltstrike, the order the fund keeps too.</summary>
+    private bool WaitsForRingGuns(VehicleDefinition definition)
     {
-        // The forced buy's roll keeps the same order as the fund: LADS and CRAM first.
-        if (ringGunsFirst && definition.unitName == BoltstrikeName)
-        {
-            return true;
-        }
-
-        if (!IsRingAirDefence(definition))
-        {
-            return false;
-        }
-
-        for (int i = 0; i < catalog.Count; i++)
-        {
-            float value = catalog[i].value;
-            if (value > definition.value
-                && value <= definition.value * OutclassedAirDefenceRatio
-                && value <= budget
-                && IsRingAirDefence(catalog[i]))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return ringGunsFirst && definition.unitName == BoltstrikeName;
     }
 
     /// <summary>

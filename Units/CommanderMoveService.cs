@@ -1266,7 +1266,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
 
     private static bool IsServer()
     {
-        return NetworkManagerNuclearOption.i != null && NetworkManagerNuclearOption.i.Server.Active;
+        return CommanderNetwork.Manager != null && CommanderNetwork.Manager.Server.Active;
     }
 
     /// <summary>

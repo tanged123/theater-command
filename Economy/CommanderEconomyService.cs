@@ -308,6 +308,7 @@ internal sealed partial class CommanderEconomyService
         // A dedicated server has no team of its own; the team with players stands in for it.
         CommanderNetwork.RunAsHostTeam(TickPersistentAsHost);
         CommanderDepotLane.FreeStuck(preview);
+        CommanderDepotAssembly.Tick();
     }
 
     public void Deactivate()
@@ -1490,7 +1491,7 @@ internal sealed partial class CommanderEconomyService
         depotLevels.Remove(unit);
         researchLabs.Remove(unit);
 
-        NetworkManagerNuclearOption? manager = NetworkManagerNuclearOption.i;
+        NetworkManagerNuclearOption? manager = CommanderNetwork.Manager;
         if (unit.Identity == null || manager?.ServerObjectManager == null)
         {
             return false;

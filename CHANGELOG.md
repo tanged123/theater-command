@@ -1,5 +1,16 @@
 ﻿# Changelog
 
+## Theater Command 0.6.0
+
+- AI commanders choose ground vehicles from everything their side may have, modded ones included, by weapons and armour against the enemy units they have seen, and by what they already own. Before they have seen any, they expect what the enemy's convoys usually bring. Types bought lately make way for others, and a NORMAL commander judges less sharply. The same goes for artillery, vehicles that take bases and mounts that shoot down shells, where the cheapest or best rated one always won.
+- Where Equalizer 2.7.7 or later is installed, its vehicle rules decide what a side may buy: each side keeps to its own vehicles, rare ones stay rare, and loose parts of a SAM battery are no longer bought one by one. Its depots then send out exactly what was ordered.
+- Submarine hunters are bought only while an enemy submarine is known, armed for the hunt and left to search (Equalizer 2.7.9).
+- The log says why each vehicle was chosen.
+- Other plugins can ask what a unit was ordered to do (`CommanderUnitReport.TryDescribe`). NOWT's spectator panel shows it.
+- An AI side's new vehicles drive to a place of their own away from the depot and wait there until the commander calls them up. Before, they stopped at the exit, and the next one was pushed on top of them. A depot also holds the next vehicle until the last one has left its doorstep.
+- AI commanders no longer fail to launch a Vortex when none is in stock ("Insufficient shared airframes"), which also cut short whatever else they had to do that moment.
+- No more thousands of "NetworkManagerNuclearOption was not preloaded by menu" errors while the game starts.
+
 ## Theater Command 0.5.0
 
 - AI commanders weigh every aircraft, whichever mod it comes from, by what it is for, its weapons, radar and price, by the enemy aircraft they have seen, and by what they already fly. Before, ten of the game's own were rated by hand and all others counted as last resort, so the VT-7 Vagrant won most purchases.

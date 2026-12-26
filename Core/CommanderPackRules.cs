@@ -10,13 +10,13 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// What other installed plugins say an AI may fly, how it is armed and where it may take off, so that an AI
+/// What other installed plugins say an AI may fly and drive, how it is armed and where it may take off, so that an AI
 /// commander keeps to the same rules as the game's own AI.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The rules stay with the plugins that own them and are read by reflection: Equalizer for how common an
-/// aircraft is, its jobs, side and oversized weapons; Modpack Balance, through Equalizer, for the ready-made
+/// aircraft or vehicle is, its jobs, side and oversized weapons; Modpack Balance, through Equalizer, for the ready-made
 /// loadouts; Airfield Limits for which hangar takes which aircraft.
 /// </para>
 /// <para>
@@ -42,7 +42,13 @@ internal static class CommanderPackRules
     private static Func<AircraftDefinition, bool>? isVanilla;
     private static Func<WeaponMount, bool>? isMega;
     private static Func<AircraftDefinition, FactionHQ, bool>? isSideAllowed;
+    private static Func<FactionHQ, bool>? knowsEnemySubmarines;
     private static Func<Hangar, AircraftDefinition, bool>? hangarAllows;
+    private static Func<VehicleDefinition, FactionHQ, float>? vehicleShare;
+    private static Func<string, string, bool>? isVehicleUsedBy;
+    private static Func<VehicleDefinition, bool>? isVanillaVehicle;
+    private static FieldInfo? depotsSwap;
+    private static bool exactDepots;
     private static ConfigEntry<bool>? blockMega;
     private static ConfigEntry<float>? rareWeight;
     private static ConfigEntry<int>? rareSquadron;
@@ -73,6 +79,7 @@ internal static class CommanderPackRules
         Transport = 128,
         Support = 256,
         Drone = 512,
+        SubmarineHunter = 1024,
     }
 
     /// <summary>How often a rare aircraft is picked compared with a common one.</summary>
@@ -80,6 +87,16 @@ internal static class CommanderPackRules
 
     /// <summary>How many of one rare type may fly at once.</summary>
     internal static int RareSquadron => rareSquadron?.Value ?? 4;
+
+    /// <summary>True when Equalizer says which vehicles a side may have, so that the whole roster can be offered.</summary>
+    internal static bool HasVehicleRules
+    {
+        get
+        {
+            Look();
+            return vehicleShare != null;
+        }
+    }
 
     /// <summary>Forgets what was read, so that changed settings count from the next match.</summary>
     internal static void Reset()
@@ -134,6 +151,19 @@ internal static class CommanderPackRules
         }
 
         return boat;
+    }
+
+    /// <summary>True for an aircraft made to find submarines, whether or not there is one to find.</summary>
+    internal static bool IsSubmarineHunter(AircraftDefinition definition)
+    {
+        return (JobsOf(definition) & AirJobs.SubmarineHunter) != 0;
+    }
+
+    /// <summary>True while this side has heard or seen an enemy submarine in the last minutes.</summary>
+    internal static bool KnowsEnemySubmarines(FactionHQ hq)
+    {
+        Look();
+        return knowsEnemySubmarines?.Invoke(hq) == true;
     }
 
     /// <summary>True when an AI commander of this side may fly the aircraft at all, now or later.</summary>
@@ -203,6 +233,50 @@ internal static class CommanderPackRules
         }
 
         return oversized;
+    }
+
+    /// <summary>
+    /// How often a side should field a vehicle compared with an ordinary one: less than 1 for a rare one, and 0
+    /// for one that belongs to the other side or that only works as part of a battery.
+    /// </summary>
+    internal static float VehicleShare(VehicleDefinition definition, FactionHQ hq)
+    {
+        Look();
+        return vehicleShare?.Invoke(definition, hq) ?? 1f;
+    }
+
+    /// <summary>
+    /// Whether a side may buy a vehicle that none of its convoys bring. Air defence and radars of the game's own
+    /// go to both sides, because a commander's base defence is built around them.
+    /// </summary>
+    internal static bool IsForSide(VehicleDefinition definition, FactionHQ hq)
+    {
+        if (VehicleShare(definition, hq) <= 0f)
+        {
+            return false;
+        }
+
+        return isVanillaVehicle == null
+            || isVehicleUsedBy == null
+            || !isVanillaVehicle(definition)
+            || !(definition.vehicleType is VehicleType.LCV or VehicleType.AFV or VehicleType.MBT or VehicleType.ART)
+            || isVehicleUsedBy(definition.jsonKey, hq.faction.factionName);
+    }
+
+    /// <summary>
+    /// Lets depots send out exactly what was ordered. In other missions Equalizer replaces some of the game's own
+    /// vehicles with modded ones there, but a commander has already chosen from both.
+    /// </summary>
+    internal static void SetExactDepots(bool exact)
+    {
+        if (exact == exactDepots)
+        {
+            return;
+        }
+
+        Look();
+        exactDepots = exact;
+        depotsSwap?.SetValue(null, !exact);
     }
 
     /// <summary>
@@ -278,7 +352,7 @@ internal static class CommanderPackRules
 
         CommanderPlugin.Log.LogInfo(
             $"AI commanders follow Equalizer's aircraft rules: {(useOf != null ? "yes" : "not installed")}, "
-                + $"its loadouts: {(chooseLoadout != null ? "yes" : "no")}, "
+                + $"its vehicle rules: {(vehicleShare != null ? "yes" : "no")}, its loadouts: {(chooseLoadout != null ? "yes" : "no")}, "
                 + $"Airfield Limits: {(hangarAllows != null ? "yes" : "not installed")}.");
     }
 
@@ -304,6 +378,13 @@ internal static class CommanderPackRules
         isVanilla = Bind<Func<AircraftDefinition, bool>>(assembly.GetType("EqualizerMod.EqualizerLogic"), "IsVanillaAircraft", aircraft);
         isMega = Bind<Func<WeaponMount, bool>>(assembly.GetType("EqualizerMod.AiWeapons"), "IsMega", new[] { typeof(WeaponMount) });
 
+        Type[] vehicle = { typeof(VehicleDefinition) };
+        Type? ground = assembly.GetType("EqualizerMod.GroundMix");
+        vehicleShare = Bind<Func<VehicleDefinition, FactionHQ, float>>(ground, "ShareOf", new[] { typeof(VehicleDefinition), typeof(FactionHQ) });
+        isVehicleUsedBy = Bind<Func<string, string, bool>>(ground, "IsUsedBy", new[] { typeof(string), typeof(string) });
+        isVanillaVehicle = Bind<Func<VehicleDefinition, bool>>(assembly.GetType("EqualizerMod.EqualizerLogic"), "IsVanillaGround", vehicle);
+        depotsSwap = ground?.GetField("DepotsSwap");
+
         Type? plugin = assembly.GetType("EqualizerMod.EqualizerPlugin");
         object? instance = plugin?.GetField("Instance")?.GetValue(null);
         MethodInfo? allowed = plugin?.GetMethod("IsAircraftAllowed", new[] { typeof(AircraftDefinition), typeof(FactionHQ) });
@@ -314,6 +395,7 @@ internal static class CommanderPackRules
         }
 
         Type? ready = assembly.GetType("EqualizerMod.ReadyLoadouts");
+        knowsEnemySubmarines = Bind<Func<FactionHQ, bool>>(ready, "KnowsEnemySubmarines", new[] { typeof(FactionHQ) });
         if (ready != null && jobType != null)
         {
             chooseLoadout = ready.GetMethod(

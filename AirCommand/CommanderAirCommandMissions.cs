@@ -103,16 +103,19 @@ internal sealed partial class CommanderAirCommandService
         }
 
         loadout = WithDeckHook(airbase, definition, loadout);
+
+        // The hangar takes one out of stock; the caller does that half. Put in first, not paid back after:
+        // the Vortex family shares one pool, and taking from it while it is empty throws.
+        hq.ModifyUnitSupply(definition, 1);
         bool allowed = hangar != null
             ? hangar.TrySpawnAircraft(null!, definition, livery, loadout, null!, fuel).Allowed
             : airbase.TrySpawnAircraft(null!, definition, livery, loadout, null!, fuel).Allowed;
         if (!allowed)
         {
+            hq.ModifyUnitSupply(definition, -1);
             return RefuseAiLaunch(hq, airbase, definition, "the hangar refused the spawn");
         }
 
-        // Undo the hangar's own stock decrement; the caller does that half.
-        hq.ModifyUnitSupply(definition, 1);
         if (airbase.TryGetAttachedUnit(out _))
         {
             DeckLaunchedAt[airbase] = Time.time;
@@ -288,7 +291,7 @@ internal sealed partial class CommanderAirCommandService
             return;
         }
 
-        if (NetworkManagerNuclearOption.i == null || !NetworkManagerNuclearOption.i.Server.Active)
+        if (CommanderNetwork.Manager == null || !CommanderNetwork.Manager.Server.Active)
         {
             RefuseLaunch("Air Command is host-only.");
             return;
@@ -688,7 +691,7 @@ internal sealed partial class CommanderAirCommandService
             return;
         }
 
-        if (NetworkManagerNuclearOption.i == null || !NetworkManagerNuclearOption.i.Server.Active)
+        if (CommanderNetwork.Manager == null || !CommanderNetwork.Manager.Server.Active)
         {
             RefuseLaunch("Air Command is host-only.");
             return;

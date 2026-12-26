@@ -208,6 +208,25 @@ internal sealed partial class CommanderEconomyService
         }
     }
 
+    /// <summary>The blueprint this unit was sent to, and how far it is, 0 to 1.</summary>
+    internal bool TryGetBuildJob(Unit unit, out string label, out float progress)
+    {
+        for (int i = 0; i < constructionSites.Count; i++)
+        {
+            ConstructionSite site = constructionSites[i];
+            if (site.Builders.Contains(unit))
+            {
+                label = site.Label;
+                progress = Mathf.Clamp01(site.Progress);
+                return true;
+            }
+        }
+
+        label = string.Empty;
+        progress = 0f;
+        return false;
+    }
+
     /// <summary>
     /// The faction has blueprints and not one builder on any of them. A second blueprint queued
     /// behind one that is going up has no builders either, but that one is waiting its turn, not

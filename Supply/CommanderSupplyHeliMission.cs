@@ -584,9 +584,9 @@ internal sealed partial class CommanderSupplyHeliService
 
     private static void DestroyCargoUnit(Unit cargo)
     {
-        if (cargo.Identity != null && NetworkManagerNuclearOption.i?.ServerObjectManager != null)
+        if (cargo.Identity != null && CommanderNetwork.Manager?.ServerObjectManager != null)
         {
-            NetworkManagerNuclearOption.i.ServerObjectManager.Destroy(
+            CommanderNetwork.Manager.ServerObjectManager.Destroy(
                 cargo.Identity,
                 !cargo.Identity.IsSceneObject);
         }
@@ -1729,10 +1729,10 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         if (cargo != null
-            && NetworkManagerNuclearOption.i?.ServerObjectManager != null
+            && CommanderNetwork.Manager?.ServerObjectManager != null
             && cargo.Identity != null)
         {
-            NetworkManagerNuclearOption.i.ServerObjectManager.Destroy(
+            CommanderNetwork.Manager.ServerObjectManager.Destroy(
                 cargo.Identity,
                 !cargo.Identity.IsSceneObject);
         }

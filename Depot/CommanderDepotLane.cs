@@ -22,6 +22,13 @@ internal static class CommanderDepotLane
     private const float ParkAheadMeters = 35f;
     private const float ParkSideMeters = 22f;
 
+    /// <summary>The first stretch of the lane, where the next vehicle would be pushed into one still there.</summary>
+    private const float DoorstepMeters = 28f;
+    private const float DoorstepHalfWidthMeters = 6f;
+
+    /// <summary>A door blocked for longer than this sends the next vehicle out anyway.</summary>
+    private const float MaxHoldSeconds = 30f;
+
     private const float StuckSweepSeconds = 5f;
 
     /// <summary>How long a vehicle stays inside a depot's walls before it is moved out.</summary>
@@ -44,11 +51,13 @@ internal static class CommanderDepotLane
     private static readonly HashSet<Unit> InsideNow = new();
     private static readonly List<Unit> Gone = new();
     private static readonly Collider[] RescueHits = new Collider[64];
+    private static readonly Dictionary<VehicleDepot, float> BusySince = new();
     private static float nextStuckSweep;
 
     internal static void Reset()
     {
         NextCheck.Clear();
+        BusySince.Clear();
         Inside.Clear();
         nextStuckSweep = 0f;
     }
@@ -94,10 +103,7 @@ internal static class CommanderDepotLane
             // Off to whichever side it already leans, alternating for the dead-centre ones.
             float sign = Mathf.Abs(side) > 0.5f ? Mathf.Sign(side) : ((moved & 1) == 0 ? 1f : -1f);
             Vector3 spot = door.position + (forward * Mathf.Max(ahead, ParkAheadMeters)) + (right * (sign * (ParkSideMeters + (moved * 6f))));
-            CommanderEnemyCommanderService.PinTo(vehicle, spot.ToGlobalPosition());
-
-            // A repair vehicle's standby post would otherwise send it straight back after its next job.
-            CommanderRepairService.Instance?.SetHome(vehicle, spot.ToGlobalPosition());
+            CommanderDepotAssembly.Park(vehicle, spot.ToGlobalPosition());
             moved++;
         }
 
@@ -105,6 +111,28 @@ internal static class CommanderDepotLane
         {
             CommanderPlugin.Log.LogInfo($"{hq.faction.factionName}'s {depot!.name}: moved {moved} stopped vehicle(s) out of the exit lane.");
         }
+    }
+
+    /// <summary>
+    /// Whether the last vehicle is still on the doorstep, so the next one waits its turn. The game sends one
+    /// out every five seconds, and a slow one had the next pushed on top of it.
+    /// </summary>
+    internal static bool IsDoorBusy(VehicleDepot depot)
+    {
+        Transform? door = CommanderGameAccess.GetDepotSpawnTransform(depot);
+        if (depot.HQ == null || door == null || !IsOnDoorstep(depot.HQ, door))
+        {
+            BusySince.Remove(depot);
+            return false;
+        }
+
+        if (!BusySince.TryGetValue(depot, out float since))
+        {
+            BusySince[depot] = Time.time;
+            return true;
+        }
+
+        return Time.time - since < MaxHoldSeconds;
     }
 
     /// <summary>
@@ -182,6 +210,31 @@ internal static class CommanderDepotLane
         for (int i = 0; i < hits; i++)
         {
             if (RescueHits[i] != null && RescueHits[i].GetComponentInParent<Unit>() is GroundVehicle vehicle && vehicle != except)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsOnDoorstep(FactionHQ hq, Transform door)
+    {
+        Vector3 forward = door.forward;
+        forward.y = 0f;
+        forward.Normalize();
+        Vector3 right = new(forward.z, 0f, -forward.x);
+        foreach (PersistentID id in hq.factionUnits)
+        {
+            if (!id.TryGetUnit(out Unit unit) || unit is not GroundVehicle || unit.disabled)
+            {
+                continue;
+            }
+
+            Vector3 offset = unit.transform.position - door.position;
+            float ahead = Vector3.Dot(offset, forward);
+            if (ahead > -DoorstepHalfWidthMeters && ahead < DoorstepMeters
+                && Mathf.Abs(Vector3.Dot(offset, right)) < DoorstepHalfWidthMeters)
             {
                 return true;
             }

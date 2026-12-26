@@ -89,6 +89,7 @@ internal sealed class CommanderFactionVehicleService : ICommanderResetSession
         AutomaticDeploymentHq = null;
         loggedNuclearRoster = false;
         CommanderDepotLane.Reset();
+        CommanderDepotAssembly.Reset();
     }
 
     /// <summary>

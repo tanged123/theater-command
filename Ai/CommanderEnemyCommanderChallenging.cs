@@ -34,9 +34,9 @@ internal sealed partial class CommanderEnemyCommanderService
     /// <summary>How much a vehicle the opposition can hurt is marked down, at most.</summary>
     private const float ExposurePenalty = 0.5f;
 
-    /// <summary>How hard the pick leans on price. Firmly: a depot fields one vehicle at a time
-    /// whatever it costs, so the tank is worth more of those turns than the carrier.</summary>
-    private const float CounterValuePower = 0.6f;
+    /// <summary>How hard the pick leans on price. Lightly: a depot fields one vehicle at a time whatever it
+    /// costs, but the prices of vehicles from different mods don't compare.</summary>
+    private const float CounterValuePower = 0.25f;
 
     /// <summary>How fast the odds of a type fall as the commander owns more of it.</summary>
     private const float CounterOwnedDamping = 0.2f;
@@ -319,27 +319,15 @@ internal sealed partial class CommanderEnemyCommanderService
     }
 
     /// <summary>
-    /// Saves toward, and buys, the CHALLENGING commander's guns: the cheapest artillery the depot
-    /// sells, until a quarter of its fighting vehicles are guns. A fund for the reason the air wing
-    /// has one: a gun costs a dozen carriers, and a review's slice never reaches its price.
+    /// Saves toward, and buys, the CHALLENGING commander's guns, until a quarter of its fighting vehicles are guns. A fund for the reason the air wing
+    /// has one: a gun can cost a dozen carriers, and a review's slice never reaches its price.
     /// Returns what it took out of this review's pot.
     /// </summary>
     private float TryBuyArtillery(FactionHQ hq, CommanderState state, float spendable)
     {
-        VehicleDefinition? gun = null;
-        for (int i = 0; i < catalog.Count; i++)
-        {
-            VehicleDefinition definition = catalog[i];
-            if (definition.vehicleType == VehicleType.ART
-                && IsCombatVehicle(definition)
-                && (gun == null || definition.value < gun.value))
-            {
-                gun = definition;
-            }
-        }
-
+        VehicleDefinition? gun = ChooseGun(hq);
         int owned = CountOwnedType(VehicleType.ART);
-        if (gun == null || IsArtilleryCapped(gun) || owned >= Mathf.Max(ChallengingMinArtillery, Mathf.CeilToInt(ownedCombat * ChallengingArtilleryShare)))
+        if (gun == null || owned >= Mathf.Max(ChallengingMinArtillery, Mathf.CeilToInt(ownedCombat * ChallengingArtilleryShare)))
         {
             return 0f;
         }
@@ -347,19 +335,22 @@ internal sealed partial class CommanderEnemyCommanderService
         float cost = Mathf.Max(1f, gun.value);
         float fund = state.ArtilleryFund;
         float taken = AccrueFund(ref fund, spendable * ChallengingArtilleryBudgetShare, cost * 2f);
-        while (fund >= cost && CommanderGameAccess.TrySpend(hq, cost))
+        while (gun != null && fund >= cost && CommanderGameAccess.TrySpend(hq, cost))
         {
             fund -= cost;
             hq.ModifyUnitSupply(gun, 1);
-            NoteOwned(gun);
+            NoteVehiclePurchase(hq, gun);
             TotalPurchases++;
             CommanderPlugin.Log.LogInfo(
                 $"Enemy commander ({hq.faction.name}, CHALLENGING) bought {CommanderGameAccess.GetVehicleLabel(gun)} for {cost:0} "
-                    + $"({owned + 1} gun(s) to {ownedCombat} fighting vehicles).");
-            if (IsArtilleryCapped(gun) || ++owned >= Mathf.Max(ChallengingMinArtillery, Mathf.CeilToInt(ownedCombat * ChallengingArtilleryShare)))
+                    + $"({owned + 1} gun(s) to {ownedCombat} fighting vehicles){DescribeChoice(gun)}.");
+            if (++owned >= Mathf.Max(ChallengingMinArtillery, Mathf.CeilToInt(ownedCombat * ChallengingArtilleryShare)))
             {
                 break;
             }
+
+            gun = ChooseGun(hq);
+            cost = Mathf.Max(1f, gun != null ? gun.value : 0f);
         }
 
         state.ArtilleryFund = fund;
@@ -435,70 +426,6 @@ internal sealed partial class CommanderEnemyCommanderService
 
         offence /= oppositionWeight;
         exposure /= oppositionWeight;
-    }
-
-    /// <summary>
-    /// One convoy vehicle. NORMAL rolls on its plan; CHALLENGING rolls on how each vehicle scores
-    /// against the opposition, and falls back to the plan while there is nothing to read.
-    /// </summary>
-    private VehicleDefinition? Pick(float budget, EnemyPlan plan, bool airDefenceOnly)
-    {
-        return counterBuying && oppositionWeight > 0f
-            ? ChooseCounter(budget, airDefenceOnly) ?? Choose(budget, plan, airDefenceOnly)
-            : Choose(budget, plan, airDefenceOnly);
-    }
-
-    private VehicleDefinition? ChooseCounter(float budget, bool airDefenceOnly)
-    {
-        VehicleDefinition? pick = null;
-        float total = 0f;
-        for (int i = 0; i < catalog.Count; i++)
-        {
-            VehicleDefinition definition = catalog[i];
-            if (definition.value > budget
-                || !IsCombatVehicle(definition)
-                || IsRadarGuidedAirDefence(definition)
-                || IsArtilleryCapped(definition)
-                || IsOutclassedAirDefence(definition, budget)
-                || IsAirDefenceFull(definition)
-                || (airDefenceOnly && !IsAirDefence(definition)))
-            {
-                continue;
-            }
-
-            // Air defence is bought to a count (see the review), never rolled: it rates a little
-            // against everything, costs next to nothing and never leaves the base, and the first
-            // match's counter roll bought 117 of them and called it an army.
-            if (!airDefenceOnly && IsAirDefence(definition))
-            {
-                continue;
-            }
-
-            float weight;
-            if (airDefenceOnly)
-            {
-                // A forced launcher answers aircraft whatever is flying this minute.
-                weight = CounterWeight(definition.roleIdentity.antiAir, 0f, definition.value, 0);
-            }
-            else
-            {
-                ScoreAgainstOpposition(definition, out float offence, out float exposure);
-                weight = CounterWeight(offence, exposure, definition.value, CountOwnedType(definition.vehicleType));
-            }
-
-            if (weight <= 0f)
-            {
-                continue;
-            }
-
-            total += weight;
-            if (Random.value * total <= weight)
-            {
-                pick = definition;
-            }
-        }
-
-        return pick;
     }
 
     /// <summary>

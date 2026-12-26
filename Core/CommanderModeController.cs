@@ -49,6 +49,13 @@ internal sealed class CommanderModeController : MonoBehaviour
 
     internal bool IsActive { get; private set; }
 
+    /// <summary>In a match without a side: nothing to command, and alerts are about somebody else's units.
+    /// Asks the game, because on a match between AI commanders the mod's own local side goes round.</summary>
+    internal static bool IsSpectating()
+    {
+        return IsInGame() && GameplayUI.ShouldShowSpectatorPanel();
+    }
+
     internal void Toggle()
     {
         if (IsActive)
@@ -84,13 +91,6 @@ internal sealed class CommanderModeController : MonoBehaviour
     private static bool IsInGame()
     {
         return GameManager.gameState is GameState.SinglePlayer or GameState.Multiplayer;
-    }
-
-    /// <summary>In a match without a side: nothing to command, and alerts are about somebody else's units.
-    /// Asks the game, because on a match between AI commanders the mod's own local side goes round.</summary>
-    private static bool IsSpectating()
-    {
-        return IsInGame() && GameplayUI.ShouldShowSpectatorPanel();
     }
 
     private static bool IsPlayerInOperationalAircraft()

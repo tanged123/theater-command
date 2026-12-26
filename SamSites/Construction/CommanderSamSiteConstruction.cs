@@ -385,7 +385,7 @@ internal sealed partial class CommanderSamSiteService
             return;
         }
 
-        NetworkManagerNuclearOption? manager = NetworkManagerNuclearOption.i;
+        NetworkManagerNuclearOption? manager = CommanderNetwork.Manager;
         if (manager?.ServerObjectManager != null)
         {
             manager.ServerObjectManager.Destroy(unit.Identity, !unit.Identity.IsSceneObject);
