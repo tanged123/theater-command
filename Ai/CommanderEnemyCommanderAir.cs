@@ -1442,7 +1442,7 @@ internal sealed partial class CommanderEnemyCommanderService
     private static bool CanRollOffFrom(Airbase airbase, FactionHQ hq, AircraftDefinition definition)
     {
         return CommanderAirCommandService.CanAiFly(definition)
-            && !CommanderAirCommandService.IsDeckBusy(airbase)
+            && !CommanderAirCommandService.IsDeckBusy(airbase, definition)
             && CommanderAirCommandService.IsCompatibleAirbase(airbase, hq, definition)
             && CommanderAirCommandService.HasTakeoffRunway(airbase, definition)
             && CommanderHangarStock.CanLaunch(airbase, definition)

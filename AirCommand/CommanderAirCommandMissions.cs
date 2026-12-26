@@ -207,10 +207,16 @@ internal sealed partial class CommanderAirCommandService
     /// Whether a commander should hold its next launch here: a ship's deck with one aircraft still taxiing
     /// or rolling, or an airfield with <see cref="FieldQueueLimit"/> of them. Deck hangars sit side
     /// by side and block each other, so the enemy commander launches one at a time from a deck. The
-    /// player's launches are not held: the deck turn (HoldForDeckTurn) sequences them instead.
+    /// player's launches are not held: the deck turn (HoldForDeckTurn) sequences them instead. Where Ground
+    /// Traffic directs an airfield, it says whether there is room.
     /// </summary>
-    internal static bool IsDeckBusy(Airbase airbase)
+    internal static bool IsDeckBusy(Airbase airbase, AircraftDefinition definition)
     {
+        if (CommanderPackRules.IsTrafficDirected(airbase))
+        {
+            return !CommanderPackRules.HasRoom(airbase, definition);
+        }
+
         bool ship = airbase.TryGetAttachedUnit(out _);
 
         // A carrier hangar only spawns once its door has opened (Hangar.DoorSequenceCarrier), so for those

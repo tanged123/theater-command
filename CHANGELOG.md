@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.7.1
+
+- Where the Ground Traffic plugin is installed, it alone directs the aircraft on airfields: who has the runway, who waits, and whether a commander may launch one more. Before, an aircraft that stood in a queue for 90 seconds was moved to the runway or sent back, and its type counted as unable to take off there. Ships' decks, hangar exits and the turn at the start of the runway work as before.
+
 ## Theater Command 0.7.0
 
 - AI commanders choose ships by their weapons and armour against the enemy they have seen, by what their fleet already has, and with variety between ships that are about equally good. Before, they saved for the dearest one. A carrier still waits for two escorts, and ships that hunt submarines are wanted most while an enemy submarine is known.
