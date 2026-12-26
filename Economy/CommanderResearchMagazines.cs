@@ -87,7 +87,7 @@ internal sealed partial class CommanderEconomyService
 
         PruneArmyWeapons();
         PruneCooledGuns();
-        foreach (Weapon weapon in Object.FindObjectsOfType<Weapon>())
+        foreach (Weapon weapon in CommanderSceneIndex.OnUnits<Weapon>())
         {
             Unit unit = weapon.attachedUnit;
             if (weapon is Laser laser && unit != null)

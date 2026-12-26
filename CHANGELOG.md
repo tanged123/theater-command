@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.2.0
+
+- Leaving the command view without an aircraft opens the full map again if it was open before, so the airbase choice comes back.
+- No more stall of about 130 ms every 5 seconds: units and their parts come from the game's unit list instead of searches through every loaded object, and the techs reach the units in the field one kind a frame.
+
 ## Theater Command 0.1.0
 
 First version under this name, from legally-distinct-control 1.0.0.9. Not played yet.

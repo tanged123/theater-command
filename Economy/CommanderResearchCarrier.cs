@@ -70,7 +70,7 @@ internal sealed partial class CommanderEconomyService
     /// <summary>The ships Fleet Tender works on now: alive, with the tech, near a carrier of their own.</summary>
     private static IEnumerable<Ship> TendedShips()
     {
-        foreach (Ship ship in Object.FindObjectsOfType<Ship>())
+        foreach (Ship ship in CommanderSceneIndex.Units<Ship>())
         {
             FactionHQ? hq = ship.NetworkHQ;
             if (!ship.disabled && HasTech(hq, CommanderTech.FleetTender) && IsNearCarrier(hq, ship.GlobalPosition()))
@@ -168,7 +168,7 @@ internal sealed partial class CommanderEconomyService
     private void RollDecoys()
     {
         decoyRolled.RemoveWhere(m => m == null || m.disabled);
-        foreach (Missile missile in Object.FindObjectsOfType<Missile>())
+        foreach (Missile missile in CommanderSceneIndex.Units<Missile>())
         {
             if (missile.disabled || !decoyRolled.Add(missile))
             {

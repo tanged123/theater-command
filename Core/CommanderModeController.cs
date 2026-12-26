@@ -43,6 +43,10 @@ internal sealed class CommanderModeController : MonoBehaviour
     // the player just spawned from the map, which still hands them the cockpit.
     private Aircraft? flyingOnEntry;
 
+    // The full map was up on entry (the airbase choice, or the hangar, which goes back to it). With
+    // no aircraft it is the only way to one, so leaving the mode opens it again.
+    private bool mapOnEntry;
+
     internal bool IsActive { get; private set; }
 
     internal void Toggle()
@@ -106,6 +110,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         // First, so a guest's request is heard however the rest of the frame goes. Core tier: a
         // guest may be commanding while the host is flying and never opens RTS mode.
         services.Register(new CommanderNetwork());
+        services.Register(new CommanderSceneIndex());
 
         CommanderSelectionService selectionService = services.Register(new CommanderSelectionService());
         CommanderGroupService groupService = services.Register(new CommanderGroupService(selectionService));
@@ -378,6 +383,7 @@ internal sealed class CommanderModeController : MonoBehaviour
             CommanderAircraftMenuPatches.Current!.ReturnToMap();
         }
 
+        mapOnEntry = DynamicMap.mapMaximized;
         if (cameraController == null || !cameraController.TryActivate())
         {
             CommanderPlugin.Log.LogWarning("RTS mode could not start because the free camera is not available yet.");
@@ -442,6 +448,12 @@ internal sealed class CommanderModeController : MonoBehaviour
         }
 
         cameraController?.Deactivate(restorePreviousCamera);
+        if (restorePreviousCamera && flying == null && mapOnEntry && SceneSingleton<DynamicMap>.i is DynamicMap map && map != null)
+        {
+            DynamicMap.AllowedToOpen = true;
+            map.Maximize();
+        }
+
         flyingOnEntry = null;
         CommanderPlugin.Log.LogInfo($"RTS mode disabled ({reason}).");
     }

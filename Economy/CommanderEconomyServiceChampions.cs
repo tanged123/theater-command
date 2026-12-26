@@ -201,7 +201,7 @@ internal sealed partial class CommanderEconomyService
     private static List<Transform> DoorsNear(Vector3 point, float meters)
     {
         List<Transform> doors = new();
-        foreach (VehicleDepot depot in Object.FindObjectsOfType<VehicleDepot>())
+        foreach (VehicleDepot depot in CommanderSceneIndex.OnUnits<VehicleDepot>())
         {
             Transform? door = depot != null ? CommanderGameAccess.GetDepotSpawnTransform(depot) : null;
             if (door != null && FastMath.InRange(door.position, point, meters))
@@ -242,7 +242,7 @@ internal sealed partial class CommanderEconomyService
     /// </summary>
     private static void DealRadarStations(GlobalPosition home, FactionHQ localHq, FactionHQ enemyHq)
     {
-        Building[] buildings = Object.FindObjectsOfType<Building>();
+        Building[] buildings = CommanderSceneIndex.Units<Building>();
         Building? nearest = null;
         float best = float.MaxValue;
         foreach (Building building in buildings)
@@ -618,7 +618,7 @@ internal sealed partial class CommanderEconomyService
         // Every base now has two depots side by side, and a verge clear of one door can be the
         // other's doorway: the clear-spot search sees buildings, not the empty lane in front of one.
         List<Transform> doors = new();
-        foreach (VehicleDepot other in Object.FindObjectsOfType<VehicleDepot>())
+        foreach (VehicleDepot other in CommanderSceneIndex.OnUnits<VehicleDepot>())
         {
             Transform? otherDoor = other != null && ReferenceEquals(other.HQ, hq)
                 ? CommanderGameAccess.GetDepotSpawnTransform(other)

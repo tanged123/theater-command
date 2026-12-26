@@ -716,7 +716,7 @@ internal sealed partial class CommanderEnemyCommanderService
         }
 
         DepotScratch.Clear();
-        foreach (VehicleDepot depot in Object.FindObjectsOfType<VehicleDepot>())
+        foreach (VehicleDepot depot in CommanderSceneIndex.OnUnits<VehicleDepot>())
         {
             if (depot != null)
             {

@@ -82,7 +82,7 @@ internal sealed partial class CommanderEconomyService
             }
         }
 
-        foreach (ShipPropulsion propulsion in Object.FindObjectsOfType<ShipPropulsion>())
+        foreach (ShipPropulsion propulsion in CommanderSceneIndex.OnUnits<ShipPropulsion>())
         {
             Ship ship = PropulsionShipRef(propulsion);
             if (ship == null || ship.disabled || PropulsionThrustRef(propulsion) == 0f)
@@ -124,7 +124,7 @@ internal sealed partial class CommanderEconomyService
             }
         }
 
-        foreach (Ship ship in Object.FindObjectsOfType<Ship>())
+        foreach (Ship ship in CommanderSceneIndex.Units<Ship>())
         {
             if (ship.definition == null)
             {

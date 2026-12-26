@@ -417,7 +417,7 @@ internal sealed class CommanderRadarService : ICommanderActivate, ICommanderDeac
 
     private static void ClearTargetsUsingRadar(Radar radar)
     {
-        FireControl[] fireControls = Object.FindObjectsOfType<FireControl>();
+        FireControl[] fireControls = CommanderSceneIndex.OnUnits<FireControl>();
         for (int i = 0; i < fireControls.Length; i++)
         {
             FireControl fireControl = fireControls[i];
@@ -437,7 +437,7 @@ internal sealed class CommanderRadarService : ICommanderActivate, ICommanderDeac
             }
         }
 
-        Turret[] sceneTurrets = Object.FindObjectsOfType<Turret>();
+        Turret[] sceneTurrets = CommanderSceneIndex.OnUnits<Turret>();
         for (int i = 0; i < sceneTurrets.Length; i++)
         {
             Unit? turretUnit = sceneTurrets[i]?.GetAttachedUnit();

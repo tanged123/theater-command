@@ -279,6 +279,7 @@ internal sealed partial class CommanderEconomyService
 
     /// <summary>How often radars are checked for Signals Intelligence.</summary>
     private const float SignalsCheckSeconds = 5f;
+    private const int RefreshSteps = 10;
 
     /// <summary>A tech's share of the flow, by priority.</summary>
     private static readonly float[] PriorityWeights = { 1f, 2f, 4f };
@@ -623,6 +624,7 @@ internal sealed partial class CommanderEconomyService
 
     private BuildingDefinition? labPictureSource;
     private float nextSignalsCheckAt;
+    private int nextRefreshStep = RefreshSteps;
 
     /// <summary>Research is on for this match: Theater Command Settings, on by default.</summary>
     internal static bool ResearchEnabled => CommanderSettings.ResearchEnabled;
@@ -1235,26 +1237,35 @@ internal sealed partial class CommanderEconomyService
         }
     }
 
+    /// <summary>Puts the researched techs on the units in the field, one kind a frame so no frame carries them all.</summary>
+    private void RunRefreshStep()
+    {
+        switch (nextRefreshStep++)
+        {
+            case 0: RefreshSensors(); break;
+            case 1: RefreshMagazines(); break;
+            case 2: RefreshAirframes(); break;
+            case 3: RefreshAirTechs(); break;
+            case 4: RefreshBuilderSpeeds(); break;
+            case 5: RefreshShipSpeeds(); break;
+            case 6: RefreshShipVisibility(); break;
+            case 7: RefreshTransportLoads(); break;
+            case 8: RepairTendedShips(); break;
+            case 9 when !CommanderNetwork.IsGuest: RearmTendedShips(); break;
+            default: nextRefreshStep = RefreshSteps; break;
+        }
+    }
+
     /// <summary>Host only: works every faction's research on, and lets each AI commander queue its next.</summary>
     private void TickResearch()
     {
         // Every peer: a guest flies its own aircraft, so its batteries are its own to grow.
         if (ResearchEnabled && CommanderScheduler.IsDue(ref nextSignalsCheckAt, SignalsCheckSeconds))
         {
-            RefreshSensors();
-            RefreshMagazines();
-            RefreshAirframes();
-            RefreshAirTechs();
-            RefreshBuilderSpeeds();
-            RefreshShipSpeeds();
-            RefreshShipVisibility();
-            RefreshTransportLoads();
-            RepairTendedShips();
-            if (!CommanderNetwork.IsGuest)
-            {
-                RearmTendedShips();
-            }
+            nextRefreshStep = 0;
         }
+
+        RunRefreshStep();
 
         if (!CommanderNetwork.IsGuest)
         {
@@ -1358,7 +1369,7 @@ internal sealed partial class CommanderEconomyService
             }
         }
 
-        foreach (GroundVehicle vehicle in Object.FindObjectsOfType<GroundVehicle>())
+        foreach (GroundVehicle vehicle in CommanderSceneIndex.Units<GroundVehicle>())
         {
             if (vehicle.disabled || SpeedFactor(vehicle) is not float factor)
             {
@@ -1417,7 +1428,7 @@ internal sealed partial class CommanderEconomyService
             }
         }
 
-        foreach (TargetDetector detector in Object.FindObjectsOfType<TargetDetector>())
+        foreach (TargetDetector detector in CommanderSceneIndex.OnUnits<TargetDetector>())
         {
             Unit owner = detector.GetAttachedUnit();
             FactionHQ? hq = owner != null ? owner.NetworkHQ : null;
@@ -1443,7 +1454,7 @@ internal sealed partial class CommanderEconomyService
             MagnificationRef(detector) = own.Magnification * visual;
         }
 
-        foreach (PowerSupply supply in Object.FindObjectsOfType<PowerSupply>())
+        foreach (PowerSupply supply in CommanderSceneIndex.OnUnits<PowerSupply>())
         {
             Unit owner = supply.GetComponentInParent<Unit>();
             float factor = owner == null ? 1f : BatteryFactor(owner);
