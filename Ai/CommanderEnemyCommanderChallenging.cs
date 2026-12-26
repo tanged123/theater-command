@@ -387,7 +387,7 @@ internal sealed partial class CommanderEnemyCommanderService
 
     /// <summary>What the other side has on the field, by type. Every vehicle, aircraft and ship:
     /// the same whole-faction read NORMAL's <see cref="ReadForce"/> makes, kept per definition.</summary>
-    private void ReadOpposition(FactionHQ opponent)
+    private void ReadOpposition(FactionHQ opponent, FactionHQ viewer)
     {
         opposition.Clear();
         oppositionWeight = 0f;
@@ -403,6 +403,7 @@ internal sealed partial class CommanderEnemyCommanderService
                 || unit == null
                 || unit.disabled
                 || unit.definition == null
+                || !viewer.trackingDatabase.ContainsKey(id)
                 || !(unit is GroundVehicle || unit is Aircraft || unit is Ship))
             {
                 continue;

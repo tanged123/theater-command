@@ -60,7 +60,7 @@ internal sealed partial class CommanderEnemyCommanderService
                 if (review)
                 {
                     hired.NextReviewAt = now + ReviewIntervalSeconds;
-                    Review(hq, opponent, ReadForce(opponent));
+                    Review(hq, opponent, ReadForce(opponent, hq));
 
                     // The economy ladder and capture drives are a land base's: a carrier commander
                     // spent its allowance upgrading the player's mines and depots on the coast.
@@ -157,7 +157,7 @@ internal sealed partial class CommanderEnemyCommanderService
     /// <summary><see cref="TickAirBuys"/> for the hired state, which is not in <c>states</c> between turns.</summary>
     private void LaunchHiredAirframe(FactionHQ hq, CommanderState state)
     {
-        if (state.PendingAirBuys <= 0)
+        if (state.PendingAirBuys <= 0 || Time.unscaledTime < Mathf.Max(nextAirLaunchAt, state.NextAirLaunchAt))
         {
             return;
         }
@@ -168,8 +168,6 @@ internal sealed partial class CommanderEnemyCommanderService
             return;
         }
 
-        float spent = BuyAirframe(hq, state, Mathf.Max(0f, state.AirFund), state.AirBuyForce, state.AirBuyWealth);
-        state.PendingAirBuys = spent > 0f ? state.PendingAirBuys - 1 : 0;
-        state.AirFund -= Mathf.Max(0f, spent);
+        LaunchNextAirframe(hq, state);
     }
 }

@@ -46,6 +46,9 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     /// and one a review would leave most of it on the ground for the first minutes.</summary>
     private const int DraftLaunchesPerReview = 3;
 
+    /// <summary>Between two launches of one commander, in real seconds.</summary>
+    private const float AirLaunchGapSeconds = 1f;
+
     /// <summary>What a free drafted launch reports as spent. Not money: see TryLaunchAirframe.</summary>
     private const float DraftLaunchMarker = 0.01f;
 
@@ -195,6 +198,9 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     /// band and what the wing already flies narrow it down.</summary>
     private readonly List<(AircraftDefinition Definition, Airbase Field)> airCandidates = new();
 
+    /// <summary>What the pack's rules let the reviewing side launch right now.</summary>
+    private readonly List<AircraftDefinition> airRosterNow = new();
+
     private readonly Dictionary<AircraftDefinition, int> airframesOwned = new();
     private readonly List<FactionHQ> staleHqs = new();
     private readonly List<VehicleDefinition> catalog = new();
@@ -225,6 +231,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     /// so <c>BuyAirframe</c> does not fall through to the any-airframe pass and spend it anyway.</summary>
     private AircraftDefinition? savingFor;
     private float dearLean;
+    private float nextAirLaunchAt;
     private int ownedCombat;
 
     /// <summary>The reviewing faction's <c>ArtilleryDistance</c>, read with the owned counts.</summary>
@@ -232,7 +239,6 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     private int ownedSupply;
     private float nextReviewAt;
     private float nextDefenceAt;
-    private ForceRead queuedPlayerForce;
 
     /// <summary>Whether <see cref="rosterParts"/> has been built for this mission. The flag, not the
     /// list's count: a roster with none of those vehicles would otherwise be rescanned every review.</summary>
@@ -401,6 +407,10 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         rosterParts.Clear();
         rosterPartsScanned = false;
         airCandidates.Clear();
+        airRosterNow.Clear();
+        recentLaunches.Clear();
+        nextAirLaunchAt = 0f;
+        CommanderPackRules.Reset();
         airframesOwned.Clear();
         System.Array.Clear(ownedByType, 0, ownedByType.Length);
         dearLean = 0f;
@@ -940,8 +950,8 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         return unit.definition is VehicleDefinition definition && IsFireControlVehicle(definition);
     }
 
-    /// <summary>What the player is actually fielding, which is the only input to the plan choice.</summary>
-    private static ForceRead ReadForce(FactionHQ hq)
+    /// <summary>What <paramref name="viewer"/> has seen of the forces of <paramref name="hq"/>, for the plan choice.</summary>
+    private static ForceRead ReadForce(FactionHQ hq, FactionHQ viewer)
     {
         ForceRead read = default;
         read.HomeAfloat = CommanderVictoryService.TryGetHomeBase(hq, out Airbase home) && !CommanderGameAccess.IsLandBase(home);
@@ -952,7 +962,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
         foreach (PersistentID id in CommanderBaseScope.UnitsOf(hq))
         {
-            if (!id.TryGetUnit(out Unit unit) || unit == null || unit.disabled)
+            if (!id.TryGetUnit(out Unit unit) || unit == null || unit.disabled || !viewer.trackingDatabase.ContainsKey(id))
             {
                 continue;
             }
@@ -1316,7 +1326,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         int reserveDepth = 0;
         if (counterBuying)
         {
-            ReadOpposition(localHq);
+            ReadOpposition(localHq, hq);
             reserveDepth = NoteReserve(hq);
 
             // Its umbrella is a ring at each base plus an escort for the push, not a share of the army.
@@ -2338,7 +2348,6 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
         if (reviewQueue.Count == 0 && CommanderScheduler.IsDue(ref nextReviewAt, ReviewIntervalSeconds))
         {
-            queuedPlayerForce = ReadForce(localHq);
             QueueAiFactions(reviewQueue, localHq);
         }
 
@@ -2364,7 +2373,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             FactionHQ hq = reviewQueue.Dequeue();
             if (hq != null && IsAiFaction(hq, localHq))
             {
-                Review(hq, localHq, queuedPlayerForce);
+                Review(hq, localHq, ReadForce(localHq, hq));
             }
 
             if (reviewQueue.Count == 0)
@@ -2408,15 +2417,20 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     }
 
     /// <summary>
-    /// The airframes the last review decided to buy, launched one a frame. Stops on the first refusal;
+    /// The airframes the last review decided to buy, launched one at a time. Stops on the first refusal;
     /// the fund keeps a poor commander to one.
     /// </summary>
     private void TickAirBuys(FactionHQ localHq)
     {
+        if (Time.unscaledTime < nextAirLaunchAt)
+        {
+            return;
+        }
+
         foreach (KeyValuePair<FactionHQ, CommanderState> entry in states)
         {
             CommanderState state = entry.Value;
-            if (state.PendingAirBuys <= 0)
+            if (state.PendingAirBuys <= 0 || Time.unscaledTime < state.NextAirLaunchAt)
             {
                 continue;
             }
@@ -2434,11 +2448,28 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
                 return;
             }
 
-            float spent = BuyAirframe(entry.Key, state, Mathf.Max(0f, state.AirFund), state.AirBuyForce, state.AirBuyWealth);
-            state.PendingAirBuys = spent > 0f ? state.PendingAirBuys - 1 : 0;
-            state.AirFund -= Mathf.Max(0f, spent);
+            LaunchNextAirframe(entry.Key, state);
             return;
         }
+    }
+
+    /// <summary>
+    /// Buys and launches one airframe. Putting one on the map can take the host a tenth of a second, so the next
+    /// one waits: <see cref="AirLaunchGapSeconds"/> for the same commander, half that for any other.
+    /// </summary>
+    private void LaunchNextAirframe(FactionHQ hq, CommanderState state)
+    {
+        float spent = BuyAirframe(hq, state, Mathf.Max(0f, state.AirFund), state.AirBuyForce, state.AirBuyWealth);
+        if (spent <= 0f)
+        {
+            state.PendingAirBuys = 0;
+            return;
+        }
+
+        state.PendingAirBuys -= state.LaunchedFromStock ? 0 : 1;
+        state.AirFund -= spent;
+        state.NextAirLaunchAt = Time.unscaledTime + AirLaunchGapSeconds;
+        nextAirLaunchAt = Time.unscaledTime + (AirLaunchGapSeconds * 0.5f);
     }
 
     /// <summary>One vehicle's parking spot: the post, its place in that post's cluster, and where
@@ -2578,6 +2609,12 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         /// <summary>Airframes the last review wants launched, and what it knew when it decided.
         /// See <c>TickAirBuys</c>.</summary>
         internal int PendingAirBuys { get; set; }
+
+        /// <summary>The last launch flew an aircraft out of stock, so it was not one of the purchases.</summary>
+        internal bool LaunchedFromStock { get; set; }
+
+        /// <summary>No launch before this, on the wall clock.</summary>
+        internal float NextAirLaunchAt { get; set; }
 
         internal ForceRead AirBuyForce { get; set; }
 

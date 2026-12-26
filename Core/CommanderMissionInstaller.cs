@@ -34,6 +34,7 @@ internal static class CommanderMissionInstaller
 
         // Two AI commanders with more money than they can spend, for trying features out. Its settings are tags.
         "Modpack Test RTS",
+        "Modpack Test RTS Swapped",
     };
 
     internal static void InstallShippedMissions()

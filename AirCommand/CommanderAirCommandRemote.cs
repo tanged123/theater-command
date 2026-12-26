@@ -40,7 +40,7 @@ internal sealed partial class CommanderAirCommandService
             return definition;
         }
 
-        AircraftDefinition[] loaded = Resources.FindObjectsOfTypeAll<AircraftDefinition>();
+        AircraftDefinition[] loaded = CommanderDefinitions.All<AircraftDefinition>();
         for (int i = 0; i < loaded.Length; i++)
         {
             if (loaded[i] != null && loaded[i].jsonKey == key)

@@ -5,7 +5,7 @@
     "Path": ""
   },
   "missionSettings": {
-    "description": "Test match: an AI commander on each side, with more money than it can spend and at the highest difficulty. The bases are 20 km apart, so both sides build, research, buy and attack within minutes.\n\nSpectate to watch. Or join a side and open the command view: that side is yours while the view is open, and its AI takes over again when you close it.\n\nWhat each side fields, loses and researches is written to BepInEx/theater-command-matches.",
+    "description": "Test match: an AI commander on each side, with more money than it can spend and at the highest difficulty. The home bases are full airbases 49 km apart, with Dustbowl Highway Strip halfway between them and three more airfields to take. Boscali starts in the north. \"Modpack Test RTS Swapped\" is the same match with the sides exchanged.\n\nSpectate to watch. Or join a side and open the command view: that side is yours while the view is open, and its AI takes over again when you close it.\n\nWhat each side fields, loses and researches is written to BepInEx/theater-command-matches.",
     "allowEventContent": false,
     "Tags": [
       {
@@ -143,15 +143,15 @@
       "faction": "Boscali",
       "UniqueName": "bdf_VehicleDepot1_1",
       "globalPosition": {
-        "x": 18500.66,
-        "y": 133.334961,
-        "z": 12031.3125
+        "x": 12024.06,
+        "y": 135.877136,
+        "z": 20154.5664
       },
       "rotation": {
         "x": 0.0,
-        "y": -0.2606589,
+        "y": -0.524090767,
         "z": 0.0,
-        "w": 0.965431
+        "w": 0.8516624
       },
       "CaptureStrength": {
         "IsOverride": false,
@@ -172,15 +172,15 @@
       "faction": "Boscali",
       "UniqueName": "bdf_VehicleDepot1_2",
       "globalPosition": {
-        "x": 19153.0781,
-        "y": 133.576172,
-        "z": 12765.6328
+        "x": 11853.9121,
+        "y": 133.0167,
+        "z": 18802.61
       },
       "rotation": {
         "x": 0.0,
-        "y": 0.871263742,
+        "y": 0.9711486,
         "z": 0.0,
-        "w": 0.490815133
+        "w": -0.238475144
       },
       "CaptureStrength": {
         "IsOverride": false,
@@ -201,15 +201,15 @@
       "faction": "Boscali",
       "UniqueName": "bdf_Emplacement1_23mm_1",
       "globalPosition": {
-        "x": 18758.1523,
-        "y": 140.870285,
-        "z": 11866.3457
+        "x": 13802.8887,
+        "y": 140.910278,
+        "z": 18527.498
       },
       "rotation": {
         "x": 0.0,
-        "y": 0.9999989,
+        "y": 0.875898063,
         "z": 0.0,
-        "w": -0.0014868537
+        "w": 0.482496232
       },
       "CaptureStrength": {
         "IsOverride": false,
@@ -230,15 +230,15 @@
       "faction": "Boscali",
       "UniqueName": "bdf_Emplacement1_23mm_2",
       "globalPosition": {
-        "x": 18190.23,
-        "y": 133.4865,
-        "z": 11995.9775
+        "x": 12189.1006,
+        "y": 135.169571,
+        "z": 18877.834
       },
       "rotation": {
         "x": 0.0,
-        "y": 0.987869561,
+        "y": 0.8633065,
         "z": 0.0,
-        "w": -0.155286148
+        "w": -0.50468
       },
       "CaptureStrength": {
         "IsOverride": false,
@@ -259,15 +259,15 @@
       "faction": "Boscali",
       "UniqueName": "bdf_Emplacement1_MANPADS_1",
       "globalPosition": {
-        "x": 19117.6875,
-        "y": 136.799728,
-        "z": 11839.3438
+        "x": 12963.7881,
+        "y": 137.858429,
+        "z": 21144.2578
       },
       "rotation": {
         "x": 0.0,
-        "y": 0.9973976,
+        "y": -0.163605064,
         "z": 0.0,
-        "w": -0.07209714
+        "w": 0.986525953
       },
       "CaptureStrength": {
         "IsOverride": false,
@@ -288,15 +288,15 @@
       "faction": "Primeva",
       "UniqueName": "pala_VehicleDepot1_1",
       "globalPosition": {
-        "x": 13106.7656,
-        "y": 144.734863,
-        "z": -7095.81445
+        "x": -112.378433,
+        "y": 129.680191,
+        "z": -27646.2031
       },
       "rotation": {
         "x": 0.0,
-        "y": -0.8244164,
+        "y": 0.8978298,
         "z": 0.0,
-        "w": 0.5659837
+        "w": -0.4403428
       },
       "CaptureStrength": {
         "IsOverride": false,
@@ -317,15 +317,15 @@
       "faction": "Primeva",
       "UniqueName": "pala_VehicleDepot1_2",
       "globalPosition": {
-        "x": 13470.166,
-        "y": 144.257446,
-        "z": -8109.40527
+        "x": -2358.121,
+        "y": 131.569885,
+        "z": -25587.3945
       },
       "rotation": {
         "x": 0.0,
-        "y": -0.196555242,
+        "y": -0.338195354,
         "z": 0.0,
-        "w": -0.9804928
+        "w": 0.9410759
       },
       "CaptureStrength": {
         "IsOverride": false,
@@ -346,15 +346,15 @@
       "faction": "Primeva",
       "UniqueName": "pala_Emplacement1_23mm_1",
       "globalPosition": {
-        "x": 13098.8662,
-        "y": 143.3588,
-        "z": -6936.52148
+        "x": -522.9772,
+        "y": 321.8783,
+        "z": -24635.1
       },
       "rotation": {
         "x": 0.0,
-        "y": 0.0582323037,
+        "y": 0.166378,
         "z": 0.0,
-        "w": 0.998303056
+        "w": 0.98606205
       },
       "CaptureStrength": {
         "IsOverride": false,
@@ -375,15 +375,15 @@
       "faction": "Primeva",
       "UniqueName": "pala_Emplacement1_23mm_2",
       "globalPosition": {
-        "x": 13566.08,
-        "y": 146.650772,
-        "z": -8143.752
+        "x": -270.284424,
+        "y": 169.996109,
+        "z": -28523.1934
       },
       "rotation": {
         "x": 0.0,
-        "y": 0.9986192,
+        "y": 0.8429732,
         "z": 0.0,
-        "w": 0.0525333025
+        "w": 0.5379556
       },
       "CaptureStrength": {
         "IsOverride": false,
@@ -404,15 +404,15 @@
       "faction": "Primeva",
       "UniqueName": "pala_Emplacement1_MANPADS_1",
       "globalPosition": {
-        "x": 13247.3223,
-        "y": 144.882751,
-        "z": -7438.963
+        "x": -1139.76611,
+        "y": 169.52504,
+        "z": -27969.1172
       },
       "rotation": {
         "x": 0.0,
-        "y": 0.09705384,
+        "y": 0.979866564,
         "z": 0.0,
-        "w": 0.995279133
+        "w": -0.199653611
       },
       "CaptureStrength": {
         "IsOverride": false,
@@ -519,9 +519,9 @@
         "IsOverride": true,
         "Value": {
           "Position": {
-            "x": 18756.0,
-            "y": 1036.16,
-            "z": 12406.0
+            "x": 13090.0,
+            "y": 1142.7,
+            "z": 19716.0
           },
           "Rotation": {
             "x": 0.0,
@@ -617,15 +617,15 @@
         "IsOverride": true,
         "Value": {
           "Position": {
-            "x": 13326.0,
-            "y": 1046.12,
-            "z": -7450.0
+            "x": -1131.0,
+            "y": 1137.6,
+            "z": -26845.0
           },
           "Rotation": {
             "x": 0.0,
-            "y": 0.0,
+            "y": 0,
             "z": 0.0,
-            "w": 1.0
+            "w": 1
           }
         }
       }
@@ -661,7 +661,7 @@
     },
     {
       "IsOverride": true,
-      "faction": "None",
+      "faction": "Boscali",
       "UniqueName": "Maris Airport",
       "DisplayName": "Maris Airport",
       "Disabled": false,
@@ -688,10 +688,10 @@
     },
     {
       "IsOverride": true,
-      "faction": "Boscali",
+      "faction": "None",
       "UniqueName": "K92 Highway Strip",
       "DisplayName": "K92 Highway Strip",
-      "Disabled": false,
+      "Disabled": true,
       "Capturable": true,
       "CaptureDefense": 10.0,
       "CaptureRange": 746.0,
@@ -715,7 +715,7 @@
     },
     {
       "IsOverride": true,
-      "faction": "Primeva",
+      "faction": "None",
       "UniqueName": "Dustbowl Highway Strip",
       "DisplayName": "Dustbowl Highway Strip",
       "Disabled": false,
@@ -745,7 +745,7 @@
       "faction": "None",
       "UniqueName": "Sandrift Airbase",
       "DisplayName": "Sandrift Airbase",
-      "Disabled": false,
+      "Disabled": true,
       "Capturable": true,
       "CaptureDefense": 10.0,
       "CaptureRange": 975.0,
@@ -769,7 +769,7 @@
     },
     {
       "IsOverride": true,
-      "faction": "None",
+      "faction": "Primeva",
       "UniqueName": "Agrapol Airbase",
       "DisplayName": "Agrapol Airbase",
       "Disabled": false,
@@ -860,9 +860,9 @@
     },
     {
       "Type": "CaptureAirbase",
-      "UniqueName": "BDF_Capture_Enemy_Strip",
+      "UniqueName": "BDF_Capture_Enemy_Base",
       "Faction": "Boscali",
-      "DisplayName": "Capture Dustbowl Highway Strip",
+      "DisplayName": "Capture Agrapol Airbase",
       "Hidden": false,
       "Outcomes": [
         "Duel_Victory",
@@ -871,14 +871,14 @@
       "completeOrder": "CompleteAll",
       "completeSomePercent": 0.5,
       "targetAirbases": [
-        "Dustbowl Highway Strip"
+        "Agrapol Airbase"
       ]
     },
     {
       "Type": "CaptureAirbase",
-      "UniqueName": "PALA_Capture_Enemy_Strip",
+      "UniqueName": "PALA_Capture_Enemy_Base",
       "Faction": "Primeva",
-      "DisplayName": "Capture K92 Highway Strip",
+      "DisplayName": "Capture Maris Airport",
       "Hidden": false,
       "Outcomes": [
         "Duel_Victory",
@@ -887,7 +887,7 @@
       "completeOrder": "CompleteAll",
       "completeSomePercent": 0.5,
       "targetAirbases": [
-        "K92 Highway Strip"
+        "Maris Airport"
       ]
     }
   ],
@@ -901,7 +901,7 @@
     {
       "Type": "ShowMessage",
       "UniqueName": "Duel_Victory_Message",
-      "Message": "The enemy airstrip has fallen.",
+      "Message": "The enemy's home base has fallen.",
       "PlaySound": true,
       "ObjectiveFactionOnly": true
     }

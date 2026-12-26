@@ -1,0 +1,909 @@
+{
+  "JsonVersion": 6,
+  "MapKey": {
+    "Type": "None",
+    "Path": ""
+  },
+  "missionSettings": {
+    "description": "Test match: an AI commander on each side, with more money than it can spend and at the highest difficulty. The home bases are full airbases 49 km apart, with Dustbowl Highway Strip halfway between them and three more airfields to take. Boscali starts in the south: the same match as \"Modpack Test RTS\" with the sides exchanged.\n\nSpectate to watch. Or join a side and open the command view: that side is yours while the view is open, and its AI takes over again when you close it.\n\nWhat each side fields, loses and researches is written to BepInEx/theater-command-matches.",
+    "allowEventContent": false,
+    "Tags": [
+      {
+        "Tag": "Theater Command",
+        "Color": {
+          "r": 0.8,
+          "g": 0.688,
+          "b": 0.52,
+          "a": 1.0
+        },
+        "SortOrder": 9
+      },
+      {
+        "Tag": "GC AI Commanders 2",
+        "Color": {
+          "r": 0.8,
+          "g": 0.688,
+          "b": 0.52,
+          "a": 1.0
+        },
+        "SortOrder": 9
+      },
+      {
+        "Tag": "GC Enemy Difficulty 1",
+        "Color": {
+          "r": 0.8,
+          "g": 0.688,
+          "b": 0.52,
+          "a": 1.0
+        },
+        "SortOrder": 9
+      },
+      {
+        "Tag": "GC AI Head Start 100%",
+        "Color": {
+          "r": 0.8,
+          "g": 0.688,
+          "b": 0.52,
+          "a": 1.0
+        },
+        "SortOrder": 9
+      },
+      {
+        "Tag": "GC AI Income 5000",
+        "Color": {
+          "r": 0.8,
+          "g": 0.688,
+          "b": 0.52,
+          "a": 1.0
+        },
+        "SortOrder": 9
+      },
+      {
+        "Tag": "GC Unit Cap 2",
+        "Color": {
+          "r": 0.8,
+          "g": 0.688,
+          "b": 0.52,
+          "a": 1.0
+        },
+        "SortOrder": 9
+      },
+      {
+        "Tag": "GC Aircraft Cap 40",
+        "Color": {
+          "r": 0.8,
+          "g": 0.688,
+          "b": 0.52,
+          "a": 1.0
+        },
+        "SortOrder": 9
+      },
+      {
+        "Tag": "GC Ship Cap 12",
+        "Color": {
+          "r": 0.8,
+          "g": 0.688,
+          "b": 0.52,
+          "a": 1.0
+        },
+        "SortOrder": 9
+      }
+    ],
+    "playerMode": "SingleAndMultiplayer",
+    "allowRespawn": true,
+    "playerStartingRank": 7,
+    "rankMultiplier": 1.0,
+    "successfulSortieBonus": 1.0,
+    "nuclearEscalationThreshold": 500.0,
+    "strategicEscalationThreshold": 1200.0,
+    "minRankTacticalWarhead": 0,
+    "minRankStrategicWarhead": 0,
+    "cameraStartPosition": {
+      "IsOverride": false,
+      "Value": {
+        "Position": {
+          "x": 18756.0,
+          "y": 1036.16,
+          "z": 12406.0
+        },
+        "Rotation": {
+          "x": 0.0,
+          "y": 0.9986,
+          "z": 0.0,
+          "w": 0.0523
+        }
+      }
+    },
+    "missionRoads": {
+      "roads": []
+    },
+    "missionSeaLanes": {
+      "roads": []
+    },
+    "wrecksMaxNumber": 10,
+    "wrecksDecayTime": 1.0
+  },
+  "environment": {
+    "timeOfDay": 9.5,
+    "timeFactor": 1.0,
+    "weatherIntensity": 0.1,
+    "cloudAltitude": 2400.0,
+    "windSpeed": 3.0,
+    "windTurbulence": 0.0,
+    "windHeading": 90.0,
+    "windRandomHeading": 0.0,
+    "moonPhase": 14.0
+  },
+  "aircraft": [],
+  "vehicles": [],
+  "ships": [],
+  "buildings": [
+    {
+      "type": "VehicleDepot1",
+      "faction": "Boscali",
+      "UniqueName": "bdf_VehicleDepot1_1",
+      "globalPosition": {
+        "x": -112.378433,
+        "y": 129.680191,
+        "z": -27646.2031
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.8978298,
+        "z": 0.0,
+        "w": -0.4403428
+      },
+      "CaptureStrength": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "CaptureDefense": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "capturable": false,
+      "factoryOptions": {
+        "productionType": "",
+        "productionTime": 900.0
+      }
+    },
+    {
+      "type": "VehicleDepot1",
+      "faction": "Boscali",
+      "UniqueName": "bdf_VehicleDepot1_2",
+      "globalPosition": {
+        "x": -2358.121,
+        "y": 131.569885,
+        "z": -25587.3945
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": -0.338195354,
+        "z": 0.0,
+        "w": 0.9410759
+      },
+      "CaptureStrength": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "CaptureDefense": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "capturable": false,
+      "factoryOptions": {
+        "productionType": "",
+        "productionTime": 900.0
+      }
+    },
+    {
+      "type": "Emplacement1_23mm",
+      "faction": "Boscali",
+      "UniqueName": "bdf_Emplacement1_23mm_1",
+      "globalPosition": {
+        "x": -522.9772,
+        "y": 321.8783,
+        "z": -24635.1
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.166378,
+        "z": 0.0,
+        "w": 0.98606205
+      },
+      "CaptureStrength": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "CaptureDefense": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "capturable": false,
+      "factoryOptions": {
+        "productionType": "",
+        "productionTime": 900.0
+      }
+    },
+    {
+      "type": "Emplacement1_23mm",
+      "faction": "Boscali",
+      "UniqueName": "bdf_Emplacement1_23mm_2",
+      "globalPosition": {
+        "x": -270.284424,
+        "y": 169.996109,
+        "z": -28523.1934
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.8429732,
+        "z": 0.0,
+        "w": 0.5379556
+      },
+      "CaptureStrength": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "CaptureDefense": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "capturable": false,
+      "factoryOptions": {
+        "productionType": "",
+        "productionTime": 900.0
+      }
+    },
+    {
+      "type": "Emplacement1_MANPADS",
+      "faction": "Boscali",
+      "UniqueName": "bdf_Emplacement1_MANPADS_1",
+      "globalPosition": {
+        "x": -1139.76611,
+        "y": 169.52504,
+        "z": -27969.1172
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.979866564,
+        "z": 0.0,
+        "w": -0.199653611
+      },
+      "CaptureStrength": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "CaptureDefense": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "capturable": false,
+      "factoryOptions": {
+        "productionType": "",
+        "productionTime": 900.0
+      }
+    },
+    {
+      "type": "VehicleDepot1",
+      "faction": "Primeva",
+      "UniqueName": "pala_VehicleDepot1_1",
+      "globalPosition": {
+        "x": 12024.06,
+        "y": 135.877136,
+        "z": 20154.5664
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": -0.524090767,
+        "z": 0.0,
+        "w": 0.8516624
+      },
+      "CaptureStrength": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "CaptureDefense": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "capturable": false,
+      "factoryOptions": {
+        "productionType": "",
+        "productionTime": 900.0
+      }
+    },
+    {
+      "type": "VehicleDepot1",
+      "faction": "Primeva",
+      "UniqueName": "pala_VehicleDepot1_2",
+      "globalPosition": {
+        "x": 11853.9121,
+        "y": 133.0167,
+        "z": 18802.61
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.9711486,
+        "z": 0.0,
+        "w": -0.238475144
+      },
+      "CaptureStrength": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "CaptureDefense": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "capturable": false,
+      "factoryOptions": {
+        "productionType": "",
+        "productionTime": 900.0
+      }
+    },
+    {
+      "type": "Emplacement1_23mm",
+      "faction": "Primeva",
+      "UniqueName": "pala_Emplacement1_23mm_1",
+      "globalPosition": {
+        "x": 13802.8887,
+        "y": 140.910278,
+        "z": 18527.498
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.875898063,
+        "z": 0.0,
+        "w": 0.482496232
+      },
+      "CaptureStrength": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "CaptureDefense": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "capturable": false,
+      "factoryOptions": {
+        "productionType": "",
+        "productionTime": 900.0
+      }
+    },
+    {
+      "type": "Emplacement1_23mm",
+      "faction": "Primeva",
+      "UniqueName": "pala_Emplacement1_23mm_2",
+      "globalPosition": {
+        "x": 12189.1006,
+        "y": 135.169571,
+        "z": 18877.834
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.8633065,
+        "z": 0.0,
+        "w": -0.50468
+      },
+      "CaptureStrength": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "CaptureDefense": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "capturable": false,
+      "factoryOptions": {
+        "productionType": "",
+        "productionTime": 900.0
+      }
+    },
+    {
+      "type": "Emplacement1_MANPADS",
+      "faction": "Primeva",
+      "UniqueName": "pala_Emplacement1_MANPADS_1",
+      "globalPosition": {
+        "x": 12963.7881,
+        "y": 137.858429,
+        "z": 21144.2578
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": -0.163605064,
+        "z": 0.0,
+        "w": 0.986525953
+      },
+      "CaptureStrength": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "CaptureDefense": {
+        "IsOverride": false,
+        "Value": 0.0
+      },
+      "capturable": false,
+      "factoryOptions": {
+        "productionType": "",
+        "productionTime": 900.0
+      }
+    }
+  ],
+  "scenery": [],
+  "containers": [],
+  "missiles": [],
+  "pilots": [],
+  "factions": [
+    {
+      "factionName": "Boscali",
+      "preventJoin": false,
+      "preventDonation": false,
+      "supplies": [
+        {
+          "UnitType": "COIN",
+          "Count": 0
+        },
+        {
+          "UnitType": "trainer",
+          "Count": 0
+        },
+        {
+          "UnitType": "VTOLTrainer1",
+          "Count": 0
+        },
+        {
+          "UnitType": "SmallFighter1",
+          "Count": 0
+        },
+        {
+          "UnitType": "Fighter1",
+          "Count": 0
+        },
+        {
+          "UnitType": "Multirole1",
+          "Count": 0
+        },
+        {
+          "UnitType": "CAS1",
+          "Count": 0
+        },
+        {
+          "UnitType": "FastBomber1",
+          "Count": 0
+        },
+        {
+          "UnitType": "AttackHelo1",
+          "Count": 0
+        },
+        {
+          "UnitType": "UtilityHelo1",
+          "Count": 0
+        },
+        {
+          "UnitType": "QuadVTOL1",
+          "Count": 0
+        },
+        {
+          "UnitType": "EW1",
+          "Count": 0
+        },
+        {
+          "UnitType": "Darkreach",
+          "Count": 0
+        }
+      ],
+      "startingBalance": 50000.0,
+      "playerJoinAllowance": 5000.0,
+      "playerTaxRate": 0.25,
+      "regularIncome": 3.0,
+      "excessFundsDistributePercent": 0.25,
+      "killReward": 3.0,
+      "airSkillMultiplier": 2.0,
+      "surfaceSkillMultiplier": 1.0,
+      "startingWarheads": 0,
+      "reserveWarheads": 0,
+      "reserveAirframes": 0,
+      "extraReservesPerPlayer": 0,
+      "AIAircraftLimit": 0,
+      "reduceAIPerFriendlyPlayer": 0.0,
+      "addAIPerEnemyPlayer": 0.0,
+      "restrictions": {
+        "aircraft": [
+          "UFO"
+        ],
+        "weapons": [
+          "AIR-2_Genie_single"
+        ]
+      },
+      "cameraStartPosition": {
+        "IsOverride": true,
+        "Value": {
+          "Position": {
+            "x": -1131.0,
+            "y": 1137.6,
+            "z": -26845.0
+          },
+          "Rotation": {
+            "x": 0.0,
+            "y": 0,
+            "z": 0.0,
+            "w": 1
+          }
+        }
+      }
+    },
+    {
+      "factionName": "Primeva",
+      "preventJoin": false,
+      "preventDonation": false,
+      "supplies": [
+        {
+          "UnitType": "COIN",
+          "Count": 0
+        },
+        {
+          "UnitType": "trainer",
+          "Count": 0
+        },
+        {
+          "UnitType": "VTOLTrainer1",
+          "Count": 0
+        },
+        {
+          "UnitType": "SmallFighter1",
+          "Count": 0
+        },
+        {
+          "UnitType": "Fighter1",
+          "Count": 0
+        },
+        {
+          "UnitType": "Multirole1",
+          "Count": 0
+        },
+        {
+          "UnitType": "CAS1",
+          "Count": 0
+        },
+        {
+          "UnitType": "FastBomber1",
+          "Count": 0
+        },
+        {
+          "UnitType": "AttackHelo1",
+          "Count": 0
+        },
+        {
+          "UnitType": "UtilityHelo1",
+          "Count": 0
+        },
+        {
+          "UnitType": "QuadVTOL1",
+          "Count": 0
+        },
+        {
+          "UnitType": "EW1",
+          "Count": 0
+        },
+        {
+          "UnitType": "Darkreach",
+          "Count": 0
+        }
+      ],
+      "startingBalance": 50000.0,
+      "playerJoinAllowance": 5000.0,
+      "playerTaxRate": 0.25,
+      "regularIncome": 3.0,
+      "excessFundsDistributePercent": 0.25,
+      "killReward": 3.0,
+      "airSkillMultiplier": 2.0,
+      "surfaceSkillMultiplier": 1.0,
+      "startingWarheads": 0,
+      "reserveWarheads": 0,
+      "reserveAirframes": 0,
+      "extraReservesPerPlayer": 0,
+      "AIAircraftLimit": 0,
+      "reduceAIPerFriendlyPlayer": 0.0,
+      "addAIPerEnemyPlayer": 0.0,
+      "restrictions": {
+        "aircraft": [
+          "UFO"
+        ],
+        "weapons": [
+          "AIR-2_Genie_single"
+        ]
+      },
+      "cameraStartPosition": {
+        "IsOverride": true,
+        "Value": {
+          "Position": {
+            "x": 13090.0,
+            "y": 1142.7,
+            "z": 19716.0
+          },
+          "Rotation": {
+            "x": 0.0,
+            "y": 0.9986,
+            "z": 0.0,
+            "w": 0.0523
+          }
+        }
+      }
+    }
+  ],
+  "airbases": [
+    {
+      "IsOverride": true,
+      "faction": "None",
+      "UniqueName": "North Boscali Airbase",
+      "DisplayName": "North Boscali Airbase",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 1561.0,
+      "Center": {
+        "x": -18632.0,
+        "y": 138.76001,
+        "z": 32049.0
+      },
+      "SelectionPosition": {
+        "x": -18550.0,
+        "y": 137.057,
+        "z": 32192.7
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "Primeva",
+      "UniqueName": "Maris Airport",
+      "DisplayName": "Maris Airport",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 1473.0,
+      "Center": {
+        "x": 13090.0,
+        "y": 142.7454,
+        "z": 19716.0
+      },
+      "SelectionPosition": {
+        "x": 12802.6,
+        "y": 135.155411,
+        "z": 19235.3
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "None",
+      "UniqueName": "K92 Highway Strip",
+      "DisplayName": "K92 Highway Strip",
+      "Disabled": true,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 746.0,
+      "Center": {
+        "x": 18756.0,
+        "y": 136.16,
+        "z": 12406.0
+      },
+      "SelectionPosition": {
+        "x": 18943.8867,
+        "y": 132.815,
+        "z": 12574.958
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "None",
+      "UniqueName": "Dustbowl Highway Strip",
+      "DisplayName": "Dustbowl Highway Strip",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 746.0,
+      "Center": {
+        "x": 13326.0,
+        "y": 146.12,
+        "z": -7450.0
+      },
+      "SelectionPosition": {
+        "x": 13351.44,
+        "y": 145.872009,
+        "z": -7709.05
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "None",
+      "UniqueName": "Sandrift Airbase",
+      "DisplayName": "Sandrift Airbase",
+      "Disabled": true,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 975.0,
+      "Center": {
+        "x": 27807.69,
+        "y": 135.47345,
+        "z": -18910.1543
+      },
+      "SelectionPosition": {
+        "x": 27574.4785,
+        "y": 135.432465,
+        "z": -19351.6035
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "Boscali",
+      "UniqueName": "Agrapol Airbase",
+      "DisplayName": "Agrapol Airbase",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 1463.0,
+      "Center": {
+        "x": -1131.0,
+        "y": 137.6,
+        "z": -26845.0
+      },
+      "SelectionPosition": {
+        "x": -905.9,
+        "y": 136.73999,
+        "z": -27339.9
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "None",
+      "UniqueName": "Vigil Cay Naval Airbase",
+      "DisplayName": "Vigil Cay Naval Airbase",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 1332.0,
+      "Center": {
+        "x": -33994.5,
+        "y": 18.3999939,
+        "z": -12111.0
+      },
+      "SelectionPosition": {
+        "x": -34213.5664,
+        "y": 19.985,
+        "z": -12459.1035
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "None",
+      "UniqueName": "South Boscali General Aviation",
+      "DisplayName": "South Boscali General Aviation",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 900.0,
+      "Center": {
+        "x": -9875.6,
+        "y": 136.6,
+        "z": -6479.2
+      },
+      "SelectionPosition": {
+        "x": -10265.02,
+        "y": 136.43,
+        "z": -6532.09
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    }
+  ],
+  "objectives": [
+    {
+      "Type": "None",
+      "UniqueName": "Mission Start",
+      "Faction": "",
+      "DisplayName": "",
+      "Hidden": true,
+      "Outcomes": []
+    },
+    {
+      "Type": "CaptureAirbase",
+      "UniqueName": "BDF_Capture_Enemy_Base",
+      "Faction": "Boscali",
+      "DisplayName": "Capture Maris Airport",
+      "Hidden": false,
+      "Outcomes": [
+        "Duel_Victory",
+        "Duel_Victory_Message"
+      ],
+      "completeOrder": "CompleteAll",
+      "completeSomePercent": 0.5,
+      "targetAirbases": [
+        "Maris Airport"
+      ]
+    },
+    {
+      "Type": "CaptureAirbase",
+      "UniqueName": "PALA_Capture_Enemy_Base",
+      "Faction": "Primeva",
+      "DisplayName": "Capture Agrapol Airbase",
+      "Hidden": false,
+      "Outcomes": [
+        "Duel_Victory",
+        "Duel_Victory_Message"
+      ],
+      "completeOrder": "CompleteAll",
+      "completeSomePercent": 0.5,
+      "targetAirbases": [
+        "Agrapol Airbase"
+      ]
+    }
+  ],
+  "outcomes": [
+    {
+      "Type": "EndGame",
+      "UniqueName": "Duel_Victory",
+      "endType": "Victory",
+      "endDelay": 5.0
+    },
+    {
+      "Type": "ShowMessage",
+      "UniqueName": "Duel_Victory_Message",
+      "Message": "The enemy's home base has fallen.",
+      "PlaySound": true,
+      "ObjectiveFactionOnly": true
+    }
+  ]
+}

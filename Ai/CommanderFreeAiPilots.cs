@@ -43,7 +43,7 @@ internal static class CommanderFreeAiPilots
 
     internal static bool IsFree(Aircraft aircraft)
     {
-        return Owners.ContainsKey(aircraft);
+        return Owners.ContainsKey(aircraft) || CommanderPackRules.IsBoat(aircraft);
     }
 
     /// <summary>Stands in for <c>FactionHQ.DeployAIAircraft</c>: at most one join and one launch per call.</summary>
@@ -238,6 +238,7 @@ internal static class CommanderFreeAiPilots
         {
             if (definition.aircraftParameters.rankRequired <= player.Rank
                 && CommanderAirCommandService.CanAiFly(definition)
+                && CommanderPackRules.MayFly(definition, hq)
                 && (player.Funds >= definition.value || InStock(hq, definition))
                 && FindAirbase(hq, definition) != null)
             {

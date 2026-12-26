@@ -114,19 +114,10 @@ internal sealed partial class CommanderEnemyCommanderService
     /// <summary>Airframes of one role the commander runs before it starts buying the dear ones.</summary>
     private const int CheapAirframesPerRole = 2;
 
-    /// <summary>Most Crickets one enemy commander has alive at once. See <c>DropCrickets</c>.</summary>
-    private const int MaxLiveCrickets = 6;
-
     /// <summary>Tenfolds over the authored balance past which the wing skips the cheap opening
     /// altogether. The price band exists to stop a poor commander buying jets it cannot replace, and
     /// a commander holding a hundred times what the mission authored is not that commander.</summary>
     private const float DearAirframeDecades = 2f;
-
-    /// <summary>
-    /// How far either side of the cheapest (or dearest) airframe a buy will look, so the same
-    /// airframe is not picked every time.
-    /// </summary>
-    private const float AirPriceBand = 1.7f;
 
     /// <summary>Rotary airframes the commander keeps in the air at once: one gunship riding the
     /// convoy, one running deliveries. A third adds nothing the first two are not already doing.</summary>
@@ -142,14 +133,6 @@ internal sealed partial class CommanderEnemyCommanderService
 
     /// <summary>Fighters the commander will match the player's aircraft with, one for one.</summary>
     private const int MaxFightersForPlayerAir = 10;
-
-    /// <summary>Summed best anti-air effectiveness over an airframe's hardpoints for a Strike-role
-    /// hull to be bought as an interceptor: roughly two good missile pylons. The roster log prints
-    /// each airframe's figure ("interceptor N"), which is where to retune this.</summary>
-    private const float InterceptorMinScore = 1.5f;
-
-    /// <summary>How hard a fighter buy leans on price, see <see cref="InterceptorWeight"/>.</summary>
-    private const float InterceptorPricePower = 0.75f;
 
     private const int MaxCaptureLanders = 2;
 
@@ -344,36 +327,7 @@ internal sealed partial class CommanderEnemyCommanderService
         return score;
     }
 
-    /// <summary>
-    /// A fighter buy's odds for one airframe: air-to-air squared, times price to
-    /// <see cref="InterceptorPricePower"/>. Score alone made the 8-credit Cricket (3.68) an even
-    /// roll with the 30-credit Compass (3.74), and an AI-against-AI log launched 60 Cricket
-    /// fighters, the most of any type. With price the Cricket still beats the Brawler (1.84) but
-    /// sits well under the Compass and Vagrant; <see cref="CheckInterceptorWeights"/> pins that.
-    /// </summary>
-    private static float InterceptorWeight(float score, float value)
-    {
-        score = Mathf.Max(0.1f, score);
-        return score * score * Mathf.Pow(Mathf.Max(1f, value), InterceptorPricePower);
-    }
-
-    /// <summary>Interceptor weights: Cricket must beat Brawler and stay under half the Compass and Vagrant.</summary>
-    private static void CheckInterceptorWeights()
-    {
-        float cricket = InterceptorWeight(3.68f, 8f);
-        float brawler = InterceptorWeight(1.84f, 32f);
-        float compass = InterceptorWeight(3.74f, 30f);
-        float vagrant = InterceptorWeight(4.68f, 40f);
-        if (!(cricket > brawler && cricket * 2f < compass && cricket * 2f < vagrant))
-        {
-            CommanderPlugin.Log.LogError(
-                $"Enemy interceptor weight self-check FAILED: Cricket {cricket:0}, Brawler {brawler:0}, "
-                + $"Compass {compass:0}, Vagrant {vagrant:0}.");
-        }
-    }
-
-    /// <summary>A fighter buy takes a dedicated fighter, or any fixed-wing airframe that can carry
-    /// <see cref="InterceptorMinScore"/> worth of air-to-air missiles.</summary>
+    /// <summary>A fighter buy also takes an attack aircraft that is fit for air combat, such as a multirole one.</summary>
     private static bool FitsRole(AircraftDefinition definition, AirRole role)
     {
         AirRole own = GetAirRole(definition);
@@ -381,7 +335,7 @@ internal sealed partial class CommanderEnemyCommanderService
             || (role == AirRole.Fighter
                 && own == AirRole.Strike
                 && CommanderAirCommandService.HasPlanePilot(definition)
-                && GetInterceptorScore(definition) >= InterceptorMinScore);
+                && FighterSuitability(definition) > 0f);
     }
 
     /// <summary>
@@ -720,6 +674,11 @@ internal sealed partial class CommanderEnemyCommanderService
     /// nothing else fits and a strike airframe always carries a full load of weapons.</summary>
     private static float ScoreMount(WeaponMount mount, System.Func<WeaponMount, float> scoreStore)
     {
+        if (CommanderPackRules.IsOversized(mount))
+        {
+            return 0f;
+        }
+
         float score = scoreStore(mount);
         return CommanderFireNow.IsSensorStore(mount.info) ? Mathf.Min(score, 0.01f) : score;
     }
@@ -771,7 +730,7 @@ internal sealed partial class CommanderEnemyCommanderService
             for (int m = 0; m < LegalMounts.Count; m++)
             {
                 WeaponMount mount = LegalMounts[m];
-                float score = mount?.info == null ? 0f : ScoreFighterStore(mount);
+                float score = mount?.info == null ? 0f : ScoreMount(mount, ScoreFighterStore);
                 if (score > bestScore)
                 {
                     bestScore = score;
@@ -888,6 +847,39 @@ internal sealed partial class CommanderEnemyCommanderService
         }
 
         return stripped;
+    }
+
+    /// <summary>At least one air-to-air store, and nothing for the ground but a gun.</summary>
+    private static bool HasOnlyAirStores(Loadout loadout)
+    {
+        bool air = false;
+        for (int i = 0; i < loadout.mounts.Count; i++)
+        {
+            WeaponMount? mount = loadout.mounts[i].WeaponMount;
+            if (mount?.info == null || mount.info.gun || mount.info.jammer)
+            {
+                continue;
+            }
+
+            if (IsAirOnlyStore(mount))
+            {
+                air = true;
+            }
+            else if (mount.info.effectiveness.antiSurface > 0.05f)
+            {
+                return false;
+            }
+        }
+
+        return air;
+    }
+
+    /// <summary>Transports keep their own loadouts, which carry the troops and cargo they are launched for.</summary>
+    private static bool HasTransportJob(AircraftDefinition definition)
+    {
+        return Has(
+            CommanderPackRules.JobsOf(definition),
+            CommanderPackRules.AirJobs.Transport | CommanderPackRules.AirJobs.UtilityHelo);
     }
 
     /// <summary>
@@ -1017,8 +1009,8 @@ internal sealed partial class CommanderEnemyCommanderService
     /// that hurt it from furthest away. Returns the price reference the band is measured from,
     /// recomputed over what is left.
     /// </summary>
-    private static float KeepAntiShipCandidates(
-        List<(AircraftDefinition Definition, Airbase Field)> airCandidates, float shipArmour, bool standoff, bool escalate, float reference)
+    private static void KeepAntiShipCandidates(
+        List<(AircraftDefinition Definition, Airbase Field)> airCandidates, float shipArmour, bool standoff)
     {
         float best = -1f;
         for (int i = 0; i < airCandidates.Count; i++)
@@ -1028,19 +1020,11 @@ internal sealed partial class CommanderEnemyCommanderService
 
         if (best < 0f)
         {
-            return reference;
+            return;
         }
 
         float floor = standoff ? best * AntiShipReachShare : 0f;
         airCandidates.RemoveAll(candidate => GetAntiShipReach(candidate.Definition, shipArmour) < floor);
-        reference = escalate ? 0f : float.MaxValue;
-        for (int i = 0; i < airCandidates.Count; i++)
-        {
-            float value = CommanderEconomyService.PriceOf(airCandidates[i].Definition);
-            reference = escalate ? Mathf.Max(reference, value) : Mathf.Min(reference, value);
-        }
-
-        return reference;
     }
 
     /// <summary>
@@ -1364,8 +1348,10 @@ internal sealed partial class CommanderEnemyCommanderService
             {
                 AircraftDefinition? definition = rosterEntry;
 
-                // The Cricket is only a fallback buy (DropCrickets), so it is not what the fund buys.
-                if (definition == null || (!dearest && CommanderEconomyService.IsCricket(definition)))
+                // The Cricket is the last resort, so it is not what the fund is measured by.
+                if (definition == null
+                    || !CommanderPackRules.MayFly(definition, hq)
+                    || (!dearest && CommanderEconomyService.IsCricket(definition)))
                 {
                     continue;
                 }
@@ -1527,7 +1513,7 @@ internal sealed partial class CommanderEnemyCommanderService
     private static void CheckAirRoles()
     {
         CheckLoadoutCounting();
-        CheckInterceptorWeights();
+        CheckAirJobs();
         CheckAirRole("interceptor", antiAir: 0.9f, antiSurface: 0.1f, captureCapacity: 0, AirRole.Fighter);
         CheckAirRole("attack jet", antiAir: 0.1f, antiSurface: 0.9f, captureCapacity: 0, AirRole.Strike);
         CheckAirRole("transport", antiAir: 0f, antiSurface: 0f, captureCapacity: 8, AirRole.Transport);
@@ -2304,8 +2290,9 @@ internal sealed partial class CommanderEnemyCommanderService
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The wing is composed by role. Within a role it buys the cheapest airframe until it runs
-    /// <see cref="CheapAirframesPerRole"/> of them, then starts spending up.
+    /// The wing is composed by role. Within a role each aircraft is weighed by how well it does the job, its
+    /// price and what already flies (<c>PickCandidate</c>). From <see cref="CheapAirframesPerRole"/> of a role
+    /// on, the commander also saves up for a much better one.
     /// </para>
     /// <para>
     /// Helicopters are allowed: <c>TryTaskAiAircraft</c> gives them no mission and
@@ -2360,13 +2347,15 @@ internal sealed partial class CommanderEnemyCommanderService
         // instead of rolling the job onto whatever was bought.
         bool bombing = state.NextStrikeBombs;
 
-        // Stock flies and the wanted buy still happens in the same review.
-        float launched = 0f;
+        // Stock flies first and doesn't count as one of the review's purchases (NextAirLaunch), so the wanted
+        // buy still follows, a launch later. Two aircraft in one frame are a stall the player feels.
+        state.LaunchedFromStock = false;
         if (!CommanderDraftService.IsDraftMission && HasAirStock(hq))
         {
-            launched = TryBuyRole(hq, state, 0f, null, bombing, false, playerForce);
-            if (launched > 0f && CountAirborne(hq) >= airborneLimit)
+            float launched = TryBuyRole(hq, state, 0f, null, bombing, false, playerForce, wealthSteps);
+            if (launched > 0f)
             {
+                state.LaunchedFromStock = true;
                 return launched;
             }
         }
@@ -2375,9 +2364,8 @@ internal sealed partial class CommanderEnemyCommanderService
         // can replace anything it loses, so the first airframe it buys is already the dear one.
         bool rich = wealthSteps >= DearAirframeDecades;
 
-        budget = Mathf.Max(0f, budget - launched);
         float spent = TryBuyRole(
-            hq, state, budget, wanted, bombing, rich || CountRole(hq, wanted) >= CheapAirframesPerRole, playerForce);
+            hq, state, budget, wanted, bombing, rich || CountRole(hq, wanted) >= CheapAirframesPerRole, playerForce, wealthSteps);
         if (spent > 0f && wanted == AirRole.Strike)
         {
             state.NextStrikeBombs = !bombing;
@@ -2387,153 +2375,26 @@ internal sealed partial class CommanderEnemyCommanderService
         // the air beats the right one still being saved for. A bomber is saved for even with stock
         // in the hangar, or the fund never reaches one.
         bool bomberTurn = wanted == AirRole.Strike && bombing && HasBomberOnOffer(hq);
-        if (spent > 0f || launched > 0f || (savingFor != null && (bomberTurn || !HasAirStock(hq))))
+        if (spent > 0f || (savingFor != null && (bomberTurn || !HasAirStock(hq))))
         {
-            return launched + spent;
+            return spent;
         }
 
         // Nothing in the wanted role fits the budget or the strip — or this faction's roster has no
         // such airframe at all, which is the usual reason. Buying the wrong kind of aircraft beats
         // buying none, so the second pass takes anything that will fly, and it measures "am I past
         // the cheap opening" against the whole wing rather than against a role it cannot field.
-        return TryBuyRole(hq, state, budget, null, bombing, rich || CountAirborne(hq) >= CheapAirframesPerRole, playerForce);
+        return TryBuyRole(hq, state, budget, null, bombing, rich || CountAirborne(hq) >= CheapAirframesPerRole, playerForce, wealthSteps);
     }
 
-    /// <summary>
-    /// The Cricket is an early-game airframe: it is only bought when nothing else fits the budget and
-    /// the strips, and never past <see cref="MaxLiveCrickets"/> alive. A Cricket line's stock, free to
-    /// launch, sent six up in one review and kept the wing all Crickets after better airframes were
-    /// affordable. Stocked Crickets still fly once the fund is empty, since nothing else fits then.
-    /// </summary>
-    private float DropCrickets(FactionHQ hq, bool escalate, float reference)
+    /// <summary>Narrows the candidates to the ones in stock when there are any, so a factory's output flies
+    /// before the commander pays for another airframe.</summary>
+    private void KeepStockedCandidates(FactionHQ hq)
     {
-        bool cricket = false;
-        bool other = false;
-        for (int i = 0; i < airCandidates.Count; i++)
+        if (airCandidates.Exists(candidate => hq.GetUnitSupply(candidate.Definition) > 0))
         {
-            if (CommanderEconomyService.IsCricket(airCandidates[i].Definition))
-            {
-                cricket = true;
-            }
-            else
-            {
-                other = true;
-            }
+            airCandidates.RemoveAll(candidate => hq.GetUnitSupply(candidate.Definition) <= 0);
         }
-
-        if (!cricket)
-        {
-            return reference;
-        }
-
-        if (!other)
-        {
-            CountAirframesOwned(hq);
-            int live = 0;
-            foreach (KeyValuePair<AircraftDefinition, int> owned in airframesOwned)
-            {
-                if (CommanderEconomyService.IsCricket(owned.Key))
-                {
-                    live += owned.Value;
-                }
-            }
-
-            if (live < MaxLiveCrickets)
-            {
-                return reference;
-            }
-        }
-
-        airCandidates.RemoveAll(candidate => CommanderEconomyService.IsCricket(candidate.Definition));
-        reference = escalate ? 0f : float.MaxValue;
-        for (int i = 0; i < airCandidates.Count; i++)
-        {
-            float price = CommanderEconomyService.PriceOf(airCandidates[i].Definition);
-            reference = escalate ? Mathf.Max(reference, price) : Mathf.Min(reference, price);
-        }
-
-        return reference;
-    }
-
-    /// <summary>
-    /// Narrows the candidates to the ones in stock when there are any, so a factory's output flies
-    /// before the commander pays for another airframe, and gives back the price band's new reference.
-    /// </summary>
-    private float KeepStockedCandidates(FactionHQ hq, bool escalate, float reference)
-    {
-        bool anyStocked = false;
-        for (int i = 0; i < airCandidates.Count && !anyStocked; i++)
-        {
-            anyStocked = hq.GetUnitSupply(airCandidates[i].Definition) > 0;
-        }
-
-        if (!anyStocked)
-        {
-            return reference;
-        }
-
-        airCandidates.RemoveAll(candidate => hq.GetUnitSupply(candidate.Definition) <= 0);
-        reference = escalate ? 0f : float.MaxValue;
-        for (int i = 0; i < airCandidates.Count; i++)
-        {
-            float price = CommanderEconomyService.PriceOf(airCandidates[i].Definition);
-            reference = escalate ? Mathf.Max(reference, price) : Mathf.Min(reference, price);
-        }
-
-        return reference;
-    }
-
-    /// <summary>
-    /// The airframe a buy settles on: a weighted roll over everything inside
-    /// <see cref="AirPriceBand"/> of the cheapest (or, once the wing is spending up, the dearest) one
-    /// it can afford, each candidate divided by how many of that type are already flying. Taking the
-    /// single cheapest airframe in the role is what made the wing a monoculture, and it is the same
-    /// fault the ground convoys had.
-    /// </summary>
-    private AircraftDefinition? PickFromPriceBand(
-        FactionHQ hq, float reference, bool escalate, bool interceptor, bool byJob, out Airbase? field)
-    {
-        field = null;
-        if (airCandidates.Count == 0)
-        {
-            return null;
-        }
-
-        float floor = escalate ? reference / AirPriceBand : reference;
-        float ceiling = escalate ? reference : reference * AirPriceBand;
-        CountAirframesOwned(hq);
-        AircraftDefinition? pick = null;
-        float total = 0f;
-        for (int i = 0; i < airCandidates.Count; i++)
-        {
-            (AircraftDefinition definition, Airbase candidateField) = airCandidates[i];
-
-            // A fighter buy is not held to the price band: it weighs every affordable interceptor
-            // by InterceptorWeight, so the Compass and Vagrant beat a Cricket on the opening strip
-            // and an Ifrit wins once a field that takes it is held.
-            // Nor is a buy past the opening: the candidates are already the best for the job, and
-            // among those a dearer one is not a better one.
-            if (!interceptor && !byJob && (CommanderEconomyService.PriceOf(definition) < floor || CommanderEconomyService.PriceOf(definition) > ceiling))
-            {
-                continue;
-            }
-
-            airframesOwned.TryGetValue(definition, out int owned);
-            float weight = 1f / (1 + owned);
-            if (interceptor)
-            {
-                weight *= InterceptorWeight(GetInterceptorScore(definition), CommanderEconomyService.PriceOf(definition));
-            }
-
-            total += weight;
-            if (Random.value * total <= weight)
-            {
-                pick = definition;
-                field = candidateField;
-            }
-        }
-
-        return pick;
     }
 
     /// <summary>True when a held field can launch an airframe built for bombing (Alkyon, Darkreach).</summary>
@@ -2541,8 +2402,9 @@ internal sealed partial class CommanderEnemyCommanderService
     {
         foreach (AircraftDefinition definition in GetAirRoster(hq))
         {
-            if (GetJobFit(definition, AirRole.Strike, bombing: true) < 3
+            if (GetSuitability(definition, AirRole.Strike, bombing: true) < BomberSuitability
                 || IsBenched(definition)
+                || !IsAllowedByPack(hq, definition)
                 || !IsInDraftStock(hq, definition))
             {
                 continue;
@@ -2597,17 +2459,25 @@ internal sealed partial class CommanderEnemyCommanderService
     }
 
     private float TryBuyRole(
-        FactionHQ hq, CommanderState state, float budget, AirRole? role, bool bombing, bool escalate, in ForceRead playerForce)
+        FactionHQ hq, CommanderState state, float budget, AirRole? role, bool bombing, bool escalate, in ForceRead playerForce, float wealthSteps = 0f)
     {
         float cheapestSeen = float.MaxValue;
         bool sawAnyAirbase = false;
         savingFor = null;
-        int savingForFit = 0;
+        float savingForFit = 0f;
 
         // Scan the whole air estate before buying, rather than settling for the first field's best, or a
         // highway strip early in the list limits every purchase.
         airCandidates.Clear();
-        float reference = escalate ? 0f : float.MaxValue;
+        CountAirframesOwned(hq);
+        airRosterNow.Clear();
+        foreach (AircraftDefinition entry in GetAirRoster(hq))
+        {
+            if (IsAllowedByPack(hq, entry))
+            {
+                airRosterNow.Add(entry);
+            }
+        }
 
         // The any-airframe pass must not fall back on a helicopter while there is no convoy for it
         // to ride with (ChooseAirRole's own rule). On Carrier Duel CHALLENGING bought Chicanes three
@@ -2631,16 +2501,13 @@ internal sealed partial class CommanderEnemyCommanderService
             }
 
             sawAnyAirbase = true;
-            foreach (AircraftDefinition rosterEntry in GetAirRoster(hq))
+            foreach (AircraftDefinition definition in airRosterNow)
             {
-                AircraftDefinition? definition = rosterEntry;
-
                 // The picket is only ever bought by TryBuyPicket. By role it is a fighter, and it
                 // is the dearest one, so once the wing was spending up every fighter buy was a
                 // Medusa - which SteerPickets then turned into a radar picket that CountRole does
                 // not count, so the fighter was still missing and the next buy was another Medusa.
-                if (definition == null
-                    || (noRotary && !CommanderAirCommandService.HasPlanePilot(definition))
+                if ((noRotary && !CommanderAirCommandService.HasPlanePilot(definition))
                     || IsRadarPicket(definition, hq)
                     || IsBenched(definition)
                     || !IsInDraftStock(hq, definition)
@@ -2661,8 +2528,8 @@ internal sealed partial class CommanderEnemyCommanderService
 
                 // Not its job at all (a Darkreach for close support, a Brawler as a fighter). An
                 // anti-ship buy has its own filter, KeepAntiShipCandidates, and is not rated here.
-                int fit = antiShip ? 1 : GetJobFit(definition, role, bombing);
-                if (fit <= 0)
+                float fit = antiShip ? 1f : GetSuitability(definition, role, bombing);
+                if (fit <= 0f)
                 {
                     continue;
                 }
@@ -2675,7 +2542,7 @@ internal sealed partial class CommanderEnemyCommanderService
                     && price <= state.AirSaveCap
                     && (savingFor == null
                         || fit > savingForFit
-                        || (fit == savingForFit && price < CommanderEconomyService.PriceOf(savingFor))))
+                        || (Mathf.Approximately(fit, savingForFit) && price < CommanderEconomyService.PriceOf(savingFor))))
                 {
                     savingFor = definition;
                     savingForFit = fit;
@@ -2695,52 +2562,46 @@ internal sealed partial class CommanderEnemyCommanderService
                 }
 
                 airCandidates.Add((definition, airbase));
-                reference = escalate
-                    ? Mathf.Max(reference, CommanderEconomyService.PriceOf(definition))
-                    : Mathf.Min(reference, CommanderEconomyService.PriceOf(definition));
             }
         }
 
-        reference = DropCrickets(hq, escalate, reference);
-
         if (antiShip)
         {
-            reference = KeepAntiShipCandidates(airCandidates, playerForce.ShipArmour, IsChallenging(hq), escalate, reference);
+            KeepAntiShipCandidates(airCandidates, playerForce.ShipArmour, IsChallenging(hq));
         }
 
-        // Past the opening only the best-suited airframes the fund can pay for stay in the roll. On a
-        // bombing buy that is decided before stock: a stocked trainer is not a bomber.
-        bool byJob = escalate && !antiShip;
-        bool bomberBuy = byJob && role == AirRole.Strike && bombing;
+        // Aircraft that are poor at the job don't dilute the draw while good ones are on offer. On a bombing
+        // buy that is decided before stock: a stocked trainer is not a bomber.
+        bool bomberBuy = escalate && !antiShip && role == AirRole.Strike && bombing;
         if (!bomberBuy)
         {
-            reference = KeepStockedCandidates(hq, escalate, reference);
+            KeepStockedCandidates(hq);
         }
 
-        int bestFit = 0;
-        for (int i = 0; byJob && i < airCandidates.Count; i++)
+        float bestFit = 0f;
+        if (!antiShip)
         {
-            bestFit = System.Math.Max(bestFit, GetJobFit(airCandidates[i].Definition, role, bombing));
-        }
+            for (int i = 0; i < airCandidates.Count; i++)
+            {
+                bestFit = Mathf.Max(bestFit, GetSuitability(airCandidates[i].Definition, role, bombing));
+            }
 
-        if (byJob)
-        {
-            airCandidates.RemoveAll(candidate => GetJobFit(candidate.Definition, role, bombing) < bestFit);
+            airCandidates.RemoveAll(candidate => GetSuitability(candidate.Definition, role, bombing) < bestFit * SettleShare);
         }
 
         if (bomberBuy)
         {
-            reference = KeepStockedCandidates(hq, escalate, reference);
+            KeepStockedCandidates(hq);
         }
 
-        // Past the cheap opening, save for the best airframe for the job instead of buying whatever is
+        // Past the cheap opening, save for something much better for the job instead of buying whatever is
         // affordable this review. Free stock still flies, and AccrueFund's ceiling is at least this
         // price, so this never holds forever.
         bool stocked = airCandidates.Count > 0 && GetLaunchPrice(hq, airCandidates[0].Definition) <= 0f;
         if (savingFor != null
             && (!stocked || bomberBuy)
             && budget < CommanderEconomyService.PriceOf(savingFor)
-            && bestFit < savingForFit)
+            && bestFit < savingForFit * SettleShare)
         {
             ReportAirDenial(
                 hq,
@@ -2750,8 +2611,8 @@ internal sealed partial class CommanderEnemyCommanderService
         }
 
         savingFor = null;
-        AircraftDefinition? choice = PickFromPriceBand(
-            hq, reference, escalate, role == AirRole.Fighter, byJob, out Airbase? bestAirbase);
+        AircraftDefinition? choice = PickCandidate(
+            hq, role, bombing, antiShip, wealthSteps, out Airbase? bestAirbase, out string reason);
 
         // Every field that can take the airframe is a candidate, and the one quiet longest gets the
         // sortie, so attacks come from different bearings.
@@ -2786,8 +2647,11 @@ internal sealed partial class CommanderEnemyCommanderService
                 // stores is only the fallback, because a multirole hull's standard loadouts carry
                 // one or two missiles among the bombs.
                 standard = PickRoleLoadout(choice, hq, ScoreFighterStore) ?? standard;
-                Loadout? built = BuildRoleLoadout(choice, hq, bestAirbase, ScoreFighterStore);
+                StandardLoadout? ready = CommanderPackRules.PickLoadout(
+                    choice, CommanderPackRules.AirJobs.Fighter, hq, bestAirbase, HasOnlyAirStores);
+                Loadout? built = ready?.loadout ?? BuildRoleLoadout(choice, hq, bestAirbase, ScoreFighterStore);
                 loadout = HasAnyStore(built) ? built : StripSurfaceStores(standard?.loadout);
+                theme = ready?.Name ?? string.Empty;
             }
             else if (wantCargo == null)
             {
@@ -2822,6 +2686,16 @@ internal sealed partial class CommanderEnemyCommanderService
                     standard = null;
                     loadout = hunter;
                 }
+                else if (CommanderPackRules.PickLoadout(
+                    choice,
+                    bombing ? CommanderPackRules.AirJobs.Bomber : CommanderPackRules.AirJobs.Attack,
+                    hq,
+                    bestAirbase) is StandardLoadout ready)
+                {
+                    standard = ready;
+                    loadout = ready.loadout;
+                    theme = ready.Name;
+                }
                 else if (TryBuildThemedLoadout(choice, hq, bestAirbase, bombing, out Loadout? themed, out theme))
                 {
                     // Half the time a listed airframe goes up full of one store instead.
@@ -2840,15 +2714,19 @@ internal sealed partial class CommanderEnemyCommanderService
                     loadout = standard?.loadout ?? BuildRoleLoadout(choice, hq, bestAirbase, ScoreStrikeStore);
                 }
             }
+            else if (wantCargo == false && !HasTransportJob(choice))
+            {
+                // Many modded helicopters come without a standard loadout and flew their escort unarmed.
+                StandardLoadout? ready = CommanderPackRules.PickLoadout(
+                    choice, CommanderPackRules.AirJobs.AttackHelo, hq, bestAirbase);
+                standard = ready ?? standard;
+                loadout = standard?.loadout;
+            }
 
-            if (TryLaunchAirframe(
-                hq,
-                state,
-                bestAirbase,
-                choice,
-                loadout,
-                DescribeAirframeJob(choice, wantCargo, standard, interceptor) + (antiShipArmed ? ", anti-ship" : radarHunter ? ", radar hunter" : theme.Length > 0 ? $", full of {theme}" : string.Empty),
-                out float cost))
+            string task = DescribeAirframeJob(choice, wantCargo, standard, interceptor)
+                + (antiShipArmed ? ", anti-ship" : radarHunter ? ", radar hunter" : theme.Length > 0 ? $", armed for {theme}" : string.Empty)
+                + $"; chosen {reason}";
+            if (TryLaunchAirframe(hq, state, bestAirbase, choice, loadout, task, out float cost))
             {
                 return cost;
             }
@@ -2963,6 +2841,7 @@ internal sealed partial class CommanderEnemyCommanderService
         }
 
         TotalPurchases++;
+        NoteLaunch(hq, choice);
         state.LastAirDenial = string.Empty;
         CommanderPlugin.Log.LogInfo(fromStock
             ? $"Enemy commander ({hq.faction.name}) launched a {choice.unitName} ({job}) from {airbase.name} out of stock, munitions {cost:0.#}."

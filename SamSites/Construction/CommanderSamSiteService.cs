@@ -186,7 +186,7 @@ internal sealed partial class CommanderSamSiteService : ICommanderTickPersistent
                 ? "HLT Munitions Truck"
                 : string.Empty;
 
-        VehicleDefinition? definition = Resources.FindObjectsOfTypeAll<VehicleDefinition>()
+        VehicleDefinition? definition = CommanderDefinitions.All<VehicleDefinition>()
             .FirstOrDefault(candidate =>
                 candidate != null
                 && candidate.unitPrefab != null
@@ -453,7 +453,7 @@ internal sealed partial class CommanderSamSiteService : ICommanderTickPersistent
         out string missingRoles)
     {
         definitions.Clear();
-        UnitDefinition[] available = Resources.FindObjectsOfTypeAll<UnitDefinition>()
+        UnitDefinition[] available = CommanderDefinitions.All<UnitDefinition>()
             .Where(definition => definition != null && definition.unitPrefab != null)
             .Distinct()
             .ToArray();
