@@ -47,6 +47,9 @@ internal static class CommanderPackRules
     private static Func<VehicleDefinition, FactionHQ, float>? vehicleShare;
     private static Func<string, string, bool>? isVehicleUsedBy;
     private static Func<VehicleDefinition, bool>? isVanillaVehicle;
+    private static Func<ShipDefinition, FactionHQ, float>? shipShare;
+    private static Func<ShipDefinition, bool>? isShipHunter;
+    private static Func<ShipDefinition, bool>? isShipSubmarine;
     private static FieldInfo? depotsSwap;
     private static bool exactDepots;
     private static ConfigEntry<bool>? blockMega;
@@ -246,6 +249,30 @@ internal static class CommanderPackRules
     }
 
     /// <summary>
+    /// How often a side should field a ship compared with an ordinary one: less than 1 for a rare one, and 0 for
+    /// one that belongs to the other side or that ordinary AI does not get.
+    /// </summary>
+    internal static float ShipShare(ShipDefinition definition, FactionHQ hq)
+    {
+        Look();
+        return shipShare?.Invoke(definition, hq) ?? 1f;
+    }
+
+    /// <summary>True for a ship built to find submarines.</summary>
+    internal static bool IsSubmarineHunter(ShipDefinition definition)
+    {
+        Look();
+        return isShipHunter?.Invoke(definition) == true;
+    }
+
+    /// <summary>True for a submarine that is a ship to the game.</summary>
+    internal static bool IsSubmarine(ShipDefinition definition)
+    {
+        Look();
+        return isShipSubmarine?.Invoke(definition) == true;
+    }
+
+    /// <summary>
     /// Whether a side may buy a vehicle that none of its convoys bring. Air defence and radars of the game's own
     /// go to both sides, because a commander's base defence is built around them.
     /// </summary>
@@ -352,7 +379,7 @@ internal static class CommanderPackRules
 
         CommanderPlugin.Log.LogInfo(
             $"AI commanders follow Equalizer's aircraft rules: {(useOf != null ? "yes" : "not installed")}, "
-                + $"its vehicle rules: {(vehicleShare != null ? "yes" : "no")}, its loadouts: {(chooseLoadout != null ? "yes" : "no")}, "
+                + $"its vehicle rules: {(vehicleShare != null ? "yes" : "no")}, its ship rules: {(shipShare != null ? "yes" : "no")}, its loadouts: {(chooseLoadout != null ? "yes" : "no")}, "
                 + $"Airfield Limits: {(hangarAllows != null ? "yes" : "not installed")}.");
     }
 
@@ -384,6 +411,12 @@ internal static class CommanderPackRules
         isVehicleUsedBy = Bind<Func<string, string, bool>>(ground, "IsUsedBy", new[] { typeof(string), typeof(string) });
         isVanillaVehicle = Bind<Func<VehicleDefinition, bool>>(assembly.GetType("EqualizerMod.EqualizerLogic"), "IsVanillaGround", vehicle);
         depotsSwap = ground?.GetField("DepotsSwap");
+
+        Type[] ship = { typeof(ShipDefinition) };
+        Type? fleet = assembly.GetType("EqualizerMod.FleetMix");
+        shipShare = Bind<Func<ShipDefinition, FactionHQ, float>>(fleet, "ShareOf", new[] { typeof(ShipDefinition), typeof(FactionHQ) });
+        isShipHunter = Bind<Func<ShipDefinition, bool>>(fleet, "IsSubmarineHunter", ship);
+        isShipSubmarine = Bind<Func<ShipDefinition, bool>>(fleet, "IsSubmarine", ship);
 
         Type? plugin = assembly.GetType("EqualizerMod.EqualizerPlugin");
         object? instance = plugin?.GetField("Instance")?.GetValue(null);

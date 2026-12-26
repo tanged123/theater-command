@@ -399,6 +399,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         oppositionAssumed = false;
         vehiclesOwned.Clear();
         recentVehicles.Clear();
+        recentHulls.Clear();
         counterBuying = false;
         airborneSince.Clear();
         lostAircraft.Clear();
@@ -1199,7 +1200,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
                 state.AirBuyWealth = GetWealthSteps(hq, localHq);
             }
 
-            ReviewNaval(hq, state, 0f);
+            ReviewNaval(hq, localHq, state, 0f);
             return;
         }
 
@@ -1373,7 +1374,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             state.AirBuyWealth = wealthSteps;
         }
 
-        spendable -= ReviewNaval(hq, state, spendable * NavalBudgetShare);
+        spendable -= ReviewNaval(hq, localHq, state, spendable * NavalBudgetShare);
 
         // An expansion with nothing that can take ground is an expansion that never happens, so a
         // capture unit outranks the plan exactly the way the first air-defence launcher does.
@@ -2452,6 +2453,11 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         internal bool NextStrikeBombs { get; set; }
 
         internal float NavalFund { get; set; }
+
+        /// <summary>The ship it is saving for, and why that one.</summary>
+        internal ShipDefinition? NavalGoal { get; set; }
+
+        internal string NavalGoalReason { get; set; } = string.Empty;
 
         /// <summary>Funds set aside for the next gold mine out of the income, and when it last grew.
         /// See <c>GetSavedBuildReserve</c>.</summary>
