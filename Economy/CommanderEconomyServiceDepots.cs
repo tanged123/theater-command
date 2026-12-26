@@ -161,14 +161,14 @@ internal sealed partial class CommanderEconomyService
             return;
         }
 
-        VehicleDefinition[] definitions = Resources.FindObjectsOfTypeAll<VehicleDefinition>();
+        VehicleDefinition[] definitions = CommanderDefinitions.All<VehicleDefinition>();
         if (definitions.Length == 0)
         {
             return;
         }
 
-        AircraftDefinition[] aircraft = Resources.FindObjectsOfTypeAll<AircraftDefinition>();
-        ShipDefinition[] ships = Resources.FindObjectsOfTypeAll<ShipDefinition>();
+        AircraftDefinition[] aircraft = CommanderDefinitions.All<AircraftDefinition>();
+        ShipDefinition[] ships = CommanderDefinitions.All<ShipDefinition>();
         TierOverrides.Clear();
         ShipTierOverrides.Clear();
         foreach (VehicleDefinition definition in definitions)

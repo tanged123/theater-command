@@ -238,6 +238,7 @@ internal static class CommanderFreeAiPilots
         {
             if (definition.aircraftParameters.rankRequired <= player.Rank
                 && CommanderAirCommandService.CanAiFly(definition)
+                && CommanderPackRules.MayFly(definition, hq)
                 && (player.Funds >= definition.value || InStock(hq, definition))
                 && FindAirbase(hq, definition) != null)
             {

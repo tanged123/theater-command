@@ -7,6 +7,9 @@ namespace GroundControlRts;
 
 internal sealed partial class CommanderAirCommandService
 {
+    /// <summary>Aircraft taxiing or lining up at an airfield from which on no commander adds another.</summary>
+    private const int FieldQueueLimit = 2;
+
     /// <summary>Why the last <see cref="LaunchAiAircraft"/> refused, for the player's red banner.</summary>
     internal static string LastLaunchRefusal { get; private set; } = string.Empty;
 
@@ -198,24 +201,23 @@ internal sealed partial class CommanderAirCommandService
     }
 
     /// <summary>
-    /// A ship's deck with an aeroplane of its own still on it, taxiing or rolling. Deck hangars sit side
+    /// Whether a commander should hold its next launch here: a ship's deck with one aircraft still taxiing
+    /// or rolling, or an airfield with <see cref="FieldQueueLimit"/> of them. Deck hangars sit side
     /// by side and block each other, so the enemy commander launches one at a time from a deck. The
     /// player's launches are not held: the deck turn (HoldForDeckTurn) sequences them instead.
     /// </summary>
     internal static bool IsDeckBusy(Airbase airbase)
     {
-        if (!airbase.TryGetAttachedUnit(out _))
-        {
-            return false;
-        }
+        bool ship = airbase.TryGetAttachedUnit(out _);
 
         // A carrier hangar only spawns once its door has opened (Hangar.DoorSequenceCarrier), so for those
         // seconds the launch is on no deck and in no faction list. Without this the buy loop launches twice.
-        if (DeckLaunchedAt.TryGetValue(airbase, out float launchedAt) && Time.time - launchedAt < DeckDoorSeconds)
+        if (ship && DeckLaunchedAt.TryGetValue(airbase, out float launchedAt) && Time.time - launchedAt < DeckDoorSeconds)
         {
             return true;
         }
 
+        int waiting = 0;
         List<Aircraft> aircraft = airbase.ControlledAircraft;
         for (int i = 0; i < aircraft.Count; i++)
         {
@@ -224,7 +226,8 @@ internal sealed partial class CommanderAirCommandService
                 && !other.disabled
                 && other.radarAlt < 5f
                 && other.pilots?.Length > 0
-                && other.pilots[0].currentState is AIPilotTaxiState or AIPilotTakeoffState)
+                && other.pilots[0].currentState is AIPilotTaxiState or AIPilotTakeoffState
+                && ++waiting >= (ship ? 1 : FieldQueueLimit))
             {
                 return true;
             }
@@ -413,7 +416,7 @@ internal sealed partial class CommanderAirCommandService
                 }
             }
 
-            AircraftDefinition[] resourceDefinitions = Resources.FindObjectsOfTypeAll<AircraftDefinition>();
+            AircraftDefinition[] resourceDefinitions = CommanderDefinitions.All<AircraftDefinition>();
             for (int i = 0; i < resourceDefinitions.Length; i++)
             {
                 AircraftDefinition definition = resourceDefinitions[i];

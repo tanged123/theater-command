@@ -532,7 +532,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
     internal static List<UnitDefinition> FindCargoOnlyUnits()
     {
         List<UnitDefinition> units = new();
-        foreach (WeaponMount mount in Resources.FindObjectsOfTypeAll<WeaponMount>())
+        foreach (WeaponMount mount in CommanderDefinitions.All<WeaponMount>())
         {
             if (mount == null)
             {
@@ -660,7 +660,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
     internal void RefreshOptions()
     {
         aircraftOptions.Clear();
-        AircraftDefinition[] definitions = Resources.FindObjectsOfTypeAll<AircraftDefinition>();
+        AircraftDefinition[] definitions = CommanderDefinitions.All<AircraftDefinition>();
         HashSet<AircraftDefinition> seenDefinitions = new();
         for (int i = 0; i < definitions.Length; i++)
         {
@@ -1264,7 +1264,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
         // The cargo is the trailer the depot does not sell, priced at its authored value.
         if (radarTruck == null)
         {
-            foreach (VehicleDefinition definition in Resources.FindObjectsOfTypeAll<VehicleDefinition>())
+            foreach (VehicleDefinition definition in CommanderDefinitions.All<VehicleDefinition>())
             {
                 if (definition != null && definition.unitName == "HLT Radar Truck")
                 {

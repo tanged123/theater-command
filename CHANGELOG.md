@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## Theater Command 0.5.0
+
+- AI commanders weigh every aircraft, whichever mod it comes from, by what it is for, its weapons, radar and price, by the enemy aircraft they have seen, and by what they already fly. Before, ten of the game's own were rated by hand and all others counted as last resort, so the VT-7 Vagrant won most purchases.
+- Where they are installed, AI commanders follow Equalizer (rarity, sides, rank, oversized weapons), Modpack Balance's ready-made loadouts and Airfield Limits. Aircraft no AI can fly are not tried again and again.
+- Commanders know only the enemy units their side has spotted.
+- The log says why each aircraft was chosen.
+- One aircraft launch a second for each commander, never two in one frame, and two vehicles from a side's reserve at a time, against stutters. Unit definitions are searched for once a match.
+
 ## Theater Command 0.4.0
 
 - Spectators no longer get alerts about supplies and units that aren't theirs, or a CMD tab. The command key opens the choice of a side instead.

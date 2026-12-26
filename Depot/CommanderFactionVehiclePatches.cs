@@ -11,14 +11,19 @@ internal static class CommanderFactionVehiclePatches
     /// put nothing on screen, and a base that never fields anything reads as the AI ignoring it.</summary>
     private static readonly HashSet<VehicleDepot> LoggedRefusals = new();
 
+    /// <summary>Vehicles one side's depots may send out of the reserve in one round.</summary>
+    private const int AutomaticSpawnsPerRound = 2;
+
     /// <summary>The depot inside <c>TrySpawnVehicle</c>, for the <c>MoveFromDepot</c> it calls.</summary>
     private static VehicleDepot? spawningDepot;
+    private static int automaticSpawns;
 
     [HarmonyPatch(typeof(FactionHQ), "DeployVehicles")]
     [HarmonyPrefix]
     private static void DeployVehiclesPrefix(FactionHQ __instance)
     {
         CommanderFactionVehicleService.AutomaticDeploymentHq = __instance;
+        automaticSpawns = 0;
         CommanderEnemyCommanderService.Instance?.OrderDepotsForGuard(__instance);
     }
 
@@ -114,6 +119,14 @@ internal static class CommanderFactionVehiclePatches
         // islands) is for its own reserve roll-out. A player's queue on an AI-commanded side (AI
         // COMMANDERS: BOTH) calls straight in, and held there it waited at the head for ever.
         bool automatic = CommanderFactionVehicleService.AutomaticDeploymentHq != null;
+
+        // The game sends out one of every type in the reserve at once, every five seconds, and each vehicle
+        // costs the host about 13 ms. The rest of them go with the next round.
+        if (automatic && automaticSpawns >= AutomaticSpawnsPerRound)
+        {
+            __result = false;
+            return false;
+        }
         if (automatic
             && (CommanderEnemyCommanderService.HoldsArtilleryAt(__instance!, vehicleDefinition)
                 || CommanderEnemyCommanderService.HoldsSamLauncherAt(__instance!, vehicleDefinition)
@@ -222,6 +235,7 @@ internal static class CommanderFactionVehiclePatches
     {
         spawningDepot = null;
         FactionHQ? deploying = CommanderFactionVehicleService.AutomaticDeploymentHq;
+        automaticSpawns += __result && deploying != null ? 1 : 0;
 
         // Not in a both-sides match: there "the local team" is each AI in turn.
         if (__result && deploying != null && !CommanderEnemyCommanderService.LocalSideRotates && ReferenceEquals(deploying, CommanderGameAccess.GetLocalHq()))

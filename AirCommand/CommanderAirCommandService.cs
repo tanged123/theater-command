@@ -240,6 +240,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
     {
         ResetDepartures();
         CommanderHangarStock.Reset();
+        CommanderDefinitions.Reset();
         IsUiVisible = false;
         pendingAreaSelection = null;
         pendingMissionRelocation = null;

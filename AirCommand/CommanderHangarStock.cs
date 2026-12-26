@@ -91,6 +91,7 @@ internal static class CommanderHangarStock
         return hangar != null
             && hangar.Available
             && Contains(Of(hangar), definition)
+            && CommanderPackRules.Allows(hangar, definition)
             && !CommanderUnitBanService.Holds(definition);
     }
 

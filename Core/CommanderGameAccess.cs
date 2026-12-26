@@ -1004,7 +1004,7 @@ internal static class CommanderGameAccess
 
         buffer.Clear();
 
-        VehicleDefinition[] allDefinitions = Resources.FindObjectsOfTypeAll<VehicleDefinition>();
+        VehicleDefinition[] allDefinitions = CommanderDefinitions.All<VehicleDefinition>();
         for (int i = 0; i < allDefinitions.Length; i++)
         {
             VehicleDefinition definition = allDefinitions[i];

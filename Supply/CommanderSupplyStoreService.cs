@@ -443,7 +443,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
     {
         if (bunkerAmmoKg <= 0f)
         {
-            foreach (BuildingDefinition building in Resources.FindObjectsOfTypeAll<BuildingDefinition>())
+            foreach (BuildingDefinition building in CommanderDefinitions.All<BuildingDefinition>())
             {
                 Rearmer? rearmer = building != null && building.buildingType == BuildingType.AMMO && building.unitPrefab != null
                     ? building.unitPrefab.GetComponentInChildren<Rearmer>(true)

@@ -1,0 +1,331 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using BepInEx.Configuration;
+using HarmonyLib;
+using NuclearOption.SavedMission;
+using UnityEngine;
+
+namespace GroundControlRts;
+
+/// <summary>
+/// What other installed plugins say an AI may fly, how it is armed and where it may take off, so that an AI
+/// commander keeps to the same rules as the game's own AI.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The rules stay with the plugins that own them and are read by reflection: Equalizer for how common an
+/// aircraft is, its jobs, side and oversized weapons; Modpack Balance, through Equalizer, for the ready-made
+/// loadouts; Airfield Limits for which hangar takes which aircraft.
+/// </para>
+/// <para>
+/// None of them is required. Without Equalizer every aircraft counts as common and its jobs come from its own
+/// role figures, and without Airfield Limits a hangar takes whatever it lists.
+/// </para>
+/// </remarks>
+internal static class CommanderPackRules
+{
+    /// <summary>How often a fighter's loadout is asked for before giving up on a pure air-to-air one.</summary>
+    private const int LoadoutDraws = 6;
+
+    private static readonly Dictionary<AircraftDefinition, AirUse> Uses = new();
+    private static readonly Dictionary<AircraftDefinition, AirJobs> Jobs = new();
+    private static readonly Dictionary<WeaponMount, bool> Oversized = new();
+
+    private static bool looked;
+    private static MethodInfo? useOf;
+    private static MethodInfo? jobsOf;
+    private static MethodInfo? chooseLoadout;
+    private static Type? jobType;
+    private static Func<AircraftDefinition, bool>? isVanilla;
+    private static Func<WeaponMount, bool>? isMega;
+    private static Func<AircraftDefinition, FactionHQ, bool>? isSideAllowed;
+    private static Func<Hangar, AircraftDefinition, bool>? hangarAllows;
+    private static ConfigEntry<bool>? blockMega;
+    private static ConfigEntry<float>? rareWeight;
+    private static ConfigEntry<int>? rareSquadron;
+    private static ConfigEntry<float>? rareShare;
+    private static ConfigEntry<int>? startRank;
+    private static ConfigEntry<float>? minutesPerRank;
+
+    /// <summary>How freely an ordinary AI may fly an aircraft. Same order as Equalizer's own.</summary>
+    internal enum AirUse
+    {
+        Common,
+        Rare,
+        AceOnly,
+    }
+
+    /// <summary>What an aircraft is for. Same values as Equalizer's own.</summary>
+    [Flags]
+    internal enum AirJobs
+    {
+        None = 0,
+        Prop = 1,
+        Light = 2,
+        Fighter = 4,
+        Attack = 8,
+        Bomber = 16,
+        AttackHelo = 32,
+        UtilityHelo = 64,
+        Transport = 128,
+        Support = 256,
+        Drone = 512,
+    }
+
+    /// <summary>How often a rare aircraft is picked compared with a common one.</summary>
+    internal static float RareWeight => rareWeight?.Value ?? 0.25f;
+
+    /// <summary>How many of one rare type may fly at once.</summary>
+    internal static int RareSquadron => rareSquadron?.Value ?? 4;
+
+    /// <summary>Forgets what was read, so that changed settings count from the next match.</summary>
+    internal static void Reset()
+    {
+        Uses.Clear();
+        Jobs.Clear();
+        Oversized.Clear();
+    }
+
+    internal static AirUse UseOf(AircraftDefinition definition)
+    {
+        Look();
+        if (!Uses.TryGetValue(definition, out AirUse use))
+        {
+            use = useOf == null ? AirUse.Common : (AirUse)Convert.ToInt32(useOf.Invoke(null, new object[] { definition }));
+            Uses[definition] = use;
+        }
+
+        return use;
+    }
+
+    internal static AirJobs JobsOf(AircraftDefinition definition)
+    {
+        Look();
+        if (!Jobs.TryGetValue(definition, out AirJobs jobs))
+        {
+            jobs = jobsOf == null
+                ? GuessJobs(definition)
+                : (AirJobs)Convert.ToInt32(jobsOf.Invoke(null, new object[] { definition }));
+            Jobs[definition] = jobs;
+        }
+
+        return jobs;
+    }
+
+    /// <summary>True when an AI commander of this side may fly the aircraft at all, now or later.</summary>
+    internal static bool MayFly(AircraftDefinition definition, FactionHQ hq)
+    {
+        return UseOf(definition) != AirUse.AceOnly
+            && (IsVanilla(definition) || isSideAllowed == null || isSideAllowed(definition, hq));
+    }
+
+    /// <summary>
+    /// The highest rank of modded aircraft a side flies so far. It rises with time, and never lies below the
+    /// best aircraft of the game's own that the side has for the same job.
+    /// </summary>
+    internal static bool IsRankReached(AircraftDefinition definition, IReadOnlyList<AircraftDefinition> roster)
+    {
+        if (IsVanilla(definition) || minutesPerRank == null || startRank == null || minutesPerRank.Value <= 0f)
+        {
+            return true;
+        }
+
+        int rank = definition.aircraftParameters.rankRequired;
+        float minutes = Mathf.Max(0f, Time.timeSinceLevelLoad) / 60f;
+        if (rank <= startRank.Value + (int)(minutes / minutesPerRank.Value))
+        {
+            return true;
+        }
+
+        AirJobs jobs = JobsOf(definition);
+        for (int i = 0; i < roster.Count; i++)
+        {
+            AircraftDefinition other = roster[i];
+            if (IsVanilla(other) && (JobsOf(other) & jobs) != 0 && other.aircraftParameters.rankRequired >= rank)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Most rare aircraft of any type a side has up at once: a share of its limit, but always one squadron.</summary>
+    internal static int RareLimit(int aircraftLimit)
+    {
+        return Mathf.Max(RareSquadron, (int)(aircraftLimit * (rareShare?.Value ?? 0.25f)));
+    }
+
+    /// <summary>False for a hangar that lists the aircraft but whose airfield or deck is not fit for it.</summary>
+    internal static bool Allows(Hangar hangar, AircraftDefinition definition)
+    {
+        Look();
+        return hangarAllows == null || hangarAllows(hangar, definition);
+    }
+
+    /// <summary>True for a weapon kept off ordinary AI aircraft: modded nuclear ones, lasers, railguns and the like.</summary>
+    internal static bool IsOversized(WeaponMount mount)
+    {
+        Look();
+        if (isMega == null || blockMega?.Value == false)
+        {
+            return false;
+        }
+
+        if (!Oversized.TryGetValue(mount, out bool oversized))
+        {
+            oversized = isMega(mount);
+            Oversized[mount] = oversized;
+        }
+
+        return oversized;
+    }
+
+    /// <summary>
+    /// A ready-made loadout that suits the job and that this side and field may use, or null when there is none.
+    /// </summary>
+    /// <param name="accept">What the loadout has to be, or null to take any.</param>
+    internal static StandardLoadout? PickLoadout(
+        AircraftDefinition definition, AirJobs job, FactionHQ hq, Airbase airbase, Predicate<Loadout>? accept = null)
+    {
+        Look();
+        WeaponManager? weapons = definition.unitPrefab != null
+            ? definition.unitPrefab.GetComponent<Aircraft>()?.weaponManager
+            : null;
+        if (chooseLoadout == null || jobType == null || weapons == null)
+        {
+            return null;
+        }
+
+        object[] arguments = { definition, weapons, Enum.ToObject(jobType, (int)job), hq, airbase };
+        for (int draw = 0; draw < (accept == null ? 1 : LoadoutDraws); draw++)
+        {
+            if (chooseLoadout.Invoke(null, arguments) is not StandardLoadout { loadout: not null } picked)
+            {
+                return null;
+            }
+
+            if (accept == null || accept(picked.loadout))
+            {
+                return picked;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsVanilla(AircraftDefinition definition)
+    {
+        Look();
+        return isVanilla == null || isVanilla(definition);
+    }
+
+    private static AirJobs GuessJobs(AircraftDefinition definition)
+    {
+        if (!CommanderAirCommandService.HasPlanePilot(definition))
+        {
+            return AirJobs.AttackHelo;
+        }
+
+        RoleIdentity role = definition.roleIdentity;
+        return role.antiAir > role.antiSurface
+            ? AirJobs.Fighter
+            : definition.value >= 100f ? AirJobs.Bomber : AirJobs.Attack | AirJobs.Light;
+    }
+
+    private static void Look()
+    {
+        if (looked)
+        {
+            return;
+        }
+
+        looked = true;
+        try
+        {
+            FindEqualizer();
+            FindAirfieldLimits();
+        }
+        catch (Exception exception)
+        {
+            CommanderPlugin.Log.LogWarning($"Could not read the rules of another plugin: {exception.Message}");
+        }
+
+        CommanderPlugin.Log.LogInfo(
+            $"AI commanders follow Equalizer's aircraft rules: {(useOf != null ? "yes" : "not installed")}, "
+                + $"its loadouts: {(chooseLoadout != null ? "yes" : "no")}, "
+                + $"Airfield Limits: {(hangarAllows != null ? "yes" : "not installed")}.");
+    }
+
+    private static void FindEqualizer()
+    {
+        Type? deployment = FindType("EqualizerMod", "EqualizerMod.AiDeployment");
+        if (deployment == null)
+        {
+            return;
+        }
+
+        Assembly assembly = deployment.Assembly;
+        Type[] aircraft = { typeof(AircraftDefinition) };
+        useOf = AccessTools.Method(deployment, "UseOf", aircraft);
+        jobsOf = AccessTools.Method(deployment, "JobsOf", aircraft);
+        jobType = jobsOf?.ReturnType;
+        blockMega = Setting<bool>(deployment, "BlockMega");
+        rareWeight = Setting<float>(deployment, "RareWeight");
+        rareSquadron = Setting<int>(deployment, "RareSquadron");
+        rareShare = Setting<float>(deployment, "MaxRareShare");
+        startRank = Setting<int>(deployment, "StartRank");
+        minutesPerRank = Setting<float>(deployment, "MinutesPerRank");
+        isVanilla = Bind<Func<AircraftDefinition, bool>>(assembly.GetType("EqualizerMod.EqualizerLogic"), "IsVanillaAircraft", aircraft);
+        isMega = Bind<Func<WeaponMount, bool>>(assembly.GetType("EqualizerMod.AiWeapons"), "IsMega", new[] { typeof(WeaponMount) });
+
+        Type? plugin = assembly.GetType("EqualizerMod.EqualizerPlugin");
+        object? instance = plugin?.GetField("Instance")?.GetValue(null);
+        MethodInfo? allowed = plugin?.GetMethod("IsAircraftAllowed", new[] { typeof(AircraftDefinition), typeof(FactionHQ) });
+        if (instance != null && allowed != null)
+        {
+            isSideAllowed = (Func<AircraftDefinition, FactionHQ, bool>)Delegate.CreateDelegate(
+                typeof(Func<AircraftDefinition, FactionHQ, bool>), instance, allowed);
+        }
+
+        Type? ready = assembly.GetType("EqualizerMod.ReadyLoadouts");
+        if (ready != null && jobType != null)
+        {
+            chooseLoadout = ready.GetMethod(
+                "Choose",
+                new[] { typeof(AircraftDefinition), typeof(WeaponManager), jobType, typeof(FactionHQ), typeof(Airbase) });
+        }
+    }
+
+    private static void FindAirfieldLimits()
+    {
+        hangarAllows = Bind<Func<Hangar, AircraftDefinition, bool>>(
+            FindType("AirfieldLimits", "AirfieldLimits.Plugin"), "Allows", new[] { typeof(Hangar), typeof(AircraftDefinition) });
+    }
+
+    private static Type? FindType(string assemblyName, string typeName)
+    {
+        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            if (assembly.GetName().Name == assemblyName)
+            {
+                return assembly.GetType(typeName);
+            }
+        }
+
+        return null;
+    }
+
+    private static ConfigEntry<T>? Setting<T>(Type type, string name)
+    {
+        return type.GetField(name)?.GetValue(null) as ConfigEntry<T>;
+    }
+
+    private static T? Bind<T>(Type? type, string name, Type[] parameters)
+        where T : Delegate
+    {
+        MethodInfo? method = type?.GetMethod(name, parameters);
+        return method is { IsStatic: true } ? (T)Delegate.CreateDelegate(typeof(T), method) : null;
+    }
+}
