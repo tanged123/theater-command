@@ -1442,7 +1442,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
         return airbase != null
             && !airbase.disabled
             && airbase.CurrentHQ == hq
-            && airbase.CanSpawnAircraft(definition);
+            && CommanderHangarStock.CanLaunch(airbase, definition);
     }
 
     private static bool IsCompatibleAirbase(Airbase? airbase, FactionHQ hq, AircraftDefinition definition)
@@ -1452,8 +1452,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
             return false;
         }
 
-        List<AircraftDefinition> availableAircraft = airbase.GetAvailableAircraft();
-        return availableAircraft != null && availableAircraft.Contains(definition);
+        return CommanderHangarStock.Offers(airbase, definition);
     }
 
     private static string GetAirbaseLabel(Airbase airbase)

@@ -16,7 +16,7 @@ namespace GroundControlRts;
 /// Ground Control in the game's own mission editor, so players can make their own LDC maps:
 /// a LDC tab in the unit placement panel (gold mine, gas export terminal, fuel exchange, naval
 /// dock, enrichment plant and a factory for every ground unit, aircraft and ship) beside Aircraft, Vehicles and
-/// Buildings, and a legally-distinct-control section at the bottom of Mission Settings: the toggle that
+/// Buildings, and a Theater Command section at the bottom of Mission Settings: the toggle that
 /// turns the full mod on for the map, the map's own rules, and every LDC Settings option of
 /// Customize Mission, saved with the map, and the map's own unit prices.
 /// </summary>
@@ -60,7 +60,7 @@ internal static class CommanderMissionEditorPatches
         tab.transform.SetSiblingIndex((___airbase != null ? ___airbase.transform : ___otherUnits.transform).GetSiblingIndex() + 1);
         tab.onClick = new Button.ButtonClickedEvent();
         tab.onClick.AddListener(() => OpenTab(__instance, tab));
-        tab.GetComponent<ShowHoverText>()?.SetText("legally-distinct-control");
+        tab.GetComponent<ShowHoverText>()?.SetText("Theater Command");
         DrawTabIcon(tab, __instance.GetComponentInChildren<TextMeshProUGUI>(true));
 
         if (Traverse.Create(typeof(NewUnitPanel)).Field("stickyTab").GetValue<string>() == TabKey)
@@ -204,7 +204,7 @@ internal static class CommanderMissionEditorPatches
 
     /// <summary>
     /// Names what the LDC tab just placed after its role, the same way the panel's own name field
-    /// renames a unit, and tags the map: a gold mine on a map that is not a LDC map would do nothing.
+    /// renames a unit, and tags the map: a gold mine on a map that is not a Theater Command map would do nothing.
     /// A factory is set to make its unit through the game's own <c>factoryOptions</c>, the same field
     /// the editor's Factory panel writes, so it can be changed there afterwards.
     /// </summary>
@@ -247,7 +247,7 @@ internal static class CommanderMissionEditorPatches
     }
 
     /// <summary>
-    /// The legally-distinct-control section, below the game's own rows in the editor's Mission Settings:
+    /// The Theater Command section, below the game's own rows in the editor's Mission Settings:
     /// copies of the Allow Respawn row (toggles) and the Starting Rank row (sliders). Only in the
     /// editor: the same tab is the Mission Parameters column of Customize Mission, where the mod has
     /// its own page. Every row is a tag (<see cref="CommanderMapSettings"/>): the map's value, which
@@ -266,8 +266,8 @@ internal static class CommanderMissionEditorPatches
         MapRows.Clear();
         Transform column = RowOf(___respawnToggle.transform).parent;
         Transform last = column.GetChild(column.childCount - 1);
-        AddHeader(ref last, ___startingRankLabel, "legally-distinct-control");
-        mapToggle = AddToggleRow(___respawnToggle, ref last, "legally-distinct-control", on =>
+        AddHeader(ref last, ___startingRankLabel, "Theater Command");
+        mapToggle = AddToggleRow(___respawnToggle, ref last, "Theater Command", on =>
         {
             if (MissionManager.CurrentMission != null)
             {
@@ -398,7 +398,7 @@ internal static class CommanderMissionEditorPatches
         }
     }
 
-    /// <summary>Changes a map rule, ticks legally-distinct-control (a rule on a map that is not a LDC
+    /// <summary>Changes a map rule, ticks Theater Command (a rule on a map that is not a Theater Command
     /// map does nothing) and redraws the rows.</summary>
     private static void Write(Action<Mission> change)
     {

@@ -5,35 +5,27 @@ namespace GroundControlRts;
 
 internal static class CommanderFeatureGate
 {
-    /// <summary>The mission tag a map maker sets with the editor's "legally-distinct-control" toggle. A
+    /// <summary>The mission tag a map maker sets with the editor's "Theater Command" toggle. A
     /// tag is the one place a mission file keeps a flag of ours through a save, and the mission
     /// picker already lists every tag as a filter.</summary>
-    internal const string MissionTag = "GC RTS";
-
-    private static readonly string[] SupportedMissionNames =
-    {
-        "Altercation",
-        "Carrier Duel",
-        "Confrontation",
-        "Domination",
-        "Escalation",
-        "Ground Control",
-        "Terminal Control",
-    };
+    internal const string MissionTag = "Theater Command";
 
     private static bool initialized;
     private static bool manuallyUnlocked;
 
     internal static string MissionName { get; private set; } = string.Empty;
 
+    /// <summary>One of the missions this mod ships. The game's own missions are not on the list, and neither
+    /// is a custom mission that merely shares a word with one ("Escalation"): other mods run their own
+    /// rules there, so a mission has to ask for ours with <see cref="MissionTag"/>.</summary>
     internal static bool IsSupportedMission { get; private set; }
 
     /// <summary>A custom map made a Ground Control map in the editor. Off inside the editor itself,
     /// where nothing should be paying income or buying armies.</summary>
     internal static bool IsTaggedMission { get; private set; }
 
-    /// <summary>On for the listed missions, by hand, or on every mission once the host's AI
-    /// COMMANDERS setting reaches past the listed ones: the commander is an advanced service.</summary>
+    /// <summary>On for the shipped and the tagged missions, by hand, or on every mission once the host's AI
+    /// COMMANDERS setting reaches past those: the commander is an advanced service.</summary>
     internal static bool AdvancedFeaturesEnabled =>
         IsSupportedMission || IsTaggedMission || manuallyUnlocked || CommanderEnemyCommanderService.CommandersEverywhere;
 
@@ -49,7 +41,7 @@ internal static class CommanderFeatureGate
         }
 
         MissionName = currentName;
-        IsSupportedMission = IsSupportedName(currentName);
+        IsSupportedMission = CommanderMapSettings.IsGroundControlName(currentName);
         manuallyUnlocked = false;
         initialized = true;
     }
@@ -76,18 +68,5 @@ internal static class CommanderFeatureGate
     internal static void SetTag(Mission mission, bool on)
     {
         CommanderMapSettings.SetTag(mission, MissionTag, on);
-    }
-
-    private static bool IsSupportedName(string name)
-    {
-        for (int i = 0; i < SupportedMissionNames.Length; i++)
-        {
-            if (name.IndexOf(SupportedMissionNames[i], StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

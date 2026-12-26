@@ -15,7 +15,7 @@ internal enum BanPhase
 }
 
 /// <summary>
-/// Unit bans, two optional rules from GC RTS Settings. The host's own list bans any units, of any
+/// Unit bans, two optional rules from Theater Command Settings. The host's own list bans any units, of any
 /// kind, from the start. The vote, when on: before the match each player votes for up to
 /// <see cref="MaxBans"/> units of any kind, and each side's most voted become that side's bans. Every ban applies to
 /// both sides for the whole match. Nothing comes out of a depot or a hangar while the vote is open,

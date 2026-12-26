@@ -7,10 +7,10 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// Keeps the GC RTS map rules out of the mission picker. They are mission tags
+/// Keeps the Theater Command map rules out of the mission picker. They are mission tags
 /// (<see cref="CommanderMapSettings"/>), and "GC Builders 3" or "GC AI Income 150" would read as
 /// categories. Since the game's 0.34 picker, filter chips and rows only show the game's own list of
-/// tags (play mode and map, <c>MissionTag._missionSelectTags</c>), so "GC RTS" is added to that list to
+/// tags (play mode and map, <c>MissionTag._missionSelectTags</c>), so "Theater Command" is added to that list to
 /// stay filterable, and the full tag list above the description, which shows every tag, drops ours.
 /// </summary>
 [HarmonyPatch]

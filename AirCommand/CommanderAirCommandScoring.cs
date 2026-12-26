@@ -166,7 +166,7 @@ internal sealed partial class CommanderAirCommandService
     /// buys through it too, so both sides see the same list of what each field can put up.</summary>
     internal static bool IsCompatibleAirbase(Airbase? airbase, FactionHQ hq, AircraftDefinition definition)
     {
-        if (airbase == null || airbase.disabled || !airbase.GetAvailableAircraft().Contains(definition))
+        if (airbase == null || !CommanderHangarStock.Offers(airbase, definition))
         {
             return false;
         }

@@ -63,7 +63,7 @@ internal static class CommanderPriceProfile
 
     internal static float IncomeMultiplier => Active.Income;
 
-    internal static string Folder => Path.Combine(Path.Combine(Paths.ConfigPath, "GroundControlRts"), "Economy");
+    internal static string Folder => Path.Combine(Path.Combine(Paths.ConfigPath, "TheaterCommand"), "Economy");
 
     /// <summary>The prices of the mission being played, re-read whenever its tags change.</summary>
     private static Table? Map
@@ -468,7 +468,7 @@ internal static class CommanderPriceProfile
     private static string Serialize(Table table)
     {
         StringBuilder text = new();
-        text.AppendLine("# legally-distinct-control economy profile. Prices are in millions (1000 = 1 B).");
+        text.AppendLine("# Theater Command economy profile. Prices are in millions (1000 = 1 B).");
         text.AppendLine("# Only changed values are listed: anything missing costs what the mod says.");
         text.AppendLine("# Edit it in game under COMMANDER SETTINGS > PRICES, or here by hand.");
         text.Append("income = ").AppendLine(Number(table.Income));

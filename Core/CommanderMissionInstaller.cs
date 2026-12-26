@@ -20,8 +20,8 @@ internal static class CommanderMissionInstaller
     private static readonly string[] ShippedMissions =
     {
         "Ground Control Duel",
-        "legally-distinct-control Islands",
-        "legally-distinct-control Inland",
+        "Theater Command Islands",
+        "Theater Command Inland",
         "Ground Control Champions",
         "Ground Control Team Duel",
 

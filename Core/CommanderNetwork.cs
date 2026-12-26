@@ -192,8 +192,8 @@ internal sealed class CommanderNetwork : ICommanderTickPersistent
     internal static float HostTimeScale { get; private set; } = 1f;
 
     internal static string HostMissingReason => hostVersion.Length == 0
-        ? "Only the host can do that: the host is not running legally-distinct-control."
-        : $"Only the host can do that: the host runs a different build of legally-distinct-control ({hostVersion}, you run {WireVersion}).";
+        ? "Only the host can do that: the host is not running Theater Command."
+        : $"Only the host can do that: the host runs a different build of Theater Command ({hostVersion}, you run {WireVersion}).";
 
     public void TickPersistent()
     {
@@ -698,7 +698,7 @@ internal sealed class CommanderNetwork : ICommanderTickPersistent
         {
             if (ModdedGuests.Add(sender))
             {
-                CommanderPlugin.Log.LogInfo($"{sender} runs legally-distinct-control {WireVersion} and can command from their seat.");
+                CommanderPlugin.Log.LogInfo($"{sender} runs Theater Command {WireVersion} and can command from their seat.");
             }
 
             return;
@@ -1021,12 +1021,12 @@ internal sealed class CommanderNetwork : ICommanderTickPersistent
         if (version == WireVersion)
         {
             Forward("hi");
-            CommanderPlugin.Log.LogInfo($"The host runs legally-distinct-control {version}: commander orders from this seat go through the host.");
+            CommanderPlugin.Log.LogInfo($"The host runs Theater Command {version}: commander orders from this seat go through the host.");
             return;
         }
 
-        CommanderPlugin.Log.LogWarning($"The host runs legally-distinct-control {version}, this game runs {WireVersion}.");
-        CommanderNotice.Fail($"The host runs a different build of legally-distinct-control ({version}, you run {WireVersion}). Install the same build to command.");
+        CommanderPlugin.Log.LogWarning($"The host runs Theater Command {version}, this game runs {WireVersion}.");
+        CommanderNotice.Fail($"The host runs a different build of Theater Command ({version}, you run {WireVersion}). Install the same build to command.");
     }
 
     private static string BuildWireVersion()

@@ -15,7 +15,7 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
 
     // Open water a launched hull keeps between its sides and the nearest land, on every side.
     private static bool InlandMission =>
-        string.Equals(CommanderFeatureGate.MissionName, "legally-distinct-control Inland", StringComparison.OrdinalIgnoreCase)
+        string.Equals(CommanderFeatureGate.MissionName, "Theater Command Inland", StringComparison.OrdinalIgnoreCase)
         || string.Equals(CommanderFeatureGate.MissionName, "Ground Control Inland", StringComparison.OrdinalIgnoreCase);
 
     // Inland waterways are narrower. Keep the depth and turning margin checks for every hull.

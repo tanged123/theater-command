@@ -3,8 +3,8 @@ using System.Reflection;
 
 // A game plugin, never called from another .NET language (CA1014).
 [assembly: CLSCompliant(false)]
-[assembly: AssemblyTitle("legally-distinct-control")]
-[assembly: AssemblyProduct("legally-distinct-control")]
-[assembly: AssemblyVersion("1.0.0.9")]
-[assembly: AssemblyFileVersion("1.0.0.9")]
-[assembly: AssemblyInformationalVersion("1.0.0.9")]
+[assembly: AssemblyTitle("Theater Command")]
+[assembly: AssemblyProduct("Theater Command")]
+[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyFileVersion("0.1.0.0")]
+[assembly: AssemblyInformationalVersion("0.1.0.0")]

@@ -16,7 +16,7 @@ namespace GroundControlRts;
 /// filter chip of its own.
 /// </summary>
 /// <remarks>
-/// The GC RTS Settings page of Customize Mission writes the same tags, onto the mission copy it is
+/// The Theater Command Settings page of Customize Mission writes the same tags, onto the mission copy it is
 /// customising, exactly as the game's own tabs write their fields: the editor sets a map's values and
 /// Customize Mission changes them for one match. <c>CommanderSettings</c> asks <see cref="Override"/>
 /// first; a Ground Control map with no tag for an option plays the config's value, any other
@@ -159,7 +159,7 @@ internal static class CommanderMapSettings
             : null;
     }
 
-    /// <summary>One of the mod's own missions or a map tagged GC RTS in the editor.</summary>
+    /// <summary>One of the mod's own missions or a map tagged Theater Command in the editor.</summary>
     internal static bool IsGroundControlMap(Mission mission)
     {
         return HasTag(mission, CommanderFeatureGate.MissionTag) || IsGroundControlName(mission.Name);
@@ -232,7 +232,7 @@ internal static class CommanderMapSettings
     }
 
     /// <summary>The number after <paramref name="prefix"/> (its unit, "%" or " km", ignored), or null
-    /// when the map does not set it. Not gated on the map being a GC RTS map: the editor reads it to
+    /// when the map does not set it. Not gated on the map being a Theater Command map: the editor reads it to
     /// fill its rows.</summary>
     internal static float? GetValue(Mission? mission, string prefix)
     {

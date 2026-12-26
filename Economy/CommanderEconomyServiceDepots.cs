@@ -302,6 +302,24 @@ internal sealed partial class CommanderEconomyService
         return authored;
     }
 
+    /// <summary>Puts every price back to what the game and the other mods set, when a match ends. The
+    /// definitions outlive the scene, and a mission without our rules must not play with our prices.</summary>
+    private static void RestoreAuthoredPrices()
+    {
+        foreach (KeyValuePair<UnitDefinition, float> entry in AuthoredValues)
+        {
+            if (entry.Key != null)
+            {
+                entry.Key.value = entry.Value;
+            }
+        }
+
+        // Read afresh next time: another mod may set its prices between two matches.
+        AuthoredValues.Clear();
+        CommanderAircraftPrices.Clear();
+        pricesApplied = false;
+    }
+
     private static void ResetToAuthored(UnitDefinition[] definitions)
     {
         foreach (UnitDefinition definition in definitions)

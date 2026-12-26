@@ -35,7 +35,7 @@ internal static class CommanderUnitCap
     internal static int ModeCount => Caps.Length;
 
     /// <summary>
-    /// Ships each side may have afloat, 0 for no limit. Set per mission (GC RTS Settings), apart from
+    /// Ships each side may have afloat, 0 for no limit. Set per mission (Theater Command Settings), apart from
     /// the unit cap, and read from the mission's tags, which reach every guest with the mission.
     /// </summary>
     internal static int ShipCap => UnityEngine.Mathf.Clamp(CommanderMapSettings.OverrideInt(CommanderMapSettings.ShipCapPrefix) ?? 0, 0, MaxKindCap);

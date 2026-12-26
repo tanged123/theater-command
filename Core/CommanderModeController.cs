@@ -242,7 +242,11 @@ internal sealed class CommanderModeController : MonoBehaviour
         CommanderUnitPreview.Tick();
         if (IsInGame())
         {
-            CommanderEconomyService.EnsureVehiclePrices();
+            if (CommanderFeatureGate.AdvancedFeaturesEnabled)
+            {
+                CommanderEconomyService.EnsureVehiclePrices();
+            }
+
             if (CommanderShortcutInput.IsDown(CommanderSettings.ToggleCommander))
             {
                 Toggle();

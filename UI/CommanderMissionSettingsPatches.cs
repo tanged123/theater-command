@@ -14,7 +14,7 @@ namespace GroundControlRts;
 /// <summary>
 /// A LDC SETTINGS button beside Close in the game's own Customize Mission screen (the button
 /// beside the mission picker, for singleplayer and CREATE LOBBY alike) that swaps the mission
-/// columns for a legally-distinct-control page, so the host sets the match rules before the match.
+/// columns for a Theater Command page, so the host sets the match rules before the match.
 /// </summary>
 /// <remarks>
 /// The button, columns, boxes, sliders and toggles are copies of the screen's own Close button,
@@ -36,7 +36,7 @@ internal static class CommanderMissionSettingsPatches
     /// plus shared equipment instead of every ground vehicle in the game.</summary>
     internal const string FactionVehiclesOnlyLabel = "Depots and factories use faction vehicles";
 
-    /// <summary>Shared with the mission editor's legally-distinct-control rows. As a mission value 0 is Off:
+    /// <summary>Shared with the mission editor's Theater Command rows. As a mission value 0 is Off:
     /// no AI commander on this mission, the mod's own maps included.</summary>
     internal static string AiCommandersLabel(int value)
     {
@@ -119,7 +119,7 @@ internal static class CommanderMissionSettingsPatches
         if (closeButton == null || columnTemplate == null || columnTemplate.Find("Title") == null || columnTemplate.parent == null
             || boxTemplate == null || toggleTemplate == null || sliderTemplate == null)
         {
-            CommanderPlugin.Log.LogWarning("Customize Mission has changed shape; the legally-distinct-control page was not added.");
+            CommanderPlugin.Log.LogWarning("Customize Mission has changed shape; the Theater Command page was not added.");
             return;
         }
 

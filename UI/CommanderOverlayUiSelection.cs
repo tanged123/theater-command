@@ -1283,7 +1283,7 @@ internal sealed partial class CommanderOverlayUi
         float width = selectionBarRect.width - 28f;
         bool disabled = hangar.Disabled;
         int types = 0;
-        AircraftDefinition[] available = hangar.GetAvailableAircraft();
+        AircraftDefinition[] available = CommanderHangarStock.Of(hangar);
         for (int i = 0; i < available.Length; i++)
         {
             if (available[i] != null)

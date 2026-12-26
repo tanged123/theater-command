@@ -325,7 +325,7 @@ internal sealed partial class CommanderEconomyService
         incomeDefinitions.Clear();
         loggedWarheadStores = false;
         depotLevels.Clear();
-        pricesApplied = false;
+        RestoreAuthoredPrices();
         CommanderPriceProfile.ResetSession();
         CommanderForwardBase.ResetSession();
         depotSiteFailures.Clear();
@@ -647,7 +647,7 @@ internal sealed partial class CommanderEconomyService
             : GetModFactoryBuildCost(production);
     }
 
-    /// <summary>A factory's name in the Unit Prices list and the editor's GC RTS tab.</summary>
+    /// <summary>A factory's name in the Unit Prices list and the editor's Theater Command tab.</summary>
     internal static string GetFactoryLabel(UnitDefinition production)
     {
         return production.unitName + " Factory";
@@ -1332,7 +1332,7 @@ internal sealed partial class CommanderEconomyService
             return 0f;
         }
 
-        // A GC RTS map may set the AI's flat income in the editor, on a duel map as well; only
+        // A Theater Command map may set the AI's flat income in the editor, on a duel map as well; only
         // Champions and Team Duel PvE add the per-opponent share.
         bool champions = CommanderEnemyCommanderService.IsChampionsMission;
         bool teamPve = CommanderEnemyCommanderService.IsTeamDuelPveMission;
