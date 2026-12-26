@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Theater Command 0.7.0
+
+- AI commanders choose ships by their weapons and armour against the enemy they have seen, by what their fleet already has, and with variety between ships that are about equally good. Before, they saved for the dearest one. A carrier still waits for two escorts, and ships that hunt submarines are wanted most while an enemy submarine is known.
+- With Equalizer 2.7.10 or later, each side keeps to its own ships, battleships are rare, and the flying fleet and nuclear-armed ships stay out.
+- A commander no longer gives up on a building while a helicopter is still bringing its builder. Every naval dock was dropped that way, so no AI side ever had a ship.
+- The log says why each ship was chosen.
+
 ## Theater Command 0.6.0
 
 - AI commanders choose ground vehicles from everything their side may have, modded ones included, by weapons and armour against the enemy units they have seen, and by what they already own. Before they have seen any, they expect what the enemy's convoys usually bring. Types bought lately make way for others, and a NORMAL commander judges less sharply. The same goes for artillery, vehicles that take bases and mounts that shoot down shells, where the cheapest or best rated one always won.

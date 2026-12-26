@@ -37,8 +37,11 @@ internal sealed partial class CommanderEnemyCommanderService
     private const int ReconHeightSamples = 5;
     private const float ReconHeightSpreadMeters = 900f;
 
-    /// <summary>Most hulls the commander keeps at sea, however rich it is.</summary>
+    /// <summary>Hulls of any class at sea; past these only destroyers and carriers are bought.</summary>
     private const int NavalHullMax = 10;
+
+    /// <summary>Most hulls the commander keeps at sea, however rich it is.</summary>
+    private const int NavalFleetMax = 14;
 
     /// <summary>Hulls bought with whatever the fund holds, so a new dock puts something to sea at
     /// once. After these it saves up for the hull it actually wants.</summary>
@@ -121,6 +124,7 @@ internal sealed partial class CommanderEnemyCommanderService
             ShipDefinition definition = service.shipCatalog[i];
             if (CommanderNavalPurchaseService.IsUnlocked(definition, dockLevel)
                 && !CommanderUnitBanService.IsBanned(definition)
+                && CommanderPackRules.ShipShare(definition, hq) > 0f
                 && !string.IsNullOrEmpty(definition.jsonKey)
                 && Encyclopedia.Lookup.TryGetValue(definition.jsonKey, out UnitDefinition listed)
                 && ReferenceEquals(listed, definition))
@@ -190,20 +194,6 @@ internal sealed partial class CommanderEnemyCommanderService
     /// commander never fills its ten slots with patrol boats; the slots left over are only reached
     /// by saving for the classes above. One carrier: it is a mobile airfield, a second adds little.
     /// </summary>
-    private static int GetClassLimit(ShipType type)
-    {
-        return type switch
-        {
-            ShipType.PB => 3,
-            ShipType.FFL => 3,
-            ShipType.FFG => 2,
-            ShipType.DDG => 2,
-            ShipType.LFD => 1,
-            ShipType.CV or ShipType.LHA => 1,
-            _ => 0,
-        };
-    }
-
     private static Airbase? NearestBase(List<Airbase> bases, GlobalPosition from)
     {
         Airbase? best = null;
@@ -496,6 +486,8 @@ internal sealed partial class CommanderEnemyCommanderService
     private int CountFleet(FactionHQ hq)
     {
         System.Array.Clear(hullsByType, 0, hullsByType.Length);
+        hullsOwned.Clear();
+        submarinesOwned = 0;
         if (CommanderBaseScope.UnitsOf(hq) == null)
         {
             return 0;
@@ -507,7 +499,18 @@ internal sealed partial class CommanderEnemyCommanderService
             if (id.TryGetUnit(out Unit unit) && unit is Ship && !unit.disabled
                 && unit.definition is ShipDefinition definition)
             {
-                hullsByType[(int)definition.shipType]++;
+                if (CommanderPackRules.IsSubmarine(definition))
+                {
+                    // Undertow files its submarines as corvettes, and one of those escorts nobody.
+                    submarinesOwned++;
+                }
+                else
+                {
+                    hullsByType[(int)definition.shipType]++;
+                }
+
+                hullsOwned.TryGetValue(definition, out int same);
+                hullsOwned[definition] = same + 1;
                 count++;
             }
         }
@@ -515,29 +518,9 @@ internal sealed partial class CommanderEnemyCommanderService
         return count;
     }
 
-    private int CountClass(ShipType type)
-    {
-        // The two big-deck classes share one slot.
-        return type is ShipType.CV or ShipType.LHA
-            ? hullsByType[(int)ShipType.CV] + hullsByType[(int)ShipType.LHA]
-            : hullsByType[(int)type];
-    }
-
     private int CountEscorts()
     {
         return hullsByType[(int)ShipType.FFL] + hullsByType[(int)ShipType.FFG] + hullsByType[(int)ShipType.DDG];
-    }
-
-    /// <summary>A class the fleet still has room for, and for a carrier, escorts to sail with.</summary>
-    private bool FleetWants(ShipDefinition definition)
-    {
-        ShipType type = definition.shipType;
-        if (CountClass(type) >= GetClassLimit(type))
-        {
-            return false;
-        }
-
-        return type is not (ShipType.CV or ShipType.LHA or ShipType.LFD) || CountEscorts() >= NavalEscortsBeforeCarrier;
     }
 
     /// <summary>
@@ -551,7 +534,7 @@ internal sealed partial class CommanderEnemyCommanderService
     /// quietly withhold a fifth of every review from its convoys.
     /// </para>
     /// </summary>
-    private float ReviewNaval(FactionHQ hq, CommanderState state, float share)
+    private float ReviewNaval(FactionHQ hq, FactionHQ opponent, CommanderState state, float share)
     {
         CommanderNavalPurchaseService? naval = CommanderNavalPurchaseService.Instance;
         int dockLevel = CommanderEconomyService.GetShipDockLevel(hq);
@@ -581,41 +564,48 @@ internal sealed partial class CommanderEnemyCommanderService
             }
         }
 
-        // Destroyers and capital ships are bought past the hull limit, or the free small hulls from ship
-        // plants would shut the paid buy for good. GetClassLimit still bounds each class.
+        // Destroyers and carriers are bought past the hull limit, or the free small hulls from ship
+        // plants would shut the paid buy for good.
         int ships = CountFleet(hq);
         bool fleetFull = ships >= NavalHullMax;
 
-        // The goal is the dearest hull the fleet has room for that this commander's share could pay
-        // for in NavalReachReviews. Nothing in reach (a poor commander, or every class it can reach
-        // already full) means it stops saving and the money goes back to the army until the economy
-        // grows.
-        ShipDefinition? goal = null;
-        ShipDefinition? affordable = null;
-
+        // The goal is one draw among the ships this commander's share could pay for in NavalReachReviews,
+        // and it keeps saving for that one until it is bought or no longer allowed. Nothing in reach (a poor
+        // commander) means it stops saving and the money goes back to the army until the economy grows.
         // A top dock has no reach limit, or the 1600 destroyer would never become a goal.
         bool topDock = dockLevel >= CommanderEconomyService.MaxLevel;
         float reach = topDock ? float.MaxValue : share * NavalReachReviews;
-        for (int i = 0; i < shipCatalog.Count; i++)
+        bool opening = ships < NavalOpeningHulls;
+        if (ships >= NavalFleetMax)
         {
-            ShipDefinition definition = shipCatalog[i];
-            if (!CommanderNavalPurchaseService.IsUnlocked(definition, dockLevel)
-                || CommanderUnitBanService.IsBanned(definition)
-                || !FleetWants(definition)
-                || (fleetFull && definition.shipType is not (ShipType.DDG or ShipType.CV or ShipType.LHA or ShipType.LFD)))
-            {
-                continue;
-            }
+            state.NavalGoal = null;
+            return 0f;
+        }
 
-            if (definition.value <= reach && (goal == null || definition.value > goal.value))
-            {
-                goal = definition;
-            }
+        if (state.NavalGoal != null && !MayLaunch(hq, state.NavalGoal, dockLevel, fleetFull))
+        {
+            state.NavalGoal = null;
+        }
 
-            if (definition.value <= state.NavalFund + share && (affordable == null || definition.value > affordable.value))
-            {
-                affordable = definition;
-            }
+        if (state.NavalGoal == null || opening)
+        {
+            ReadOpposition(opponent, hq);
+            AssumeOpposition(opponent);
+        }
+
+        if (state.NavalGoal == null)
+        {
+            state.NavalGoal = DrawHull(hq, reach, dockLevel, fleetFull, out string goalReason);
+            state.NavalGoalReason = goalReason;
+        }
+
+        ShipDefinition? goal = state.NavalGoal;
+        string reason = state.NavalGoalReason;
+        ShipDefinition? affordable = null;
+        if (opening && (goal == null || goal.value > state.NavalFund + share))
+        {
+            affordable = DrawHull(hq, state.NavalFund + share, dockLevel, fleetFull, out string openingReason);
+            reason = affordable != null ? openingReason : reason;
         }
 
         if (fleetFull && goal == null && affordable == null)
@@ -639,7 +629,7 @@ internal sealed partial class CommanderEnemyCommanderService
 
         state.NavalFundAt = Time.time;
         state.NavalFund = navalFund;
-        ShipDefinition? choice = ships < NavalOpeningHulls ? affordable ?? goal : goal;
+        ShipDefinition? choice = affordable ?? goal;
         if (choice != null && choice.value > state.NavalFund)
         {
             choice = null;
@@ -656,9 +646,15 @@ internal sealed partial class CommanderEnemyCommanderService
         {
             state.NavalFund -= spent;
             TotalPurchases++;
+            NoteHullPurchase(hq, choice);
+            if (choice == goal)
+            {
+                state.NavalGoal = null;
+            }
+
             CommanderPlugin.Log.LogInfo(
                 $"Enemy commander ({hq.faction.name}) put a {choice.unitName} to sea for {spent:0} "
-                    + $"(hull {ships + 1} of {NavalHullMax}, saving for {goal?.unitName ?? "nothing"}{(topDock ? string.Empty : $", reach {reach:0}")}).");
+                    + $"(hull {ships + 1} of {NavalHullMax}, {reason}; saving for {state.NavalGoal?.unitName ?? "the next"}{(topDock ? string.Empty : $", reach {reach:0}")}).");
         }
 
         return taken;

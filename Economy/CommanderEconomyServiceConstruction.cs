@@ -657,6 +657,24 @@ internal sealed partial class CommanderEconomyService
         return nearest < float.MaxValue ? $"no builder assigned, nearest {nearest:0} m off" : "no builder left";
     }
 
+    /// <summary>
+    /// A helicopter is bringing its builder. Giving up now dropped every naval dock minutes before the builder
+    /// arrived, so no AI side ever had a ship.
+    /// </summary>
+    private static bool IsBuilderInTheAir(ConstructionSite site)
+    {
+        for (int i = 0; i < site.Builders.Count; i++)
+        {
+            Unit unit = site.Builders[i];
+            if (unit != null && !unit.disabled && unit.IsSlung())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static void SendBuilder(ConstructionSite site, Unit builder)
     {
         Vector3 from = builder.GlobalPosition() - site.Site;
@@ -934,7 +952,7 @@ internal sealed partial class CommanderEconomyService
             site.Progress += GetBuildRate(site) * Time.deltaTime;
             if (site.Progress < 1f)
             {
-                if (Time.time - site.QueuedAt > EnemyBlueprintTimeoutSeconds + site.BuildSeconds
+                if (Time.time - site.QueuedAt > (IsBuilderInTheAir(site) ? 2f : 1f) * (EnemyBlueprintTimeoutSeconds + site.BuildSeconds)
                     && CommanderEnemyCommanderService.IsAiFaction(site.Hq, CommanderGameAccess.GetLocalHq()))
                 {
                     constructionSites.RemoveAt(i);
