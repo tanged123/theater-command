@@ -5,7 +5,7 @@
     "Path": "Inland"
   },
   "missionSettings": {
-    "description": "Boscali holds Airbase10 in the southwest. Primeva holds Airbase11 in the northeast. Each side has a vehicle depot. Press F8 to command and capture the opposing base.",
+    "description": "Boscali holds Airbase10 in the southwest. Primeva holds Airbase11 in the northeast. Each side has a vehicle depot. Press F5 to command and capture the opposing base.",
     "allowEventContent": true,
     "Tags": [
       {

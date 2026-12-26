@@ -5,7 +5,7 @@
     "Path": "Terrain_naval"
   },
   "missionSettings": {
-    "description": "Press F8 to command. Boscali defends Cliffline in the northeast. Primeva defends Broken Atoll in the southwest. Seize neutral airfields to stage airlifts across the islands. Capture the enemy home base to win.",
+    "description": "Press F5 to command. Boscali defends Cliffline in the northeast. Primeva defends Broken Atoll in the southwest. Seize neutral airfields to stage airlifts across the islands. Capture the enemy home base to win.",
     "allowEventContent": true,
     "Tags": [
       {
