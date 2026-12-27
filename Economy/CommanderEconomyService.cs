@@ -297,6 +297,7 @@ internal sealed partial class CommanderEconomyService
         CommanderNetwork.RunAsHostTeam(TickPersistentAsHost);
         CommanderDepotLane.FreeStuck(preview);
         CommanderDepotAssembly.Tick();
+        CommanderStrayVehicles.Tick();
     }
 
     public void Deactivate()
