@@ -173,8 +173,8 @@ internal sealed partial class CommanderEconomyService
         BuildingDefinition? fuelExchange = ResolveDefinition(CommanderBuildKind.FuelExchange);
         BuildingDefinition? gasTerminal = ResolveDefinition(CommanderBuildKind.GasTerminal);
 
-        // StarFront's pad and rocket ("SF_...") are not for sale until the RTS mode handles them: a bought
-        // pad would start that mod's free launches.
+        // Star Front's pad and rocket come with our launch site: a pad bought here would start that mod's
+        // free launches.
         // The dock's prefab stays listed: on the current game it is the vehicle depot, and a depot
         // bought here is a depot, which is the only way to open a second front for ground units.
         catalog.Clear();
@@ -188,7 +188,7 @@ internal sealed partial class CommanderEconomyService
                 || ReferenceEquals(candidate, fuelExchange)
                 || ReferenceEquals(candidate, gasTerminal)
                 || IsFactoryPrefab(candidate)
-                || candidate.jsonKey?.StartsWith("SF_", System.StringComparison.Ordinal) == true)
+                || CommanderStarFront.IsHardware(candidate))
             {
                 continue;
             }

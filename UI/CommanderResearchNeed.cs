@@ -14,7 +14,12 @@ internal static class CommanderResearchNeed
     /// <summary>True while research keeps the side from having <paramref name="definition"/>.</summary>
     internal static bool IsLocked(FactionHQ? hq, UnitDefinition? definition)
     {
-        return CommanderEconomyService.ResearchEnabled && definition != null && LockOf(definition) is CommanderTech tech && !CommanderEconomyService.HasTech(hq, tech);
+        return definition != null && LockOf(definition) is CommanderTech tech && IsLocked(hq, tech);
+    }
+
+    internal static bool IsLocked(FactionHQ? hq, CommanderTech tech)
+    {
+        return CommanderEconomyService.ResearchEnabled && !CommanderEconomyService.HasTech(hq, tech);
     }
 
     /// <summary>The techs still missing for <paramref name="tech"/>, the first to research first; empty once it is done.</summary>
@@ -28,11 +33,11 @@ internal static class CommanderResearchNeed
     /// <summary>A few words for a list: "3 research steps", or "in research" once all of them are queued.</summary>
     internal static string Reason(FactionHQ? hq, UnitDefinition definition)
     {
-        if (LockOf(definition) is not CommanderTech tech)
-        {
-            return "needs research";
-        }
+        return LockOf(definition) is CommanderTech tech ? Reason(hq, tech) : "needs research";
+    }
 
+    internal static string Reason(FactionHQ? hq, CommanderTech tech)
+    {
         int steps = Missing(hq, tech).Count;
         return IsQueued(hq, tech) ? "in research"
             : steps == 1 ? "1 research step"
@@ -42,11 +47,11 @@ internal static class CommanderResearchNeed
     /// <summary>Reads like: Needs Civil Defence, Enrichment Programme, Superweapon Programme (420 points).</summary>
     internal static string Describe(FactionHQ? hq, UnitDefinition definition)
     {
-        if (LockOf(definition) is not CommanderTech tech)
-        {
-            return string.Empty;
-        }
+        return LockOf(definition) is CommanderTech tech ? Describe(hq, tech) : string.Empty;
+    }
 
+    internal static string Describe(FactionHQ? hq, CommanderTech tech)
+    {
         List<CommanderTech> steps = Missing(hq, tech);
         float points = steps.Sum(step => CommanderEconomyService.GetTechCost(hq, step));
         return $"Needs {string.Join(", ", steps.Select(CommanderEconomyService.GetTechName))} ({points.ToString("0", CultureInfo.InvariantCulture)} points).";
@@ -55,11 +60,14 @@ internal static class CommanderResearchNeed
     /// <summary>The button that stands where BUY does while research locks a unit.</summary>
     internal static void DrawButton(Rect rect, FactionHQ? hq, UnitDefinition definition)
     {
-        if (LockOf(definition) is not CommanderTech tech)
+        if (LockOf(definition) is CommanderTech tech)
         {
-            return;
+            DrawButton(rect, hq, tech);
         }
+    }
 
+    internal static void DrawButton(Rect rect, FactionHQ? hq, CommanderTech tech)
+    {
         bool queued = IsQueued(hq, tech);
         string tip = queued ? "Every step is in the queue. Click to see how far it is." : "Queues every missing step, in order.";
         if (CommanderUiTheme.Press(rect, new GUIContent(queued ? "SHOW RESEARCH ›" : "RESEARCH ›", tip), CommanderUiTheme.PrimaryButton))

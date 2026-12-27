@@ -424,6 +424,31 @@ internal static class CommanderUiTheme
         Owned.Add(Skin);
     }
 
+    /// <summary>Draws the letters of every text style into the fonts' pictures, one style at a time.</summary>
+    internal static IEnumerable<bool> PrepareLetters()
+    {
+        if (!initialized)
+        {
+            yield break;
+        }
+
+        System.Text.StringBuilder letters = new();
+        for (char letter = ' '; letter <= '~'; letter++)
+        {
+            letters.Append(letter);
+        }
+
+        string text = letters.ToString();
+        foreach (GUIStyle style in new[] { Label, Header, Caption, Figure, Money, Alert, WorldLabel })
+        {
+            if (style.font != null && style.font.dynamic)
+            {
+                style.font.RequestCharactersInTexture(text, style.fontSize, style.fontStyle);
+                yield return true;
+            }
+        }
+    }
+
     /// <summary>Keeps a window on screen and below the command bar, which owns the top 44 units.</summary>
     internal static Rect ClampWindow(Rect rect, float margin = 12f)
     {

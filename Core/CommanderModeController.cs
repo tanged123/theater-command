@@ -19,6 +19,7 @@ namespace GroundControlRts;
 internal sealed class CommanderModeController : MonoBehaviour
 {
     private readonly CommanderServiceRegistry services = new();
+    private readonly CommanderWarmUp warmUp = new();
 
     // The camera and cursor takeover brackets every service, so it is driven by hand rather
     // than registered.
@@ -180,6 +181,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         services.Register(new CommanderTeamQueueService(spawnService), CommanderTier.Advanced);
         CommanderEconomyService economyService =
             services.Register(new CommanderEconomyService(), CommanderTier.Advanced);
+        services.Register(new CommanderLaunchService(), CommanderTier.Advanced);
 
         // After the economy (it puts the draft's bunker down) and before the enemy commander, so
         // the enemy's first review after the battle starts already sees its drafted air wing.
@@ -268,6 +270,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         }
 
         services.TickPersistent(CommanderFeatureGate.AdvancedFeaturesEnabled);
+        warmUp.Tick(IsInGame(), IsInGame() && SceneSingleton<CameraStateManager>.i == null);
         if (IsInGame())
         {
             if (CommanderFeatureGate.AdvancedFeaturesEnabled)
@@ -503,5 +506,6 @@ internal sealed class CommanderModeController : MonoBehaviour
         CommanderFeatureGate.ResetSession();
         CommanderNetwork.HostFeaturesUnlocked = false;
         services.ResetSession();
+        warmUp.NewMatch();
     }
 }
