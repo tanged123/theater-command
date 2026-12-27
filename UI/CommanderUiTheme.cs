@@ -77,6 +77,9 @@ internal static class CommanderUiTheme
 
     internal static GUIStyle Panel { get; private set; } = null!;
 
+    /// <summary>The font of everything that is read, for text drawn outside the windows.</summary>
+    internal static Font? TextFont => bodyFont;
+
     /// <summary>A free-standing panel: <see cref="Panel"/> with the bottom right corner cut, like every window.</summary>
     internal static GUIStyle CutPanel { get; private set; } = null!;
 

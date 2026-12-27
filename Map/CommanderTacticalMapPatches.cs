@@ -27,6 +27,8 @@ internal static class CommanderTacticalMapPatches
         private static readonly AccessTools.FieldRef<DynamicMap, float> MapMoveMaxJumpSpeed =
             AccessTools.FieldRefAccess<DynamicMap, float>("mapMoveMaxJumpSpeed");
 
+        private static readonly System.Collections.Generic.List<Unit> ClickedUnits = new();
+
         private static bool leftButtonHeld;
         private static bool pressDuringPlacement;
         private static Vector2 leftButtonDownPosition;
@@ -262,10 +264,19 @@ internal static class CommanderTacticalMapPatches
                 // Not the base game's ClickIcon: with nobody in a cockpit that one also teleports the
                 // camera onto the unit and calls SetFollowingUnit, which is the "click a unit on the
                 // map and the 3D view flies to it" report. The mod's own selection is all a click means.
+                // A mark with a number stands for several units, and a click takes them all.
                 bool additive = CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier);
+                CommanderMapStacks.CollectUnits(unitIcon, ClickedUnits);
                 if (additive && selection.IsSelected(unitIcon.unit))
                 {
-                    CommanderSelectionService.DeselectUnit(unitIcon.unit);
+                    for (int i = 0; i < ClickedUnits.Count; i++)
+                    {
+                        CommanderSelectionService.DeselectUnit(ClickedUnits[i]);
+                    }
+                }
+                else if (ClickedUnits.Count > 1)
+                {
+                    selection.SelectUnits(ClickedUnits, additive);
                 }
                 else
                 {
@@ -397,7 +408,17 @@ internal static class CommanderTacticalMapPatches
                 && CommanderTacticalMapService.Instance?.IsOpen == true
                 && __instance.iconImage != null)
             {
-                __instance.iconImage.transform.localScale *= 1.4f;
+                // A building's mark is already as large as the building; made larger, a base is one solid block.
+                if (__instance.unit is not Building)
+                {
+                    __instance.iconImage.transform.localScale *= CommanderMapStacks.MarkScale;
+                }
+
+                CommanderMapStacks.Apply(__instance, commandMap: true);
+            }
+            else if (__instance.iconImage != null)
+            {
+                CommanderMapStacks.Apply(__instance, commandMap: false);
             }
         }
     }
