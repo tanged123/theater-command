@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.5
+
+- AI commanders use the helicopters they buy to fly builders to a base or a dock. The helicopter got its job up to a minute after launch, but lands again after about 50 seconds without one, so most were paid for and put away unused. Now it gets the job within seconds.
+- The log says so when such a helicopter finds nothing to carry.
+
 ## Theater Command 0.36.4
 
 - AI commanders buy at most four patrol boats and landing craft. They used to fill all ten places of their fleet with them before their research opened corvettes and frigates, which then found no room.
