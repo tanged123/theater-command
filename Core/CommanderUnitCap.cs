@@ -200,9 +200,31 @@ internal static class CommanderUnitCap
     /// <summary>True when the side is at the aircraft cap, for spawns that pick their airframe later.</summary>
     internal static bool IsAircraftFull(FactionHQ? hq)
     {
-        if (AircraftCap <= 0 || hq == null || hq.factionUnits == null)
+        return AircraftCap > 0 && CountAircraft(hq) >= AircraftCap;
+    }
+
+    /// <summary>
+    /// The most aircraft an AI launches for one side: <paramref name="authored"/>, or the player's
+    /// performance setting or the mission's cap where one of those is lower.
+    /// </summary>
+    internal static int AiAircraftLimit(int authored)
+    {
+        int limit = authored;
+        if (CommanderSettings.AiAircraftPerSide > 0)
         {
-            return false;
+            limit = UnityEngine.Mathf.Min(limit, CommanderSettings.AiAircraftPerSide);
+        }
+
+        return AircraftCap > 0 ? UnityEngine.Mathf.Min(limit, AircraftCap) : limit;
+    }
+
+    /// <summary>Every aircraft the side has in the world, whoever flies it: parked and taxiing ones cost
+    /// as much frame time as the ones in the air.</summary>
+    internal static int CountAircraft(FactionHQ? hq)
+    {
+        if (hq == null || hq.factionUnits == null)
+        {
+            return 0;
         }
 
         int count = 0;
@@ -214,7 +236,7 @@ internal static class CommanderUnitCap
             }
         }
 
-        return count >= AircraftCap;
+        return count;
     }
 
     /// <summary>

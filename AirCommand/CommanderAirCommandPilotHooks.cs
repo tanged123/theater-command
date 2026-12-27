@@ -21,6 +21,10 @@ internal sealed partial class CommanderAirCommandService
 
     private const float AutopilotHuntRefreshSeconds = 3f;
 
+    /// <summary>How long a waiting point stands, and how long one beside a moving escorted unit does.</summary>
+    private const float HoldPointSeconds = 1f;
+    private const float EscortHoldPointSeconds = 0.2f;
+
     /// <summary>Close enough to a last known position that a unit still there would have been seen.</summary>
     private const float AutopilotSearchedMeters = 1500f;
 
@@ -376,47 +380,24 @@ internal sealed partial class CommanderAirCommandService
             return false;
         }
 
+        // The pilots ask twice every physics step, and the answer walks every known air defence or airfield.
+        // A new area, the way home or the next point of the route is seen at once; the rest once a second.
         if (mission.Returning)
         {
-            // Only the combat brain calls this, so a returning aircraft that is here is one whose
-            // landing did not take (no runway it fits, a waved-off approach). Left alone, the base
-            // game's NoTarget flies it at the mission's objective, which is the enemy base: the
-            // Chimera and Medusa that circled it. Point it home and let the sweep send it again.
             mission.RtbIssued = false;
-            Airbase? home = mission.LandingBase != null && FitsField(aircraft, mission.LandingBase)
-                ? mission.LandingBase
-                : FindNearestOwnedAirbase(aircraft, mustFit: true) ?? mission.LandingBase ?? FindNearestOwnedAirbase(aircraft);
-            if (home == null || home.center == null)
-            {
-                return false;
-            }
-
-            point = home.center.GlobalPosition();
-            return true;
         }
 
-        point = GetActiveRoutePoint(aircraft, mission);
-        if (mission.RouteIndex >= mission.Route.Count && aircraft.NetworkHQ != null && !mission.IgnoreGroundThreats)
+        HoldPoint hold = mission.Hold;
+        if (Time.timeSinceLevelLoad >= hold.Until || hold.Returning != mission.Returning || hold.RouteIndex != mission.RouteIndex)
         {
-            // Nothing left to fly to but the area itself: wait on the near side of any ground fire
-            // the faction knows about there, not over it. Once the target search stopped taking
-            // defended targets, an area on an enemy base would otherwise be an aircraft circling
-            // over its guns with nothing to shoot. A travel point is still flown to the letter.
-            // Never past the edge of the area. The depth is up to 1.2x the longest SAM's reach, and
-            // pushed out that far the loiter point sat well outside a CAS or CAP box: the aircraft
-            // flew off toward it and read as ignoring its mission area.
-            float depth = Mathf.Min(
-                CombatAI.GetSafeStandoffDist(point, aircraft.NetworkHQ),
-                Mathf.Max(mission.Radius, 1000f) * 0.9f);
-            Vector3 back = aircraft.GlobalPosition() - point;
-            back.y = 0f;
-            if (depth > 0f && back.sqrMagnitude > 1f)
-            {
-                point += back.normalized * depth;
-            }
+            float seconds = mission.EscortTarget != null ? EscortHoldPointSeconds : HoldPointSeconds;
+            hold = new HoldPoint(
+                Time.timeSinceLevelLoad + seconds, mission.Returning, mission.RouteIndex, FindHoldPoint(aircraft, mission));
+            mission.Hold = hold;
         }
 
-        return true;
+        point = hold.Point ?? default;
+        return hold.Point.HasValue;
     }
 
     /// <summary>
@@ -1271,6 +1252,49 @@ internal sealed partial class CommanderAirCommandService
         }
 
         into.AddRange(mission.QueuedTargets);
+    }
+
+    private static GlobalPosition? FindHoldPoint(Aircraft aircraft, AirMission mission)
+    {
+        if (mission.Returning)
+        {
+            // Only the combat brain calls this, so a returning aircraft that is here is one whose
+            // landing did not take (no runway it fits, a waved-off approach). Left alone, the base
+            // game's NoTarget flies it at the mission's objective, which is the enemy base: the
+            // Chimera and Medusa that circled it. Point it home and let the sweep send it again.
+            Airbase? home = mission.LandingBase != null && FitsField(aircraft, mission.LandingBase)
+                ? mission.LandingBase
+                : FindNearestOwnedAirbase(aircraft, mustFit: true) ?? mission.LandingBase ?? FindNearestOwnedAirbase(aircraft);
+            if (home == null || home.center == null)
+            {
+                return null;
+            }
+
+            return home.center.GlobalPosition();
+        }
+
+        GlobalPosition point = GetActiveRoutePoint(aircraft, mission);
+        if (mission.RouteIndex >= mission.Route.Count && aircraft.NetworkHQ != null && !mission.IgnoreGroundThreats)
+        {
+            // Nothing left to fly to but the area itself: wait on the near side of any ground fire
+            // the faction knows about there, not over it. Once the target search stopped taking
+            // defended targets, an area on an enemy base would otherwise be an aircraft circling
+            // over its guns with nothing to shoot. A travel point is still flown to the letter.
+            // Never past the edge of the area. The depth is up to 1.2x the longest SAM's reach, and
+            // pushed out that far the loiter point sat well outside a CAS or CAP box: the aircraft
+            // flew off toward it and read as ignoring its mission area.
+            float depth = Mathf.Min(
+                CombatAI.GetSafeStandoffDist(point, aircraft.NetworkHQ),
+                Mathf.Max(mission.Radius, 1000f) * 0.9f);
+            Vector3 back = aircraft.GlobalPosition() - point;
+            back.y = 0f;
+            if (depth > 0f && back.sqrMagnitude > 1f)
+            {
+                point += back.normalized * depth;
+            }
+        }
+
+        return point;
     }
 
     /// <summary>

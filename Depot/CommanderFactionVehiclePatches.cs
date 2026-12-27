@@ -58,7 +58,11 @@ internal static class CommanderFactionVehiclePatches
             return true;
         }
 
-        CommanderFreeAiPilots.Deploy(__instance);
+        if (CommanderUnitCap.CountAircraft(__instance) < CommanderUnitCap.AiAircraftLimit(int.MaxValue))
+        {
+            CommanderFreeAiPilots.Deploy(__instance);
+        }
+
         return false;
     }
 

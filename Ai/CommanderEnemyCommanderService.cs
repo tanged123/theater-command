@@ -111,6 +111,10 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     private const int DuelAirborneLimit = 30;
     private const int ChampionsAirborneLimit = 100;
 
+    /// <summary>Places under the aircraft ceiling that only transports take, so a full wing never stops a
+    /// builder from reaching a new base.</summary>
+    private const int TransportPlaces = 2;
+
     /// <summary>Share of one review's budget set aside for airframes.</summary>
     private const float DuelAirframeBudgetShare = 0.6f;
 
@@ -239,6 +243,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     private float reviewArtilleryDistance;
     private int ownedSupply;
     private float nextReviewAt;
+    private int lastLaunchFrame = -1;
     private float nextDefenceAt;
 
     /// <summary>Whether <see cref="rosterParts"/> has been built for this mission. The flag, not the
@@ -1347,13 +1352,16 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             // added up to an aircraft after the opening minutes — which is exactly how an enemy that
             // flew at the start ended up with no air force at all.
             float airFund = state.AirFund;
-            float airShare = spendable * (landless ? 1f : counterBuying ? ChallengingAirframeBudgetShare : DuelAirframeBudgetShare);
+            float wantedShare = spendable * (landless ? 1f : counterBuying ? ChallengingAirframeBudgetShare : DuelAirframeBudgetShare);
+
+            // A full wing launches nothing, so its share goes to the vehicles and ships instead.
+            float airShare = IsWingFull(hq) ? 0f : wantedShare;
             spendable -= AccrueFund(
                 ref airFund,
                 airShare,
                 counterBuying ? ChallengingAirFundFloor : GetSpawnableAirframeValue(hq, dearest: true));
             state.AirFund = airFund;
-            state.AirSaveCap = airShare * FundSaveReviews;
+            state.AirSaveCap = wantedShare * FundSaveReviews;
 
             // Several a review once the commander is rich, because one a review was the actual
             // ceiling on its air force whatever the airborne limit said. The fund is what keeps this

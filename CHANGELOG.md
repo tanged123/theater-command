@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## Theater Command 0.11.1 (and 0.8.2)
+
+- At most 16 aircraft per side for the AI, parked and taxiing ones included (`Performance / AiAircraftPerSide`, 0 for no limit). A match that grew to 62 aircraft ran at 6 frames a second. At the limit a commander puts the money into vehicles and ships, and a rich one leans to better aircraft. Two of the places are kept for transports.
+- AI commanders never launch two aircraft in one frame.
+- A type that failed three times to leave an airfield rests there for ten minutes. One side sent the same B-1B out of the hangar and back all match.
+- Pilots without a target work out where to wait once a second instead of twice every physics step.
+- The log names a step that took longer than 40 ms, and every two minutes what each part of the mod costs per frame.
+
 ## Theater Command 0.11.0
 
 - One FORCES window takes the place of MISSIONS, FORCES and SUPPLY, so the bar at the top has four windows left: BUILD, RESEARCH, BUY and FORCES.
@@ -22,6 +30,7 @@
 - A bar at the bottom names the keys that work right now and leads back to the base.
 - A unit is shown by its map symbol. The rendered 3D picture is gone: it painted some aircraft wrongly and cost frame time.
 - Good news, such as a captured base, is green. Only warnings and losses are red.
+
 
 ## Theater Command 0.8.1
 
