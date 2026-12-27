@@ -273,8 +273,8 @@ internal sealed partial class CommanderEconomyService
             return GetStructureCost(supply);
         }
 
-        // The first lab once the home base can see, fuel and arm: radar SAMs, guns and launchers all
-        // wait on research. Further down the ladder it never came, behind rungs every capture reopens.
+        // The first lab once the home base can see, fuel and arm, and the income carries it (GetEnemyLabCost):
+        // radar SAMs, guns and launchers all wait on research. Further down the ladder it never came, behind rungs every capture reopens.
         float firstLab = CountResearchLabs(hq) + CountBlueprints(hq, CommanderBuildKind.ResearchLab) > 0 ? 0f : service.GetEnemyLabCost(hq, out _, out _);
         if (firstLab > 0f)
         {

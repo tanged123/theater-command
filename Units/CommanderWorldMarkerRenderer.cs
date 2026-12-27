@@ -24,6 +24,7 @@ internal sealed class CommanderWorldMarkerRenderer
     private static readonly List<Vector2> ScenePoints = new();
     private static readonly List<Vector2> MapPoints = new();
     private static readonly CommanderBuildLines BuildLines = new();
+    private static readonly CommanderBuildLines RepairLines = new(repairs: true);
 
     private readonly CommanderSelectionService selectionService;
     private readonly CommanderMoveService moveService;
@@ -227,7 +228,8 @@ internal sealed class CommanderWorldMarkerRenderer
     /// <summary>
     /// How long is left on every building a crew is repairing, floated above the building itself.
     /// A wreck being rebuilt looks exactly like a wreck nobody has touched, so the scaffolding was
-    /// the only sign the work was happening at all, and none of how far along it was.
+    /// the only sign the work was happening at all, and none of how far along it was. Lines that would
+    /// cover each other are one line, as over building sites.
     /// </summary>
     private static void DrawRepairCountdowns(Camera camera)
     {
@@ -237,6 +239,7 @@ internal sealed class CommanderWorldMarkerRenderer
             return;
         }
 
+        RepairLines.Clear();
         IReadOnlyList<Unit> damaged = repair.DamagedBuildings;
         for (int i = 0; i < damaged.Count; i++)
         {
@@ -246,10 +249,16 @@ internal sealed class CommanderWorldMarkerRenderer
                 continue;
             }
 
-            int whole = Mathf.CeilToInt(seconds);
-            string label = $"REPAIRING  {whole / 60}:{whole % 60:00}";
             GlobalPosition above = building.GlobalPosition() + (Vector3.up * (building.definition.height + 10f));
-            DrawWorldPoint(camera, above, label, RepairColor, 30f);
+            if (TryGetScenePoint(camera, above, out Vector2 point))
+            {
+                RepairLines.Add(point, seconds, hasBuilder: true);
+            }
+        }
+
+        for (int i = 0; i < RepairLines.Count; i++)
+        {
+            CommanderUiTheme.DrawWorldMarker(RepairLines.PointOf(i), RepairLines.TextOf(i), RepairColor, 30f);
         }
     }
 

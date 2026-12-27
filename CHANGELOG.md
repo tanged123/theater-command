@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.36.7
+
+- FQ-102 Hydras leave shelters and hangars again. Their rocket sled waits for the doors to open, and the drone's pilot often gave up in those seconds because it stood still.
+- On maps with an ordinary starting balance, AI commanders and the assist bring two Gas Export Terminals to the top level before they save for their first research lab. They used to put their first $600m into the lab, and earned next to nothing for the first half hour.
+- Repair times over a damaged base no longer cover each other. Buildings close together share one line that counts them, as new building sites do.
+
 ## Theater Command 0.36.6
 
 - AI commanders use the helicopters they buy to fly builders to a base or a dock. The helicopter got its job up to a minute after launch, but lands again after about 50 seconds without one, so most were paid for and put away unused. Now it gets the job within seconds.
