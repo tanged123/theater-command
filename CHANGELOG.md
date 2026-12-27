@@ -6,6 +6,11 @@
 - With several squadrons up on one side, each is one line with its name and how many are left. A click opens its pilots.
 - SELECT beside a squadron selects all of its aircraft in sight, ours or theirs, as the line in Forces did.
 
+## Theater Command 0.35.4
+
+- An AI commander replaces a builder that drives about without getting nearer to its building site for two minutes. Only one that stood still was replaced before, so some sites waited more than ten minutes and were given up.
+- Modpack Test RTS and its swapped version no longer hold AI armies at 100 vehicles. The unit cap is at its highest step, so supply sets the size of an army.
+
 ## Theater Command 0.35.3
 
 - A helicopter carrying a vehicle on its hook to a building site in the hills no longer puts it on top of the blueprint and lets it fall. Without level ground nearby it takes the flattest free spot.
