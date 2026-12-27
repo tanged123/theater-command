@@ -30,7 +30,7 @@ internal sealed partial class CommanderAirCommandUi
 
     private static Rect GetPopupRect(Rect loadoutPanel)
     {
-        return new Rect(loadoutPanel.x + 40f, Mathf.Max(loadoutPanel.y - 120f, 40f), loadoutPanel.width - 80f, 360f);
+        return new Rect(loadoutPanel.x, Mathf.Max(loadoutPanel.y - 120f, 40f), loadoutPanel.width, 360f);
     }
 
     private void DrawPresetList(Rect panel)
@@ -39,7 +39,7 @@ internal sealed partial class CommanderAirCommandUi
         {
             GUI.Label(
                 new Rect(panel.x + 12f, panel.y + 12f, panel.width - 24f, 40f),
-                "This aircraft has no presets. Use PYLONS to arm it by hand.",
+                "This aircraft has no presets. Use CHOOSE WEAPONS to arm it by hand.",
                 CommanderUiTheme.MutedLabel);
             return;
         }
@@ -61,7 +61,7 @@ internal sealed partial class CommanderAirCommandUi
             Rect grip = new(2f, 2f + (i * 52f), PresetGripWidth - 4f, 46f);
             GUI.Box(
                 grip,
-                new GUIContent("=", "Drag up or down to reorder. The order is kept for this aircraft."),
+                new GUIContent(":", "Drag up or down to reorder. The order is kept for this aircraft."),
                 i == dragPresetIndex ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button);
             if (current.type == EventType.MouseDown && current.button == 0 && grip.Contains(current.mousePosition))
             {
@@ -250,7 +250,7 @@ internal sealed partial class CommanderAirCommandUi
         GUI.enabled = oldEnabled && openHardpointGroup < 0;
         if (CommanderUiTheme.Press(
             rect,
-            new GUIContent("SAVE AS PRESET", "Keeps this loadout on the PRESETS tab for good, then lets you name it."),
+            new GUIContent("SAVE LOADOUT", "Keeps it on the LOADOUTS tab for good, then lets you name it."),
             CommanderUiTheme.Button))
         {
             // Saving lands on the PRESETS tab with the new preset selected, or the saved one that

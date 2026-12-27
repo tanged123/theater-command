@@ -59,7 +59,7 @@ internal sealed partial class CommanderOverlayUi
 
         if (CommanderShortcutInput.IsDown(CommanderSettings.OpenGroundUnits))
         {
-            spawnService.SelectNearestDepot();
+            ToggleBuy();
         }
 
         if (CommanderShortcutInput.IsDown(CommanderSettings.OpenAirCommand))
@@ -81,6 +81,7 @@ internal sealed partial class CommanderOverlayUi
     {
         if (bindingCapture != null
             || ScreenshotUiHidden
+            || CommanderShortcutInput.ModTextFieldOpen
             || !CommanderFeatureGate.AdvancedFeaturesEnabled
             || !(Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
         {
@@ -199,6 +200,56 @@ internal sealed partial class CommanderOverlayUi
         showUnitListUi = true;
         CommanderSettings.ShowUnitListUi = true;
         unitListUi.Toggle();
+    }
+
+    /// <summary>BUY shuts what is open, or comes back to the tab it was left on.</summary>
+    private void ToggleBuy()
+    {
+        if (depotUi.Visible)
+        {
+            CloseDepot();
+        }
+        else if (airCommandUi.Visible)
+        {
+            airCommandUi.Hide();
+        }
+        else if (navalPurchaseUi.Visible)
+        {
+            navalPurchaseUi.Hide();
+        }
+        else
+        {
+            OpenBuy(CommanderDraftService.IsDraftMission ? CommanderBuyTabs.Kind.Ground : CommanderBuyTabs.Last);
+        }
+    }
+
+    private void OpenBuy(CommanderBuyTabs.Kind kind)
+    {
+        // The side panels share one place, so opening this one shuts the last (KeepOneSidePanel).
+        switch (kind)
+        {
+            case CommanderBuyTabs.Kind.Air:
+                if (!airCommandUi.Visible)
+                {
+                    ToggleAirCommand();
+                }
+
+                break;
+            case CommanderBuyTabs.Kind.Sea:
+                if (!navalPurchaseUi.Visible)
+                {
+                    navalPurchaseUi.Toggle();
+                }
+
+                break;
+            default:
+                if (!depotUi.Visible)
+                {
+                    spawnService.SelectNearestDepot();
+                }
+
+                break;
+        }
     }
 
     private void ToggleAirCommand()

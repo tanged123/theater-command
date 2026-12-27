@@ -175,6 +175,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         this.leaveCommander = leaveCommander;
         supplyHeliUi = new CommanderSupplyHeliUi(supplyHeliService);
         airCommandUi = new CommanderAirCommandUi(airCommandService);
+        CommanderBuyTabs.Open = OpenBuy;
         airCommandUi.OpenTransport = definition =>
         {
             airCommandUi.Hide();

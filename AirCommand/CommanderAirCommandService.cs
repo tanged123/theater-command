@@ -246,6 +246,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
         pendingMissionRelocation = null;
         pendingAdoption = null;
         pendingAircraftSpawns.Clear();
+        waitingFlights.Clear();
         options.Clear();
         weaponOptions.Clear();
         cargoOptions.Clear();
@@ -331,6 +332,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
             SetStatus($"Aircraft spawn timed out for {GetAircraftLabel(timedOutSpawn.Option.Definition)}; cost restored.");
         }
 
+        TickWaitingFlights();
         if (CommanderScheduler.IsDue(ref nextMissionPruneAt, MissionPruneIntervalSeconds))
         {
             PruneMissions();
@@ -1015,7 +1017,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
             or AirCommandMode.Hybrid;
     }
 
-    private static string GetAircraftLabel(AircraftDefinition definition)
+    internal static string GetAircraftLabel(AircraftDefinition definition)
     {
         return !string.IsNullOrWhiteSpace(definition.unitName)
             ? definition.unitName

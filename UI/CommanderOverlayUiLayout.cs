@@ -21,12 +21,13 @@ internal sealed partial class CommanderOverlayUi
     private SidePanel? openSidePanel;
     private Rect footerRect;
 
+    private bool BuyVisible => depotUi.Visible || navalPurchaseUi.Visible || airCommandUi.Visible;
+
     /// <summary>The key hints along the bottom, read live so a rebound key shows its new name.</summary>
     private static IEnumerable<(string Key, string Action)> FooterHints()
     {
         yield return (CommanderSettings.OpenBuild.MainKey.ToString(), "BUILD");
-        yield return (CommanderSettings.OpenGroundUnits.MainKey.ToString(), "GROUND");
-        yield return (CommanderSettings.OpenAirCommand.MainKey.ToString(), "AIR");
+        yield return (CommanderSettings.OpenGroundUnits.MainKey.ToString(), "BUY");
         yield return (CommanderSettings.StopOrder.MainKey.ToString(), "STOP");
         yield return (CommanderSettings.CameraCenterFollow.MainKey.ToString(), "FOLLOW");
         yield return (CommanderSettings.ToggleUi.MainKey.ToString(), "HIDE PANELS");
