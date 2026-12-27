@@ -25,7 +25,6 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
     private const int MaxLogEntries = 120;
 
     private readonly Dictionary<Unit, DamageState> damageStates = new();
-    private readonly CommanderAlertBook book = new(NameOfPlace);
     private readonly Dictionary<string, BaseAttack> baseAttacks = new();
     private readonly List<LogEntry> log = new();
     private readonly List<Unit> staleDamage = new();
@@ -58,7 +57,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
 
     internal static CommanderAlertService? Instance { get; private set; }
 
-    internal CommanderAlertBook Book => book;
+    internal CommanderAlertBook Book { get; } = new(NameOfPlace);
 
     internal IReadOnlyList<LogEntry> Log => log;
 
@@ -73,7 +72,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         CommanderRadioReports.Listen();
         if (CommanderAlertUi.Instance?.IsHeld != true)
         {
-            book.Prune(Time.unscaledTime);
+            Book.Prune(Time.unscaledTime);
         }
 
         if (!CommanderScheduler.IsDue(ref nextPruneAt, 10f) || damageStates.Count == 0)
@@ -104,7 +103,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         CommanderCallSignPatches.Reset();
         damageStates.Clear();
         baseAttacks.Clear();
-        book.Reset();
+        Book.Reset();
         CommanderAlertPing.Clear();
         log.Clear();
         CommandFeed.Reset();
@@ -124,6 +123,28 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         }
 
         return state.Attacker;
+    }
+
+    internal static Airbase? NearestBase(GlobalPosition place, float within)
+    {
+        Airbase? nearest = null;
+        float best = within * within;
+        foreach (Airbase airbase in FactionRegistry.airbaseLookup.Values)
+        {
+            if (airbase == null || airbase.center == null)
+            {
+                continue;
+            }
+
+            float distance = FastMath.SquareDistance(airbase.center.GlobalPosition(), place);
+            if (distance < best)
+            {
+                best = distance;
+                nearest = airbase;
+            }
+        }
+
+        return nearest;
     }
 
     /// <summary>
@@ -230,7 +251,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
             return;
         }
 
-        book.Fold(
+        Book.Fold(
             new CommanderAlertBook.Entry(
                 own ? "research" : "enemy research",
                 CommanderAlertBook.Rank.Normal,
@@ -343,28 +364,6 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
     {
         AddLog(LogKind.Arrival, text, anchor);
         PostNote(text, CommanderAlertBook.Tone.Ask, anchor, CommanderAlertBook.NormalSeconds);
-    }
-
-    internal static Airbase? NearestBase(GlobalPosition place, float within)
-    {
-        Airbase? nearest = null;
-        float best = within * within;
-        foreach (Airbase airbase in FactionRegistry.airbaseLookup.Values)
-        {
-            if (airbase == null || airbase.center == null)
-            {
-                continue;
-            }
-
-            float distance = FastMath.SquareDistance(airbase.center.GlobalPosition(), place);
-            if (distance < best)
-            {
-                best = distance;
-                nearest = airbase;
-            }
-        }
-
-        return nearest;
     }
 
     private static string AcesKey(bool own)
@@ -501,7 +500,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
                 });
                 break;
             case GroundVehicle:
-                book.NoteHit(unit.persistentID.Id, unit.GlobalPosition(), now);
+                Book.NoteHit(unit.persistentID.Id, unit.GlobalPosition(), now);
                 break;
             default:
                 // An aircraft that is hit is home or gone before anyone can help it.
@@ -535,13 +534,13 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
                 PostLoss($"plane {unit.persistentID.Id}", "Superplane lost", CommanderGameAccess.GetUnitLabel(unit), place);
                 break;
             case Aircraft:
-                book.Fold(
+                Book.Fold(
                     new CommanderAlertBook.Entry("aircraft", CommanderAlertBook.Rank.Normal, CommanderAlertBook.Tone.Bad, "Aircraft lost", string.Empty) { Place = place },
                     type,
                     now);
                 break;
             case GroundVehicle:
-                book.NoteLoss(unit.persistentID.Id, type, place, now);
+                Book.NoteLoss(unit.persistentID.Id, type, place, now);
                 break;
             default:
                 break;
@@ -593,7 +592,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
     /// <summary>Adds the line. Important news with a place also gets its mark on the map, once.</summary>
     private void Post(CommanderAlertBook.Entry entry)
     {
-        if (book.Post(entry, Time.unscaledTime) && entry.Rank == CommanderAlertBook.Rank.Major && entry.Place is GlobalPosition place)
+        if (Book.Post(entry, Time.unscaledTime) && entry.Rank == CommanderAlertBook.Rank.Major && entry.Place is GlobalPosition place)
         {
             CommanderAlertPing.Show(entry.Title, place, CommanderAlertUi.ToneColor(entry.Tone));
         }

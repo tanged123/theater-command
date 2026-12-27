@@ -107,6 +107,8 @@ public static class CommandFeed
     /// The call sign this mod shows for a unit, the same for the unit's whole life, so that a voice or a caption can
     /// use it. Empty for a unit without one, such as a building or a vehicle of the enemy.
     /// </summary>
+    /// <param name="unit">The unit to name.</param>
+    /// <returns>The call sign, or an empty text.</returns>
     public static string NameOf(Unit? unit)
     {
         return unit is Ship or GroundVehicle or Aircraft { Player: null } ? CommanderCallSigns.Get(unit) : string.Empty;

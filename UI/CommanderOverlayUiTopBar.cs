@@ -19,7 +19,6 @@ internal sealed partial class CommanderOverlayUi
     private const float TopBarMargin = 20f;
     private const float TopBarSpeedWidth = 40f;
 
-
     /// <summary>The income figure on one line: wrapped, "-$2.75m/min" broke before its last letter.</summary>
     private static GUIStyle? incomeStyle;
 

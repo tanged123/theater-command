@@ -34,7 +34,6 @@ internal static class CommanderUiTheme
     // because coloured body text on a coloured plate is the first thing that stops reading.
     // They are the colours of NOWT's menus: names and values, sentences, small labels, danger.
     private static readonly Color TextColor = Color.white;
-    private static readonly Color SentenceText = new(0.706f, 0.722f, 0.741f, 1f);
     private static readonly Color MutedText = new(0.549f, 0.565f, 0.588f, 1f);
     private static readonly Color DarkText = new(0.07f, 0.06f, 0.03f, 1f);
     private static readonly Color GreenFill = new(0.15f, 0.40f, 0.29f, 1f);
@@ -143,7 +142,7 @@ internal static class CommanderUiTheme
     internal static Color Accent => neon;
 
     /// <summary>For sentences and notes.</summary>
-    internal static Color BodyColor => SentenceText;
+    internal static Color BodyColor { get; } = new(0.706f, 0.722f, 0.741f, 1f);
 
     /// <summary>For what can't be done or is being lost.</summary>
     internal static Color Danger { get; } = new(0.878f, 0.416f, 0.227f, 1f);
@@ -243,7 +242,7 @@ internal static class CommanderUiTheme
         int heading = (ownFonts ? 10 : 13) + bump;
         int caption = (ownFonts ? 9 : 11) + bump;
         Color muted = plain ? Color.Lerp(MutedText, TextColor, 0.5f) : MutedText;
-        Color sentence = plain ? TextColor : SentenceText;
+        Color sentence = plain ? TextColor : BodyColor;
         Font? title = titleFont != null ? titleFont : bodyFont;
 
         Label = new GUIStyle(baseSkin.label)

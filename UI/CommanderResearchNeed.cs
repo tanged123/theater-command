@@ -39,7 +39,7 @@ internal static class CommanderResearchNeed
             : $"{steps.ToString(CultureInfo.InvariantCulture)} research steps";
     }
 
-    /// <summary>"Needs Civil Defence, Enrichment Programme, Superweapon Programme (420 points)."</summary>
+    /// <summary>Reads like: Needs Civil Defence, Enrichment Programme, Superweapon Programme (420 points).</summary>
     internal static string Describe(FactionHQ? hq, UnitDefinition definition)
     {
         if (LockOf(definition) is not CommanderTech tech)

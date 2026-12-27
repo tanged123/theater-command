@@ -19,7 +19,6 @@ internal sealed partial class CommanderEconomyService
 
     /// <summary>Two depots this close are at the same base, for the enemy's upgrade order.</summary>
     internal const float EnemyDepotBaseMeters = 3000f;
-    private const float PriceCheckSeconds = 5f;
 
     /// <summary>The mod's own price per unit name, before the player's profile: the PRICES tab's DEFAULT column.</summary>
     internal static readonly Dictionary<string, float> ModPrices = new(StringComparer.Ordinal);
@@ -32,6 +31,8 @@ internal sealed partial class CommanderEconomyService
 
     /// <summary>Every definition the last price pass saw, for the PRICES tab's list.</summary>
     internal static readonly List<UnitDefinition> PricedUnits = new();
+
+    private const float PriceCheckSeconds = 5f;
 
     /// <summary>
     /// The profile's aircraft prices. Kept off <c>definition.value</c> because pilot mode's own
