@@ -460,8 +460,8 @@ internal sealed partial class CommanderOverlayUi
             return;
         }
 
-        AddMore("FOLLOW", "The camera goes along with the unit.", camera.Enabled && !camera.PovMode, camera.Toggle);
-        AddMore("VIEW FROM IT", "Look out from the unit itself.", camera.Enabled && camera.PovMode, camera.TogglePov);
+        AddMore("FOLLOW", "The camera goes along with the unit. Drag with the right button to circle it.", camera.IsCircling(selectionService.FocusedSelection), camera.Toggle);
+        AddMore("VIEW FROM IT", "Look out from the unit itself.", camera.IsAboard(selectionService.FocusedSelection), camera.TogglePov);
     }
 
     private void AddMore(string label, string tip, bool picked, Action order)

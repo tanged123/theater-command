@@ -144,12 +144,6 @@ internal static class CommanderSettings
 
     internal static bool CameraEdgeScroll { get => Get("Camera", "EdgeScroll", false); set => Set("Camera", "EdgeScroll", value); }
 
-    // Follow copies a smoothed anchor rather than the unit's exact per-frame movement, so an
-    // aircraft's jitter does not become camera shake. Lead is off by default: it is a taste knob.
-    internal static float FollowSmoothing { get => Get("Camera", "FollowSmoothing", 0.1f); set => Set("Camera", "FollowSmoothing", value); }
-
-    internal static float FollowLeadSeconds { get => Get("Camera", "FollowLeadSeconds", 0f); set => Set("Camera", "FollowLeadSeconds", value); }
-
     internal static bool GroupHotkeys { get => Get("Gameplay", "GroupHotkeys", true); set => Set("Gameplay", "GroupHotkeys", value); }
 
     internal static bool CameraBookmarks { get => Get("Gameplay", "CameraBookmarks", true); set => Set("Gameplay", "CameraBookmarks", value); }
@@ -379,7 +373,7 @@ internal static class CommanderSettings
 
     internal static KeyboardShortcut GameSpeed4 { get => GetShortcut("GameSpeed4", KeyCode.Keypad4, "Set the game speed to 4x (host only)."); set => Set("Keybinds", "GameSpeed4", value); }
 
-    internal static KeyboardShortcut CameraCenterFollow { get => GetShortcut("CameraCenterFollow", KeyCode.Space, "Tap to center; hold to center and follow."); set => Set("Keybinds", "CameraCenterFollow", value); }
+    internal static KeyboardShortcut CameraCenterFollow { get => GetShortcut("CameraCenterFollow", KeyCode.Space, "Tap to go to the selection, hold to follow it. While following, a tap lets go."); set => Set("Keybinds", "CameraCenterFollow", value); }
 
     internal static KeyboardShortcut ToggleCommander { get => GetShortcut("ToggleCommander", KeyCode.F5, "Enter or leave the Commander view, also while flying; your aircraft holds its course meanwhile."); set => Set("Keybinds", "ToggleCommander", value); }
 
@@ -536,8 +530,6 @@ internal static class CommanderSettings
         _ = CameraEdgeScroll;
         _ = MapJumpHeight;
         _ = MapJumpKeepHeight;
-        _ = FollowSmoothing;
-        _ = FollowLeadSeconds;
         _ = ShowWorldMarkers;
         _ = PlainUi;
         _ = AccentColor;

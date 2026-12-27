@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## Theater Command 0.28.0
+
+- Following a unit works like the game's own orbit camera. The unit stays in the middle, the view turns with its heading, a drag with the right mouse button circles it and the wheel zooms, with the sensitivity, smoothing, inversion and bindings from the game's settings. The wheel reaches farther out than the game's, to 1.5 km.
+- The movement keys no longer lose the unit. While following they move the camera around it: left and right circle, up and down raise and lower, forward and back go closer and farther off.
+- A sign under the top strip names the unit and the key that lets go. Hold Space to follow, tap it to let go. A click on the map, an alert or a saved view ends it too, and a second click on another unit on a map or in a list moves over to that one.
+- Selecting other units and giving orders leaves the camera where it is. A short right click is still the order and holding it still the list.
+- When the unit is destroyed, goes back into its hangar or, for an enemy, gets out of sight, the sign says so and the camera stays where it was.
+- The settings FollowSmoothing and FollowLeadSeconds are gone.
+
 ## Theater Command 0.25.0
 
 - With a NOWT that has it, the units you select stand in the same bar as a unit you spectate, with their orders in it. Without it, this mod's own panel stays.
