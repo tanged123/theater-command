@@ -6,8 +6,6 @@ namespace GroundControlRts;
 
 internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommanderDeactivate, ICommanderTickActive, ICommanderResetSession
 {
-    private const int WindowId = 0x434F4D4D;
-
     // The UNIT LIST (pins) window and its PINS launcher are hidden; the code
     // is kept. Set to true to bring them back.
 
@@ -44,7 +42,6 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
     private readonly CommanderSupplyHeliUi supplyHeliUi;
     private readonly CommanderAirCommandUi airCommandUi;
     private readonly CommanderNavalPurchaseUi navalPurchaseUi;
-    private readonly CommanderSamSiteAnalyzerUi samSiteAnalyzerUi;
     private readonly CommanderEconomyUi economyUi;
     private readonly CommanderResearchUi researchUi;
     private readonly CommanderDepotUi depotUi;
@@ -54,13 +51,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
     private readonly CommanderWorldMarkerRenderer worldMarkerRenderer;
     private readonly Action unlockAdvancedFeatures;
 
-    // Fixed at construction: the analyzer window has no button to open it any more, so nothing
-    // toggles this while the mode is up.
-    private readonly bool showSamAnalyzerUi = CommanderSettings.ShowSamAnalyzerUi;
-
     private readonly Dictionary<Canvas, bool> screenshotCanvasStates = new();
-    private readonly List<CommanderShortcutReference.Entry> shortcutEntries = new();
-    private readonly GUIContent shortcutMeasure = new();
     private readonly List<string> loadoutRows = new();
     private readonly List<string> loadoutNames = new();
     private readonly List<int> loadoutAmmo = new();
@@ -69,37 +60,20 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
     /// <summary>Per loadout row, the key its FIRE button sends; empty for a gun row, which has none.</summary>
     private readonly List<string> loadoutFireKeys = new();
 
-    private bool panelVisible;
     private float pendingUiScale = -1f;
-    private float panelContentHeight = 420f;
     private float radarContentHeight = 200f;
     private bool radarHelpVisible;
     private bool settingsVisible;
-    private bool settingsHelpVisible;
     private bool advancedUnlockConfirmation;
-    private int settingsTab;
-    private string? bindingCapture;
+    private SettingsPage settingsPage;
+    private CommanderKeys.Row? capturing;
     private bool siteAirbaseDropdownOpen;
     private bool siteThresholdDropdownOpen;
     private int screenshotUiStage;
     private bool reopenTacticalMapAfterScreenshot;
-    private bool showCommandButton = CommanderSettings.ShowCommandButton;
-    private bool showFactionMoney = CommanderSettings.ShowFactionMoney;
-    private bool showTacticalMap = CommanderSettings.ShowTacticalMap;
-    private bool showSelectionBar = CommanderSettings.ShowSelectionBar;
-    private bool showUnitSystems = CommanderSettings.ShowUnitSystems;
-    private bool showDepotUi = CommanderSettings.ShowDepotUi;
-    private bool showSupplyUi = CommanderSettings.ShowSupplyUi;
-    private bool showAirCommandUi = CommanderSettings.ShowAirCommandUi;
-    private bool showNavalUi = CommanderSettings.ShowNavalUi;
-    private bool showWorldMarkers = CommanderSettings.ShowWorldMarkers;
-    private bool showForcesUi = CommanderSettings.ShowUnitListUi;
-    private bool showBuildUi = CommanderSettings.ShowBuildUi;
     private bool positionsInitialized;
     private Rect launcherRect;
-    private Rect panelRect;
     private Rect selectionBarRect;
-    private Vector2 shortcutScroll;
     private Vector2 settingsScroll;
     private Rect radarWindowRect;
 
@@ -165,10 +139,6 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
             airCommandUi.Show();
         };
         navalPurchaseUi = new CommanderNavalPurchaseUi(navalPurchaseService);
-        samSiteAnalyzerUi = new CommanderSamSiteAnalyzerUi(
-            samSiteAnalyzerService,
-            samSiteService,
-            supplyHeliService);
         economyUi = new CommanderEconomyUi(economyService, repairService);
         researchUi = new CommanderResearchUi(economyService);
         depotUi = new CommanderDepotUi(spawnService);
@@ -188,25 +158,22 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
     internal bool CommanderUiHidden => ScreenshotUiHidden;
 
     internal bool ShowTacticalMapUi => CommanderFeatureGate.AdvancedFeaturesEnabled
-        && (showTacticalMap || airCommandUi.Visible)
         && !ScreenshotUiHidden;
 
     private bool ScreenshotUiHidden => screenshotUiStage != 0;
 
     public void Activate()
     {
-        panelVisible = false;
         supplyHeliUi.Hide();
         airCommandUi.Hide();
         navalPurchaseUi.Hide();
-        samSiteAnalyzerUi.Hide();
         economyUi.Hide();
         researchUi.Hide();
         depotUi.Reset();
         forcesUi.Hide();
         ResetScreenshotUi();
         settingsVisible = false;
-        bindingCapture = null;
+        capturing = null;
         advancedUnlockConfirmation = false;
 
         // Entering RTS mode during a draft is entering the draft.
@@ -224,14 +191,12 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
     public void Deactivate()
     {
         ResetScreenshotUi();
-        panelVisible = false;
         settingsVisible = false;
-        bindingCapture = null;
+        capturing = null;
         advancedUnlockConfirmation = false;
         supplyHeliUi.Hide();
         airCommandUi.Hide();
         navalPurchaseUi.Hide();
-        samSiteAnalyzerUi.Hide();
         economyUi.Hide();
         researchUi.Hide();
         depotUi.Reset();
@@ -257,27 +222,18 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
             MaintainAllUiHidden();
         }
 
-        // Air Command places its mission areas on this map, so it keeps it up whatever the
-        // Tactical map setting says — closing it here would fight that window's own reopen.
-        if (!showTacticalMap && !airCommandUi.Visible && CommanderTacticalMapService.Instance?.IsOpen == true)
-        {
-            CommanderTacticalMapService.Instance.Close();
-        }
-
         LayoutTopBar();
 
         if (!positionsInitialized)
         {
-            panelRect = new Rect(12f, TopBarHeight + 12f, 420f, panelContentHeight);
-
             // Under the tactical map on the right, clear of the game's own weapon readout below it.
             radarWindowRect = new Rect(
                 Mathf.Max(12f, CommanderUiScale.Width - 392f),
                 Mathf.Min(640f, CommanderUiScale.Height - 440f),
                 380f,
                 radarContentHeight);
-            float settingsWidth = Mathf.Min(680f, CommanderUiScale.Width - 24f);
-            float settingsHeight = Mathf.Min(890f, CommanderUiScale.Height - 24f);
+            float settingsWidth = Mathf.Min(SettingsWidth, CommanderUiScale.Width - 24f);
+            float settingsHeight = Mathf.Min(SettingsHeight, CommanderUiScale.Height - 24f);
             settingsWindowRect = new Rect(
                 Mathf.Max(12f, (CommanderUiScale.Width - settingsWidth) * 0.5f),
                 Mathf.Max(12f, (CommanderUiScale.Height - settingsHeight) * 0.5f),
@@ -287,14 +243,11 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         }
         else
         {
-            panelRect.height = Mathf.Min(panelContentHeight, CommanderUiScale.Height - 64f);
-            settingsWindowRect.width = Mathf.Min(680f, CommanderUiScale.Width - 24f);
-            settingsWindowRect.height = Mathf.Min(890f, CommanderUiScale.Height - 24f);
+            settingsWindowRect.width = Mathf.Min(SettingsWidth, CommanderUiScale.Width - 24f);
+            settingsWindowRect.height = Mathf.Min(SettingsHeight, CommanderUiScale.Height - 24f);
         }
 
-        panelRect.size = CommanderWindowScale.Size(WindowId, new Vector2(420f, panelRect.height), new Vector2(320f, 200f));
-        settingsWindowRect.size = CommanderWindowScale.Size(SettingsWindowId, settingsWindowRect.size, new Vector2(480f, 360f));
-        panelRect = CommanderWindowScale.Clamp(WindowId, panelRect);
+        settingsWindowRect.size = CommanderWindowScale.Size(SettingsWindowId, settingsWindowRect.size, new Vector2(520f, 360f));
         settingsWindowRect = CommanderWindowScale.Clamp(SettingsWindowId, settingsWindowRect);
         bool samSiteFocused = samSiteService.IsConstructionCore(selectionService.FocusedSelection);
         radarWindowRect.width = Mathf.Min(
@@ -327,10 +280,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
             + 44f;
         selectionBarRect = PlaceSelection(selectionBarHeight);
         PlaceMorePanel();
-        if (showForcesUi)
-        {
-            forcesUi.Tick();
-        }
+        forcesUi.Tick();
 
         unitBanUi.Tick();
 
@@ -375,11 +325,11 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
 
         if (airCommandUi.Visible)
         {
-            return (advanced && showAirCommandUi && airCommandUi.ContainsScreenPoint(screenPoint))
+            return (advanced && airCommandUi.ContainsScreenPoint(screenPoint))
                 || topBarRect.Contains(guiPoint)
                 || footerRect.Contains(guiPoint)
-                || (showSelectionBar && selectionService.SelectedUnits.Count > 0 && selectionBarRect.Contains(selectionPoint))
-                || (showSelectionBar && MoreShown && selectionMoreRect.Contains(selectionPoint))
+                || (selectionService.SelectedUnits.Count > 0 && selectionBarRect.Contains(selectionPoint))
+                || (MoreShown && selectionMoreRect.Contains(selectionPoint))
                 || (settingsVisible && CommanderWindowScale.Visual(SettingsWindowId, settingsWindowRect).Contains(guiPoint));
         }
 
@@ -388,18 +338,16 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
             || CommanderTutorialUi.Instance?.ContainsScreenPoint(screenPoint) == true
             || topBarRect.Contains(guiPoint)
             || DiplomacyContains(guiPoint)
-            || (panelVisible && CommanderWindowScale.Visual(WindowId, panelRect).Contains(guiPoint))
-            || (showSelectionBar && selectionService.SelectedUnits.Count > 0 && selectionBarRect.Contains(selectionPoint))
-            || (showSelectionBar && MoreShown && selectionMoreRect.Contains(selectionPoint))
-            || (advanced && showUnitSystems && TryGetUnitSystemsTarget(out _) && CommanderWindowScale.Visual(RadarWindowId, radarWindowRect).Contains(guiPoint))
+            || (selectionService.SelectedUnits.Count > 0 && selectionBarRect.Contains(selectionPoint))
+            || (MoreShown && selectionMoreRect.Contains(selectionPoint))
+            || (advanced && TryGetUnitSystemsTarget(out _) && CommanderWindowScale.Visual(RadarWindowId, radarWindowRect).Contains(guiPoint))
             || (GroupWindowShown && CommanderWindowScale.Visual(GroupWindowId, groupWindowRect).Contains(guiPoint))
-            || (showForcesUi && forcesUi.ContainsScreenPoint(screenPoint))
-            || (advanced && showDepotUi && depotUi.ContainsScreenPoint(screenPoint))
-            || (advanced && showSupplyUi && supplyHeliUi.ContainsScreenPoint(screenPoint))
-            || (advanced && showAirCommandUi && airCommandUi.ContainsScreenPoint(screenPoint))
-            || (advanced && showNavalUi && navalPurchaseUi.ContainsScreenPoint(screenPoint))
-            || (advanced && showSamAnalyzerUi && samSiteAnalyzerUi.ContainsScreenPoint(screenPoint))
-            || (advanced && showBuildUi && economyUi.ContainsScreenPoint(screenPoint))
+            || forcesUi.ContainsScreenPoint(screenPoint)
+            || (advanced && depotUi.ContainsScreenPoint(screenPoint))
+            || (advanced && supplyHeliUi.ContainsScreenPoint(screenPoint))
+            || (advanced && airCommandUi.ContainsScreenPoint(screenPoint))
+            || (advanced && navalPurchaseUi.ContainsScreenPoint(screenPoint))
+            || (advanced && economyUi.ContainsScreenPoint(screenPoint))
             || (advanced && researchUi.ContainsScreenPoint(screenPoint))
             || (settingsVisible && CommanderWindowScale.Visual(SettingsWindowId, settingsWindowRect).Contains(guiPoint));
     }
@@ -436,7 +384,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
 
         CommanderUiTheme.Ensure();
         bool advanced = CommanderFeatureGate.AdvancedFeaturesEnabled;
-        if (showWorldMarkers)
+        if (CommanderSettings.ShowWorldMarkers)
         {
             worldMarkerRenderer.Draw(supplyHeliUi.Visible && supplyHeliUi.ShowLz);
         }
@@ -474,29 +422,18 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
 
         if (advanced && airCommandUi.Visible)
         {
-            if (showAirCommandUi)
-            {
-                airCommandUi.Draw();
-            }
+            airCommandUi.Draw();
 
-            if (showSelectionBar)
-            {
-                DrawSelectionBar();
-            }
+            DrawSelectionBar();
 
             DrawSettingsWindowIfVisible();
             orderMenu.Draw();
             return;
         }
 
-        if (panelVisible)
-        {
-            panelRect = CommanderWindowScale.Window(WindowId, panelRect, DrawPanelWindow, "COMMAND GUIDE");
-        }
-
         DrawDiplomacyWindowIfVisible();
 
-        if (advanced && showUnitSystems && TryGetUnitSystemsTarget(out _))
+        if (advanced && TryGetUnitSystemsTarget(out _))
         {
             string title = samSiteService.IsConstructionCore(selectionService.FocusedSelection)
                 ? "SAM SITE LOGISTICS"
@@ -504,50 +441,19 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
             radarWindowRect = CommanderWindowScale.Window(RadarWindowId, radarWindowRect, DrawRadarWindow, title);
         }
 
-        if (showForcesUi)
-        {
-            forcesUi.Draw();
-        }
-
-        if (advanced && showDepotUi)
-        {
-            depotUi.Draw();
-        }
-
-        if (advanced && showSupplyUi)
-        {
-            supplyHeliUi.Draw();
-        }
-
-        if (advanced && showAirCommandUi)
-        {
-            airCommandUi.Draw();
-        }
-
-        if (advanced && showNavalUi)
-        {
-            navalPurchaseUi.Draw();
-        }
-
-        if (advanced && showSamAnalyzerUi)
-        {
-            samSiteAnalyzerUi.Draw();
-        }
-
-        if (advanced && showBuildUi)
-        {
-            economyUi.Draw();
-        }
+        forcesUi.Draw();
 
         if (advanced)
         {
+            depotUi.Draw();
+            supplyHeliUi.Draw();
+            airCommandUi.Draw();
+            navalPurchaseUi.Draw();
+            economyUi.Draw();
             researchUi.Draw();
         }
 
-        if (showSelectionBar)
-        {
-            DrawSelectionBar();
-        }
+        DrawSelectionBar();
 
         DrawGroupWindowIfVisible();
         DrawSettingsWindowIfVisible();
@@ -577,7 +483,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
 
         RestoreBaseUi();
         screenshotUiStage = 0;
-        if (reopenTacticalMapAfterScreenshot && showTacticalMap)
+        if (reopenTacticalMapAfterScreenshot)
         {
             CommanderTacticalMapService.Instance?.Open();
         }

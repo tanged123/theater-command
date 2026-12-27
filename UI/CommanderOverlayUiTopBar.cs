@@ -115,10 +115,10 @@ internal sealed partial class CommanderOverlayUi
     {
         topBarRect = new Rect(0f, 0f, CommanderUiScale.Width, TopBarHeight);
         float tabs = TopBarTabWidth * (CommanderEconomyService.ResearchEnabled ? 4f : 3f);
-        float money = showFactionMoney ? TopBarFundsWidth + 12f : 0f;
+        float money = TopBarFundsWidth + 12f;
         topBarTabsX = Mathf.Max(TopBarMargin + money, Mathf.Round((CommanderUiScale.Width - tabs) * 0.5f));
         float right = 96f + 4f + 28f + (DiplomacyShown ? 144f : 0f);
-        topBarSettingsX = Mathf.Max(topBarTabsX + (showCommandButton ? tabs + 12f : 0f), CommanderUiScale.Width - TopBarMargin - right);
+        topBarSettingsX = Mathf.Max(topBarTabsX + tabs + 12f, CommanderUiScale.Width - TopBarMargin - right);
     }
 
     private void DrawTopBar()
@@ -130,13 +130,13 @@ internal sealed partial class CommanderOverlayUi
         float y = topBarRect.y + 5f;
         float height = TopBarHeight - 12f;
         bool draft = advanced && CommanderDraftService.IsDraftMission;
-        if (draft && showFactionMoney)
+        if (draft)
         {
             // A draft has no money: the bar counts the drafted reserve instead.
             GUI.Label(new Rect(x, topBarRect.y, 70f, TopBarHeight - 2f), CommanderDraftService.IsDrafting ? "POINTS" : "RESERVE", CommanderUiTheme.Caption);
             GUI.Label(new Rect(x + 70f, topBarRect.y, TopBarFundsWidth - 70f, TopBarHeight - 2f), GetDraftReserveLabel(), CommanderUiTheme.Figure);
         }
-        else if (showFactionMoney)
+        else
         {
             GUI.Label(new Rect(x, topBarRect.y, 60f, TopBarHeight - 2f), "FUNDS", CommanderUiTheme.Caption);
             GUI.Label(new Rect(x + 50f, topBarRect.y, 100f, TopBarHeight - 2f), CommanderSpawnService.GetFactionFundsLabel(), CommanderUiTheme.Figure);
@@ -148,60 +148,57 @@ internal sealed partial class CommanderOverlayUi
 
         x = topBarTabsX;
         bool oldEnabled = GUI.enabled;
-        if (showCommandButton)
+        GUI.enabled = oldEnabled && advanced;
+        if (draft)
         {
-            GUI.enabled = oldEnabled && advanced;
-            if (draft)
-            {
-                DrawDraftTabs(ref x, y, height);
-            }
-            else if (DrawTopBarTab(ref x, y, height, "BUILD", CommanderSettings.OpenBuild.MainKey, "Income buildings, factories, defences and every other structure, plus repairs.", economyUi.Visible))
-            {
-                ToggleBuild();
-            }
+            DrawDraftTabs(ref x, y, height);
+        }
+        else if (DrawTopBarTab(ref x, y, height, "BUILD", CommanderSettings.OpenBuild.MainKey, "Income buildings, factories, defences and every other structure, plus repairs.", economyUi.Visible))
+        {
+            ToggleBuild();
+        }
 
-            if (!draft
-                && CommanderEconomyService.ResearchEnabled
-                && DrawTopBarTab(ref x, y, height, "RESEARCH", CommanderSettings.OpenResearch.MainKey, "The tech tree: what your research labs work on next. Labs are built from BUILD > DEFENCE.", researchUi.Visible))
-            {
-                ToggleResearch();
-            }
+        if (!draft
+            && CommanderEconomyService.ResearchEnabled
+            && DrawTopBarTab(ref x, y, height, "RESEARCH", CommanderSettings.OpenResearch.MainKey, "The tech tree: what your research labs work on next. Labs are built from BUILD > DEFENCE.", researchUi.Visible))
+        {
+            ToggleResearch();
+        }
 
-            if (!draft && DrawTopBarTab(ref x, y, height, "BUY", CommanderSettings.OpenGroundUnits.MainKey, "Vehicles, aircraft and ships.", BuyVisible))
-            {
-                ToggleBuy();
-            }
+        if (!draft && DrawTopBarTab(ref x, y, height, "BUY", CommanderSettings.OpenGroundUnits.MainKey, "Vehicles, aircraft and ships.", BuyVisible))
+        {
+            ToggleBuy();
+        }
 
-            // A draft buys nothing, but its air wing still flies from here.
-            if (draft && DrawTopBarTab(ref x, y, height, "AIR", CommanderSettings.OpenAirCommand.MainKey, "Arm and launch the aircraft you drafted.", airCommandUi.Visible))
-            {
-                ToggleAirCommand();
-            }
+        // A draft buys nothing, but its air wing still flies from here.
+        if (draft && DrawTopBarTab(ref x, y, height, "AIR", CommanderSettings.OpenGroundUnits.MainKey, "Arm and launch the aircraft you drafted.", airCommandUi.Visible))
+        {
+            ToggleAirCommand();
+        }
 
-            GUI.enabled = oldEnabled;
-            if (DrawTopBarTab(ref x, y, height, "FORCES", CommanderSettings.OpenOrderOfBattle.MainKey, "What you have and what it is doing, what each base has left, your groups and the log.", forcesUi.Visible))
-            {
-                ToggleOrderOfBattle();
-            }
+        GUI.enabled = oldEnabled;
+        if (DrawTopBarTab(ref x, y, height, "FORCES", CommanderSettings.OpenOrderOfBattle.MainKey, "What you have and what it is doing, what each base has left, your groups and the log.", forcesUi.Visible))
+        {
+            ToggleOrderOfBattle();
         }
 
         x = topBarSettingsX;
 
-        if (CommanderUiTheme.Press(new Rect(x, y, 96f, height), "SETTINGS", settingsVisible ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x, y, 96f, height), "SETTINGS", settingsVisible && settingsPage != SettingsPage.Help ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
-            settingsVisible = !settingsVisible;
-            bindingCapture = null;
+            ToggleSettings(settingsPage == SettingsPage.Help ? SettingsPage.Game : settingsPage);
         }
 
         x += 100f;
 
-        // In core mode the old COMMANDER panel is where ALL FEATURES is unlocked, so "?" opens it.
+        // Where building and buying are off, the help page is also where they are turned on.
+        bool helpOpen = settingsVisible && settingsPage == SettingsPage.Help;
         if (CommanderUiTheme.Press(
             new Rect(x, y, 28f, height),
-            new GUIContent("?", advanced ? "How to command." : "How to command, and ALL FEATURES for this mission."),
-            panelVisible ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            new GUIContent("?", advanced ? "Help." : "Help, and how to turn on building and buying in this mission."),
+            helpOpen ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
-            panelVisible = !panelVisible;
+            ToggleSettings(SettingsPage.Help);
         }
 
         DrawDiplomacyButton(x + 32f, y, height);

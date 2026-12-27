@@ -60,31 +60,7 @@ internal static class CommanderSettings
     // kind and any number; they apply whether or not the vote is on.
     internal static string HostBannedUnits { get => Get("Gameplay", "HostBannedUnits", string.Empty); set => Set("Gameplay", "HostBannedUnits", value); }
 
-    internal static bool ShowCommandButton { get => Get("UI", "ShowCommandButton", true); set => Set("UI", "ShowCommandButton", value); }
-
-    internal static bool ShowFactionMoney { get => Get("UI", "ShowFactionMoney", true); set => Set("UI", "ShowFactionMoney", value); }
-
-    internal static bool ShowTacticalMap { get => Get("UI", "ShowTacticalMap", true); set => Set("UI", "ShowTacticalMap", value); }
-
-    internal static bool ShowSelectionBar { get => Get("UI", "ShowSelectionBar", true); set => Set("UI", "ShowSelectionBar", value); }
-
-    internal static bool ShowUnitSystems { get => Get("UI", "ShowUnitSystems", true); set => Set("UI", "ShowUnitSystems", value); }
-
-    internal static bool ShowDepotUi { get => Get("UI", "ShowDepotUi", true); set => Set("UI", "ShowDepotUi", value); }
-
-    internal static bool ShowSupplyUi { get => Get("UI", "ShowSupplyUi", true); set => Set("UI", "ShowSupplyUi", value); }
-
-    internal static bool ShowAirCommandUi { get => Get("UI", "ShowAirCommandUi", true); set => Set("UI", "ShowAirCommandUi", value); }
-
-    internal static bool ShowNavalUi { get => Get("UI", "ShowNavalUi", true); set => Set("UI", "ShowNavalUi", value); }
-
-    internal static bool ShowSamAnalyzerUi { get => Get("UI", "ShowSamAnalyzerUi", true); set => Set("UI", "ShowSamAnalyzerUi", value); }
-
     internal static bool ShowWorldMarkers { get => Get("UI", "ShowWorldMarkers", true); set => Set("UI", "ShowWorldMarkers", value); }
-
-    internal static bool ShowUnitListUi { get => Get("UI", "ShowUnitListUi", true); set => Set("UI", "ShowUnitListUi", value); }
-
-    internal static bool ShowBuildUi { get => Get("UI", "ShowBuildUi", true); set => Set("UI", "ShowBuildUi", value); }
 
     // Plain UI is the accessibility mode: opaque plates, solid edges, no fades or gradients.
     internal static bool PlainUi { get => Get("Visuals", "PlainUi", false); set => Set("Visuals", "PlainUi", value); }
@@ -179,6 +155,8 @@ internal static class CommanderSettings
     internal static bool CameraBookmarks { get => Get("Gameplay", "CameraBookmarks", true); set => Set("Gameplay", "CameraBookmarks", value); }
 
     internal static bool OrderFeedback { get => Get("Gameplay", "OrderFeedback", true); set => Set("Gameplay", "OrderFeedback", value); }
+
+    internal static bool OrderSounds { get => Get("Gameplay", "OrderSounds", true); set => Set("Gameplay", "OrderSounds", value); }
 
     /// <summary>Radar warning ring round the player's AI aircraft in the RTS view.</summary>
     internal static bool RadarExposureRings { get => Get("Gameplay", "RadarExposureRings", true); set => Set("Gameplay", "RadarExposureRings", value); }
@@ -385,17 +363,12 @@ internal static class CommanderSettings
 
     internal static KeyboardShortcut SecondaryAction { get => GetShortcut("SecondaryAction", KeyCode.Mouse1, "Issue move orders."); set => Set("Keybinds", "SecondaryAction", value); }
 
-    internal static KeyboardShortcut AddToSelection { get => GetShortcut("AddToSelection", KeyCode.LeftShift, "Hold while selecting to add units."); set => Set("Keybinds", "AddToSelection", value); }
-
-    internal static KeyboardShortcut RepeatDeployment { get => GetShortcut("RepeatDeployment", KeyCode.LeftShift, "Hold while placing a supply target, a building or an air mission area to repeat the deployment."); set => Set("Keybinds", "RepeatDeployment", value); }
+    /// <summary>Hold for more of the same: another unit, another stop, another building, a faster camera.</summary>
+    internal static KeyboardShortcut AddModifier { get => GetShortcut("AddModifier", KeyCode.LeftShift, "Hold to add to the selection or a route, to place another one, and to move the camera faster."); set => Set("Keybinds", "AddModifier", value); }
 
     internal static KeyboardShortcut OpenBuild { get => GetShortcut("OpenBuild", KeyCode.B, "Open or close the BUILD window."); set => Set("Keybinds", "OpenBuild", value); }
 
-    internal static KeyboardShortcut OpenGroundUnits { get => GetShortcut("OpenGroundUnits", KeyCode.G, "Select the nearest depot to buy ground units."); set => Set("Keybinds", "OpenGroundUnits", value); }
-
-    internal static KeyboardShortcut OpenAirCommand { get => GetShortcut("OpenAirCommandKey", KeyCode.F, "Open or close AIR COMMAND."); set => Set("Keybinds", "OpenAirCommandKey", value); }
-
-    internal static KeyboardShortcut OpenNaval { get => GetShortcut("OpenNaval", KeyCode.V, "Open or close the ship purchase window."); set => Set("Keybinds", "OpenNaval", value); }
+    internal static KeyboardShortcut OpenGroundUnits { get => GetShortcut("OpenGroundUnits", KeyCode.G, "Open or close BUY."); set => Set("Keybinds", "OpenGroundUnits", value); }
 
     internal static KeyboardShortcut OpenResearch { get => GetShortcut("OpenResearch", KeyCode.R, "Open or close the RESEARCH tech tree. While placing a building R rotates it instead."); set => Set("Keybinds", "OpenResearch", value); }
 
@@ -427,21 +400,14 @@ internal static class CommanderSettings
 
     internal static KeyboardShortcut CameraDown { get => GetShortcut("CameraDown", KeyCode.E, "Move the RTS camera downward."); set => Set("Keybinds", "CameraDown", value); }
 
-    internal static KeyboardShortcut QueueWaypoint { get => GetShortcut("QueueWaypoint", KeyCode.LeftShift, "Hold while ordering to append a travel point instead of replacing the route."); set => Set("Keybinds", "QueueWaypoint", value); }
-
-    internal static KeyboardShortcut AssignGroupModifier { get => GetShortcut("AssignGroupModifier", KeyCode.LeftControl, "Hold with 1-9 to store the selection as that group."); set => Set("Keybinds", "AssignGroupModifier", value); }
+    /// <summary>Hold for the whole group: with a number, a click or a drag on the map.</summary>
+    internal static KeyboardShortcut GroupModifier { get => GetShortcut("GroupModifier", KeyCode.LeftControl, "Hold with 1-9 to store a group, with F1-F4 to save a view, with a click to take every unit of a type, with a drag to box units on the map."); set => Set("Keybinds", "GroupModifier", value); }
 
     internal static KeyboardShortcut StopOrder { get => GetShortcut("StopOrder", KeyCode.X, "Cancel RTS orders and hold the selection where it stands."); set => Set("Keybinds", "StopOrder", value); }
-
-    internal static KeyboardShortcut SelectSameType { get => GetShortcut("SelectSameType", KeyCode.LeftControl, "Hold while clicking a unit to select every unit of that type the faction owns."); set => Set("Keybinds", "SelectSameType", value); }
-
-    internal static KeyboardShortcut ClearSelection { get => GetShortcut("ClearSelection", KeyCode.C, "Deselect everything."); set => Set("Keybinds", "ClearSelection", value); }
 
     internal static KeyboardShortcut RotateBuilding { get => GetShortcut("RotateBuilding", KeyCode.R, "While placing a building, tap to turn it 1 degree, hold to keep turning."); set => Set("Keybinds", "RotateBuilding", value); }
 
     internal static KeyboardShortcut CancelBlueprint { get => GetShortcut("CancelBlueprint", KeyCode.Delete, "Over one of your blueprints, cancel it for a full refund."); set => Set("Keybinds", "CancelBlueprint", value); }
-
-    internal static KeyboardShortcut ToggleNightVision { get => GetShortcut("ToggleNightVision", KeyCode.N, "Night vision on or off in RTS mode (the game's own NVG)."); set => Set("Keybinds", "ToggleNightVision", value); }
 
     internal static KeyboardShortcut PingKey { get => GetShortcut("Ping", KeyCode.P, "Ping for your team. Tap for a quick ping, hold for the wheel of six kinds, Shift for a permanent marker. On an existing marker it removes it."); set => Set("Keybinds", "Ping", value); }
 
@@ -450,10 +416,6 @@ internal static class CommanderSettings
     internal static KeyboardShortcut CycleBase { get => GetShortcut("CycleBase", KeyCode.Home, "Move the camera to the next airbase your faction owns; press again to cycle through them all."); set => Set("Keybinds", "CycleBase", value); }
 
     internal static KeyboardShortcut CameraFreeLook { get => GetShortcut("CameraFreeLook", KeyCode.Mouse2, "Hold while moving the mouse to look around in RTS mode."); set => Set("Keybinds", "CameraFreeLook", value); }
-
-    internal static KeyboardShortcut CameraBoost { get => GetShortcut("CameraBoost", KeyCode.LeftShift, "Hold for faster RTS camera movement."); set => Set("Keybinds", "CameraBoost", value); }
-
-    internal static KeyboardShortcut MapBoxSelect { get => GetShortcut("MapBoxSelect", KeyCode.LeftControl, "Hold while dragging on the map to draw a selection box; a plain drag pans the map."); set => Set("Keybinds", "MapBoxSelect", value); }
 
     internal static string AirCommandMode { get => Get("Air Command", "MissionMode", "Standby"); set => Set("Air Command", "MissionMode", value); }
 
@@ -509,15 +471,11 @@ internal static class CommanderSettings
         _ = UnitBanVoteCount;
         _ = HostBannedUnits;
         _ = KillValueShare;
-        _ = ShowCommandButton;
         _ = PrimaryAction;
         _ = SecondaryAction;
-        _ = AddToSelection;
-        _ = RepeatDeployment;
+        _ = AddModifier;
         _ = OpenBuild;
         _ = OpenGroundUnits;
-        _ = OpenAirCommand;
-        _ = OpenNaval;
         _ = OpenOrderOfBattle;
         _ = ToggleTacticalMap;
         _ = GameSpeed1;
@@ -533,12 +491,8 @@ internal static class CommanderSettings
         _ = CameraUp;
         _ = CameraDown;
         _ = CameraFreeLook;
-        _ = CameraBoost;
-        _ = MapBoxSelect;
-        _ = QueueWaypoint;
-        _ = AssignGroupModifier;
+        _ = GroupModifier;
         _ = StopOrder;
-        _ = SelectSameType;
         _ = CycleIdleUnit;
         _ = CycleBase;
         _ = PingKey;
@@ -546,6 +500,7 @@ internal static class CommanderSettings
         _ = GroupHotkeys;
         _ = CameraBookmarks;
         _ = OrderFeedback;
+        _ = OrderSounds;
         _ = CockpitMarkers;
         _ = RadarExposureRings;
         _ = PingSeconds;
@@ -583,7 +538,7 @@ internal static class CommanderSettings
         _ = MapJumpKeepHeight;
         _ = FollowSmoothing;
         _ = FollowLeadSeconds;
-        _ = ShowBuildUi;
+        _ = ShowWorldMarkers;
         _ = PlainUi;
         _ = AccentColor;
         _ = BackgroundColor;

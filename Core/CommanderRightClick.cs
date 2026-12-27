@@ -95,7 +95,7 @@ internal sealed class CommanderRightClick
 
     private static bool Appending()
     {
-        return CommanderShortcutInput.IsPressed(CommanderSettings.QueueWaypoint);
+        return CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier);
     }
 
     private static string Km(float meters)

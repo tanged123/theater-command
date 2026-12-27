@@ -264,8 +264,8 @@ internal sealed class CommanderInputController
             moveService.StopSelectedUnits();
         }
 
-        // A tap turns 1 degree; held, it keeps turning in 1 degree steps. Shift turns the other way.
-        float rotateStep = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? -1f : 1f;
+        // A tap turns 1 degree; held, it keeps turning in 1 degree steps. The add key turns the other way.
+        float rotateStep = CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier) ? -1f : 1f;
         if (economyService.AwaitingPlacement && CommanderShortcutInput.IsDown(CommanderSettings.RotateBuilding))
         {
             economyService.RotatePlacement(rotateStep);
@@ -283,19 +283,6 @@ internal sealed class CommanderInputController
         if (CommanderShortcutInput.IsDown(CommanderSettings.CancelBlueprint))
         {
             CancelBlueprintUnderCursor();
-        }
-
-        if (CommanderShortcutInput.IsDown(CommanderSettings.ClearSelection))
-        {
-            selectionService.DeselectAll();
-        }
-
-        // The game's own "Night Vis" binding also works here now (see CommanderNightVisionPatch);
-        // if it shares this key it has already toggled this frame, and a second toggle would undo it.
-        if (CommanderShortcutInput.IsDown(CommanderSettings.ToggleNightVision)
-            && GameManager.playerInput?.GetButtonDown("Night Vis") != true)
-        {
-            NightVision.Toggle();
         }
 
         if (CommanderShortcutInput.IsDown(CommanderSettings.CycleIdleUnit)
@@ -414,7 +401,7 @@ internal sealed class CommanderInputController
         if (CommanderGroupControl.AwaitingTarget
             && CommanderShortcutInput.IsDown(CommanderSettings.PrimaryAction))
         {
-            CommanderGroupControl.Pick(mousePosition, overMap, CommanderShortcutInput.IsPressed(CommanderSettings.QueueWaypoint));
+            CommanderGroupControl.Pick(mousePosition, overMap, CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier));
             return true;
         }
 
@@ -477,7 +464,7 @@ internal sealed class CommanderInputController
 
     private void HandlePrimaryClick(Vector2 mousePosition)
     {
-        bool additive = CommanderShortcutInput.IsPressed(CommanderSettings.AddToSelection);
+        bool additive = CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier);
 
         Unit? clicked = null;
         if (markerService.TryGetMarkerUnitAt(mousePosition, out Unit markerUnit))
@@ -505,7 +492,7 @@ internal sealed class CommanderInputController
         lastClickedUnit = clicked;
         lastClickAt = Time.unscaledTime;
 
-        bool sameTypeModifier = CommanderShortcutInput.IsPressed(CommanderSettings.SelectSameType);
+        bool sameTypeModifier = CommanderShortcutInput.IsPressed(CommanderSettings.GroupModifier);
         if (sameTypeModifier || doubleClick)
         {
             // Double click takes the units you can actually see; the modifier takes every one

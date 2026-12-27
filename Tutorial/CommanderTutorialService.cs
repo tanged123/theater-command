@@ -37,11 +37,11 @@ internal sealed class CommanderTutorialService : ICommanderTickPersistent, IComm
         {
             new Step(
                 "OPEN COMMAND MODE",
-                () => $"Press the CMD button on the left edge of the screen, or {CommanderSettings.ToggleCommander}, to open command mode. Everything in this tutorial happens from there.",
+                () => $"Press the CMD button on the left edge of the screen, or {CommanderKeys.Name(CommanderSettings.ToggleCommander)}, to open command mode. Everything in this tutorial happens from there.",
                 CommandModeOpen),
             new Step(
                 "MOVE THE CAMERA",
-                () => $"This is command mode. Move the camera with {CommanderSettings.CameraForward} {CommanderSettings.CameraLeft} {CommanderSettings.CameraBackward} {CommanderSettings.CameraRight}, climb and dive with {CommanderSettings.CameraUp} and {CommanderSettings.CameraDown}, zoom with the mouse wheel and hold the middle mouse button to look around. Hold {CommanderSettings.CameraBoost} to go faster.",
+                () => $"This is command mode. Move the camera with {CommanderKeys.Name(CommanderSettings.CameraForward)} {CommanderKeys.Name(CommanderSettings.CameraLeft)} {CommanderKeys.Name(CommanderSettings.CameraBackward)} {CommanderKeys.Name(CommanderSettings.CameraRight)}, climb and dive with {CommanderKeys.Name(CommanderSettings.CameraUp)} and {CommanderKeys.Name(CommanderSettings.CameraDown)}, zoom with the mouse wheel and hold the middle mouse button to look around. Hold {CommanderKeys.Name(CommanderSettings.AddModifier)} to go faster.",
                 CameraMoved),
             new Step(
                 "BUY FUEL AND AMMUNITION",
@@ -49,7 +49,7 @@ internal sealed class CommanderTutorialService : ICommanderTickPersistent, IComm
                 SupplyBought),
             new Step(
                 "BUILD AN INCOME",
-                () => $"Money comes from buildings. Press {CommanderSettings.OpenBuild} for BUILD, open ECONOMY, buy a Gold Mine and click a green spot near your strip. {CommanderSettings.RotateBuilding} turns it. A cheaper Fuel Exchange counts too.",
+                () => $"Money comes from buildings. Press {CommanderKeys.Name(CommanderSettings.OpenBuild)} for BUILD, open ECONOMY, buy a Gold Mine and click a green spot near your strip. {CommanderKeys.Name(CommanderSettings.RotateBuilding)} turns it. A cheaper Fuel Exchange counts too.",
                 IncomePlaced),
             new Step(
                 "LET THE BUILDERS WORK",
@@ -58,15 +58,15 @@ internal sealed class CommanderTutorialService : ICommanderTickPersistent, IComm
                 BlueprintSite),
             new Step(
                 "BUY A VEHICLE",
-                () => $"Press {CommanderSettings.OpenGroundUnits} to open your nearest vehicle depot and click a vehicle to buy it. Pick one that carries troops, an APC or an IFV, because only those can take a base.",
+                () => $"Press {CommanderKeys.Name(CommanderSettings.OpenGroundUnits)} to open your nearest vehicle depot and click a vehicle to buy it. Pick one that carries troops, an APC or an IFV, because only those can take a base.",
                 VehicleBought),
             new Step(
                 "GIVE AN ORDER",
-                () => $"Click your new vehicle to select it, then right-click the ground to send it there. Hold {CommanderSettings.QueueWaypoint} while right-clicking to queue a route of several points. Right-click an enemy to attack it.",
+                () => $"Click your new vehicle to select it, then right-click the ground to send it there. Hold {CommanderKeys.Name(CommanderSettings.AddModifier)} while right-clicking to queue a route of several points. Right-click an enemy to attack it.",
                 VehicleOrdered),
             new Step(
                 "MAKE A CONTROL GROUP",
-                () => $"With the vehicle selected press {CommanderSettings.AssignGroupModifier} + 1 to store it as group 1. Press {CommanderSettings.ClearSelection} to deselect, then 1 to get it back.",
+                () => $"With the vehicle selected press {CommanderKeys.Name(CommanderSettings.GroupModifier)} + 1 to store it as group 1. Click empty ground to deselect it, then press 1 to get it back.",
                 GroupStored),
             new Step(
                 "CAPTURE MARIS AIRPORT",
@@ -75,33 +75,33 @@ internal sealed class CommanderTutorialService : ICommanderTickPersistent, IComm
                 () => BaseObjective("Maris")),
             new Step(
                 "SPEED UP TIME",
-                () => $"The drive takes a while. Press {CommanderSettings.GameSpeed2} or {CommanderSettings.GameSpeed4}, or open SETTINGS on the command bar and press 2x or 4x at the top of the window, to run the game faster.",
+                () => $"The drive takes a while. Press {CommanderKeys.Name(CommanderSettings.GameSpeed2)} or {CommanderKeys.Name(CommanderSettings.GameSpeed4)}, or open SETTINGS on the command bar and press 2x or 4x at the top of the window, to run the game faster.",
                 SpedUp,
                 () => BaseObjective("Maris")),
             new Step(
                 "FOLLOW YOUR VEHICLE",
-                () => $"While you wait, watch it drive. Select your vehicle and tap {CommanderSettings.CameraCenterFollow} to center the camera on it, or hold it to center and follow. The map window's CAMERA row has the same FOLLOW and CENTER buttons. Keep the vehicle inside the ring until the bar fills and Maris is yours.",
+                () => $"While you wait, watch it drive. Select your vehicle and tap {CommanderKeys.Name(CommanderSettings.CameraCenterFollow)} to center the camera on it, or hold it to center and follow. The map window's CAMERA row has the same FOLLOW and CENTER buttons. Keep the vehicle inside the ring until the bar fills and Maris is yours.",
                 HoldsMaris,
                 () => BaseObjective("Maris")),
             new Step(
                 "BACK TO 1X",
-                () => $"Maris is yours. Press {CommanderSettings.GameSpeed1}, or 1x at the top of SETTINGS, to put the game back to normal speed.",
+                () => $"Maris is yours. Press {CommanderKeys.Name(CommanderSettings.GameSpeed1)}, or 1x at the top of SETTINGS, to put the game back to normal speed.",
                 NormalSpeed),
             new Step(
                 "LAUNCH AN AIRCRAFT",
-                () => $"Press {CommanderSettings.OpenAirCommand} for AIR COMMAND. Pick an aircraft, keep the mission on HYBRID, press LAUNCH and click the map where it should patrol. It taxis out and takes off by itself. Air Command charges for its munitions too.",
+                () => $"Press {CommanderKeys.Name(CommanderSettings.OpenGroundUnits)} and open AIR. Pick an aircraft, a task and what it carries, press BUY and click the map where it should work. It taxis out and takes off by itself. You pay for its weapons too.",
                 AircraftLaunched),
             new Step(
                 "PING FOR YOUR TEAM",
-                () => $"Point at a spot or an enemy and press {CommanderSettings.PingKey}. Everyone on your team sees the ping: here, on the map, and on the HUD while they fly.",
+                () => $"Point at a spot or an enemy and press {CommanderKeys.Name(CommanderSettings.PingKey)}. Everyone on your team sees the ping: here, on the map, and on the HUD while they fly.",
                 Pinged),
             new Step(
                 "COMMAND FROM THE COCKPIT",
-                () => $"Press {CommanderSettings.ToggleCommander} to leave command mode, then press M to bring up the game's regular map. Pick an aircraft at K92 there and take off. In the air, press {CommanderSettings.ToggleCommander} again: the autopilot holds your course while you command. Your pings, attack targets and contested bases show on your HUD.",
+                () => $"Press {CommanderKeys.Name(CommanderSettings.ToggleCommander)} to leave command mode, then press M to bring up the game's regular map. Pick an aircraft at K92 there and take off. In the air, press {CommanderKeys.Name(CommanderSettings.ToggleCommander)} again: the autopilot holds your course while you command. Your pings, attack targets and contested bases show on your HUD.",
                 CommandingWhileFlying),
             new Step(
                 "DESTROY THE AIR DEFENCE",
-                () => $"Two anti-air guns guard Dustbowl Highway Strip, the enemy's only base, and they are now on your map. Launch an aircraft from AIR COMMAND with an air-to-ground loadout (a CAS or STRIKE preset). Select it, right-click the first gun, then hold {CommanderSettings.QueueWaypoint} and right-click the second so it attacks both.",
+                () => $"Two anti-air guns guard Dustbowl Highway Strip, the enemy's only base, and they are now on your map. Launch an aircraft from BUY with an air-to-ground loadout (a CAS or STRIKE preset). Select it, right-click the first gun, then hold {CommanderKeys.Name(CommanderSettings.AddModifier)} and right-click the second so it attacks both.",
                 EnemyAirDefenceGone,
                 EnemyAirDefenceObjective),
             new Step(

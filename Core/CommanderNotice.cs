@@ -55,7 +55,7 @@ internal static class CommanderNotice
         }
 
         CommanderUiTheme.Ensure();
-        string message = good ? text : "! " + text;
+        string message = text;
         GUIStyle style = good ? CommanderUiTheme.GoodAlert : CommanderUiTheme.Alert;
         float width = Mathf.Min(760f, CommanderUiScale.Width - 40f);
 
@@ -69,8 +69,13 @@ internal static class CommanderNotice
 
     private static void Show(string message, bool isGood)
     {
-        text = message.ToUpperInvariant();
+        text = message;
         good = isGood;
+        if (!isGood)
+        {
+            CommanderSounds.Refused();
+        }
+
         until = Time.unscaledTime + (isGood ? DurationSeconds * 1.5f : DurationSeconds);
     }
 }

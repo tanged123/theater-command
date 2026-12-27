@@ -984,7 +984,7 @@ internal sealed partial class CommanderEconomyService
 
         // The same repeat key the supply window uses keeps the placement armed, so a row of
         // bunkers is one trip to the BUILD window instead of five.
-        bool repeat = CommanderShortcutInput.IsPressed(CommanderSettings.RepeatDeployment);
+        bool repeat = CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier);
         if (!repeat)
         {
             PendingBuild = CommanderBuildKind.None;

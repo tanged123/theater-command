@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## Theater Command 0.15.0
+
+- SETTINGS has five pages: GAME, CAMERA, SCREEN, KEYS and HELP. Every key is listed once, with what it does, and can be changed there.
+- About half as many keys. Shift always means "add to it" and Ctrl always means "groups and same type"; the keys that only opened a window or repeated a button are gone.
+- HELP replaces the command guide panel. The ? on the top bar opens it.
+- Orders and refusals make the game's own quiet select and deselect sounds. SETTINGS can turn them off.
+- The SAM site analyzer window is gone. The commanders still use its sums.
+
 ## Theater Command 0.14.0
 
 - Base markers say less: the colour tells whose base it is, and a short name shows near the mouse, close to the camera and on the full map. A base that is changing hands shows a bar and what is happening.
