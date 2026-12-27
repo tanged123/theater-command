@@ -228,6 +228,15 @@ internal static class CommanderPackRules
         return IsSuperplane(definition) || (UseOf(definition) == AirUse.AceOnly && !IsBoat(definition) && definition.value >= TopTierValue);
     }
 
+    /// <summary>
+    /// True for an aircraft the pack leaves to human pilots because no autopilot can handle it: kept from ordinary AI, and
+    /// without a job an AI could be given.
+    /// </summary>
+    internal static bool NeedsHumanPilot(AircraftDefinition definition)
+    {
+        return UseOf(definition) == AirUse.AceOnly && JobsOf(definition) == 0 && !IsBoat(definition);
+    }
+
     /// <summary>True when an AI commander of this side may fly the aircraft at all, as far as its research goes.</summary>
     internal static bool MayFly(AircraftDefinition definition, FactionHQ hq)
     {

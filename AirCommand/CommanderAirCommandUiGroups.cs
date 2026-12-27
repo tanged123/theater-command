@@ -41,12 +41,6 @@ internal sealed partial class CommanderAirCommandUi
             return Groups[7];
         }
 
-        if (CommanderPackRules.UseOf(definition) == CommanderPackRules.AirUse.AceOnly && jobs == 0)
-        {
-            // Left to players because no autopilot can handle it, which so far is a helicopter with physics of its own.
-            return Groups[3];
-        }
-
         if ((jobs & CommanderPackRules.AirJobs.Transport) != 0)
         {
             return Groups[4];

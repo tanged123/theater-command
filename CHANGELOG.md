@@ -3,6 +3,7 @@
 ## Theater Command 0.34.2
 
 - The map draws a gold line from the vehicle depot or naval dock picked in Buy to its rally point.
+- Buy > Air no longer offers aircraft that no autopilot can handle, such as the Ka-50 and the PW-Mk.I.
 
 ## Theater Command 0.34.1
 
