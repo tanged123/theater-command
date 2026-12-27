@@ -14,6 +14,11 @@ namespace GroundControlRts;
 /// </remarks>
 internal static class CommanderSupply
 {
+    /// <summary>What one level of these buildings adds, for the texts of their buttons too.</summary>
+    internal const int SupplyDepotGives = 20;
+    internal const int VehicleDepotGives = 10;
+    internal const int NavalDockGives = 5;
+
     /// <summary>Points for a light vehicle, a drone or helicopter, and a boat.</summary>
     private const int Light = 1;
     private const int Medium = 2;
@@ -24,15 +29,10 @@ internal static class CommanderSupply
     /// <summary>A ship worth this much in the game counts as a capital ship, whatever its author filed it under.</summary>
     private const float CapitalShipValue = 2500f;
 
-    /// <summary>What one level of these buildings adds, for the texts of their buttons too.</summary>
-    internal const int SupplyDepotGives = 20;
-    internal const int VehicleDepotGives = 10;
-    internal const int NavalDockGives = 5;
-
-    private static readonly Dictionary<UnitDefinition, int> Points = new();
-
     /// <summary>The first seconds of a match, while the map's own units are still arriving.</summary>
     private const float OpeningSeconds = 10f;
+
+    private static readonly Dictionary<UnitDefinition, int> Points = new();
 
     /// <summary>Buildings that stood on the map when the match was first counted.</summary>
     private static readonly HashSet<PersistentID> Original = new();
@@ -225,7 +225,13 @@ internal static class CommanderSupply
             Kind.Air => "Hangars, shelters",
             _ => "Naval docks",
         };
-        return $"Not enough {kind.ToString().ToLowerInvariant()} supply: {Used(hq, kind)} of {Limit(hq, kind)} in use, and this takes {PointsOf(definition)}. {more} and bases add more.";
+        string name = kind switch
+        {
+            Kind.Ground => "ground",
+            Kind.Air => "air",
+            _ => "sea",
+        };
+        return $"Not enough {name} supply: {Used(hq, kind)} of {Limit(hq, kind)} in use, and this takes {PointsOf(definition)}. {more} and bases add more.";
     }
 
     private static int Vehicle(VehicleDefinition definition)
