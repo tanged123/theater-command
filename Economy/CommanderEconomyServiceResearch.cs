@@ -212,7 +212,7 @@ internal enum CommanderTech
     // ECONOMY: Fuel Efficiency's twin for ammunition.
     MunitionEfficiency,
 
-    // STRATEGIC: superplanes.
+    // STRATEGIC: superplanes and the ships that carry superweapons.
     SuperweaponProgramme,
 }
 
@@ -511,8 +511,8 @@ internal sealed partial class CommanderEconomyService
         // ECONOMY: beside Fuel Efficiency.
         new("Munition Efficiency", "Ammunition bought for your bases costs {0}% less per level.", -0.13f, 3, 2, 3, (int)CommanderTech.RefineryOptimisation),
 
-        // STRATEGIC: superplanes. Late in the branch, but without the bomb.
-        new("Superweapon Programme", "Unlocks superplanes for launch from your airfields. The enemy is warned when it is finished.", 0f, 5, 3, 1, (int)CommanderTech.EnrichmentProgramme),
+        // STRATEGIC: superplanes and the ships that carry superweapons. Late in the branch, but without the bomb.
+        new("Superweapon Programme", "Unlocks superplanes for your airfields, and the ships that carry superweapons for your docks. The enemy is warned when it is finished.", 0f, 5, 3, 1, (int)CommanderTech.EnrichmentProgramme),
     };
 
     private static readonly AccessTools.FieldRef<TargetDetector, float> VisualRangeRef = AccessTools.FieldRefAccess<TargetDetector, float>("visualRange");
@@ -739,7 +739,8 @@ internal sealed partial class CommanderEconomyService
     /// <summary>The tech a vehicle or aircraft waits on, or null.</summary>
     internal static CommanderTech? GetRequiredTech(UnitDefinition definition)
     {
-        if (definition is AircraftDefinition aircraft && CommanderPackRules.IsSuperplane(aircraft))
+        if ((definition is AircraftDefinition aircraft && CommanderPackRules.IsSuperplane(aircraft))
+            || (definition is ShipDefinition ship && CommanderPackRules.IsSuperShip(ship)))
         {
             return CommanderTech.SuperweaponProgramme;
         }
@@ -1095,7 +1096,7 @@ internal sealed partial class CommanderEconomyService
         {
             if (other != hq)
             {
-                TellFaction(other, $"Warning: {hq.faction?.factionName ?? "the enemy"} has finished its Superweapon Programme. Expect superplanes.");
+                TellFaction(other, $"Warning: {hq.faction?.factionName ?? "the enemy"} has finished its Superweapon Programme. Expect superplanes and superweapons.");
             }
         }
     }

@@ -55,6 +55,7 @@ internal static class CommanderPackRules
     private static Func<ShipDefinition, FactionHQ, float>? shipShare;
     private static Func<ShipDefinition, bool>? isShipHunter;
     private static Func<ShipDefinition, bool>? isShipSubmarine;
+    private static Func<ShipDefinition, bool>? isSuperShip;
     private static FieldInfo? depotsSwap;
     private static bool exactDepots;
     private static ConfigEntry<bool>? blockMega;
@@ -313,6 +314,16 @@ internal static class CommanderPackRules
         return shipShare?.Invoke(definition, hq) ?? 1f;
     }
 
+    /// <summary>
+    /// True for a ship with superweapons that a dock can launch. Like superplanes, it has to be researched first,
+    /// and never exists without an Equalizer that names it.
+    /// </summary>
+    internal static bool IsSuperShip(ShipDefinition definition)
+    {
+        Look();
+        return isSuperShip?.Invoke(definition) == true;
+    }
+
     /// <summary>True for a ship built to find submarines.</summary>
     internal static bool IsSubmarineHunter(ShipDefinition definition)
     {
@@ -435,7 +446,7 @@ internal static class CommanderPackRules
 
         CommanderPlugin.Log.LogInfo(
             $"AI commanders follow Equalizer's aircraft rules: {(useOf != null ? "yes" : "not installed")}, "
-                + $"its superplanes: {(isSuperplane != null ? "yes" : "no")}, "
+                + $"its superplanes: {(isSuperplane != null ? "yes" : "no")}, its super ships: {(isSuperShip != null ? "yes" : "no")}, "
                 + $"its vehicle rules: {(vehicleShare != null ? "yes" : "no")}, its ship rules: {(shipShare != null ? "yes" : "no")}, its loadouts: {(chooseLoadout != null ? "yes" : "no")}, "
                 + $"Airfield Limits: {(hangarAllows != null ? "yes" : "not installed")}, "
                 + $"Ground Traffic: {(directsTraffic != null ? "yes" : "not installed")}.");
@@ -476,6 +487,7 @@ internal static class CommanderPackRules
         shipShare = Bind<Func<ShipDefinition, FactionHQ, float>>(fleet, "ShareOf", new[] { typeof(ShipDefinition), typeof(FactionHQ) });
         isShipHunter = Bind<Func<ShipDefinition, bool>>(fleet, "IsSubmarineHunter", ship);
         isShipSubmarine = Bind<Func<ShipDefinition, bool>>(fleet, "IsSubmarine", ship);
+        isSuperShip = Bind<Func<ShipDefinition, bool>>(fleet, "IsSuperFromDock", ship);
 
         Type? plugin = assembly.GetType("EqualizerMod.EqualizerPlugin");
         object? instance = plugin?.GetField("Instance")?.GetValue(null);

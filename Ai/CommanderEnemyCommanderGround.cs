@@ -576,7 +576,10 @@ internal sealed partial class CommanderEnemyCommanderService
         bool topDock = dockLevel >= CommanderEconomyService.MaxLevel;
         float reach = topDock ? float.MaxValue : share * NavalReachReviews;
         bool opening = ships < NavalOpeningHulls;
-        if (ships >= NavalFleetMax)
+
+        // A full fleet still has room for the one ship that all the research was for.
+        superHullsOnly = ships >= NavalFleetMax;
+        if (superHullsOnly && !WantsSuperShip(hq))
         {
             state.NavalGoal = null;
             return 0f;
