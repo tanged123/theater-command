@@ -8,6 +8,7 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
 {
     private const float RefreshIntervalSeconds = 1f;
     private const float GroupingSeconds = 0.2f;
+    private const float SightingLogSeconds = 120f;
 
     /// <summary>While units come into view the groups are worked out more often, but not in every frame.</summary>
     private const float SoonestGroupingSeconds = 0.08f;
@@ -26,6 +27,8 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
     private readonly Dictionary<CommanderMarkLayout.Mark, CommanderMarkerView> viewsByMark = new();
     private float nextGrouping;
     private float soonestGrouping;
+    private float nextSightingLog;
+    private int foundAgain;
     private FactionHQ? boundHq;
     private Transform? markerRoot;
     private float nextRefreshTime;
@@ -159,10 +162,12 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
             if (view.Mark == null)
             {
                 view.Update(camera, selected);
+                foundAgain += view.TakeFoundAgain() ? 1 : 0;
                 continue;
             }
 
             view.Locate(camera, selected);
+            foundAgain += view.TakeFoundAgain() ? 1 : 0;
             int kind = CommanderMapStacks.ClassOf(pair.Key, selected);
             newcomers |= view.OnScreen && (view.Mark.Lead == null || view.Mark.Class != kind);
             view.Mark.Class = kind;
@@ -182,6 +187,7 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
         }
 
         DrawSymbols();
+        LogSightings(now);
     }
 
     /// <summary>How wide a symbol is on a screen, in that screen's pixels.</summary>
@@ -218,6 +224,23 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
         }
 
         return nearestDistance < float.MaxValue;
+    }
+
+    /// <summary>Says how often enemies were lost and found again, which used to make their marks blink.</summary>
+    private void LogSightings(float now)
+    {
+        if (now < nextSightingLog)
+        {
+            return;
+        }
+
+        if (foundAgain > 0)
+        {
+            CommanderPlugin.Log.LogInfo($"Unit marks: {foundAgain} times an enemy was lost and found again in the last two minutes or so, {markerViews.Count} marks now.");
+        }
+
+        foundAgain = 0;
+        nextSightingLog = now + SightingLogSeconds;
     }
 
     /// <summary>A mark that stands for others left the screen, so they need another one now.</summary>

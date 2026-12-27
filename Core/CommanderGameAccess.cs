@@ -92,13 +92,7 @@ internal static class CommanderGameAccess
             return IsCommanderMarkerUnit(unit, localHq);
         }
 
-        if (!IsCommanderMarkerUnit(unit, localHq))
-        {
-            return false;
-        }
-
-        TrackingInfo? tracking = localHq.GetTrackingData(unit.persistentID);
-        return tracking != null && Time.timeSinceLevelLoad - tracking.lastSpottedTime <= 8f;
+        return IsCommanderMarkerUnit(unit, localHq) && IsRemembered(unit, localHq);
     }
 
     /// <summary>
@@ -184,13 +178,7 @@ internal static class CommanderGameAccess
             return false;
         }
 
-        if (IsFriendlyUnit(unit, localHq))
-        {
-            return true;
-        }
-
-        TrackingInfo? tracking = localHq.GetTrackingData(unit.persistentID);
-        return tracking != null && Time.timeSinceLevelLoad - tracking.lastSpottedTime <= 8f;
+        return IsFriendlyUnit(unit, localHq) || IsRemembered(unit, localHq);
     }
 
     internal static bool HasFriendlyDepot(Unit? unit, FactionHQ? localHq)
@@ -1235,6 +1223,13 @@ internal static class CommanderGameAccess
         object? eventOwner = OnFollowingUnitSetField.IsStatic ? null : SceneSingleton<CameraStateManager>.i;
         System.Action<Unit>? callback = OnFollowingUnitSetField.GetValue(eventOwner) as System.Action<Unit>;
         callback?.Invoke(unit!);
+    }
+
+    /// <summary>An enemy whose mark stays: in sight, or lost not too long ago.</summary>
+    private static bool IsRemembered(Unit unit, FactionHQ localHq)
+    {
+        TrackingInfo? tracking = localHq.GetTrackingData(unit.persistentID);
+        return tracking != null && CommanderContactMemory.Keeps(unit, Time.timeSinceLevelLoad - tracking.lastSpottedTime);
     }
 
     private static bool IsCommanderMarkerUnit(Unit unit, FactionHQ localHq)
