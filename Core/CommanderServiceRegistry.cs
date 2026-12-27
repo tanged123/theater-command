@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 
 namespace GroundControlRts;
 
@@ -27,12 +29,21 @@ internal enum CommanderTier
 [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A service runs base-game code that can throw anything; it is logged and must not stop the services registered after it.")]
 internal sealed class CommanderServiceRegistry
 {
+    /// <summary>A single tick longer than this is named in the log, at most every few seconds.</summary>
+    private const double SlowTickMilliseconds = 40d;
+    private const double SlowTickLogSeconds = 5d;
+    private const double CostLogSeconds = 120d;
+
     private readonly List<Gated<ICommanderActivate>> activate = new();
     private readonly List<ICommanderDeactivate> deactivate = new();
     private readonly List<Gated<ICommanderTickActive>> tickActive = new();
     private readonly List<Gated<ICommanderTickPersistent>> tickPersistent = new();
     private readonly List<ICommanderResetSession> resetSession = new();
     private readonly HashSet<string> reportedFailures = new();
+    private readonly Dictionary<object, long> tickTime = new();
+    private long lastSlowLogAt;
+    private long lastCostLogAt;
+    private int tickedFrames;
 
     /// <summary>How many service calls have thrown. Read by the self-check.</summary>
     internal int Failures { get; private set; }
@@ -167,12 +178,20 @@ internal sealed class CommanderServiceRegistry
 
             try
             {
+                long started = Stopwatch.GetTimestamp();
                 entry.Service.TickPersistent();
+                NoteTick(entry.Service, Stopwatch.GetTimestamp() - started);
             }
             catch (Exception ex)
             {
                 Report(entry.Service, "TickPersistent", ex);
             }
+        }
+
+        if (advancedEnabled)
+        {
+            tickedFrames++;
+            LogCosts();
         }
     }
 
@@ -201,6 +220,50 @@ internal sealed class CommanderServiceRegistry
         {
             CommanderPlugin.Log.LogError($"{source} threw; the other services carried on. Reported once per error type.\n{ex}");
         }
+    }
+
+    private void NoteTick(object service, long ticks)
+    {
+        tickTime.TryGetValue(service, out long sum);
+        tickTime[service] = sum + ticks;
+        double milliseconds = ticks * 1000d / Stopwatch.Frequency;
+        long now = Stopwatch.GetTimestamp();
+        if (milliseconds < SlowTickMilliseconds || !LogFailures || now - lastSlowLogAt < SlowTickLogSeconds * Stopwatch.Frequency)
+        {
+            return;
+        }
+
+        lastSlowLogAt = now;
+        CommanderPlugin.Log.LogInfo($"Slow step: {service.GetType().Name} took {milliseconds:0} ms in one frame.");
+    }
+
+    /// <summary>What the services cost per frame, every two minutes of a match, so a log shows where time goes.</summary>
+    private void LogCosts()
+    {
+        long now = Stopwatch.GetTimestamp();
+        if (lastCostLogAt != 0 && now - lastCostLogAt < CostLogSeconds * Stopwatch.Frequency)
+        {
+            return;
+        }
+
+        if (lastCostLogAt != 0 && LogFailures)
+        {
+            StringBuilder line = new("Cost per frame:");
+            foreach (KeyValuePair<object, long> entry in tickTime)
+            {
+                double milliseconds = entry.Value * 1000d / Stopwatch.Frequency / tickedFrames;
+                if (milliseconds >= 0.02d)
+                {
+                    line.Append($" {entry.Key.GetType().Name} {milliseconds:0.00} ms,");
+                }
+            }
+
+            CommanderPlugin.Log.LogInfo(line.ToString().TrimEnd(','));
+        }
+
+        lastCostLogAt = now;
+        tickedFrames = 0;
+        tickTime.Clear();
     }
 
     private readonly struct Gated<T>

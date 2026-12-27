@@ -100,6 +100,10 @@ internal sealed partial class CommanderAirCommandService
     /// <summary>How close to a field a stuck aircraft has to be for the failure to count against it.</summary>
     private const float FailedTakeoffFieldMeters = 4000f;
 
+    /// <summary>Failures after which AI commanders stop launching a type from a field, and for how long.</summary>
+    private const int HopelessTakeoffs = 3;
+    private const float HopelessTakeoffSeconds = 600f;
+
     /// <summary>Share of the capture radius a landing spot may be rolled in, so a helicopter parked
     /// at the far edge is still well inside the ring.</summary>
     private const float CaptureSpotRingShare = 0.85f;
@@ -114,7 +118,7 @@ internal sealed partial class CommanderAirCommandService
     /// that the player saw as the aircraft vanishing a few metres out of its hangar. A type listed
     /// here is launched airborne over that field and released airborne after a service stop.
     /// </summary>
-    private static readonly HashSet<(Airbase, AircraftDefinition)> FailedTakeoffs = new();
+    private static readonly Dictionary<(Airbase, AircraftDefinition), (int Count, float LastAt)> FailedTakeoffs = new();
 
     /// <summary>AI launches stuck before their first tasking, lined up on the next sweep
     /// (<see cref="TryHoldUntaskedLaunch"/>).</summary>
@@ -188,7 +192,15 @@ internal sealed partial class CommanderAirCommandService
 
     internal static bool HasFailedTakeoff(Airbase airbase, AircraftDefinition definition)
     {
-        return FailedTakeoffs.Contains((airbase, definition));
+        return FailedTakeoffs.ContainsKey((airbase, definition));
+    }
+
+    /// <summary>True for some minutes after a type failed to leave this field again and again.</summary>
+    internal static bool IsTakeoffHopeless(Airbase airbase, AircraftDefinition definition)
+    {
+        return FailedTakeoffs.TryGetValue((airbase, definition), out (int Count, float LastAt) failed)
+            && failed.Count >= HopelessTakeoffs
+            && Time.time < failed.LastAt + HopelessTakeoffSeconds;
     }
 
     /// <summary>
@@ -1188,8 +1200,20 @@ internal sealed partial class CommanderAirCommandService
         Airbase? field = FindNearestOwnedAirbase(aircraft);
         if (field == null
             || field.center == null
-            || !FastMath.InRange(field.center.GlobalPosition(), aircraft.GlobalPosition(), FailedTakeoffFieldMeters)
-            || !FailedTakeoffs.Add((field, aircraft.definition)))
+            || !FastMath.InRange(field.center.GlobalPosition(), aircraft.GlobalPosition(), FailedTakeoffFieldMeters))
+        {
+            return;
+        }
+
+        FailedTakeoffs.TryGetValue((field, aircraft.definition), out (int Count, float LastAt) failed);
+        FailedTakeoffs[(field, aircraft.definition)] = (failed.Count + 1, Time.time);
+        if (failed.Count + 1 == HopelessTakeoffs)
+        {
+            CommanderPlugin.Log.LogInfo(
+                $"{aircraft.definition.unitName} keeps failing to leave {field.name}; AI commanders leave it there for {HopelessTakeoffSeconds / 60f:0} minutes at a time.");
+        }
+
+        if (failed.Count > 0)
         {
             return;
         }

@@ -54,6 +54,26 @@ internal sealed partial class CommanderAirCommandService
         Reserve,
     }
 
+    /// <summary>One answer to where an aircraft without a target flies, and what it was worked out from.</summary>
+    private readonly struct HoldPoint
+    {
+        internal HoldPoint(float until, bool returning, int routeIndex, GlobalPosition? point)
+        {
+            Until = until;
+            Returning = returning;
+            RouteIndex = routeIndex;
+            Point = point;
+        }
+
+        internal float Until { get; }
+
+        internal bool Returning { get; }
+
+        internal int RouteIndex { get; }
+
+        internal GlobalPosition? Point { get; }
+    }
+
     internal sealed class AirMissionOption
     {
         internal AirMissionOption(
@@ -267,7 +287,12 @@ internal sealed partial class CommanderAirCommandService
 
                 return areaCenter;
             }
-            set => areaCenter = value;
+
+            set
+            {
+                areaCenter = value;
+                Hold = default;
+            }
         }
 
         internal float Radius { get; set; }
@@ -276,6 +301,9 @@ internal sealed partial class CommanderAirCommandService
         internal float TargetAltitude { get; set; }
 
         internal float NextRadarFlightLog { get; set; }
+
+        /// <summary>Where the aircraft waits for a target, worked out again once a second.</summary>
+        internal HoldPoint Hold { get; set; }
 
         /// <summary>Shoot incoming missiles as well as aircraft. Always on for an escort.</summary>
         internal bool TargetOrdnance { get; set; }

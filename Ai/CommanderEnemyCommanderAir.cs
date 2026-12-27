@@ -1429,12 +1429,14 @@ internal sealed partial class CommanderEnemyCommanderService
     /// (<c>IsCompatibleAirbase</c>), a runway long enough and a free hangar. Nothing launches
     /// airborne any more, so a field where this type has already failed its takeoff roll (Ifrits at
     /// the naval base: new, full of fuel, stuck on the ground) is passed over while another field
-    /// can launch it. It is not banned outright: a duel has one field per side, and a ban there
-    /// emptied the roster down to helicopters.
+    /// can launch it. It is not banned for good: a duel has one field per side, and a ban there
+    /// emptied the roster down to helicopters. A type that keeps failing at its only field rests for a
+    /// while (<c>IsTakeoffHopeless</c>), or it goes round between stock and taxiway all match.
     /// </summary>
     private static bool CanLaunchFrom(Airbase airbase, FactionHQ hq, AircraftDefinition definition)
     {
         return CanRollOffFrom(airbase, hq, definition)
+            && !CommanderAirCommandService.IsTakeoffHopeless(airbase, definition)
             && (!CommanderAirCommandService.HasFailedTakeoff(airbase, definition)
                 || !HasCleanLaunchField(hq, definition));
     }
@@ -2202,11 +2204,18 @@ internal sealed partial class CommanderEnemyCommanderService
     /// Aircraft this commander may have in the world at once: 30 on the duel, 100 in Champions.
     /// Flat on purpose. It is there to keep the frame rate survivable, and wealth is felt in how fast
     /// the wing is bought and how dear the airframes are, which is the buy loop's business, not this
-    /// one's. See <see cref="DuelAirborneLimit"/>.
+    /// one's. See <see cref="DuelAirborneLimit"/>. The player's performance setting lowers it.
     /// </summary>
     private static int GetAirborneLimit()
     {
-        return IsChampionsMission ? ChampionsAirborneLimit : DuelAirborneLimit;
+        return CommanderUnitCap.AiAircraftLimit(IsChampionsMission ? ChampionsAirborneLimit : DuelAirborneLimit);
+    }
+
+    /// <summary>True when the wing has all the aircraft it may, but for the few places kept for transports.</summary>
+    private static bool IsWingFull(FactionHQ hq)
+    {
+        int limit = GetAirborneLimit();
+        return CommanderUnitCap.CountAircraft(hq) >= Mathf.Max(1, limit - Mathf.Min(TransportPlaces, limit / 4));
     }
 
     private static int CountAirborne(FactionHQ hq)
@@ -2307,10 +2316,9 @@ internal sealed partial class CommanderEnemyCommanderService
         FactionHQ hq, CommanderState state, float budget, in ForceRead playerForce, float wealthSteps)
     {
         LogAirRosterOnce(hq);
-        int airborneLimit = GetAirborneLimit();
-        if (CountAirborne(hq) >= airborneLimit)
+        if (IsWingFull(hq))
         {
-            ReportAirDenial(hq, state, $"it is at the {airborneLimit}-aircraft ceiling");
+            ReportAirDenial(hq, state, $"it is at the {GetAirborneLimit()}-aircraft ceiling");
             return 0f;
         }
 
@@ -2791,6 +2799,13 @@ internal sealed partial class CommanderEnemyCommanderService
         out float cost)
     {
         cost = 0f;
+
+        // Whoever asks: a second aircraft in one frame is a stall the player feels. It goes up next time.
+        if (lastLaunchFrame == Time.frameCount && !CommanderDraftService.IsDraftMission)
+        {
+            return false;
+        }
+
         LiveryKey livery = new(choice.aircraftParameters.GetRandomLiveryForFaction(hq.faction));
 
         // The air fund is money set aside earlier, and the balance may have been spent since. The
@@ -2848,6 +2863,7 @@ internal sealed partial class CommanderEnemyCommanderService
         }
 
         TotalPurchases++;
+        lastLaunchFrame = Time.frameCount;
         NoteLaunch(hq, choice);
         state.LastAirDenial = string.Empty;
         CommanderPlugin.Log.LogInfo(fromStock

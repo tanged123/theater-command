@@ -394,7 +394,9 @@ internal sealed partial class CommanderEnemyCommanderService
         // and unloads it. The sling lift is the fallback for a faction
         // with no such airframe, and the stranded builder's job.
         GlobalPosition drop = CommanderCaptureService.GetHoldPoint(destination);
-        if (Time.time >= state.NextBuilderRunAt && CommanderSupplyHeliService.Instance is CommanderSupplyHeliService supply)
+        if (Time.time >= state.NextBuilderRunAt
+            && CommanderUnitCap.CountAircraft(hq) < GetAirborneLimit()
+            && CommanderSupplyHeliService.Instance is CommanderSupplyHeliService supply)
         {
             state.NextBuilderRunAt = Time.time + BaseAirliftLaunchSeconds;
             string? run = supply.LaunchAiBuilderRun(hq, destination, drop);
@@ -441,7 +443,7 @@ internal sealed partial class CommanderEnemyCommanderService
     /// builder drop there is near instant; else the field the roster picks.</summary>
     private void TryLaunchAirliftHelo(FactionHQ hq, CommanderState state, Airbase? destination)
     {
-        if (Time.time < state.NextAirliftLaunchAt)
+        if (Time.time < state.NextAirliftLaunchAt || CommanderUnitCap.CountAircraft(hq) >= GetAirborneLimit())
         {
             return;
         }

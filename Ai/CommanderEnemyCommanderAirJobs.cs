@@ -26,6 +26,9 @@ internal sealed partial class CommanderEnemyCommanderService
     /// <summary>How hard a poor commander looks at the price. A rich one ignores it.</summary>
     private const float ThriftPower = 0.6f;
 
+    /// <summary>How much a rich commander leans to the dearer of two aircraft that suit equally.</summary>
+    private const float RichPricePower = 0.3f;
+
     /// <summary>Launches by one side that count as recent, and how much less likely such a type is.</summary>
     private const int RecentLaunches = 6;
     private const float RecentWeight = 0.25f;
@@ -234,6 +237,12 @@ internal sealed partial class CommanderEnemyCommanderService
         if (thrift > 0f && hq.GetUnitSupply(definition) <= 0)
         {
             weight /= Mathf.Pow(Mathf.Max(1f, CommanderEconomyService.PriceOf(definition)), thrift);
+        }
+
+        // The ceiling runs out before the money does, so a rich commander leans to the dearer of two equals.
+        if (thrift <= 0f)
+        {
+            weight *= Mathf.Pow(Mathf.Max(1f, CommanderEconomyService.PriceOf(definition)), RichPricePower);
         }
 
         airframesOwned.TryGetValue(definition, out int flying);
