@@ -22,6 +22,7 @@ internal sealed partial class CommanderOverlayUi
     /// <summary>The income figure on one line: wrapped, "-$2.75m/min" broke before its last letter.</summary>
     private static GUIStyle? incomeStyle;
 
+    private readonly CommanderAssistUi assistUi = new();
     private Rect topBarRect;
     private Rect topBarHintRect;
     private float topBarTabsX;
@@ -36,6 +37,9 @@ internal sealed partial class CommanderOverlayUi
     /// not the host's once anyone has joined (see <see cref="CommanderNetwork.HostHasGuests"/>).
     /// </summary>
     private static bool CanSetSpeed => !CommanderNetwork.IsGuest && !CommanderNetwork.HostHasGuests;
+
+    /// <summary>The room the assist's switch takes: none where nothing is bought or built, nor in a draft.</summary>
+    private static float AssistWidth => CommanderFeatureGate.AdvancedFeaturesEnabled && !CommanderDraftService.IsDraftMission && !CommanderNetwork.IsGuest ? CommanderAssistUi.BarWidth + 12f : 0f;
 
     /// <summary>The placement or map instruction under the bar, empty when nothing is armed.</summary>
     private string PlacementHint => supplyHeliService.AwaitingTargetSelection
@@ -111,7 +115,7 @@ internal sealed partial class CommanderOverlayUi
         float tabs = TopBarTabWidth * (CommanderEconomyService.ResearchEnabled ? 4f : 3f);
         float money = TopBarFundsWidth + 12f;
         topBarTabsX = Mathf.Max(TopBarMargin + money, Mathf.Round((CommanderUiScale.Width - tabs) * 0.5f));
-        float right = 68f + 96f + 4f + 28f + (DiplomacyShown ? 144f : 0f);
+        float right = AssistWidth + 68f + 96f + 4f + 28f + (DiplomacyShown ? 144f : 0f);
         topBarSettingsX = Mathf.Max(topBarTabsX + tabs + 12f, CommanderUiScale.Width - TopBarMargin - right);
     }
 
@@ -177,6 +181,12 @@ internal sealed partial class CommanderOverlayUi
         }
 
         x = topBarSettingsX;
+        if (AssistWidth > 0f)
+        {
+            assistUi.DrawBar(x, y, height);
+            x += AssistWidth;
+        }
+
         CommanderTacticalMapService? map = CommanderTacticalMapService.Instance;
         bool mapOpen = map?.IsOpen == true;
         oldEnabled = GUI.enabled;

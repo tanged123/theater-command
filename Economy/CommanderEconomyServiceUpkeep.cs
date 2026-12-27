@@ -188,6 +188,11 @@ internal sealed partial class CommanderEconomyService
         System.Array.Clear(ledgerIncomeLevels, 0, ledgerIncomeLevels.Length);
         System.Array.Clear(ledgerIncome, 0, ledgerIncome.Length);
         ledgerGross = GetBaseIncomePerMinute();
+        if (GameManager.GetLocalHQ(out FactionHQ own))
+        {
+            ledgerGross += GetAiStipendPerMinute(own, CommanderGameAccess.GetLocalHq());
+        }
+
         ledgerUpkeep = 0f;
         LedgerDearestUpkeep = 0f;
         LedgerDearestLabel = string.Empty;

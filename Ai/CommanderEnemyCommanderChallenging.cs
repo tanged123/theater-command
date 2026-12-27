@@ -513,6 +513,11 @@ internal sealed partial class CommanderEnemyCommanderService
         }
 
         text.Append($"Enemy commander ({hq.faction.name}, CHALLENGING) reads {vehicles} vehicle(s) and {oppositionAircraft} aircraft opposite");
+        if (CommanderBaseScope.Hired is { } hired)
+        {
+            hired.Wanted = first;
+        }
+
         if (first != null)
         {
             text.Append($"; rates {CommanderGameAccess.GetVehicleLabel(first)} best against them");

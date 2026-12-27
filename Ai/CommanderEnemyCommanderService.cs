@@ -1159,7 +1159,11 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         }
 
         // Money has nothing to do with it, so before the broke return below.
-        ScrapIdleBuilders(hq);
+        // The assist never scraps: a repair vehicle standing about may be there for a reason.
+        if (!CommanderBaseScope.WholeSide)
+        {
+            ScrapIdleBuilders(hq);
+        }
 
         // Hold back whatever the economy service is saving for; both spend from factionFunds, and without
         // this the balance never reaches a factory or dock. Except while the army is short and the home
@@ -1220,9 +1224,19 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         // Depots first, and deliberately before anything else is bought. Both commanders now spend
         // fuel and ammunition to put an aircraft back in the air, so a commander that keeps buying
         // airframes while its shelves are empty ends up with a row of grounded aeroplanes.
-        spendable -= CommanderSupplyStoreService.Instance?.TopUpForAi(hq, spendable * SupplyBudgetShare) ?? 0f;
+        bool mayBuy = CommanderBaseScope.May(CommanderAssist.Area.Buying);
+        bool mayBuild = CommanderBaseScope.May(CommanderAssist.Area.Building);
+        if (CommanderBaseScope.May(CommanderAssist.Area.Supplies))
+        {
+            float restock = CommanderSupplyStoreService.Instance?.TopUpForAi(hq, spendable * SupplyBudgetShare) ?? 0f;
+            spendable -= restock;
+            if (CommanderBaseScope.WholeSide && restock > 0f)
+            {
+                CommanderAssist.LastRestock = restock;
+            }
+        }
 
-        spendable -= TryUpgradeAirDefence(hq, spendable);
+        spendable -= mayBuild ? TryUpgradeAirDefence(hq, spendable) : 0f;
 
         // At the cap a bought unit only sits in the reserve, so the money is kept for later.
         if (CommanderUnitCap.IsFull(hq))
@@ -1240,9 +1254,15 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
         // Its buildings are put up by its own repair vehicles now, so a commander without builders
         // builds nothing: they come before the convoys, and never go to war (CollectCaptureSquad).
-        if (!landless)
+        if (!landless && mayBuild)
         {
             spendable -= TryBuyBuilder(hq, spendable);
+        }
+
+        if (!mayBuy)
+        {
+            state.PendingAirBuys = 0;
+            return;
         }
 
         CollectCatalog(hq);
@@ -1517,8 +1537,12 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     /// </summary>
     private void ReviewPosture(FactionHQ hq, FactionHQ localHq, CommanderState state)
     {
-        ReviewRecon(hq, localHq, state);
-        if (IsDuelMission)
+        if (CommanderBaseScope.May(CommanderAssist.Area.Ground))
+        {
+            ReviewRecon(hq, localHq, state);
+        }
+
+        if (IsDuelMission && CommanderBaseScope.May(CommanderAssist.Area.Air))
         {
             // Only on the mod's own map. Every other mission launches its own AI aircraft off
             // AIAircraftLimit and may script what they do; overriding that is not a bug fix.

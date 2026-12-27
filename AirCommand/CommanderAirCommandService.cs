@@ -527,6 +527,19 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
         };
     }
 
+    /// <summary>The fuel and ordnance the depots around the picked airfield lack for these flights, bought with the launch.</summary>
+    internal float GetMissingSupplyCost()
+    {
+        Airbase? field = SelectedAirbase?.Airbase;
+        if (SelectedOption is not { } option || field == null || CommanderSupplyStoreService.Instance is not { } stores)
+        {
+            return 0f;
+        }
+
+        Transform at = field.center != null ? field.center : field.transform;
+        return stores.TryGetMissingCost(CommanderGameAccess.GetLocalHq(), at.GlobalPosition(), option.Definition, LaunchCount, out float cost, out _) ? cost : 0f;
+    }
+
     /// <summary>The one line a player reads before committing: price, balance, balance after.</summary>
     internal string GetLaunchCostLabel()
     {

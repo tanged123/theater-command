@@ -434,6 +434,9 @@ internal sealed partial class CommanderAirCommandService
                     definitions.Add(definition);
                 }
             }
+
+            // The hangar's own test: aircraft the pack hides there are not for sale here.
+            definitions.RemoveAll(static definition => definition.NotAllowed(false));
         }
 
         for (int i = 0; i < definitions.Count; i++)
@@ -952,6 +955,7 @@ internal sealed partial class CommanderAirCommandService
         }
 
         missions[aircraft] = mission;
+        CommanderAssist.Claim(aircraft);
         if (pending.Recovery != CommanderRecoveryService.RecoveryMode.Off)
         {
             CommanderRecoveryService.Instance?.Assign(aircraft, pending.Recovery);

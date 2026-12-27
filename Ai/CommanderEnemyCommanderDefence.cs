@@ -1578,12 +1578,29 @@ internal sealed partial class CommanderEnemyCommanderService
             states[hq] = state;
         }
 
-        ReviewDefence(hq, localHq, state);
-        ReviewAaScouts(hq, state);
-        ReviewArtillery(hq, localHq, state);
-        ReleaseNavalWave(hq, localHq, state);
-        ReviewGodNukes(hq, localHq, state);
-        SteerPickets(hq, localHq);
+        if (CommanderBaseScope.May(CommanderAssist.Area.Ground))
+        {
+            ReviewDefence(hq, localHq, state);
+            ReviewAaScouts(hq, state);
+            ReviewArtillery(hq, localHq, state);
+        }
+
+        if (CommanderBaseScope.May(CommanderAssist.Area.Sea))
+        {
+            ReleaseNavalWave(hq, localHq, state);
+        }
+
+        // Nuclear weapons on the player's side are the player's to use.
+        if (!CommanderBaseScope.WholeSide)
+        {
+            ReviewGodNukes(hq, localHq, state);
+        }
+
+        if (CommanderBaseScope.May(CommanderAssist.Area.Air))
+        {
+            SteerPickets(hq, localHq);
+        }
+
         UpdateCruiseHeights(hq);
     }
 

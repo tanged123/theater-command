@@ -318,6 +318,11 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
             return true;
         }
 
+        if (AssistWidth > 0f && assistUi.ContainsScreenPoint(screenPoint))
+        {
+            return true;
+        }
+
         if (airCommandUi.Visible)
         {
             return (advanced && airCommandUi.ContainsScreenPoint(screenPoint))
@@ -382,6 +387,10 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         // Drawn before the Air Command early-out: the balance is what the player spends in that window.
         DrawTopBar();
         DrawFooter();
+        if (AssistWidth > 0f)
+        {
+            assistUi.Draw(topBarRect.yMax + 6f);
+        }
 
         // Before the Air Command early-out, for the same reason the funds box is: the window a
         // refusal came from is usually the window that is covering the screen.

@@ -32,12 +32,21 @@ internal static class CommanderBaseScope
 
     internal static bool Active => Hired != null;
 
+    /// <summary>The turn is the assist's: the player's whole side, not one base.</summary>
+    internal static bool WholeSide { get; private set; }
+
     /// <summary>The one airbase a hired turn's faction holds.</summary>
     internal static IEnumerable<Airbase> HiredBases => Bases;
 
     /// <summary>The hired commander's focus is on defence: no attack force, only its guard, air
     /// defence and the squads that take neutral bases.</summary>
     internal static bool HoldsArmy => Hired != null && Hired.Focus <= CommanderEconomyService.HiredDefenceFocus;
+
+    /// <summary>Whether this turn may work in <paramref name="area"/>. Only the assist has areas it leaves to the player.</summary>
+    internal static bool May(CommanderAssist.Area area)
+    {
+        return !WholeSide || CommanderAssist.May(area);
+    }
 
     internal static bool Covers(FactionHQ? hq)
     {
@@ -98,27 +107,44 @@ internal static class CommanderBaseScope
 
         Hq = hq;
         Base = airbase;
-        Hired = hired;
         Collect(hq, airbase, hired);
-        float treasury = hq.factionFunds;
-        float allowance = Mathf.Clamp(hired.Budget, 0f, Mathf.Max(0f, treasury));
-        hq.SetFunds(allowance);
-        try
+        Take(hq, hired, opponent, action);
+    }
+
+    /// <summary>The assist's turn: every base and depot no hired commander has, and every unit that is not the player's.</summary>
+    internal static void RunSide(FactionHQ hq, Airbase seat, CommanderEconomyService.HiredCommander commander, FactionHQ opponent, System.Action action)
+    {
+        if (Active)
         {
-            CommanderNetwork.RunAs(opponent, action);
+            return;
         }
-        finally
+
+        // A turn that failed while it was being set up may have left these filled.
+        Units.Clear();
+        Bases.Clear();
+        Depots.Clear();
+        Hq = hq;
+        foreach (Airbase airbase in hq.GetAirbases())
         {
-            float spent = allowance - hq.factionFunds;
-            hired.Budget -= spent;
-            hq.SetFunds(treasury - spent);
-            Hired = null;
-            Hq = null;
-            Base = null;
-            Units.Clear();
-            Bases.Clear();
-            Depots.Clear();
+            if (!IsHiredBase(airbase))
+            {
+                Bases.Add(airbase);
+            }
         }
+
+        List<(VehicleDepot Depot, float Distance)>? all = CommanderCaptureSpoils.DepotsRef(hq);
+        for (int i = 0; all != null && i < all.Count; i++)
+        {
+            if (all[i].Depot != null && !IsAtHiredBase(all[i].Depot.transform.GlobalPosition()))
+            {
+                Depots.Add(all[i]);
+            }
+        }
+
+        CommanderAssist.Collect(hq, Units);
+        Base = seat;
+        WholeSide = true;
+        Take(hq, commander, opponent, action);
     }
 
     /// <summary>The faction this base fights: whoever holds the airbase nearest it.</summary>
@@ -154,7 +180,12 @@ internal static class CommanderBaseScope
     /// <summary>A unit coming into the world during a hired turn is that commander's.</summary>
     internal static void NoteSpawned(Unit unit)
     {
-        if (Hired != null && unit != null && ReferenceEquals(unit.NetworkHQ, Hq))
+        if (Hired == null)
+        {
+            // Out of the player's own depots and hangars.
+            CommanderAssist.Claim(unit);
+        }
+        else if (!WholeSide && unit != null && ReferenceEquals(unit.NetworkHQ, Hq))
         {
             Hired.Units.Add(unit.persistentID);
         }
@@ -169,6 +200,45 @@ internal static class CommanderBaseScope
                 yield return new KeyValuePair<VehicleDefinition, FactionHQ.RuntimeSupply>(vehicle, new FactionHQ.RuntimeSupply(entry.Value));
             }
         }
+    }
+
+    /// <summary>The turn itself: the allowance stands in for the treasury and is settled afterwards.</summary>
+    private static void Take(FactionHQ hq, CommanderEconomyService.HiredCommander hired, FactionHQ opponent, System.Action action)
+    {
+        Hired = hired;
+        float treasury = hq.factionFunds;
+        float allowance = Mathf.Clamp(hired.Budget, 0f, Mathf.Max(0f, treasury));
+        hq.SetFunds(allowance);
+        try
+        {
+            CommanderNetwork.RunAs(opponent, action);
+        }
+        finally
+        {
+            float spent = allowance - hq.factionFunds;
+            hired.Budget -= spent;
+            hq.SetFunds(treasury - spent);
+            Hired = null;
+            WholeSide = false;
+            Hq = null;
+            Base = null;
+            Units.Clear();
+            Bases.Clear();
+            Depots.Clear();
+        }
+    }
+
+    private static bool IsAtHiredBase(GlobalPosition at)
+    {
+        foreach (Airbase airbase in Hq!.GetAirbases())
+        {
+            if (IsHiredBase(airbase) && airbase.center != null && FastMath.InRange(at, airbase.center.GlobalPosition(), BaseRadiusMeters))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void Collect(FactionHQ hq, Airbase airbase, CommanderEconomyService.HiredCommander hired)
