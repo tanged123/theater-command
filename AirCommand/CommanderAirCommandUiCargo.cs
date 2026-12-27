@@ -63,20 +63,19 @@ internal sealed partial class CommanderAirCommandUi
             supply.AirdropDelivery = true;
         }
 
-        GUI.enabled = enabled && aircraft.Rotary;
+        GUI.enabled = enabled;
         if (CommanderUiTheme.Press(
             new Rect(rect.x + half + 8f, y, half, 26f),
-            new GUIContent("LAND", aircraft.Rotary ? "Lands on level ground near the point and unloads there." : "Only helicopters and tiltrotors can land away from an airfield."),
+            new GUIContent("LAND", aircraft.Rotary ? "Lands on level ground near the point and unloads there." : "Lands on your runway nearest to the point. Vehicles drive on from there, containers stay at the airfield."),
             supply.AirdropDelivery ? CommanderUiTheme.Button : CommanderUiTheme.SelectedButton))
         {
             supply.AirdropDelivery = false;
         }
 
-        GUI.enabled = enabled;
         y += 30f;
-        if (!aircraft.Rotary)
+        if (!aircraft.Rotary && !supply.AirdropDelivery)
         {
-            CommanderUiTheme.FitLineLabel(new Rect(rect.x, y, rect.width, 22f), "This aircraft can only drop its cargo by parachute.", CommanderUiTheme.MutedLabel);
+            CommanderUiTheme.FitLineLabel(new Rect(rect.x, y, rect.width, 22f), "Lands on your nearest runway. Vehicles drive on.", CommanderUiTheme.MutedLabel);
             y += 22f;
         }
 
@@ -124,7 +123,9 @@ internal sealed partial class CommanderAirCommandUi
             return "No airfield of yours can send it now.";
         }
 
-        return !aircraft.Rotary && !supply.SelectedCargoSupportsAirdrop ? "Part of this cargo has no parachute." : string.Empty;
+        return !aircraft.Rotary && !supply.AirdropDelivery && !supply.HasFieldToLandAt
+            ? "No other runway of yours is long enough to land on."
+            : string.Empty;
     }
 
     private void OpenCargoPanel()
@@ -239,7 +240,7 @@ internal sealed partial class CommanderAirCommandUi
         string aircraftPart = airframe > 0f ? $"Aircraft {CommanderEconomyService.FundsLabel(airframe)}" : "Aircraft from stock";
         DrawCost(new Rect(rect.x, y, rect.width - 226f, CommanderShopDetail.BuyRowHeight), airframe + cargo, $"{aircraftPart}, cargo {CommanderEconomyService.FundsLabel(cargo)}.");
         GUI.enabled = oldEnabled && (choosing || (cargoListSlot < 0 && warning.Length == 0));
-        string label = choosing ? "CANCEL" : supply.AirdropDelivery ? "PICK THE DROP POINT ›" : "PICK THE LANDING ZONE ›";
+        string label = choosing ? "CANCEL" : supply.AirdropDelivery ? "PICK THE DROP POINT ›" : !aircraft.Rotary ? "PICK THE DESTINATION ›" : "PICK THE LANDING ZONE ›";
         if (CommanderUiTheme.Press(new Rect(rect.xMax - 220f, y, 220f, CommanderShopDetail.BuyRowHeight), label, choosing ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
         {
             if (choosing)
