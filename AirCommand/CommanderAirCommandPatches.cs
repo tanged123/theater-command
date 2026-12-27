@@ -502,6 +502,7 @@ internal static class CommanderAirCommandPatches
     {
         CommanderAirCommandService.ApplyRadarCruise(__instance, ref __0, ref altitudeHold, ref aimVelocity, ref bankAllowed, ref followTerrain);
         CommanderAirCommandService.ApplyFlare(__instance, ref __0, ref altitudeHold, aimVelocity, ref bankAllowed);
+        CommanderSupplyHeliService.LimitAirdropBank(__instance, ref bankAllowed);
         CommanderAirTerrainGuard.Apply(__instance, ref __0, ref aimVelocity, ref ignoreCollisions, ref effort, ref bankAllowed, ref followTerrain);
     }
 

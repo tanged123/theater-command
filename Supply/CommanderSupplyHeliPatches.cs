@@ -29,6 +29,27 @@ internal static class CommanderSupplyHeliPatches
         CommanderSupplyHeliService.TickHoverUnload(__instance);
     }
 
+    /// <summary>
+    /// The game's airdrop AI picks its own friendly airbase to drop at, once a second. On an assigned
+    /// run the point, the height and the speed are ours; the flying stays the game's.
+    /// </summary>
+    [HarmonyPatch(typeof(AIPilotTransportState), "AirdropCargo")]
+    [HarmonyPrefix]
+    private static bool PlaneAirdropPrefix(
+        bool checkMode, Aircraft ___aircraft, ref GlobalPosition ___destination, ref float ___targetAlt)
+    {
+        return !CommanderSupplyHeliService.FlyAssignedAirdrop(___aircraft, checkMode, ref ___destination, ref ___targetAlt);
+    }
+
+    /// <summary>The same for a transport whose first loaded station carries drones.</summary>
+    [HarmonyPatch(typeof(AIPilotTransportState), "AirdropDrones")]
+    [HarmonyPrefix]
+    private static bool PlaneDroneDropPrefix(
+        bool checkMode, Aircraft ___aircraft, ref GlobalPosition ___destination, ref float ___targetAlt)
+    {
+        return !CommanderSupplyHeliService.FlyAssignedAirdrop(___aircraft, checkMode, ref ___destination, ref ___targetAlt);
+    }
+
     [HarmonyPatch(typeof(AIHeloTransportState), "ChooseMission")]
     [HarmonyPrefix]
     private static bool ChooseMissionPrefix(AIHeloTransportState __instance, Aircraft ___aircraft, ref WeaponStation ___cargoWeaponStation)
