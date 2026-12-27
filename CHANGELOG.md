@@ -6,6 +6,13 @@
 - A lost building or base takes its supply along. Your units stay, but what is over the limit costs double upkeep.
 - At most 20 aircraft per side for the frame rate, players included (`Performance / AircraftPerSide`, 0 for no limit). It replaces `AiAircraftPerSide`.
 
+## Theater Command 0.32.0
+
+- News in ALERTS is shown in full for 20 seconds. Then the important lines stay as one line each, and the rest becomes a number in the title bar until the mouse is on the panel.
+- The lists in BUY and BUILD unfold one group at a time, and the side windows stop growing earlier, so more of the battlefield stays free.
+- RESEARCH is narrower. Its queue is a row of cards under the tree and takes no room while it is empty.
+- FORCES is a little narrower, SETTINGS is only as tall as the open page, and the map and the alerts are narrower on screens that are not ultrawide.
+
 ## Theater Command 0.31.1
 
 - Forces lists the ace squadrons that are up on either side: name, aircraft and how many are left. A click selects them, a double click follows. Enemy aces can be clicked only while your side sees them.
