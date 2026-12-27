@@ -22,14 +22,6 @@ internal static class CommanderUnitCap
     /// <summary>Highest ship, artillery or aircraft cap the settings offer.</summary>
     internal const int MaxKindCap = 50;
 
-    private const string RadarSamKind = "RADAR SAM";
-
-    /// <summary>Radar SAM launchers a base may have: the three sites of four launchers an AI commander plans for one.</summary>
-    private const int RadarSamsPerBase = 12;
-
-    /// <summary>The most radar SAM launchers a side may field, however many bases it holds: the AI's ten sites.</summary>
-    private const int MaxRadarSams = 40;
-
     private static readonly int[] Caps = { 60, 150, 300, 450 };
     private static readonly string[] Labels = { "PERFORMANCE", "NORMAL", "LARGE", "ULTRA" };
 
@@ -37,7 +29,7 @@ internal static class CommanderUnitCap
     // once, not every tick.
     private static readonly HashSet<FactionHQ> Logged = new();
 
-    // Same, per faction and kind ("SHIP", "ARTILLERY", "RADAR SAM" or "AIRCRAFT").
+    // Same, per faction and kind ("SHIP", "ARTILLERY" or "AIRCRAFT").
     private static readonly HashSet<(FactionHQ, string)> LoggedKind = new();
 
     internal static int ModeCount => Caps.Length;
@@ -78,15 +70,6 @@ internal static class CommanderUnitCap
 
     /// <summary>Free builders the Champions deal hands an AI side under the cap: a tenth of it.</summary>
     internal static int BuilderCap => Cap / 10;
-
-    /// <summary>Radar SAM launchers <paramref name="hq"/> may field, 0 for no limit. It grows with the bases held, and a
-    /// side that loses a base keeps the launchers it has. Only where the RTS rules are on.</summary>
-    internal static int RadarSamCap(FactionHQ? hq)
-    {
-        return hq == null || !CommanderFeatureGate.AdvancedFeaturesEnabled
-            ? 0
-            : UnityEngine.Mathf.Clamp(CommanderVictoryService.CountBases(hq) * RadarSamsPerBase, RadarSamsPerBase, MaxRadarSams);
-    }
 
     internal static int GetCap(int mode)
     {
@@ -137,9 +120,14 @@ internal static class CommanderUnitCap
         return count >= TypeCap;
     }
 
-    /// <summary>True when an AI side's ground vehicles have taken their share of the cap.</summary>
+    /// <summary>True when an AI side's ground vehicles have taken their share of the cap, or its ground points are used up.</summary>
     internal static bool IsGroundFull(FactionHQ? hq)
     {
+        if (CommanderSupply.IsKindFull(hq, CommanderSupply.Kind.Ground))
+        {
+            return true;
+        }
+
         if (!Enabled || hq == null || hq.factionUnits == null)
         {
             return false;
@@ -217,7 +205,7 @@ internal static class CommanderUnitCap
     /// <summary>True when the side is at the aircraft cap, for spawns that pick their airframe later.</summary>
     internal static bool IsAircraftFull(FactionHQ? hq)
     {
-        return AircraftCap > 0 && CountAircraft(hq) >= AircraftCap;
+        return (AircraftCap > 0 && CountAircraft(hq) >= AircraftCap) || CommanderSupply.IsKindFull(hq, CommanderSupply.Kind.Air);
     }
 
     /// <summary>
@@ -227,9 +215,9 @@ internal static class CommanderUnitCap
     internal static int AiAircraftLimit(int authored)
     {
         int limit = authored;
-        if (CommanderSettings.AiAircraftPerSide > 0)
+        if (CommanderSettings.AircraftPerSide > 0)
         {
-            limit = UnityEngine.Mathf.Min(limit, CommanderSettings.AiAircraftPerSide);
+            limit = UnityEngine.Mathf.Min(limit, CommanderSettings.AircraftPerSide);
         }
 
         return AircraftCap > 0 ? UnityEngine.Mathf.Min(limit, AircraftCap) : limit;
@@ -256,18 +244,31 @@ internal static class CommanderUnitCap
         return count;
     }
 
+    /// <summary>Why <see cref="IsKindFull"/> refused this unit.</summary>
+    internal static string DescribeKindLimit(FactionHQ? hq, UnitDefinition definition)
+    {
+        return hq != null && CommanderSupply.IsFull(hq, definition, tellPlayer: false) ? CommanderSupply.Refusal(hq, definition)
+            : definition is ShipDefinition ? $"Ship cap reached ({ShipCap})."
+            : definition is AircraftDefinition ? $"Aircraft cap reached ({AircraftCap})."
+            : $"Artillery cap reached ({ArtilleryCap}).";
+    }
+
     /// <summary>
-    /// True when <paramref name="definition"/> is a ship, artillery, a radar SAM or an aircraft and the side is at
-    /// that kind's cap. Tells and logs like <see cref="IsFull"/>.
+    /// True when <paramref name="definition"/> is a ship, artillery or an aircraft and the side is at
+    /// that kind's cap, or has no points left for it. Tells and logs like <see cref="IsFull"/>.
     /// </summary>
     internal static bool IsKindFull(FactionHQ? hq, UnitDefinition? definition, bool tellPlayer = true)
     {
+        if (CommanderSupply.IsFull(hq, definition, tellPlayer))
+        {
+            return true;
+        }
+
         string kind = definition is ShipDefinition ? "SHIP"
             : definition is AircraftDefinition ? "AIRCRAFT"
             : definition is VehicleDefinition { vehicleType: VehicleType.ART } ? "ARTILLERY"
-            : definition is VehicleDefinition { vehicleType: VehicleType.R_SAM } ? RadarSamKind
             : string.Empty;
-        int cap = kind switch { "SHIP" => ShipCap, "AIRCRAFT" => AircraftCap, "ARTILLERY" => ArtilleryCap, RadarSamKind => RadarSamCap(hq), _ => 0 };
+        int cap = kind switch { "SHIP" => ShipCap, "AIRCRAFT" => AircraftCap, "ARTILLERY" => ArtilleryCap, _ => 0 };
         if (cap <= 0 || hq == null || hq.factionUnits == null)
         {
             return false;
@@ -279,7 +280,6 @@ internal static class CommanderUnitCap
             if (id.TryGetUnit(out Unit unit) && !unit.disabled
                 && (kind == "SHIP" ? unit is Ship
                     : kind == "AIRCRAFT" ? unit is Aircraft
-                    : kind == RadarSamKind ? unit.definition is VehicleDefinition { vehicleType: VehicleType.R_SAM }
                     : unit.definition is VehicleDefinition { vehicleType: VehicleType.ART }))
             {
                 count++;

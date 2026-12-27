@@ -31,8 +31,37 @@ Supply trucks and the M12 Jackknife cost 20 and fire control trucks 15.
 
 Everything armed costs its side 0.5% of its price a minute to hold.
 
-A side can field 12 radar-guided SAM launchers for each base it holds, and 40 at most. The rule is the same for
-players and AI commanders.
+## Supply
+
+Ground, air and sea each have a supply. Every unit takes some of it, and bases and buildings raise it without an upper
+end. The rule is the same for players and AI commanders.
+
+| Supply | Start | Each base | Buildings |
+| --- | --- | --- | --- |
+| Ground | 40 | 20 | Supply Depot 20 a level, vehicle depot 10 a level |
+| Air | 12 | 4 | Medium Aircraft Hangar 4, Hardened Aircraft Shelter 2, Helipad 1, those built in the match |
+| Sea | 4 | 2 | Naval dock 5 a level |
+
+| Takes | Ground | Air | Sea |
+| --- | --- | --- | --- |
+| 1 | Light vehicles, AFVs, radars, fire control | Drones, helicopters | Boats |
+| 2 | Tanks, artillery, infrared SAMs, guns against aircraft, standing guns | Other aircraft | Corvettes, frigates |
+| 3 | Radar SAMs, nuclear and standing launchers, superweapons | | Destroyers, submarines |
+| 4 | | Bombers, superplanes | |
+| 6 | | | Carriers, battleships |
+
+Supply trucks, builders, aces and the standing weapons a map starts with take nothing. A side that starts with more units
+than its supply gets the difference for the whole match.
+
+A Supply Depot costs $150m, its second level $250m and its third $350m. It holds nothing else: no ammunition, no fuel.
+AI commanders and the assist raise a supply once less than 15% of it is free, and strike the enemy's Supply Depots and
+naval docks right after its income.
+
+A lost building or base takes its supply along, but no unit. A side over its limit buys nothing more of that kind, and what
+is over costs double upkeep.
+
+Behind the air supply, a side has at most 20 aircraft (`Performance / AircraftPerSide`, 0 for no limit), because each one
+costs frame rate.
 
 ## Ground
 

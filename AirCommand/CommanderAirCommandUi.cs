@@ -324,6 +324,7 @@ internal sealed partial class CommanderAirCommandUi
         int owned = CommanderShopDetail.CountOwned(definition);
         string name = CommanderAirCommandService.GetAircraftLabel(definition);
         float y = CommanderShopDetail.DrawHead(rect, name, owned > 0 ? $"YOU HAVE {owned}" : GroupOf(definition), definition.description);
+        y = CommanderShopDetail.DrawSupply(rect, y, CommanderGameAccess.GetLocalHq(), definition) + 4f;
         y = DrawTask(rect, y);
         if (job == Job.Cargo)
         {
@@ -336,7 +337,9 @@ internal sealed partial class CommanderAirCommandUi
         }
 
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
-        string warning = CommanderEconomyService.IsResearchLocked(hq, definition) ? CommanderResearchNeed.Describe(hq, definition) : service.LaunchWarning;
+        string warning = CommanderEconomyService.IsResearchLocked(hq, definition) ? CommanderResearchNeed.Describe(hq, definition)
+            : CommanderShopDetail.NoRoom(hq, definition) is string full ? CommanderShopDetail.Explain(hq, definition, full)
+            : service.LaunchWarning;
         y = DrawLoadoutSection(rect.x, y, rect.width, OwnLoadoutHeight, out Rect loadoutPanel);
         y = DrawAirbaseSection(rect.x, y, rect.width, AirbasesHeight(service.Airbases.Count));
         y = CommanderShopDetail.DrawNote(rect, y, warning, warning: true);
@@ -376,7 +379,12 @@ internal sealed partial class CommanderAirCommandUi
 
     private void DrawLaunch(Rect rect, bool oldEnabled)
     {
-        if (!CommanderNetwork.IsGuest)
+        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+        bool choosing = service.AwaitingAreaSelection;
+        const float buttonWidth = 160f;
+        bool full = !choosing && CommanderShopDetail.NoRoom(hq, service.SelectedOption?.Definition) != null;
+        bool raising = full && CommanderSupplyRaise.DrawButton(new Rect(rect.x, rect.y, rect.width - buttonWidth - 8f, rect.height), hq, service.SelectedOption?.Definition);
+        if (!raising && !CommanderNetwork.IsGuest)
         {
             service.LaunchCount = CommanderShopDetail.DrawHowMany(rect.x, rect.y, rect.height, service.LaunchCount, CommanderAirCommandService.MostInFlight);
         }
@@ -387,18 +395,19 @@ internal sealed partial class CommanderAirCommandUi
         string breakdown = supply > 0f
             ? $"{service.GetLaunchCostLabel()}  |  plus {CommanderEconomyService.FundsLabel(supply)} for fuel and ammo the depots here lack"
             : service.GetLaunchCostLabel();
-        const float buttonWidth = 160f;
         float priceX = rect.x + CommanderShopDetail.HowManyWidth + 12f;
-        GUI.Label(new Rect(priceX, rect.y, rect.xMax - buttonWidth - 8f - priceX, rect.height), new GUIContent(cost <= 0f ? "Free" : CommanderEconomyService.FundsLabel(cost), breakdown), CommanderUiTheme.Figure);
-        bool choosing = service.AwaitingAreaSelection;
-        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+        if (!raising)
+        {
+            GUI.Label(new Rect(priceX, rect.y, rect.xMax - buttonWidth - 8f - priceX, rect.height), new GUIContent(cost <= 0f ? "Free" : CommanderEconomyService.FundsLabel(cost), breakdown), CommanderUiTheme.Figure);
+        }
+
         if (!choosing && service.SelectedOption is { } locked && CommanderEconomyService.IsResearchLocked(hq, locked.Definition))
         {
             CommanderResearchNeed.DrawButton(new Rect(rect.xMax - buttonWidth, rect.y, buttonWidth, rect.height), hq, locked.Definition);
             return;
         }
 
-        GUI.enabled = oldEnabled && (choosing || (openHardpointGroup < 0 && service.CanLaunchSelected));
+        GUI.enabled = oldEnabled && (choosing || (!full && openHardpointGroup < 0 && service.CanLaunchSelected));
         string label = choosing ? "CANCEL"
             : CommanderAirCommandService.RequiresMissionArea(service.SelectedMode) ? "PICK AREA ›"
             : "LAUNCH ›";

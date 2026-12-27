@@ -58,7 +58,7 @@ internal sealed partial class CommanderEconomyUi
 
         return choice.Kind == CommanderBuildKind.LaunchSite && hq != null && CommanderEconomyService.GetLaunchSiteBlock(hq) is { Length: > 0 } block
             ? block
-            : CommanderShopDetail.Shortfall(hq, price);
+            : CommanderShopDetail.NoRoom(hq, choice.Definition) ?? CommanderShopDetail.Shortfall(hq, price);
     }
 
     /// <summary>
@@ -117,6 +117,7 @@ internal sealed partial class CommanderEconomyUi
         {
             CommanderBuildKind.Factory => service.SelectedProduction != null ? $"makes {CommanderGameAccess.GetVehicleLabel(service.SelectedProduction)}" : string.Empty,
             CommanderBuildKind.NavalDock => "ships, on the shore",
+            CommanderBuildKind.SupplyDepot => $"+{CommanderSupply.SupplyDepotGives} ground supply",
             _ => string.Empty,
         };
     }
@@ -139,6 +140,8 @@ internal sealed partial class CommanderEconomyUi
                 return $"Sells ships and has to stand at the water's edge. Level 1 has {CommanderNavalPurchaseService.GetLevelUnlockLabel(1)}.";
             case CommanderBuildKind.ResearchLab:
                 return "Research needs a lab, and runs faster with every further one.";
+            case CommanderBuildKind.SupplyDepot:
+                return $"Lets you field a larger army: +{CommanderSupply.SupplyDepotGives} ground supply, and as much again for each of two upgrades. If it is lost, so is its supply.";
             case CommanderBuildKind.LaunchSite:
                 return "Launches satellites, bought under YOURS. The enemy sees every rocket on its pad and can destroy it there. One per side.";
         }
@@ -177,6 +180,7 @@ internal sealed partial class CommanderEconomyUi
             CommanderBuildKind.Factory => service.Factories.Count,
             CommanderBuildKind.NavalDock => service.NavalDocks.Count,
             CommanderBuildKind.ResearchLab => CommanderEconomyService.CountResearchLabs(CommanderGameAccess.GetLocalHq()),
+            CommanderBuildKind.SupplyDepot => service.SupplyDepots.Count,
             CommanderBuildKind.LaunchSite => CommanderLaunchService.Instance?.GetStatus().Building != null ? 1 : 0,
             _ => CommanderShopDetail.CountOwned(choice.Definition),
         };
@@ -203,6 +207,7 @@ internal sealed partial class CommanderEconomyUi
 
         AddChoice(CommanderBuildKind.Factory, "Factory", Groups[1]);
         AddChoice(CommanderBuildKind.NavalDock, "Naval Dock", Groups[1]);
+        AddChoice(CommanderBuildKind.SupplyDepot, "Supply Depot", Groups[1]);
         if (CommanderEconomyService.ResearchEnabled)
         {
             AddChoice(CommanderBuildKind.ResearchLab, "Research Lab", Groups[1]);
@@ -309,13 +314,14 @@ internal sealed partial class CommanderEconomyUi
         }
 
         y = CommanderShopDetail.DrawFact(rect, y, "You have", CountStanding(choice) == 0 ? "none" : CountStanding(choice).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        y = CommanderShopDetail.DrawSupply(rect, y, hq, choice.Definition);
         y = CommanderShopDetail.DrawFact(rect, y, "Building it", $"{CommanderBuildTimes.Format(service.GetBuildSeconds(choice.Definition))} with one builder");
 
         string? reason = GetReason(choice, hq, price);
         bool armed = IsArmed(choice);
         int free = service.FreeBuilders.Count;
         CommanderTech? research = LockOf(choice, hq);
-        string note = research is CommanderTech missing ? CommanderResearchNeed.Describe(hq, missing) : reason != null ? CommanderShopDetail.Sentence(reason)
+        string note = research is CommanderTech missing ? CommanderResearchNeed.Describe(hq, missing) : reason != null ? CommanderShopDetail.Explain(hq, choice.Definition, reason)
             : armed ? "Click a clear spot on the ground."
             : hq != null && service.HasBlueprintWithoutBuilders(hq) ? "A blueprint waits for a builder. Buy an M12 Jackknife, or send one with a right click."
             : service.StatusText.Length > 0 ? service.StatusText
@@ -325,7 +331,11 @@ internal sealed partial class CommanderEconomyUi
         y = CommanderShopDetail.DrawNote(rect, y, note, reason != null) + 3f;
         const float buttonWidth = 160f;
         Rect button = new(rect.xMax - buttonWidth, y, buttonWidth, CommanderShopDetail.BuyRowHeight);
-        GUI.Label(new Rect(rect.x, y, button.x - rect.x - 8f, button.height), CommanderEconomyService.FundsLabel(price), CommanderUiTheme.Figure);
+        if (armed || !CommanderSupplyRaise.DrawButton(new Rect(rect.x, y, button.x - rect.x - 8f, button.height), hq, choice.Definition))
+        {
+            GUI.Label(new Rect(rect.x, y, button.x - rect.x - 8f, button.height), CommanderEconomyService.FundsLabel(price), CommanderUiTheme.Figure);
+        }
+
         if (Event.current.type == EventType.Repaint)
         {
             detailHeight = button.yMax - rect.y;

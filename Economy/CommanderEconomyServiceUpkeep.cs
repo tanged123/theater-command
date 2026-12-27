@@ -131,7 +131,7 @@ internal sealed partial class CommanderEconomyService
     {
         return CommanderFeatureGate.AdvancedFeaturesEnabled && PaysUpkeep(unit)
             ? GetHeldPrice(unit) * Mathf.Max(0f, CommanderSettings.UpkeepPercentPerMinute) / 100f
-                * UpkeepFactor(unit.NetworkHQ)
+                * UpkeepFactor(unit.NetworkHQ) * CommanderSupply.UpkeepFactor(unit)
             : 0f;
     }
 
@@ -270,7 +270,7 @@ internal sealed partial class CommanderEconomyService
                     continue;
                 }
 
-                upkeep += GetHeldPrice(unit) * rate;
+                upkeep += GetHeldPrice(unit) * rate * CommanderSupply.UpkeepFactor(unit);
                 if (unit is Building && stores != null)
                 {
                     RestockFromBase(hq, unit, stores, rangeMeters);

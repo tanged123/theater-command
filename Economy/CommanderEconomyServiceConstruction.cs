@@ -173,7 +173,7 @@ internal sealed partial class CommanderEconomyService
             ConstructionSite site = service.constructionSites[i];
             if (!ReferenceEquals(site.Hq, hq)
                 || IsIncomeKind(site.Kind)
-                || site.Kind == CommanderBuildKind.Factory
+                || site.Kind is CommanderBuildKind.Factory or CommanderBuildKind.SupplyDepot
                 || site.Definition.buildingType != type)
             {
                 continue;
@@ -949,6 +949,7 @@ internal sealed partial class CommanderEconomyService
         Quaternion rotation = facing ?? Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
         cost = BuildPriceFor(hq, cost);
         if (definition == null
+            || CommanderSupply.IsFull(hq, definition)
             || !HasBlueprintRoomAt(hq, position)
             || !preview.IsSiteAllowed(definition, position, hq, out _, kind == CommanderBuildKind.NavalDock, rotation)
             || !CommanderGameAccess.TrySpend(hq, cost))
@@ -1501,6 +1502,10 @@ internal sealed partial class CommanderEconomyService
             case CommanderBuildKind.ResearchLab:
                 built = SpawnResearchLab(hq, site.Site, site.Rotation);
                 StatusText = $"Research lab built. {CountResearchLabs(hq)} lab(s) now research at {CountResearchLabs(hq)}x speed.";
+                break;
+            case CommanderBuildKind.SupplyDepot:
+                built = SpawnSupplyDepot(hq, site.Site, site.Rotation);
+                StatusText = $"Supply Depot built. +{CommanderSupply.SupplyDepotGives} ground supply.";
                 break;
             case CommanderBuildKind.LaunchSite:
                 built = SpawnLaunchSite(hq, site.Site, site.Rotation);

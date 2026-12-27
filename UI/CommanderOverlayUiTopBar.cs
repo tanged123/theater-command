@@ -23,8 +23,10 @@ internal sealed partial class CommanderOverlayUi
     private static GUIStyle? incomeStyle;
 
     private readonly CommanderAssistUi assistUi = new();
+    private readonly CommanderSupplyUi supplyUi = new();
     private Rect topBarRect;
     private Rect topBarHintRect;
+    private float topBarSupplyX;
     private float topBarTabsX;
     private float topBarSettingsX;
     private string topBarIncome = string.Empty;
@@ -114,6 +116,12 @@ internal sealed partial class CommanderOverlayUi
         topBarRect = new Rect(0f, 0f, CommanderUiScale.Width, TopBarHeight);
         float tabs = TopBarTabWidth * (CommanderEconomyService.ResearchEnabled ? 4f : 3f);
         float money = TopBarFundsWidth + 12f;
+        topBarSupplyX = TopBarMargin + money;
+        if (CommanderSupplyUi.Shown)
+        {
+            money += CommanderSupplyUi.BarsWidth + 24f;
+        }
+
         topBarTabsX = Mathf.Max(TopBarMargin + money, Mathf.Round((CommanderUiScale.Width - tabs) * 0.5f));
         float right = AssistWidth + 68f + 96f + 4f + 28f + (DiplomacyShown ? 144f : 0f);
         topBarSettingsX = Mathf.Max(topBarTabsX + tabs + 12f, CommanderUiScale.Width - TopBarMargin - right);
@@ -142,6 +150,11 @@ internal sealed partial class CommanderOverlayUi
             incomeStyle ??= new GUIStyle(CommanderUiTheme.MutedLabel) { wordWrap = false, clipping = TextClipping.Clip };
             GUI.Label(new Rect(x + 146f, topBarRect.y, TopBarFundsWidth - 146f, TopBarHeight - 2f), income, incomeStyle);
             DrawIncomeTick(new Rect(x + 146f, topBarRect.yMax - 8f, Mathf.Min(incomeStyle.CalcSize(new GUIContent(income)).x, TopBarFundsWidth - 146f), 2f));
+        }
+
+        if (CommanderSupplyUi.Shown)
+        {
+            supplyUi.DrawBars(topBarSupplyX, TopBarHeight - 1f);
         }
 
         x = topBarTabsX;

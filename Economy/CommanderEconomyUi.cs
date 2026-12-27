@@ -44,6 +44,7 @@ internal sealed partial class CommanderEconomyUi
     {
         this.service = service;
         this.repairService = repairService;
+        Instance = this;
     }
 
     private enum Tab
@@ -53,6 +54,8 @@ internal sealed partial class CommanderEconomyUi
         Commanders,
         Money,
     }
+
+    internal static CommanderEconomyUi? Instance { get; private set; }
 
     internal bool Visible { get; private set; }
 
@@ -72,10 +75,33 @@ internal sealed partial class CommanderEconomyUi
             return;
         }
 
-        Visible = true;
-        helpVisible = false;
-        buildings.Refresh();
-        EnsurePosition();
+        Show();
+    }
+
+    /// <summary>Opens the list of buildings with one picked, ready to be placed when the side can pay for it.</summary>
+    internal void ShowNew(CommanderBuildKind kind, BuildingDefinition? structure)
+    {
+        if (!Visible)
+        {
+            Show();
+        }
+
+        tab = Tab.New;
+        productsOpen = false;
+        service.CancelBuild();
+        CollectChoices();
+        Choice? wanted = choices.Find(choice => choice.Kind == kind && (structure == null || ReferenceEquals(choice.Definition, structure)));
+        if (wanted == null)
+        {
+            return;
+        }
+
+        picked = wanted;
+        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+        if (GetReason(wanted, hq, PriceOf(wanted, hq)) == null)
+        {
+            Arm(wanted);
+        }
     }
 
     internal void Hide()
@@ -130,6 +156,14 @@ internal sealed partial class CommanderEconomyUi
         }
 
         return rowY;
+    }
+
+    private void Show()
+    {
+        Visible = true;
+        helpVisible = false;
+        buildings.Refresh();
+        EnsurePosition();
     }
 
     private void DrawWindow(int windowId)

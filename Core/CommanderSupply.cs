@@ -1,0 +1,589 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace GroundControlRts;
+
+/// <summary>
+/// How much a side can support at once. Ground, air and sea each have a supply; every unit takes some of it, stronger
+/// ones more, and bases and buildings raise it without an upper end.
+/// </summary>
+/// <remarks>
+/// The same for players and AI commanders, wherever the RTS rules are on. Losing a base or a building takes its supply
+/// away and no unit: a side over its limit buys nothing more of that kind, and what is over costs double upkeep.
+/// Supply trucks, builders, aces and the standing weapons a map starts with take nothing.
+/// </remarks>
+internal static class CommanderSupply
+{
+    /// <summary>What one level of these buildings adds, for the texts of their buttons too.</summary>
+    internal const int SupplyDepotGives = 20;
+    internal const int VehicleDepotGives = 10;
+    internal const int NavalDockGives = 5;
+    private const int HangarGives = 4;
+    private const int ShelterGives = 2;
+    private const int HelipadGives = 1;
+
+    /// <summary>The names of the buildings that raise the air supply when a side puts them up.</summary>
+    private const string Hangar = "Medium Aircraft Hangar";
+    private const string Shelter = "Hardened Aircraft Shelter";
+    private const string Helipad = "Helipad";
+
+    /// <summary>Points for a light vehicle, a drone or helicopter, and a boat.</summary>
+    private const int Light = 1;
+    private const int Medium = 2;
+    private const int Heavy = 3;
+    private const int StrongAircraft = 4;
+    private const int CapitalShip = 6;
+
+    /// <summary>A ship worth this much in the game counts as a capital ship, whatever its author filed it under.</summary>
+    private const float CapitalShipValue = 2500f;
+
+    /// <summary>The first seconds of a match, while the map's own units are still arriving.</summary>
+    private const float OpeningSeconds = 10f;
+
+    private static readonly Dictionary<UnitDefinition, int> Points = new();
+
+    /// <summary>Buildings that stood on the map when the match was first counted.</summary>
+    private static readonly HashSet<PersistentID> Original = new();
+    private static readonly Dictionary<FactionHQ, State> States = new();
+    private static readonly Dictionary<UnitDefinition, bool> DepotBuildings = new();
+
+    // Sides and kinds that were refused since they last had room, so that a queue that tries again says so once.
+    private static readonly HashSet<(FactionHQ, Kind)> Told = new();
+
+    private static bool originalRead;
+
+    internal enum Kind
+    {
+        None,
+        Ground,
+        Air,
+        Sea,
+    }
+
+    /// <summary>The level of each Supply Depot a side has standing; set by whoever keeps the list.</summary>
+    internal static System.Func<FactionHQ, IReadOnlyList<int>>? DepotLevels { get; set; }
+
+    private static bool IsOpening
+    {
+        get
+        {
+            MissionManager? manager = NetworkSceneSingleton<MissionManager>.i;
+            return manager == null || manager.MissionTime < OpeningSeconds;
+        }
+    }
+
+    /// <summary>Forgets the last match.</summary>
+    internal static void Reset()
+    {
+        Points.Clear();
+        Original.Clear();
+        States.Clear();
+        Told.Clear();
+        originalRead = false;
+    }
+
+    internal static Kind KindOf(UnitDefinition? definition)
+    {
+        return definition switch
+        {
+            VehicleDefinition => Kind.Ground,
+            BuildingDefinition { buildingType: BuildingType.DEF } => Kind.Ground,
+            ShipDefinition => Kind.Sea,
+            AircraftDefinition => CommanderPackRules.IsBoat(definition) ? Kind.Sea : Kind.Air,
+            _ => Kind.None,
+        };
+    }
+
+    /// <summary>What one unit takes of its supply.</summary>
+    internal static int PointsOf(UnitDefinition definition)
+    {
+        if (!Points.TryGetValue(definition, out int points))
+        {
+            points = definition switch
+            {
+                VehicleDefinition vehicle => Vehicle(vehicle),
+                ShipDefinition ship => Ship(ship),
+                AircraftDefinition aircraft => Aircraft(aircraft),
+                BuildingDefinition { buildingType: BuildingType.DEF } gun => CommanderPriceScale.IsLauncher(gun) || CommanderPriceScale.IsSuperweapon(gun) ? Heavy : Medium,
+                _ => 0,
+            };
+            Points[definition] = points;
+        }
+
+        return points;
+    }
+
+    /// <summary>The supply a side has of a kind, 0 where nothing is limited.</summary>
+    internal static int Limit(FactionHQ? hq, Kind kind)
+    {
+        return hq == null || kind == Kind.None || !CommanderFeatureGate.AdvancedFeaturesEnabled ? 0 : Of(hq).Limits[(int)kind];
+    }
+
+    /// <summary>What a side's units of a kind take, the blueprints of standing weapons included.</summary>
+    internal static int Used(FactionHQ hq, Kind kind)
+    {
+        return Of(hq).Used[(int)kind];
+    }
+
+    /// <summary>What is left of a kind's supply, 0 when the side is over it.</summary>
+    internal static int Free(FactionHQ? hq, Kind kind)
+    {
+        return hq == null ? 0 : Mathf.Max(0, Limit(hq, kind) - Used(hq, kind));
+    }
+
+    /// <summary>How many more units of this type the side can support, or -1 where nothing limits them.</summary>
+    internal static int RoomFor(FactionHQ? hq, UnitDefinition? definition)
+    {
+        Kind kind = KindOf(definition);
+        if (hq == null || definition == null || Limit(hq, kind) <= 0 || PointsOf(definition) == 0)
+        {
+            return -1;
+        }
+
+        int room = Free(hq, kind) / PointsOf(definition);
+        return kind == Kind.Air && CommanderSettings.AircraftPerSide > 0
+            ? Mathf.Min(room, Mathf.Max(0, CommanderSettings.AircraftPerSide - Of(hq).Aircraft))
+            : room;
+    }
+
+    /// <summary>What gives the side its supply of a kind. The list is good until the next call for the same side.</summary>
+    internal static IReadOnlyList<Entry> Sources(FactionHQ hq, Kind kind)
+    {
+        return Of(hq).Sources[(int)kind];
+    }
+
+    /// <summary>What takes the side's supply of a kind.</summary>
+    internal static IReadOnlyList<Entry> Uses(FactionHQ hq, Kind kind)
+    {
+        return Of(hq).Uses[(int)kind];
+    }
+
+    /// <summary>What every base a side holds adds.</summary>
+    internal static int BaseGives(Kind kind)
+    {
+        return kind switch
+        {
+            Kind.Ground => 20,
+            Kind.Air => 4,
+            _ => 2,
+        };
+    }
+
+    /// <summary>What a new building of this type adds and to which supply; nothing for most.</summary>
+    internal static (Kind Kind, int Gives) GivesOf(BuildingDefinition definition)
+    {
+        return definition.unitName switch
+        {
+            Hangar => (Kind.Air, HangarGives),
+            Shelter => (Kind.Air, ShelterGives),
+            Helipad => (Kind.Air, HelipadGives),
+            _ => IsVehicleDepot(definition) ? (Kind.Ground, VehicleDepotGives) : (Kind.None, 0),
+        };
+    }
+
+    /// <summary>What a unit's upkeep is multiplied by: 1, and up to 2 the further its side is over its supply.</summary>
+    internal static float UpkeepFactor(Unit unit)
+    {
+        Kind kind = KindOf(unit.definition);
+        FactionHQ? hq = unit.NetworkHQ;
+        int limit = Limit(hq, kind);
+        if (hq == null || limit <= 0 || PointsOf(unit.definition) == 0 || Original.Contains(unit.persistentID))
+        {
+            return 1f;
+        }
+
+        int used = Used(hq, kind);
+        return used <= limit ? 1f : 1f + ((used - limit) / (float)used);
+    }
+
+    /// <summary>"Ground 34 of 120", or nothing where there is no limit.</summary>
+    internal static string Describe(FactionHQ? hq, Kind kind)
+    {
+        int limit = Limit(hq, kind);
+        return hq == null || limit <= 0 ? string.Empty : $"{kind} {Used(hq, kind)} of {limit}";
+    }
+
+    /// <summary>True when a side has no room left for an ordinary unit of a kind.</summary>
+    internal static bool IsKindFull(FactionHQ? hq, Kind kind)
+    {
+        int limit = Limit(hq, kind);
+        return hq != null && limit > 0 && Used(hq, kind) + Medium > limit;
+    }
+
+    /// <summary>True when the side has no room for this unit. Tells the local player once until there is room again.</summary>
+    internal static bool IsFull(FactionHQ? hq, UnitDefinition? definition, bool tellPlayer = true)
+    {
+        Kind kind = KindOf(definition);
+        int limit = Limit(hq, kind);
+        if (hq == null || definition == null || limit <= 0)
+        {
+            return false;
+        }
+
+        if (RoomFor(hq, definition) != 0)
+        {
+            Told.Remove((hq, kind));
+            return false;
+        }
+
+        if (ReferenceEquals(hq, CommanderGameAccess.GetLocalHq()))
+        {
+            if (tellPlayer && Told.Add((hq, kind)))
+            {
+                CommanderNotice.Fail(Refusal(hq, definition));
+            }
+        }
+        else if (Told.Add((hq, kind)))
+        {
+            CommanderPlugin.Log.LogInfo($"{hq.faction?.factionName}: {Describe(hq, kind)} supply in use, no room for a {definition.unitName}.");
+        }
+
+        return true;
+    }
+
+    /// <summary>Why the unit can't be bought, with the numbers and what helps.</summary>
+    internal static string Refusal(FactionHQ hq, UnitDefinition definition)
+    {
+        Kind kind = KindOf(definition);
+        if (Free(hq, kind) >= PointsOf(definition))
+        {
+            return $"You have {Of(hq).Aircraft} aircraft, the most for one side in Settings (Performance).";
+        }
+
+        string more = kind switch
+        {
+            Kind.Ground => "Supply Depots, vehicle depots",
+            Kind.Air => "Hangars, shelters",
+            _ => "Naval docks",
+        };
+        string name = kind switch
+        {
+            Kind.Ground => "ground",
+            Kind.Air => "air",
+            _ => "sea",
+        };
+        return $"Not enough {name} supply: {Used(hq, kind)} of {Limit(hq, kind)} in use, and this takes {PointsOf(definition)}. {more} and bases add more.";
+    }
+
+    internal static bool IsVehicleDepot(UnitDefinition definition)
+    {
+        if (!DepotBuildings.TryGetValue(definition, out bool depot))
+        {
+            depot = definition.unitPrefab != null && definition.unitPrefab.GetComponentInChildren<VehicleDepot>(true) != null;
+            DepotBuildings[definition] = depot;
+        }
+
+        return depot;
+    }
+
+    private static int Vehicle(VehicleDefinition definition)
+    {
+        if (CommanderEconomyService.IsSupplyTruck(definition)
+            || CommanderEnemyCommanderService.IsBuilderVehicle(definition)
+            || definition.vehicleType == VehicleType.TRUCK)
+        {
+            return 0;
+        }
+
+        return CommanderPriceScale.IsNuclear(definition) ? Heavy
+            : CommanderEnemyCommanderService.IsFireControlVehicle(definition) ? Light
+            : definition.vehicleType switch
+            {
+                VehicleType.R_SAM => Heavy,
+                VehicleType.MBT or VehicleType.ART or VehicleType.AAA or VehicleType.IR_SAM => Medium,
+                _ => Light,
+            };
+    }
+
+    private static int Aircraft(AircraftDefinition definition)
+    {
+        if (CommanderPackRules.IsBoat(definition))
+        {
+            return Heavy;
+        }
+
+        if (CommanderPackRules.IsTopTier(definition)
+            || (CommanderPackRules.JobsOf(definition) & CommanderPackRules.AirJobs.Bomber) != 0)
+        {
+            return StrongAircraft;
+        }
+
+        bool drone = (CommanderPackRules.JobsOf(definition) & CommanderPackRules.AirJobs.Drone) != 0;
+        bool rotors = definition.unitPrefab != null && definition.unitPrefab.GetComponentInChildren<RotorShaft>(true) != null;
+        return drone || rotors ? Light : Medium;
+    }
+
+    private static int Ship(ShipDefinition definition)
+    {
+        if (CommanderPackRules.IsSubmarine(definition))
+        {
+            return Heavy;
+        }
+
+        return definition.value >= CapitalShipValue
+            ? CapitalShip
+            : definition.shipType switch
+            {
+                ShipType.CV or ShipType.LHA or ShipType.LFD => CapitalShip,
+                ShipType.DDG => Heavy,
+                ShipType.PB or ShipType.LC => Light,
+                _ => Medium,
+            };
+    }
+
+    private static State Of(FactionHQ hq)
+    {
+        if (!States.TryGetValue(hq, out State state))
+        {
+            States[hq] = state = new State();
+        }
+
+        // Several purchases can fall into one frame, but a unit bought shows only in the next one anyway.
+        if (state.Frame != Time.frameCount)
+        {
+            state.Frame = Time.frameCount;
+            Read(hq, state);
+        }
+
+        return state;
+    }
+
+    private static void Read(FactionHQ hq, State state)
+    {
+        NoteOriginal();
+        state.Clear();
+        int depots = 0;
+        int depotLevels = 0;
+        int docks = 0;
+        int dockLevels = 0;
+        int helipads = 0;
+        int shelters = 0;
+        int hangars = 0;
+        CommanderEconomyService? economy = CommanderEconomyService.Instance;
+        foreach (PersistentID id in hq.factionUnits ?? (IEnumerable<PersistentID>)System.Array.Empty<PersistentID>())
+        {
+            if (!id.TryGetUnit(out Unit unit) || unit.disabled || unit.definition == null)
+            {
+                continue;
+            }
+
+            bool original = Original.Contains(id);
+            if (unit is Building)
+            {
+                int dockLevel = economy?.GetNavalDockLevel(unit) ?? 0;
+                if (dockLevel > 0)
+                {
+                    docks++;
+                    dockLevels += dockLevel;
+                }
+                else if (IsVehicleDepot(unit.definition))
+                {
+                    depots++;
+                    depotLevels += CommanderEconomyService.GetDepotLevel(unit);
+                }
+                else if (!original)
+                {
+                    helipads += unit.definition.unitName == Helipad ? 1 : 0;
+                    shelters += unit.definition.unitName == Shelter ? 1 : 0;
+                    hangars += unit.definition.unitName == Hangar ? 1 : 0;
+                }
+            }
+
+            if (original || (unit is Aircraft aircraft && CommanderAces.IsAce(aircraft)))
+            {
+                continue;
+            }
+
+            state.Aircraft += unit is Aircraft && !CommanderPackRules.IsBoat(unit.definition) ? 1 : 0;
+            state.Use(unit.definition);
+        }
+
+        if (CommanderEconomyService.Blueprints is { } blueprints)
+        {
+            foreach (CommanderEconomyService.ConstructionSite site in blueprints)
+            {
+                if (ReferenceEquals(site.Hq, hq))
+                {
+                    state.Use(site.Definition);
+                }
+            }
+        }
+
+        int bases = CommanderVictoryService.CountBases(hq);
+        IReadOnlyList<int>? supplyDepots = DepotLevels?.Invoke(hq);
+        int supplyDepotLevels = 0;
+        for (int i = 0; i < (supplyDepots?.Count ?? 0); i++)
+        {
+            supplyDepotLevels += supplyDepots![i];
+        }
+
+        state.Add(Kind.Ground, "Bases", bases, BaseGives(Kind.Ground) * bases);
+        state.Add(Kind.Ground, "Supply Depots", supplyDepots?.Count ?? 0, SupplyDepotGives * supplyDepotLevels);
+        state.Add(Kind.Ground, "Vehicle depots", depots, VehicleDepotGives * depotLevels);
+        state.Add(Kind.Air, "Bases", bases, BaseGives(Kind.Air) * bases);
+        state.Add(Kind.Air, "Aircraft hangars", hangars, HangarGives * hangars);
+        state.Add(Kind.Air, "Aircraft shelters", shelters, ShelterGives * shelters);
+        state.Add(Kind.Air, "Helipads", helipads, HelipadGives * helipads);
+        state.Add(Kind.Sea, "Bases", bases, BaseGives(Kind.Sea) * bases);
+        state.Add(Kind.Sea, "Naval docks", docks, NavalDockGives * dockLevels);
+        AddStart(state, Kind.Ground, 40);
+        AddStart(state, Kind.Air, 12);
+        AddStart(state, Kind.Sea, 4);
+    }
+
+    /// <summary>What every side has without any building. A side that a map starts with more units than that supports gets
+    /// the difference on top for the whole match, so that nobody begins over the limit.</summary>
+    private static void AddStart(State state, Kind kind, int start)
+    {
+        int index = (int)kind;
+        if (state.Start[index] == 0 || IsOpening)
+        {
+            state.Start[index] = Mathf.Max(start, state.Start[index], state.Used[index] - state.Limits[index]);
+        }
+
+        state.Add(kind, "Headquarters", 1, state.Start[index]);
+    }
+
+    /// <summary>Remembers the buildings the map starts with. A guest who joins later takes what stands then, which only
+    /// changes the numbers on the guest's own screen: the host decides what can be bought.</summary>
+    private static void NoteOriginal()
+    {
+        if (originalRead && !IsOpening)
+        {
+            return;
+        }
+
+        originalRead = true;
+        foreach (FactionHQ side in FactionRegistry.GetAllHQs())
+        {
+            foreach (PersistentID id in side?.factionUnits ?? (IEnumerable<PersistentID>)System.Array.Empty<PersistentID>())
+            {
+                if (id.TryGetUnit(out Unit unit) && unit is Building)
+                {
+                    Original.Add(id);
+                }
+            }
+        }
+    }
+
+    /// <summary>The heading a unit counts under in <see cref="Uses"/>.</summary>
+    private static string GroupOf(UnitDefinition definition)
+    {
+        return definition switch
+        {
+            BuildingDefinition => "Standing weapons",
+            VehicleDefinition { vehicleType: VehicleType.MBT } => "Tanks",
+            VehicleDefinition { vehicleType: VehicleType.ART } => "Artillery",
+            VehicleDefinition { vehicleType: VehicleType.R_SAM } => "Radar SAMs",
+            VehicleDefinition { vehicleType: VehicleType.AAA or VehicleType.IR_SAM } => "Short-range air defence",
+            VehicleDefinition => "Carriers and light vehicles",
+            AircraftDefinition when CommanderPackRules.IsBoat(definition) => "Submarines",
+            AircraftDefinition => PointsOf(definition) switch
+            {
+                Light => "Helicopters and drones",
+                Medium => "Jets and propeller aircraft",
+                _ => "Bombers and superplanes",
+            },
+            ShipDefinition ship when CommanderPackRules.IsSubmarine(ship) => "Submarines",
+            _ => PointsOf(definition) switch
+            {
+                Light => "Boats",
+                Medium => "Corvettes and frigates",
+                Heavy => "Destroyers",
+                _ => "Capital ships",
+            },
+        };
+    }
+
+    /// <summary>One line of the supply panel: "Tanks", how many, and what they take or give together.</summary>
+    internal readonly struct Entry
+    {
+        internal Entry(string label, int count, int supply)
+        {
+            Label = label;
+            Count = count;
+            Supply = supply;
+        }
+
+        internal string Label { get; }
+
+        internal int Count { get; }
+
+        internal int Supply { get; }
+    }
+
+    /// <summary>One side's supply as it was read this frame, by <see cref="Kind"/>.</summary>
+    private sealed class State
+    {
+        private const int Kinds = 4;
+
+        internal State()
+        {
+            for (int i = 0; i < Kinds; i++)
+            {
+                Sources[i] = new List<Entry>();
+                Uses[i] = new List<Entry>();
+            }
+        }
+
+        internal int Frame { get; set; } = -1;
+
+        internal int Aircraft { get; set; }
+
+        /// <summary>What the side had without buildings when it was first read; kept for the match.</summary>
+        internal int[] Start { get; } = new int[Kinds];
+
+        internal int[] Limits { get; } = new int[Kinds];
+
+        internal int[] Used { get; } = new int[Kinds];
+
+        internal List<Entry>[] Sources { get; } = new List<Entry>[Kinds];
+
+        internal List<Entry>[] Uses { get; } = new List<Entry>[Kinds];
+
+        internal void Clear()
+        {
+            Aircraft = 0;
+            for (int i = 0; i < Kinds; i++)
+            {
+                Limits[i] = 0;
+                Used[i] = 0;
+                Sources[i].Clear();
+                Uses[i].Clear();
+            }
+        }
+
+        internal void Add(Kind kind, string label, int count, int supply)
+        {
+            Limits[(int)kind] += supply;
+            if (supply > 0)
+            {
+                Sources[(int)kind].Add(new Entry(label, count, supply));
+            }
+        }
+
+        internal void Use(UnitDefinition definition)
+        {
+            Kind kind = KindOf(definition);
+            int points = kind == Kind.None ? 0 : PointsOf(definition);
+            if (points == 0)
+            {
+                return;
+            }
+
+            Used[(int)kind] += points;
+            string label = GroupOf(definition);
+            List<Entry> uses = Uses[(int)kind];
+            for (int i = 0; i < uses.Count; i++)
+            {
+                if (uses[i].Label == label)
+                {
+                    uses[i] = new Entry(label, uses[i].Count + 1, uses[i].Supply + points);
+                    return;
+                }
+            }
+
+            uses.Add(new Entry(label, 1, points));
+        }
+    }
+}

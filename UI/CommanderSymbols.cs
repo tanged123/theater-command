@@ -83,6 +83,7 @@ internal static class CommanderSymbols
             CommanderBuildKind.FuelExchange => Named("fuel_depot"),
             CommanderBuildKind.GasTerminal => Named("gas_terminal"),
             CommanderBuildKind.ResearchLab => Named("lab"),
+            CommanderBuildKind.SupplyDepot => Named("supply_depot"),
             CommanderBuildKind.LaunchSite => Named("launch_site"),
             _ => null,
         };

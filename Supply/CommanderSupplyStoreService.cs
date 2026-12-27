@@ -237,7 +237,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
     {
         // In children too: a Rearmer names its Unit in a serialized field, so it need not sit on the
         // unit's own object, and a floating supply pallet is exactly the kind of prefab that nests it.
-        return unit == null || unit.disabled || CommanderEconomyService.IsIncomeBuildingUnit(unit)
+        return unit == null || unit.disabled || CommanderEconomyService.IsIncomeBuildingUnit(unit) || CommanderEconomyService.IsSupplyDepot(unit)
             ? null
             : unit.GetComponentInChildren<Rearmer>();
     }
@@ -257,7 +257,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
     {
         // The Fuel Exchange and the Gas Export Terminal wear fuel prefabs but are income only: no
         // shelf, no BUY, the same as a gold mine.
-        if (unit == null || unit.disabled || CommanderEconomyService.IsIncomeBuildingUnit(unit))
+        if (unit == null || unit.disabled || CommanderEconomyService.IsIncomeBuildingUnit(unit) || CommanderEconomyService.IsSupplyDepot(unit))
         {
             return false;
         }
