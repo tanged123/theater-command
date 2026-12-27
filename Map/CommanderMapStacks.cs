@@ -5,42 +5,38 @@ using UnityEngine.UI;
 namespace GroundControlRts;
 
 /// <summary>
-/// Keeps the marks on the command view's map and on the game's full map apart: units of one kind at one place are one mark with a number,
-/// beside the other kinds. Only ground units, ships and parked aircraft; a flying aircraft's mark shows its heading and stays by itself.
+/// Keeps the marks on the command view's map and on the game's full map apart: units of one side that would touch are one mark,
+/// with the symbol of the most common kind and a number. Only ground units, ships and parked aircraft; a flying aircraft's mark shows its heading and stays by itself.
 /// </summary>
 internal static class CommanderMapStacks
 {
     /// <summary>The command view's map draws unit marks this much larger than the game does.</summary>
     internal const float MarkScale = 1.4f;
 
-    private const string BadgeName = "Stack Count";
     private const float SecondsBetweenLooks = 0.25f;
     private const float ZoomStep = 0.03f;
     private const float GameIconPixels = 15f;
     private const float ParkedBelowMeters = 5f;
 
-    private static readonly CommanderMapStackLayout Layout = new();
-    private static readonly List<CommanderMapStackLayout.Mark> Marks = new();
-    private static readonly List<UnitMapIcon> Icons = new();
-    private static readonly Dictionary<UnitMapIcon, CommanderMapStackLayout.Mark> Placed = new();
-    private static readonly Dictionary<UnitMapIcon, object?> LastFirsts = new();
+    private static readonly CommanderMarkLayout Layout = new();
+    private static readonly List<CommanderMarkLayout.Mark> Marks = new();
     private static readonly Dictionary<UnitMapIcon, Text> Badges = new();
     private static readonly HashSet<MapIcon> Picked = new();
-    private static readonly Color BadgeEdge = new(0.02f, 0.02f, 0.02f);
-    private static readonly Color BadgeText = new(0.95f, 0.95f, 0.95f);
 
+    private static Dictionary<UnitMapIcon, CommanderMarkLayout.Mark> placed = new();
+    private static Dictionary<UnitMapIcon, CommanderMarkLayout.Mark> placedBefore = new();
     private static float nextLook;
     private static float width = 1f;
     private static int pickedCount;
 
     /// <summary>
-    /// How wide a vehicle's mark is on the screen. Measured, because other plugins draw the marks larger than the game does, and stacks
+    /// How wide a vehicle's mark is on the screen. Measured, because other plugins draw the marks larger than the game does, and groups
     /// worked out for smaller marks would cover each other.
     /// </summary>
     private static float markPixels = GameIconPixels * MarkScale;
     private static float widestSeen;
 
-    /// <summary>Works out the stacks a few times a second, and at once when the map is zoomed or a unit is picked on it.</summary>
+    /// <summary>Works out the groups a few times a second, and at once when the map is zoomed or a unit is picked on it.</summary>
     internal static void Tick(DynamicMap map)
     {
         if (map.mapImage == null)
@@ -72,47 +68,39 @@ internal static class CommanderMapStacks
 
         nextLook = Time.unscaledTime + SecondsBetweenLooks;
         Marks.Clear();
-        Icons.Clear();
-        Placed.Clear();
+        (placed, placedBefore) = (placedBefore, placed);
+        placed.Clear();
         width = widthNow;
         for (int i = 0; i < map.mapIcons.Count; i++)
         {
             if (map.mapIcons[i] is UnitMapIcon icon && icon != null && icon.iconImage != null && CanStack(icon))
             {
-                // The game's own place, not the drawn one: a mark moved into a row must not count as standing there.
+                // The game's own place, not the drawn one: a mark moved to its group's middle must not count as standing there.
                 Vector3 place = TruePlace(icon, map);
-                LastFirsts.TryGetValue(icon, out object? lastFirst);
-                CommanderMapStackLayout.Mark mark = new()
+                if (!placedBefore.TryGetValue(icon, out CommanderMarkLayout.Mark mark))
                 {
-                    Owner = icon,
-                    Side = icon.unit.NetworkHQ,
-                    Kind = commandView ? (icon.iconImage.sprite, CommanderSelectionService.Instance?.IsSelected(icon.unit) == true)
-                        : Picked.Contains(icon) || ReferenceEquals(icon.unit, own) ? icon
-                        : icon.iconImage.sprite,
-                    LastFirst = lastFirst,
-                    Position = new Vector2(place.x, place.y) / width,
-                };
+                    mark = new CommanderMarkLayout.Mark();
+                }
+
+                mark.Side = icon.unit.NetworkHQ;
+                mark.Class = ClassOf(icon.unit, commandView && CommanderSelectionService.Instance?.IsSelected(icon.unit) == true);
+                mark.Alone = !commandView && (Picked.Contains(icon) || ReferenceEquals(icon.unit, own));
+                mark.Kind = icon.iconImage.sprite;
+                mark.Position = new Vector2(place.x, place.y) / width;
                 Marks.Add(mark);
-                Icons.Add(icon);
-                Placed[icon] = mark;
+                placed[icon] = mark;
             }
         }
 
         Layout.Arrange(Marks);
-        LastFirsts.Clear();
-        for (int i = 0; i < Marks.Count; i++)
-        {
-            LastFirsts[Icons[i]] = Marks[i].First;
-        }
     }
 
     /// <summary>The map closed: every mark goes back to its own place at its next update.</summary>
     internal static void Clear()
     {
         Marks.Clear();
-        Icons.Clear();
-        Placed.Clear();
-        LastFirsts.Clear();
+        placed.Clear();
+        placedBefore.Clear();
         Picked.Clear();
         nextLook = 0f;
         foreach (Text badge in Badges.Values)
@@ -129,29 +117,29 @@ internal static class CommanderMapStacks
     /// <summary>Another mark stands for this one, so it is neither drawn nor clicked.</summary>
     internal static bool IsFolded(MapIcon icon)
     {
-        return icon is UnitMapIcon unitIcon && Placed.TryGetValue(unitIcon, out CommanderMapStackLayout.Mark mark) && Icons[mark.Lead] != unitIcon;
+        return icon is UnitMapIcon unitIcon && placed.TryGetValue(unitIcon, out CommanderMarkLayout.Mark mark) && mark.Lead != mark;
     }
 
     /// <summary>Collects the units a mark stands for, itself included.</summary>
     internal static void CollectUnits(UnitMapIcon icon, List<Unit> units)
     {
         units.Clear();
-        if (!Placed.TryGetValue(icon, out CommanderMapStackLayout.Mark wanted))
+        if (!placed.TryGetValue(icon, out CommanderMarkLayout.Mark wanted))
         {
             units.Add(icon.unit);
             return;
         }
 
-        for (int i = 0; i < Marks.Count; i++)
+        foreach (KeyValuePair<UnitMapIcon, CommanderMarkLayout.Mark> pair in placed)
         {
-            if (Marks[i].Lead == wanted.Lead && Icons[i] != null && Icons[i].unit != null)
+            if (pair.Value.Lead == wanted.Lead && pair.Key != null && pair.Key.unit != null)
             {
-                units.Add(Icons[i].unit);
+                units.Add(pair.Key.unit);
             }
         }
     }
 
-    /// <summary>Draws one mark the way the stacks want it, after the game has placed it.</summary>
+    /// <summary>Draws one mark the way the groups want it, after the game has placed it.</summary>
     internal static void Apply(UnitMapIcon icon, float mapScale)
     {
         Transform transform = icon.iconImage.transform;
@@ -160,26 +148,37 @@ internal static class CommanderMapStacks
             widestSeen = Mathf.Max(widestSeen, transform.localScale.x * mapScale);
         }
 
-        if (!Placed.TryGetValue(icon, out CommanderMapStackLayout.Mark mark))
+        if (!placed.TryGetValue(icon, out CommanderMarkLayout.Mark mark))
         {
             ShowBadge(icon, 1);
             return;
         }
 
-        CommanderMapStackLayout.Mark lead = Marks[mark.Lead];
-        if (lead.Moved)
-        {
-            // In the width of the last look: a zoom since then has not moved the places yet.
-            transform.localPosition = new Vector3(lead.Drawn.x * width, lead.Drawn.y * width, 0f);
-        }
-
-        if (Icons[mark.Lead] != icon)
+        if (mark.Lead != mark)
         {
             transform.localScale = Vector3.zero;
             return;
         }
 
+        if (mark.Count > 1)
+        {
+            // In the width of the last look: a zoom since then has not moved the places yet.
+            transform.localPosition = new Vector3(mark.Middle.x * width, mark.Middle.y * width, 0f);
+        }
+
         ShowBadge(icon, mark.Count);
+    }
+
+    /// <summary>Which units may share a mark: not a parked aircraft with a tank, a ship with a truck or a selected unit with others.</summary>
+    internal static int ClassOf(Unit unit, bool selected)
+    {
+        return (unit is Aircraft ? 1 : unit is Ship ? 2 : 0) + (selected ? 3 : 0);
+    }
+
+    /// <summary>An aircraft in the air has a mark of its own, and so has an ace.</summary>
+    internal static bool FliesAlone(Unit unit)
+    {
+        return unit is Aircraft aircraft && (aircraft.radarAlt >= ParkedBelowMeters || CommanderAces.IsAce(aircraft));
     }
 
     private static bool CanStack(UnitMapIcon icon)
@@ -190,7 +189,7 @@ internal static class CommanderMapStacks
             return false;
         }
 
-        return unit is not Aircraft aircraft || (aircraft.radarAlt < ParkedBelowMeters && !CommanderAces.IsAce(aircraft));
+        return !FliesAlone(unit);
     }
 
     /// <summary>Where the game puts the mark: an enemy where it was last seen, not where it is.</summary>
@@ -217,46 +216,10 @@ internal static class CommanderMapStacks
         Transform mark = icon.iconImage.transform;
         if (!known)
         {
-            // One from an earlier look at the map is still there, switched off.
-            Transform? earlier = mark.Find(BadgeName);
-            text = earlier != null ? earlier.GetComponent<Text>() : MakeBadge(mark);
+            text = CommanderMarkBadge.For(mark, 1f);
             Badges[icon] = text;
         }
 
-        Transform badge = text.transform;
-        text.gameObject.SetActive(true);
-
-        // Upright at the same corner, also on a mark that is turned.
-        badge.rotation = Quaternion.identity;
-        Vector3 corner = Quaternion.Inverse(mark.localRotation) * new Vector3(0.36f, -0.36f, 0f);
-        badge.localPosition = corner;
-        string wanted = count > 99 ? "99+" : count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        if (text.text != wanted)
-        {
-            text.text = wanted;
-        }
-    }
-
-    private static Text MakeBadge(Transform mark)
-    {
-        // The mark is one unit wide, so the badge is laid out in pixels of a 32 pixel wide mark and scaled down.
-        // No box behind it, only a dark edge, so that it goes with marks that are outlines themselves.
-        GameObject label = new(BadgeName, typeof(RectTransform), typeof(Text), typeof(Outline));
-        RectTransform rect = (RectTransform)label.transform;
-        rect.SetParent(mark, false);
-        rect.localScale = Vector3.one / 32f;
-        rect.sizeDelta = new Vector2(32f, 20f);
-        Outline edge = label.GetComponent<Outline>();
-        edge.effectColor = BadgeEdge;
-        edge.effectDistance = new Vector2(1.5f, 1.5f);
-        Text text = label.GetComponent<Text>();
-        text.font = CommanderUiTheme.TextFont;
-        text.fontSize = 18;
-        text.color = BadgeText;
-        text.alignment = TextAnchor.MiddleCenter;
-        text.horizontalOverflow = HorizontalWrapMode.Overflow;
-        text.verticalOverflow = VerticalWrapMode.Overflow;
-        text.raycastTarget = false;
-        return text;
+        CommanderMarkBadge.Show(text, mark, 1f, count);
     }
 }
