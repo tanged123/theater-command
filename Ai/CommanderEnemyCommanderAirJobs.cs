@@ -33,10 +33,15 @@ internal sealed partial class CommanderEnemyCommanderService
     private const int RecentLaunches = 6;
     private const float RecentWeight = 0.25f;
 
+    /// <summary>Superplanes one side has up at once, and the seconds before it launches the next.</summary>
+    private const int SuperplaneLimit = 2;
+    private const float SuperplaneSeconds = 300f;
+
     private static readonly Dictionary<AircraftDefinition, float> GroundArmaments = new();
 
     private readonly List<float> airWeights = new();
     private readonly Dictionary<FactionHQ, Queue<AircraftDefinition>> recentLaunches = new();
+    private readonly Dictionary<FactionHQ, float> nextSuperplaneAt = new();
 
     /// <summary>
     /// How well an aircraft does a job, 0 (not its job) to 1: what kind of aircraft it is, times how well its
@@ -207,6 +212,11 @@ internal sealed partial class CommanderEnemyCommanderService
             return false;
         }
 
+        if (CommanderPackRules.IsSuperplane(definition))
+        {
+            return HasRoomForSuperplane(hq);
+        }
+
         if (CommanderPackRules.UseOf(definition) != CommanderPackRules.AirUse.Rare)
         {
             return true;
@@ -223,6 +233,22 @@ internal sealed partial class CommanderEnemyCommanderService
         int room = CommanderPackRules.RareLimit(GetAirborneLimit()) - rare;
         return flying < CommanderPackRules.RareSquadron
             && room >= (flying > 0 ? 1 : CommanderPackRules.RareSquadron);
+    }
+
+    private bool HasRoomForSuperplane(FactionHQ hq)
+    {
+        if (nextSuperplaneAt.TryGetValue(hq, out float next) && Time.timeSinceLevelLoad < next)
+        {
+            return false;
+        }
+
+        int flying = 0;
+        foreach (KeyValuePair<AircraftDefinition, int> owned in airframesOwned)
+        {
+            flying += CommanderPackRules.IsSuperplane(owned.Key) ? owned.Value : 0;
+        }
+
+        return flying < SuperplaneLimit;
     }
 
     /// <summary>
@@ -299,6 +325,11 @@ internal sealed partial class CommanderEnemyCommanderService
 
     private void NoteLaunch(FactionHQ hq, AircraftDefinition definition)
     {
+        if (CommanderPackRules.IsSuperplane(definition))
+        {
+            nextSuperplaneAt[hq] = Time.timeSinceLevelLoad + SuperplaneSeconds;
+        }
+
         if (!recentLaunches.TryGetValue(hq, out Queue<AircraftDefinition> recent))
         {
             recent = new Queue<AircraftDefinition>();

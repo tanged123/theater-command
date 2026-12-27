@@ -1,5 +1,16 @@
 ﻿# Changelog
 
+## Theater Command 0.16.0
+
+- New research: Superweapon Programme (STRATEGIC, after Enrichment Programme). It unlocks superplanes for launch from your airfields, for you and for AI commanders. The other side is warned when it is finished.
+- An AI commander has at most two superplanes up at once and waits five minutes between two launches. Which aircraft count as superplanes comes from Equalizer 2.7.11; without it nothing changes.
+- An AI commander with money to spare builds up to four research labs instead of two.
+
+## Theater Command 0.15.1
+
+- AI commanders no longer fill their artillery with one launcher when the enemy is far away: at most a third of the guns are of one type, and the money goes elsewhere.
+- A launcher that only fires at ships, such as the MSV BrahMos, is bought only once enemy ships have been seen, at most one for each of them, and no longer counts as a gun for the army.
+
 ## Theater Command 0.15.0
 
 - SETTINGS has five pages: GAME, CAMERA, SCREEN, KEYS and HELP. Every key is listed once, with what it does, and can be changed there.

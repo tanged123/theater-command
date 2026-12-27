@@ -211,6 +211,9 @@ internal enum CommanderTech
 
     // ECONOMY: Fuel Efficiency's twin for ammunition.
     MunitionEfficiency,
+
+    // STRATEGIC: superplanes.
+    SuperweaponProgramme,
 }
 
 /// <summary>
@@ -231,7 +234,7 @@ internal sealed partial class CommanderEconomyService
     internal const float ResearchLabBuildCost = 600f;
 
     /// <summary>Follows the enum's last member: add new techs at its end.</summary>
-    internal const int TechCount = (int)CommanderTech.MunitionEfficiency + 1;
+    internal const int TechCount = (int)CommanderTech.SuperweaponProgramme + 1;
 
     internal static readonly string[] ResearchBranchNames = { "ARMY", "AIR DEFENCE", "AIR", "ECONOMY", "INTEL", "STRATEGIC", "NAVAL" };
 
@@ -270,6 +273,10 @@ internal sealed partial class CommanderEconomyService
 
     /// <summary>Income a minute at which an AI commander builds its second research lab.</summary>
     private const float EnemySecondLabIncome = 600f;
+
+    /// <summary>Labs an AI commander builds with money to spare, and the money that counts as that for each lab above two.</summary>
+    private const int RichLabs = 4;
+    private const float RichLabFunds = 10000f;
 
     /// <summary>How long Counter-Battery Radar keeps a gun that hit you on your contact list.</summary>
     private const float CounterBatterySeconds = 30f;
@@ -503,6 +510,9 @@ internal sealed partial class CommanderEconomyService
 
         // ECONOMY: beside Fuel Efficiency.
         new("Munition Efficiency", "Ammunition bought for your bases costs {0}% less per level.", -0.13f, 3, 2, 3, (int)CommanderTech.RefineryOptimisation),
+
+        // STRATEGIC: superplanes. Late in the branch, but without the bomb.
+        new("Superweapon Programme", "Unlocks superplanes for launch from your airfields. The enemy is warned when it is finished.", 0f, 5, 3, 1, (int)CommanderTech.EnrichmentProgramme),
     };
 
     private static readonly AccessTools.FieldRef<TargetDetector, float> VisualRangeRef = AccessTools.FieldRefAccess<TargetDetector, float>("visualRange");
@@ -535,6 +545,7 @@ internal sealed partial class CommanderEconomyService
         CommanderTech.RadarCalibration,
         CommanderTech.SignalsIntelligence,
         CommanderTech.EnrichmentProgramme,
+        CommanderTech.SuperweaponProgramme,
         CommanderTech.LeanUpkeep,
         CommanderTech.ResearchEfficiency,
         CommanderTech.StratolanceProgramme,
@@ -728,6 +739,11 @@ internal sealed partial class CommanderEconomyService
     /// <summary>The tech a vehicle or aircraft waits on, or null.</summary>
     internal static CommanderTech? GetRequiredTech(UnitDefinition definition)
     {
+        if (definition is AircraftDefinition aircraft && CommanderPackRules.IsSuperplane(aircraft))
+        {
+            return CommanderTech.SuperweaponProgramme;
+        }
+
         return definition.unitName switch
         {
             "MSV Ballistic Missile Launcher" or "MSV Nuclear Ballistic Missile Launcher" => CommanderTech.BallisticMissiles,
@@ -1065,6 +1081,22 @@ internal sealed partial class CommanderEconomyService
         if (tech == CommanderTech.TacticalClearance || tech == CommanderTech.StrategicClearance)
         {
             CommanderEscalationPatches.OnClearanceResearched(hq, tech == CommanderTech.StrategicClearance);
+        }
+
+        if (tech == CommanderTech.SuperweaponProgramme)
+        {
+            WarnOfSuperweapons(hq);
+        }
+    }
+
+    private static void WarnOfSuperweapons(FactionHQ hq)
+    {
+        foreach (FactionHQ other in FactionRegistry.GetAllHQs())
+        {
+            if (other != hq)
+            {
+                TellFaction(other, $"Warning: {hq.faction?.factionName ?? "the enemy"} has finished its Superweapon Programme. Expect superplanes.");
+            }
         }
     }
 
@@ -1578,7 +1610,7 @@ internal sealed partial class CommanderEconomyService
 
     /// <summary>
     /// An AI commander's labs, beside its home base (any held land base where there is none): one as soon as its home income stands (its rung
-    /// sits right after it), a second at <see cref="EnemySecondLabIncome"/>. The price,
+    /// sits right after it), a second at <see cref="EnemySecondLabIncome"/>, and up to <see cref="RichLabs"/> while money lies idle. The price,
     /// 0 when the rung is closed, so the reserve and the build ask the same question.
     /// </summary>
     private float GetEnemyLabCost(FactionHQ hq, out BuildingDefinition? lab, out GlobalPosition anchor)
@@ -1593,7 +1625,7 @@ internal sealed partial class CommanderEconomyService
         }
 
         float income = GetIncomePerMinute(hq);
-        int wanted = income >= EnemySecondLabIncome ? 2 : 1;
+        int wanted = income >= EnemySecondLabIncome ? 2 + Mathf.Clamp((int)(hq.factionFunds / RichLabFunds), 0, RichLabs - 2) : 1;
         if (CountResearchLabs(hq) + CountBlueprints(hq, CommanderBuildKind.ResearchLab) >= wanted)
         {
             return 0f;

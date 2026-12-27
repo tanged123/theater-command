@@ -27,6 +27,10 @@ internal sealed partial class CommanderEnemyCommanderService
     /// this power, so that it buys the second best more often than a CHALLENGING one.</summary>
     private const float NormalJudgement = 0.5f;
 
+    /// <summary>The most of the army's guns that may be of one type, and how many of it are always allowed.</summary>
+    private const float MaxShareOfOneGun = 0.34f;
+    private const int MinGunsOfOneType = 2;
+
     private readonly List<(VehicleDefinition Definition, float Weight)> vehicleOdds = new();
     private readonly Dictionary<VehicleDefinition, int> vehiclesOwned = new();
     private readonly Dictionary<FactionHQ, Queue<VehicleDefinition>> recentVehicles = new();
@@ -89,6 +93,36 @@ internal sealed partial class CommanderEnemyCommanderService
         return counterBuying
             ? weight
             : Mathf.Pow(weight, NormalJudgement) * GetPlanWeight(plan, definition.vehicleType);
+    }
+
+    /// <summary>How many guns the army should have by now.</summary>
+    private int GunsWanted()
+    {
+        return Mathf.Max(ChallengingMinArtillery, Mathf.CeilToInt(ownedCombat * ChallengingArtilleryShare));
+    }
+
+    /// <summary>
+    /// True when the side has enough of this one gun. With the enemy far away a single long-range launcher can be
+    /// the only gun that reaches, and it must not fill the army's whole share. A launcher that only fires at ships
+    /// is worth one for each enemy ship that has been seen.
+    /// </summary>
+    private bool IsGunTypeFull(VehicleDefinition definition)
+    {
+        vehiclesOwned.TryGetValue(definition, out int owned);
+        return owned >= (CommanderPackRules.FiresAtShipsOnly(definition)
+            ? CountShipsSeen()
+            : Mathf.Max(MinGunsOfOneType, Mathf.CeilToInt(GunsWanted() * MaxShareOfOneGun)));
+    }
+
+    private int CountShipsSeen()
+    {
+        int ships = 0;
+        foreach (KeyValuePair<UnitDefinition, int> entry in opposition)
+        {
+            ships += entry.Key is ShipDefinition ? entry.Value : 0;
+        }
+
+        return ships;
     }
 
     /// <summary>One gun, by what it does against the opposition. Null when no gun is for sale.</summary>

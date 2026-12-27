@@ -327,7 +327,7 @@ internal sealed partial class CommanderEnemyCommanderService
     {
         VehicleDefinition? gun = ChooseGun(hq);
         int owned = CountOwnedType(VehicleType.ART);
-        if (gun == null || owned >= Mathf.Max(ChallengingMinArtillery, Mathf.CeilToInt(ownedCombat * ChallengingArtilleryShare)))
+        if (gun == null || owned >= GunsWanted())
         {
             return 0f;
         }
@@ -343,8 +343,9 @@ internal sealed partial class CommanderEnemyCommanderService
             TotalPurchases++;
             CommanderPlugin.Log.LogInfo(
                 $"Enemy commander ({hq.faction.name}, CHALLENGING) bought {CommanderGameAccess.GetVehicleLabel(gun)} for {cost:0} "
-                    + $"({owned + 1} gun(s) to {ownedCombat} fighting vehicles){DescribeChoice(gun)}.");
-            if (++owned >= Mathf.Max(ChallengingMinArtillery, Mathf.CeilToInt(ownedCombat * ChallengingArtilleryShare)))
+                    + $"({CountOwnedType(VehicleType.ART)} gun(s) to {ownedCombat} fighting vehicles){DescribeChoice(gun)}.");
+            owned = CountOwnedType(VehicleType.ART);
+            if (owned >= GunsWanted())
             {
                 break;
             }
