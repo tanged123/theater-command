@@ -29,6 +29,7 @@ internal sealed class CommanderRightClick
     private int openedForSelection;
     private Spot spot;
     private System.Action? soleOrder;
+    private bool ignoreClick;
 
     internal CommanderRightClick(CommanderSelectionService selectionService, CommanderMoveService moveService, CommanderOrderMenu menu)
     {
@@ -59,6 +60,18 @@ internal sealed class CommanderRightClick
         pressed = true;
         opened = false;
         pressedAt = Time.unscaledTime;
+    }
+
+    /// <summary>
+    /// Opens the list for a question that a left click raised, such as a landing place that is no
+    /// good. The button is still down then, and letting it go must not count as a click beside the list.
+    /// </summary>
+    internal void Ask(Vector2 mousePosition, string heading, IReadOnlyList<CommanderOrderMenu.Line> answers)
+    {
+        Cancel();
+        ignoreClick = true;
+        openedForSelection = selectionService.SelectionRevision;
+        menu.Open(mousePosition, heading, answers);
     }
 
     /// <summary>Per frame while <see cref="OwnsMouse"/>.</summary>
@@ -106,7 +119,9 @@ internal sealed class CommanderRightClick
             return;
         }
 
-        menu.Tick(mousePosition, released, CommanderShortcutInput.IsUp(CommanderSettings.PrimaryAction));
+        bool clicked = CommanderShortcutInput.IsUp(CommanderSettings.PrimaryAction);
+        menu.Tick(mousePosition, released, clicked && !ignoreClick);
+        ignoreClick &= CommanderShortcutInput.IsPressed(CommanderSettings.PrimaryAction);
     }
 
     internal void Cancel()

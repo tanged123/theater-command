@@ -8,6 +8,9 @@ namespace GroundControlRts;
 /// </summary>
 internal sealed partial class CommanderSupplyHeliService
 {
+    /// <summary>How far from its LZ a helicopter may land; beyond, a load is no longer where it was wanted.</summary>
+    internal const float LandingSearchMeters = 300f;
+
     /// <summary>
     /// Where <c>AIHeloTakeoffState</c> hands over to combat (radar altitude over 20 m). A refused
     /// handover returns before the state's <c>Hover</c> call, so holding past this leaves nothing
@@ -32,8 +35,6 @@ internal sealed partial class CommanderSupplyHeliService
     private const int TouchdownSearchesPerPass = 6;
     private const int MaxRejectedTouchdowns = 36;
 
-    /// <summary>How far from its LZ a helicopter may land; beyond, a load is no longer where it was wanted.</summary>
-    private const float LandingSearchMeters = 300f;
     private const float LandingSpotCheckSeconds = 3f;
 
     /// <summary>Closer than this it is on its way down, and a new spot would only make it wander.</summary>
@@ -141,8 +142,9 @@ internal sealed partial class CommanderSupplyHeliService
     /// Lands the helicopter on the nearest spot to its LZ that <see cref="CommanderLandingGround"/>
     /// finds good, instead of the base game's random points. The spot is looked at again on the way
     /// in, since a vehicle or a wreck may stand on it by then, and changed if it has gone bad. False
-    /// when there is none within reach: the base game's search and <see cref="KeepTouchdownLevel"/>
-    /// do what they can.
+    /// when there is none within reach. A player's run then comes home with its load
+    /// (<see cref="HasGivenUp"/>); for an AI commander's the base game's search and
+    /// <see cref="KeepTouchdownLevel"/> do what they can, since nobody is there to pick another LZ.
     /// </summary>
     private static bool HoldLandingSpot(object destination, Aircraft aircraft, CargoMission mission)
     {
@@ -154,7 +156,12 @@ internal sealed partial class CommanderSupplyHeliService
         if (mission.LandingSpot is GlobalPosition current)
         {
             string? fault = GetLandingSpotFault(aircraft, mission, current);
-            if (fault != null)
+            if (fault != null && mission.FailedLandingSpots.Count >= MaxFailedLandingSpots)
+            {
+                // Low over ground that is level: a few metres' fall is better than wandering on.
+                mission.HoverUnload = true;
+            }
+            else if (fault != null)
             {
                 CommanderPlugin.Log.LogInfo($"{CommanderGameAccess.GetUnitLabel(aircraft)} gives up its landing spot: {fault}.");
                 ReleaseLandingSpot(aircraft, mission);
@@ -163,9 +170,8 @@ internal sealed partial class CommanderSupplyHeliService
 
         if (mission.LandingSpot == null)
         {
-            if (mission.FailedLandingSpots.Count >= MaxFailedLandingSpots
-                || !CommanderLandingGround.TryFindNearest(
-                    aircraft, mission.Target, LandingSearchMeters, spot => IsLandingSpotTaken(aircraft, mission, spot), out GlobalPosition found))
+            if (!CommanderLandingGround.TryFindNearest(
+                    aircraft.maxRadius, aircraft, mission.Target, LandingSearchMeters, spot => IsLandingSpotTaken(aircraft, mission, spot), out GlobalPosition found))
             {
                 // At 90 deg the base game's search takes any better point; at 0 it would keep the spot just given up.
                 mission.NoLandingSpot = true;
@@ -223,7 +229,7 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         mission.NextLandingSpotCheckAt = Time.timeSinceLevelLoad + LandingSpotCheckSeconds;
-        CommanderLandingGround.Problem problem = CommanderLandingGround.Judge(aircraft, ref spot);
+        CommanderLandingGround.Problem problem = CommanderLandingGround.Judge(aircraft.maxRadius, aircraft, ref spot);
         return problem == CommanderLandingGround.Problem.None ? null : problem.ToString();
     }
 

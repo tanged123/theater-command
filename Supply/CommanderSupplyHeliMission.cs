@@ -2024,6 +2024,9 @@ internal sealed partial class CommanderSupplyHeliService
 
         internal bool Airdrop { get; }
 
+        /// <summary>Every load aboard has a parachute, so the run may still become an airdrop.</summary>
+        internal bool CanDrop { get; set; }
+
         internal string SupportSummary { get; }
 
         internal bool UseOtherAirfields { get; }
@@ -2033,7 +2036,7 @@ internal sealed partial class CommanderSupplyHeliService
         internal string GetTargetPrompt()
         {
             string targetType = Airdrop ? "airdrop point" : "landing point";
-            return $"Click a {targetType} in the 3D world. The game's Cancel binding cancels.";
+            return $"Click a {targetType} in the world or on the map. The game's Cancel binding cancels.";
         }
     }
 
