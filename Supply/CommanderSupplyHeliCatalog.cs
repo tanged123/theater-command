@@ -214,7 +214,7 @@ internal sealed partial class CommanderSupplyHeliService
     internal static bool HasParachute(UnitDefinition unit)
     {
         return unit.IsAirdroppable
-            && (unit.unitPrefab.GetComponent<Unit>() is not Container container || ContainerParachuteField?.GetValue(container) as GameObject != null);
+            && (unit.unitPrefab.GetComponent<Unit>() is not Container container || (ContainerParachuteField?.GetValue(container) as GameObject) != null);
     }
 
     private static CargoAircraftOption? CreateAircraftOption(AircraftDefinition? definition)

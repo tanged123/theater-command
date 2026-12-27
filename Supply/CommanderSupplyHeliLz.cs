@@ -313,6 +313,15 @@ internal sealed partial class CommanderSupplyHeliService
         return waited > StuckOverLzSeconds;
     }
 
+    /// <summary>
+    /// How far short of the zone the first of several loads leaves the aircraft, so that the middle one
+    /// comes down on it. Never outside the ring the drop happens in.
+    /// </summary>
+    private static float FixedWingStickLead(int loads, float speed, float dropRadius)
+    {
+        return Mathf.Min((loads - 1) * 0.5f * FixedWingDropIntervalSeconds * speed, dropRadius * 0.9f);
+    }
+
     private static void RestartCargoApproach(CargoMission mission)
     {
         mission.TargetOverrideActive = true;
@@ -428,15 +437,6 @@ internal sealed partial class CommanderSupplyHeliService
         pendingLzAircraft = null;
         ApplyLz(aircraft, target);
         return true;
-    }
-
-    /// <summary>
-    /// How far short of the zone the first of several loads leaves the aircraft, so that the middle one
-    /// comes down on it. Never outside the ring the drop happens in.
-    /// </summary>
-    private static float FixedWingStickLead(int loads, float speed, float dropRadius)
-    {
-        return Mathf.Min((loads - 1) * 0.5f * FixedWingDropIntervalSeconds * speed, dropRadius * 0.9f);
     }
 
     /// <summary>
