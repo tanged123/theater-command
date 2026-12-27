@@ -7,11 +7,6 @@
 - Both sides are told of a rocket on its pad, its liftoff and the base a strike is aimed at. The rocket stands on the pad for 7 minutes and can be destroyed there. The price is not paid back.
 - AI commanders research it, buy launches and attack the enemy's rocket on its pad.
 - Star Front's own free launches are off for these pads only. Without the mod, or after an update that changes it, the launch site and its research are left out and the log says so once.
-
-## Theater Command 0.31.2
-
-## Theater Command 0.32.1
-
 - Research that opens units names them, such as the superplanes and ships of the Superweapon Programme. The tooltip lists every one.
 
 ## Theater Command 0.32.0
