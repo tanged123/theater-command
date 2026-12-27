@@ -568,6 +568,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
         {
             // Each time the window opens the mission picks the preset again until a click says otherwise.
             presetChosenByPlayer = false;
+            ForgetHangarLoadout();
             RefreshOptions();
         }
         else

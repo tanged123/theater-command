@@ -674,6 +674,11 @@ internal sealed partial class CommanderAirCommandService
             SelectedPresetIndex = presets.Count > 0 ? 0 : -1;
         }
 
+        if (WearHangarLoadout(option))
+        {
+            return;
+        }
+
         if (AdvancedLoadout)
         {
             // Generating the role presets ran the pylon allocator, so the airframe is currently
