@@ -110,6 +110,7 @@ internal sealed class CommanderMarkerView
         sum = default;
         together = 0;
         strongest = 0f;
+
         // A lost aircraft keeps the heading it was last seen with.
         if (OnScreen && !lost && unit is Aircraft && unit.definition.mapOrient)
         {
