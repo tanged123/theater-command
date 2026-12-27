@@ -14,19 +14,22 @@ namespace GroundControlRts;
 internal sealed partial class CommanderAirCommandUi
 {
     internal const int WindowId = 0x434F4143;
-    private const int DetailSlot = 2;
-    private const float DefaultDetailWidth = 440f;
-    private const float MinDetailWidth = 380f;
-    private const float MinLoadoutHeight = 180f;
-    private const float AirbaseRowHeight = 28f;
+    private const float Inset = 10f;
 
-    private static readonly Vector2 MinSize = new(740f, 700f);
+    /// <summary>An aircraft needs more lines than a vehicle, so this panel may grow taller than the others.</summary>
+    private const float MostHeight = 700f;
+    private const float MinListHeight = 110f;
+    private const float OwnLoadoutHeight = 180f;
+    private const float AirbaseRowHeight = 24f;
+    private const float TaskRowHeight = 30f;
+
+    private static readonly Vector2 MinSize = new(360f, 420f);
 
     private static GUIStyle? placeStyle;
 
     private readonly CommanderAirCommandService service;
     private readonly CommanderShopList list = new("air");
-    private Rect windowRect = new(0f, 0f, 820f, 760f);
+    private Rect windowRect = new(0f, 0f, CommanderBuyTabs.PanelWidth, MostHeight);
     private Vector2 presetScroll;
     private Vector2 loadoutDropdownScroll;
     private Vector2 airbaseScroll;
@@ -35,6 +38,10 @@ internal sealed partial class CommanderAirCommandUi
     private bool positionInitialized;
 
     private bool helpVisible;
+
+    /// <summary>How tall the picked aircraft's part and the whole panel came out when they were last drawn.</summary>
+    private float sortieHeight = 380f;
+    private float wantedHeight = MostHeight;
 
     internal CommanderAirCommandUi(CommanderAirCommandService service)
     {
@@ -139,7 +146,7 @@ internal sealed partial class CommanderAirCommandUi
             _ = CommanderTacticalMapService.Instance?.Open();
         }
 
-        Vector2 size = CommanderWindowScale.Size(WindowId, CommanderPanelLayout.SideSize(CommanderBuyTabs.PanelWidth), MinSize);
+        Vector2 size = CommanderWindowScale.Size(WindowId, CommanderPanelLayout.SideSize(CommanderBuyTabs.PanelWidth, wantedHeight, Mathf.Max(MostHeight, sortieHeight + MinListHeight + 60f)), MinSize);
         if (!positionInitialized)
         {
             windowRect = CommanderPanelLayout.Left(size);
@@ -208,31 +215,40 @@ internal sealed partial class CommanderAirCommandUi
 
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && openHardpointGroup < 0 && cargoListSlot < 0 && !service.AwaitingAreaSelection && Supply?.AwaitingTargetSelection != true;
-        float y = 36f;
+        float y = 34f;
+        CommanderBuyTabs.Draw(CommanderBuyTabs.Kind.Air);
         if (helpVisible)
         {
             y += CommanderUiTheme.DrawHelpOverlay(
-                new Rect(12f, y, windowRect.width - 24f, 104f),
-                "Pick an aircraft, then its task, its loadout and the airfield it leaves from. The task picks a fitting loadout until you choose one yourself. A yellow line above the button says when the aircraft cannot do its task. An aircraft told to stay ready waits on the ground for your order. CARGO and RESCUE need an aircraft with a hold or a sling hook.") + 10f;
+                new Rect(Inset, y, windowRect.width - (Inset * 2f), 104f),
+                "Pick an aircraft, then its task, its loadout and the airfield it leaves from. The task picks a fitting loadout until you choose one yourself. A yellow line above the button says when the aircraft cannot do its task. An aircraft told to stay ready waits on the ground for your order. CARGO and RESCUE need an aircraft with a hold or a sling hook.") + 8f;
         }
 
-        DrawPlace(new Rect(320f, y, windowRect.width - 332f, 26f));
-        y = CommanderBuyTabs.Draw(y, windowRect.width, CommanderBuyTabs.Kind.Air);
-        float maxDetail = windowRect.width - 320f;
-        float detailWidth = CommanderWindowScale.Section(WindowId, DetailSlot, DefaultDetailWidth, MinDetailWidth, maxDetail);
-        float height = windowRect.height - y - 14f;
+        float width = windowRect.width - (Inset * 2f);
+        if (service.HangarFilter != null)
+        {
+            DrawPlace(new Rect(Inset, y, width, 26f));
+            y += 32f;
+        }
+
+        float lower = service.SelectedOption != null ? sortieHeight + 6f + Inset : Inset;
+        wantedHeight = y + Mathf.Max(MinListHeight, list.WantedHeight) + lower;
+        float listHeight = Mathf.Max(MinListHeight, windowRect.height - y - lower);
         CommanderShopList.Row? clicked = list.Draw(
-            new Rect(12f, y, windowRect.width - 24f - detailWidth - 14f, height), service.SelectedOption?.Definition, "No airfield of yours can send an aircraft now.");
+            new Rect(Inset, y, width, listHeight), service.SelectedOption?.Definition, "No airfield of yours can send an aircraft now.");
         if (clicked != null)
         {
             Select(clicked.Definition);
         }
 
-        Rect right = new(windowRect.width - 12f - detailWidth, y, detailWidth, height);
-        CommanderWindowScale.Splitter(WindowId, DetailSlot, new Rect(right.x - 11f, y, 8f, height), alongX: true, inverted: true, detailWidth, MinDetailWidth, maxDetail);
         if (service.SelectedOption != null)
         {
-            DrawSortie(right, oldEnabled);
+            Rect sortie = new(Inset, y + listHeight + 6f, width, sortieHeight);
+            float end = DrawSortie(sortie, oldEnabled);
+            if (Event.current.type == EventType.Repaint)
+            {
+                sortieHeight = end - sortie.y;
+            }
         }
 
         GUI.enabled = oldEnabled;
@@ -243,12 +259,7 @@ internal sealed partial class CommanderAirCommandUi
     /// <summary>Which hangar the panel was opened from, with the way back to every airfield.</summary>
     private void DrawPlace(Rect rect)
     {
-        if (service.HangarFilter == null)
-        {
-            return;
-        }
-
-        const float buttonWidth = 130f;
+        const float buttonWidth = 120f;
         placeStyle ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight };
         CommanderUiTheme.FitLineLabel(new Rect(rect.x, rect.y, rect.width - buttonWidth - 10f, rect.height), service.GetHangarFilterLabel().ToUpperInvariant(), placeStyle);
         if (CommanderUiTheme.Press(new Rect(rect.xMax - buttonWidth, rect.y, buttonWidth, rect.height), "ALL AIRFIELDS", CommanderUiTheme.Button))
@@ -301,54 +312,41 @@ internal sealed partial class CommanderAirCommandUi
         }
     }
 
-    /// <summary>Everything about the picked aircraft, top to bottom: task, loadout, airfield, launch.</summary>
-    private void DrawSortie(Rect rect, bool oldEnabled)
+    /// <summary>Everything about the picked aircraft, top to bottom: task, loadout, airfield, launch. Returns the y under it.</summary>
+    private float DrawSortie(Rect rect, bool oldEnabled)
     {
         CommanderAirCommandService.AirMissionOption option = service.SelectedOption!;
         AircraftDefinition definition = option.Definition;
-        float y = CommanderShopDetail.DrawHead(rect, definition, CommanderAirCommandService.GetAircraftLabel(definition), GroupOf(definition), 76f);
         int owned = CommanderShopDetail.CountOwned(definition);
-        y = CommanderShopDetail.DrawFact(rect, y, "You have", owned == 0 ? "none" : owned.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        string name = CommanderAirCommandService.GetAircraftLabel(definition);
+        float y = CommanderShopDetail.DrawHead(rect, name, owned > 0 ? $"YOU HAVE {owned}" : GroupOf(definition), definition.description);
         y = DrawTask(rect, y);
         if (job == Job.Cargo)
         {
-            DrawCargoRun(rect, y, oldEnabled);
-            return;
+            return DrawCargoRun(rect, y, oldEnabled);
         }
 
         if (job == Job.Rescue)
         {
-            DrawRescue(rect, y, oldEnabled);
-            return;
+            return DrawRescue(rect, y, oldEnabled);
         }
 
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
         string warning = CommanderEconomyService.IsResearchLocked(hq, definition) ? CommanderResearchNeed.Describe(hq, definition) : service.LaunchWarning;
-        float warningHeight = warning.Length > 0
-            ? CommanderUiTheme.WarningLabel.CalcHeight(new GUIContent(warning), rect.width) + 4f
-            : 0f;
-        const float buttonBlock = 34f + 24f + 44f;
-        float airbaseHeight = 20f + (Mathf.Clamp(service.Airbases.Count, 1, 3) * AirbaseRowHeight);
-        float loadoutHeight = Mathf.Max(MinLoadoutHeight, rect.yMax - y - 24f - 32f - airbaseHeight - 8f - buttonBlock - warningHeight - 8f);
-        y = DrawLoadoutSection(rect.x, y, rect.width, loadoutHeight, out Rect loadoutPanel);
-        y = DrawAirbaseSection(rect.x, y, rect.width, airbaseHeight);
-        if (!CommanderNetwork.IsGuest)
+        y = DrawLoadoutSection(rect.x, y, rect.width, OwnLoadoutHeight, out Rect loadoutPanel);
+        y = DrawAirbaseSection(rect.x, y, rect.width, AirbasesHeight(service.Airbases.Count));
+        y = CommanderShopDetail.DrawNote(rect, y, warning, warning: true);
+        if (service.AwaitingAreaSelection || service.WaitingInFlights > 0 || service.StatusText.Length > 0)
         {
-            service.LaunchCount = CommanderShopDetail.DrawHowMany(rect, y, service.LaunchCount, CommanderAirCommandService.MostInFlight);
+            DrawStatus(new Rect(rect.x, y, rect.width, 20f));
+            y += 22f;
         }
 
-        y += 34f;
-        if (warning.Length > 0)
-        {
-            GUI.Label(new Rect(rect.x, y, rect.width, warningHeight), warning, CommanderUiTheme.WarningLabel);
-            y += warningHeight;
-        }
-
-        DrawStatus(new Rect(rect.x, y, rect.width, 22f));
-        y += 24f;
-        DrawLaunch(new Rect(rect.x, y, rect.width, 40f), oldEnabled);
+        y += 3f;
+        DrawLaunch(new Rect(rect.x, y, rect.width, CommanderShopDetail.BuyRowHeight), oldEnabled);
         GUI.enabled = oldEnabled;
         DrawLoadoutDropdown(loadoutPanel);
+        return y + CommanderShopDetail.BuyRowHeight;
     }
 
     private void DrawStatus(Rect rect)
@@ -374,18 +372,25 @@ internal sealed partial class CommanderAirCommandUi
 
     private void DrawLaunch(Rect rect, bool oldEnabled)
     {
+        if (!CommanderNetwork.IsGuest)
+        {
+            service.LaunchCount = CommanderShopDetail.DrawHowMany(rect.x, rect.y, rect.height, service.LaunchCount, CommanderAirCommandService.MostInFlight);
+        }
+
         // The number being decided on stands beside the button that spends it.
         float supply = service.GetMissingSupplyCost();
         float cost = (service.SelectedLaunchCost * service.LaunchCount) + supply;
         string breakdown = supply > 0f
             ? $"{service.GetLaunchCostLabel()}  |  plus {CommanderEconomyService.FundsLabel(supply)} for fuel and ammo the depots here lack"
             : service.GetLaunchCostLabel();
-        GUI.Label(new Rect(rect.x, rect.y, rect.width - 196f, rect.height), new GUIContent(cost <= 0f ? "Free" : CommanderEconomyService.FundsLabel(cost), breakdown), CommanderUiTheme.Figure);
+        const float buttonWidth = 160f;
+        float priceX = rect.x + CommanderShopDetail.HowManyWidth + 12f;
+        GUI.Label(new Rect(priceX, rect.y, rect.xMax - buttonWidth - 8f - priceX, rect.height), new GUIContent(cost <= 0f ? "Free" : CommanderEconomyService.FundsLabel(cost), breakdown), CommanderUiTheme.Figure);
         bool choosing = service.AwaitingAreaSelection;
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
         if (!choosing && service.SelectedOption is { } locked && CommanderEconomyService.IsResearchLocked(hq, locked.Definition))
         {
-            CommanderResearchNeed.DrawButton(new Rect(rect.xMax - 190f, rect.y, 190f, rect.height), hq, locked.Definition);
+            CommanderResearchNeed.DrawButton(new Rect(rect.xMax - buttonWidth, rect.y, buttonWidth, rect.height), hq, locked.Definition);
             return;
         }
 
@@ -393,7 +398,7 @@ internal sealed partial class CommanderAirCommandUi
         string label = choosing ? "CANCEL"
             : CommanderAirCommandService.RequiresMissionArea(service.SelectedMode) ? "PICK AREA ›"
             : "LAUNCH ›";
-        if (CommanderUiTheme.Press(new Rect(rect.xMax - 190f, rect.y, 190f, rect.height), label, choosing ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(new Rect(rect.xMax - buttonWidth, rect.y, buttonWidth, rect.height), label, choosing ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
         {
             if (choosing)
             {
@@ -411,13 +416,11 @@ internal sealed partial class CommanderAirCommandUi
     /// <summary>What the aircraft is for, then how high and how far around the point it works.</summary>
     private float DrawTask(Rect rect, float y)
     {
-        GUI.Label(new Rect(rect.x, y, rect.width, 18f), "TASK", CommanderUiTheme.Caption);
-        y += 20f;
         const int columns = 3;
         float width = (rect.width - (6f * (columns - 1))) / columns;
         Rect Place(int i)
         {
-            return new Rect(rect.x + ((i % columns) * (width + 6f)), y + ((i / columns) * 34f), width, 30f);
+            return new Rect(rect.x + ((i % columns) * (width + 6f)), y + ((i / columns) * TaskRowHeight), width, TaskRowHeight - 4f);
         }
 
         int tasks = CommanderAirTasks.All.Length;
@@ -433,7 +436,7 @@ internal sealed partial class CommanderAirCommandUi
         }
 
         DrawOtherTasks(Place(tasks), Place(tasks + 1));
-        y += (((tasks + 1 + columns) / columns) * 34f) + 4f;
+        y += (((tasks + 1 + columns) / columns) * TaskRowHeight) + 2f;
         if (job != Job.Flight || !CommanderAirCommandService.RequiresMissionArea(service.SelectedMode))
         {
             return y;
@@ -450,7 +453,7 @@ internal sealed partial class CommanderAirCommandUi
             }
 
             CommanderUiTheme.FitLineLabel(new Rect(rect.xMax - 80f, y, 80f, 24f), CommanderAirCommandService.FormatTargetAltitude(service.SelectedTargetAltitude), CommanderUiTheme.Label);
-            y += 28f;
+            y += 24f;
         }
 
         GUI.Label(new Rect(rect.x, y, 96f, 24f), "Area", CommanderUiTheme.MutedLabel);
@@ -461,11 +464,11 @@ internal sealed partial class CommanderAirCommandUi
         }
 
         CommanderUiTheme.FitLineLabel(new Rect(rect.xMax - 80f, y, 80f, 24f), $"{service.SelectedMissionRadiusKm:0} km", CommanderUiTheme.Label);
-        y += 28f;
+        y += 26f;
         if (service.SelectedMode == CommanderAirCommandService.AirCommandMode.AirGuard)
         {
             CommanderAirCommandService.TargetOrdnance = CommanderUiTheme.Check(
-                new Rect(rect.x, y, rect.width, 28f), CommanderAirCommandService.TargetOrdnance, "Shoot at missiles too", CommanderUiTheme.Toggle);
+                new Rect(rect.x, y, rect.width, 26f), CommanderAirCommandService.TargetOrdnance, "Shoot at missiles too", CommanderUiTheme.Toggle);
             y += 32f;
         }
 
@@ -531,6 +534,12 @@ internal sealed partial class CommanderAirCommandUi
         return y + height + 8f;
     }
 
+    /// <summary>The room for a caption and up to three airfields.</summary>
+    private static float AirbasesHeight(int count)
+    {
+        return 18f + (Mathf.Clamp(count, 1, 3) * AirbaseRowHeight);
+    }
+
     /// <summary>Where it leaves from. One row when the panel was opened from a hangar.</summary>
     private float DrawAirbaseSection(float x, float y, float width, float height)
     {
@@ -550,7 +559,7 @@ internal sealed partial class CommanderAirCommandUi
         GUI.Label(new Rect(rect.x, rect.y, rect.width, 18f), caption, CommanderUiTheme.Caption);
         placeStyle ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight };
         GUI.Label(new Rect(rect.x, rect.y, rect.width - 10f, 18f), "DISTANCE FROM YOUR VIEW", placeStyle);
-        Rect view = new(rect.x, rect.y + 20f, rect.width, rect.height - 20f);
+        Rect view = new(rect.x, rect.y + 18f, rect.width, rect.height - 18f);
         float content = count * AirbaseRowHeight;
         bool scrolls = content > view.height + 1f;
         float rowWidth = view.width - (scrolls ? 16f : 0f);
@@ -580,6 +589,6 @@ internal sealed partial class CommanderAirCommandUi
         }
 
         GUI.EndScrollView();
-        return rect.yMax + 8f;
+        return rect.yMax + 6f;
     }
 }

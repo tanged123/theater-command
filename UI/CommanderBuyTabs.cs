@@ -10,11 +10,10 @@ namespace GroundControlRts;
 internal static class CommanderBuyTabs
 {
     /// <summary>Every buying panel has this width, so that a tab changes what is in it and nothing else.</summary>
-    internal const float PanelWidth = 860f;
+    internal const float PanelWidth = 400f;
 
-    internal const float Height = 32f;
-
-    private const float TabWidth = 96f;
+    private const float FirstTab = 58f;
+    private const float TabWidth = 66f;
     private static readonly string[] Names = { "GROUND", "AIR", "SEA" };
 
     internal enum Kind
@@ -30,26 +29,23 @@ internal static class CommanderBuyTabs
     /// <summary>The kind that opened last, which the BUY button and its key come back to.</summary>
     internal static Kind Last { get; set; }
 
-    /// <summary>Draws the tabs with <paramref name="current"/> lit. Returns the y under them.</summary>
-    internal static float Draw(float y, float width, Kind current)
+    /// <summary>Draws the tabs into the panel's title bar, with <paramref name="current"/> lit.</summary>
+    internal static void Draw(Kind current)
     {
         if (CommanderDraftService.IsDraftMission)
         {
             // A draft has nothing to buy: its vehicles and its aircraft have buttons of their own.
-            return y + Height + 6f;
+            return;
         }
 
         Last = current;
         for (int i = 0; i < Names.Length; i++)
         {
             Kind kind = (Kind)i;
-            if (CommanderUiTheme.PressTab(new Rect(12f + (i * TabWidth), y, TabWidth, Height - 4f), Names[i], kind == current) && kind != current)
+            if (CommanderUiTheme.PressTab(new Rect(FirstTab + (i * TabWidth), 2f, TabWidth, 24f), Names[i], kind == current) && kind != current)
             {
                 Open?.Invoke(kind);
             }
         }
-
-        CommanderUiTheme.DrawRule(new Rect(12f + (Names.Length * TabWidth), y + Height - 5f, width - 24f - (Names.Length * TabWidth), 1f));
-        return y + Height + 6f;
     }
 }

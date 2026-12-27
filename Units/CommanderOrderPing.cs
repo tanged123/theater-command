@@ -57,7 +57,7 @@ internal static class CommanderOrderPing
                     : new Color(0.2f, 0.85f, 0.82f, 1f - progress);
 
             Vector3 screen = camera.WorldToScreenPoint(Pings[i].Position.ToLocalPosition());
-            if (screen.z > 0f)
+            if (screen.z > 0f && !CommanderScreenCover.Hides(CommanderUiScale.ScreenToGui(screen)))
             {
                 DrawRing(CommanderUiScale.ScreenToGui(screen), size, color);
             }

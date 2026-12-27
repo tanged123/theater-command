@@ -105,11 +105,14 @@ internal static class CommanderSettings
     // Dragged window edges and section bars, "id:slot=size;...". See CommanderWindowScale.
     internal static string WindowSizes { get => Get("UI", "WindowSizes", string.Empty); set => Set("UI", "WindowSizes", value); }
 
-    // A new key since the UI went to native scale (was UI/TacticalMapSize, in 2/3-scale units).
-    internal static float TacticalMapSize { get => Get("UI", "TacticalMapPixels", 540f); set => Set("UI", "TacticalMapPixels", value); }
+    // One-time reset of the window sizes dragged before the panels became one column. See CommanderWindowScale.Load.
+    internal static bool WideWindowsCleared { get => Get("UI", "WideWindowsCleared", false); set => Set("UI", "WideWindowsCleared", value); }
+
+    // A new key since the map is small by default (was UI/TacticalMapPixels, 540).
+    internal static float TacticalMapSize { get => Get("UI", "MapHeightPixels", 320f); set => Set("UI", "MapHeightPixels", value); }
 
     // The compact map is no longer square: this is its width, TacticalMapSize its height.
-    internal static float TacticalMapWidth { get => Get("UI", "TacticalMapWidthPixels", TacticalMapSize); set => Set("UI", "TacticalMapWidthPixels", value); }
+    internal static float TacticalMapWidth { get => Get("UI", "MapWidthPixels", TacticalMapSize); set => Set("UI", "MapWidthPixels", value); }
 
     // Renamed from MapDragSensitivity because the meaning changed: the pan is now driven by real
     // cursor pixels against the map's on-screen scale, so 1.0 means the map sticks to the cursor.

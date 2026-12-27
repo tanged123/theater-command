@@ -12,7 +12,7 @@ internal sealed partial class CommanderOverlayUi
 {
     private const float SelectionWidth = 860f;
     private const float SelectionMinWidth = 680f;
-    private const float LeaveButtonWidth = 190f;
+    private const float LeaveButtonWidth = 150f;
 
     private static GUIStyle? keyCapStyle;
 
@@ -20,6 +20,7 @@ internal sealed partial class CommanderOverlayUi
     private readonly Action leaveCommander;
     private SidePanel? openSidePanel;
     private Rect footerRect;
+    private float footerWidth = 900f;
 
     /// <summary>The right edge of the open side panel, 0 without one.</summary>
     internal float SidePanelRight
@@ -34,6 +35,9 @@ internal sealed partial class CommanderOverlayUi
     /// <summary>The height of the selection panel, 0 while nothing is selected.</summary>
     internal float SelectionHeight => selectionService.SelectedUnits.Count == 0 ? 0f : barDrawn ? barRect.height : selectionBarRect.height;
 
+    /// <summary>Where NOWT draws the selection, empty while it doesn't.</summary>
+    internal Rect BarArea => barDrawn ? barRect : default;
+
     private static GUIStyle KeyCapStyle => keyCapStyle ??= new GUIStyle(CommanderUiTheme.Caption)
     {
         alignment = TextAnchor.MiddleCenter,
@@ -41,6 +45,21 @@ internal sealed partial class CommanderOverlayUi
     };
 
     private bool BuyVisible => depotUi.Visible || navalPurchaseUi.Visible || airCommandUi.Visible;
+
+    /// <summary>A place for a line of news along the top: between the windows on the left and the map, never across them.</summary>
+    internal (float X, float Width) FreeSpan(float wanted, float minimum = 260f)
+    {
+        float left = Mathf.Max(SidePanelRight, CommanderLoadoutPanel.Panel.Area.xMax, CommanderCargoPanel.Panel.Area.xMax);
+        float right = CommanderUiScale.Width;
+        if (CommanderTacticalMapService.Instance is { IsLarge: false } map
+            && map.TryGetOpenMapRect(out Rect box)
+            && box.center.x > CommanderUiScale.Width * 0.5f)
+        {
+            right = box.x;
+        }
+
+        return CommanderPanelLayout.Between(left, right, wanted, minimum);
+    }
 
     /// <summary>How wide <see cref="DrawKeyHint"/> gets, without the gap to the next one.</summary>
     private static float KeyHintWidth(string key, string action)
@@ -160,10 +179,10 @@ internal sealed partial class CommanderOverlayUi
         footerRect = new Rect(
             0f,
             CommanderUiScale.Height - CommanderPanelLayout.BottomStripHeight,
-            CommanderUiScale.Width,
+            footerWidth,
             CommanderPanelLayout.BottomStripHeight);
         CommanderUiTheme.DrawStrip(footerRect, lineOnTop: true);
-        Rect leave = new(CommanderPanelLayout.Margin, footerRect.y + 6f, LeaveButtonWidth, footerRect.height - 12f);
+        Rect leave = new(CommanderPanelLayout.Margin, footerRect.y + 5f, LeaveButtonWidth, footerRect.height - 9f);
         if (CommanderUiTheme.Press(
             leave,
             new GUIContent("‹ BACK TO BASE", $"Leaves the command view ({CommanderSettings.ToggleCommander})."),
@@ -178,11 +197,14 @@ internal sealed partial class CommanderOverlayUi
             return;
         }
 
-        float x = leave.xMax + 28f;
+        float x = leave.xMax + 20f;
         foreach ((string key, string action) in FooterHints())
         {
             x = DrawKeyHint(x, footerRect, key, action);
         }
+
+        // As wide as what is on it: the rest of the bottom edge belongs to the battlefield.
+        footerWidth = x;
     }
 
     /// <summary>A panel that opens down the left side of the screen.</summary>

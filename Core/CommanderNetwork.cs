@@ -275,11 +275,7 @@ internal sealed class CommanderNetwork : ICommanderTickPersistent
 
         MessagePacker.RegisterMessage<CommanderNetMessage>();
         OnGuest("notice", args => CommanderNotice.Fail(Arg(args, 1)));
-        OnGuest("info", args =>
-        {
-            CommanderNotice.Info(Arg(args, 1));
-            CommanderAlertService.Instance?.NotifyCommander(Arg(args, 1));
-        });
+        OnGuest("info", args => CommanderAlertService.Instance?.NotifyCommander(Arg(args, 1)));
         OnGuest("speed", args => HostTimeScale = Mathf.Max(0f, Float(args, 1)));
         OnGuest("cap", args => CommanderUnitCap.HostMode = Int(args, 1));
         OnGuest("aic", args => CommanderEnemyCommanderService.HostAiCommanders = Int(args, 1));

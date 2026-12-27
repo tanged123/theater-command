@@ -44,21 +44,19 @@ internal sealed partial class CommanderAirCommandUi
         return hq != null && hq.GetUnitSupply(definition) > 0 ? 0f : CommanderEconomyService.PriceOf(definition);
     }
 
-    private static void DrawCost(Rect rect, float cost)
+    private static void DrawCost(Rect rect, float cost, string breakdown = "")
     {
-        GUI.Label(rect, cost <= 0f ? "Free" : CommanderEconomyService.FundsLabel(cost), CommanderUiTheme.Figure);
+        GUI.Label(rect, new GUIContent(cost <= 0f ? "Free" : CommanderEconomyService.FundsLabel(cost), breakdown), CommanderUiTheme.Figure);
     }
 
     /// <summary>Drop or land, and how high it flies there.</summary>
     private static float DrawDelivery(Rect rect, float y, CommanderSupplyHeliService supply, CommanderSupplyHeliService.CargoAircraftOption aircraft)
     {
-        GUI.Label(new Rect(rect.x, y, rect.width, 18f), "DELIVERY", CommanderUiTheme.Caption);
-        y += 20f;
         float half = (rect.width - 8f) * 0.5f;
         bool enabled = GUI.enabled;
         GUI.enabled = enabled && supply.SelectedCargoSupportsAirdrop;
         if (CommanderUiTheme.Press(
-            new Rect(rect.x, y, half, 32f),
+            new Rect(rect.x, y, half, 26f),
             new GUIContent("AIRDROP", "Drops everything by parachute as it flies over."),
             supply.AirdropDelivery ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
@@ -67,7 +65,7 @@ internal sealed partial class CommanderAirCommandUi
 
         GUI.enabled = enabled && aircraft.Rotary;
         if (CommanderUiTheme.Press(
-            new Rect(rect.x + half + 8f, y, half, 32f),
+            new Rect(rect.x + half + 8f, y, half, 26f),
             new GUIContent("LAND", aircraft.Rotary ? "Lands on level ground near the point and unloads there." : "Only helicopters and tiltrotors can land away from an airfield."),
             supply.AirdropDelivery ? CommanderUiTheme.Button : CommanderUiTheme.SelectedButton))
         {
@@ -75,11 +73,11 @@ internal sealed partial class CommanderAirCommandUi
         }
 
         GUI.enabled = enabled;
-        y += 38f;
+        y += 30f;
         if (!aircraft.Rotary)
         {
             CommanderUiTheme.FitLineLabel(new Rect(rect.x, y, rect.width, 22f), "This aircraft can only drop its cargo by parachute.", CommanderUiTheme.MutedLabel);
-            y += 26f;
+            y += 22f;
         }
 
         GUI.Label(new Rect(rect.x, y, 96f, 24f), new GUIContent("Height", "How high it stays over the ground on the way."), CommanderUiTheme.MutedLabel);
@@ -215,43 +213,34 @@ internal sealed partial class CommanderAirCommandUi
         GUI.enabled = oldEnabled;
     }
 
-    /// <summary>A cargo run from its load to the launch button.</summary>
-    private void DrawCargoRun(Rect rect, float y, bool oldEnabled)
+    /// <summary>A cargo run from its load to the launch button. Returns the y under it.</summary>
+    private float DrawCargoRun(Rect rect, float y, bool oldEnabled)
     {
         CommanderSupplyHeliService? supply = Supply;
         CommanderSupplyHeliService.CargoAircraftOption? aircraft = supply?.SelectedAircraft;
         if (supply == null || aircraft == null)
         {
-            return;
+            return y;
         }
 
-        float listTop = y + 20f;
         y = DrawLoad(rect, y, supply, aircraft);
         y = DrawDelivery(rect, y, supply, aircraft);
         y = DrawDeparture(rect, y, supply);
 
         string warning = CargoWarning(supply, aircraft);
-        if (warning.Length > 0)
-        {
-            float height = CommanderUiTheme.WarningLabel.CalcHeight(new GUIContent(warning), rect.width) + 4f;
-            GUI.Label(new Rect(rect.x, y, rect.width, height), warning, CommanderUiTheme.WarningLabel);
-            y += height;
-        }
-
+        y = CommanderShopDetail.DrawNote(rect, y, warning, warning: true);
         bool choosing = supply.AwaitingTargetSelection;
         string status = supply.StatusText.Length > 0 ? supply.StatusText : "Hold Shift on the click to send another run.";
-        CommanderUiTheme.FitLineLabel(new Rect(rect.x, y, rect.width, 22f), status, choosing ? CommanderUiTheme.Label : CommanderUiTheme.MutedLabel);
+        CommanderUiTheme.FitLineLabel(new Rect(rect.x, y, rect.width, 20f), status, choosing ? CommanderUiTheme.Label : CommanderUiTheme.MutedLabel);
         y += 24f;
 
         float cargo = CommanderSupplyHeliService.GetSelectedCargoCost(aircraft);
         float airframe = AirframeCost(aircraft.Definition);
         string aircraftPart = airframe > 0f ? $"Aircraft {CommanderEconomyService.FundsLabel(airframe)}" : "Aircraft from stock";
-        CommanderUiTheme.FitLineLabel(new Rect(rect.x, y, rect.width, 22f), $"{aircraftPart}, cargo {CommanderEconomyService.FundsLabel(cargo)}", CommanderUiTheme.MutedLabel);
-        y += 26f;
-        DrawCost(new Rect(rect.x, y, rect.width - 226f, 40f), airframe + cargo);
+        DrawCost(new Rect(rect.x, y, rect.width - 226f, CommanderShopDetail.BuyRowHeight), airframe + cargo, $"{aircraftPart}, cargo {CommanderEconomyService.FundsLabel(cargo)}.");
         GUI.enabled = oldEnabled && (choosing || (cargoListSlot < 0 && warning.Length == 0));
         string label = choosing ? "CANCEL" : supply.AirdropDelivery ? "PICK THE DROP POINT ›" : "PICK THE LANDING ZONE ›";
-        if (CommanderUiTheme.Press(new Rect(rect.xMax - 220f, y, 220f, 40f), label, choosing ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(new Rect(rect.xMax - 220f, y, 220f, CommanderShopDetail.BuyRowHeight), label, choosing ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
         {
             if (choosing)
             {
@@ -265,15 +254,16 @@ internal sealed partial class CommanderAirCommandUi
         }
 
         GUI.enabled = oldEnabled;
-        DrawPlainCargoList(new Rect(rect.x, listTop, rect.width, Mathf.Min(420f, rect.yMax - listTop)), supply, aircraft);
+        float bottom = y + CommanderShopDetail.BuyRowHeight;
+        float top = Mathf.Max(34f, bottom - 420f);
+        DrawPlainCargoList(new Rect(rect.x, top, rect.width, bottom - top), supply, aircraft);
+        return bottom;
     }
 
     /// <summary>What is aboard, and the way into the cargo panel.</summary>
     private float DrawLoad(Rect rect, float y, CommanderSupplyHeliService supply, CommanderSupplyHeliService.CargoAircraftOption aircraft)
     {
-        GUI.Label(new Rect(rect.x, y, rect.width, 18f), "CARGO", CommanderUiTheme.Caption);
-        y += 20f;
-        const float height = 92f;
+        const float height = 50f;
         Rect box = new(rect.x, y, rect.width, height);
         if (Event.current.type == EventType.Repaint)
         {
@@ -283,9 +273,11 @@ internal sealed partial class CommanderAirCommandUi
 
         (int loads, float mass, string text) = CommanderSupplyHeliService.DescribeLoads(aircraft);
         string title = loads == 0 ? "Empty" : $"{loads} {(loads == 1 ? "load" : "loads")}, {UnitConverter.WeightReading(mass)}";
-        CommanderUiTheme.FitLineLabel(new Rect(box.x + 12f, box.y + 8f, box.width - 136f, 28f), title, CommanderUiTheme.Figure);
-        GUI.Label(new Rect(box.x + 12f, box.y + 40f, box.width - 24f, height - 44f), loads == 0 ? "Pick what it carries." : text, CommanderUiTheme.MutedLabel);
-        if (CommanderUiTheme.Press(new Rect(box.xMax - 116f, box.y + 8f, 106f, 30f), hangarPanel != null ? "CLOSE" : loads == 0 ? "LOAD" : "CHANGE", CommanderUiTheme.SelectedButton))
+        CommanderUiTheme.FitLineLabel(new Rect(box.x + 10f, box.y + 3f, box.width - 116f, 24f), title, CommanderUiTheme.Label);
+        Rect words = new(box.x + 10f, box.y + 26f, box.width - 20f, height - 28f);
+        CommanderUiTheme.ClipLineLabel(words, loads == 0 ? "Pick what it carries." : text.Replace("\n", ", "), CommanderUiTheme.MutedLabel);
+        GUI.Label(words, new GUIContent(string.Empty, loads == 0 ? string.Empty : text));
+        if (CommanderUiTheme.Press(new Rect(box.xMax - 98f, box.y + 3f, 94f, 24f), hangarPanel != null ? "CLOSE" : loads == 0 ? "LOAD" : "CHANGE", CommanderUiTheme.SelectedButton))
         {
             if (hangarPanel != null)
             {
@@ -305,7 +297,7 @@ internal sealed partial class CommanderAirCommandUi
             new Rect(rect.x + third, y, third - 6f, 28f), supply.IncludeCountermeasures, new GUIContent("Flares", "Fits flares and chaff on a free hardpoint."), CommanderUiTheme.Toggle);
         supply.FillRemainingHardpoints = CommanderUiTheme.Check(
             new Rect(rect.x + (third * 2f), y, third, 28f), supply.FillRemainingHardpoints, new GUIContent("Weapons", "Arms every hardpoint the cargo leaves free."), CommanderUiTheme.Toggle);
-        return y + 36f;
+        return y + 30f;
     }
 
     private float DrawDeparture(Rect rect, float y, CommanderSupplyHeliService supply)
@@ -325,7 +317,7 @@ internal sealed partial class CommanderAirCommandUi
             supply.SelectAirbase(0);
         }
 
-        float height = 20f + (Mathf.Clamp(airbases.Count, 1, 3) * AirbaseRowHeight);
+        float height = AirbasesHeight(airbases.Count);
         y = DrawAirbaseRows(
             new Rect(rect.x, y, rect.width, height), "FROM AIRFIELD", airbases.Count, i => (airbases[i].Label, airbases[i].Ready, airbases[i].Distance), selected, supply.SelectAirbase);
         if (job != Job.Cargo)
@@ -338,24 +330,22 @@ internal sealed partial class CommanderAirCommandUi
             supply.UseOtherAirfields,
             new GUIContent("Use another airfield if this one is busy", "Off: the run waits for a free hangar here."),
             CommanderUiTheme.Toggle);
-        return y + 32f;
+        return y + 30f;
     }
 
-    /// <summary>Whose pilots, from where, and off it goes: a rescue helicopter needs no point to fly to.</summary>
-    private void DrawRescue(Rect rect, float y, bool oldEnabled)
+    /// <summary>Whose pilots, from where, and off it goes: a rescue helicopter needs no point to fly to. Returns the y under it.</summary>
+    private float DrawRescue(Rect rect, float y, bool oldEnabled)
     {
         CommanderSupplyHeliService? supply = Supply;
         AircraftDefinition definition = service.SelectedOption!.Definition;
         if (supply == null)
         {
-            return;
+            return y;
         }
 
-        GUI.Label(new Rect(rect.x, y, rect.width, 18f), "WHOM", CommanderUiTheme.Caption);
-        y += 20f;
         float half = (rect.width - 8f) * 0.5f;
         if (CommanderUiTheme.Press(
-            new Rect(rect.x, y, half, 32f),
+            new Rect(rect.x, y, half, 26f),
             new GUIContent("OUR PILOTS", "Each one brought back to a base you hold pays $10m."),
             rescueOwn ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
@@ -363,16 +353,16 @@ internal sealed partial class CommanderAirCommandUi
         }
 
         if (CommanderUiTheme.Press(
-            new Rect(rect.x + half + 8f, y, half, 32f),
+            new Rect(rect.x + half + 8f, y, half, 26f),
             new GUIContent("ENEMY PILOTS", "Each one brought back shows every enemy unit within 15 km of where they were found."),
             rescueEnemy ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             rescueEnemy = !rescueEnemy;
         }
 
-        y += 40f;
-        GUI.Label(new Rect(rect.x, y, rect.width, 44f), "It flies to each downed pilot, winches them aboard and brings them to your nearest base.", CommanderUiTheme.MutedLabel);
-        y += 50f;
+        y += 30f;
+        GUI.Label(new Rect(rect.x, y, rect.width, 40f), "It flies to each downed pilot, winches them aboard and brings them to your nearest base.", CommanderUiTheme.MutedLabel);
+        y += 44f;
         y = DrawDeparture(rect, y, supply);
 
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
@@ -384,9 +374,9 @@ internal sealed partial class CommanderAirCommandUi
             new Rect(rect.x, y, rect.width, 22f), warning.Length > 0 ? warning : service.StatusText, warning.Length > 0 ? CommanderUiTheme.WarningLabel : CommanderUiTheme.MutedLabel);
         y += 24f;
         float cost = AirframeCost(definition);
-        DrawCost(new Rect(rect.x, y, rect.width - 196f, 40f), cost);
+        DrawCost(new Rect(rect.x, y, rect.width - 166f, CommanderShopDetail.BuyRowHeight), cost);
         GUI.enabled = oldEnabled && warning.Length == 0;
-        if (CommanderUiTheme.Press(new Rect(rect.xMax - 190f, y, 190f, 40f), "LAUNCH ›", CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(new Rect(rect.xMax - 160f, y, 160f, CommanderShopDetail.BuyRowHeight), "LAUNCH ›", CommanderUiTheme.PrimaryButton))
         {
             CommanderRecoveryService.RecoveryMode whom = !rescueEnemy ? CommanderRecoveryService.RecoveryMode.Team
                 : rescueOwn ? CommanderRecoveryService.RecoveryMode.Both
@@ -396,6 +386,7 @@ internal sealed partial class CommanderAirCommandUi
         }
 
         GUI.enabled = oldEnabled;
+        return y + CommanderShopDetail.BuyRowHeight;
     }
 
     /// <summary>One bay's loads as plain rows over the panel, for a game without NOWT's cargo panel.</summary>

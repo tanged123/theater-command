@@ -13,26 +13,28 @@ namespace GroundControlRts;
 internal sealed class CommanderResearchUi
 {
     private const int WindowId = 0x434F5245;
+    private const float PanelWidth = 880f;
     private const float Margin = 12f;
-    private const float StripHeight = 64f;
+    private const float StripHeight = 48f;
     private const float DetailHeight = 92f;
-    private const float TabHeight = 32f;
-    private const float NodeWidth = 190f;
+    private const float TabHeight = 26f;
+    private const float NodeWidth = 172f;
     private const float NodeHeight = 44f;
-    private const float NodeColumnGap = 44f;
-    private const float NodeRowGap = 12f;
+    private const float NodeColumnGap = 28f;
+    private const float NodeRowGap = 8f;
     private const float GridStep = 32f;
-    private const float ColumnGap = 10f;
-    private const float QueueWidth = 270f;
-    private const float QueueRowHeight = 50f;
+    private const float ColumnGap = 8f;
+    private const float QueueWidth = 220f;
+    private const float QueueRowHeight = 46f;
     private const float AbilityRowHeight = 58f;
+    private const float MinTreeHeight = 220f;
 
     private static readonly string[] TierNames = { "STARTER", "TIER I", "TIER II", "TIER III", "TIER IV", "CAPSTONE" };
 
     /// <summary>The tab after the branches: the abilities.</summary>
     private static readonly int AbilitiesTab = CommanderEconomyService.ResearchBranchNames.Length;
 
-    private static readonly Vector2 MinSize = new(760f, 600f);
+    private static readonly Vector2 MinSize = new(720f, 420f);
 
     private static readonly Color LockedLink = new(1f, 1f, 1f, 0.14f);
 
@@ -51,6 +53,9 @@ internal sealed class CommanderResearchUi
     private Vector2 treeScroll;
     private float treeZoom = 1f;
     private Vector2 queueScroll;
+
+    /// <summary>How tall the window has to be to show the whole branch.</summary>
+    private float wantedHeight = 560f;
 
     internal CommanderResearchUi(CommanderEconomyService service)
     {
@@ -73,7 +78,7 @@ internal sealed class CommanderResearchUi
 
     internal Rect Area => CommanderWindowScale.Visual(WindowId, windowRect);
 
-    private static Vector2 DefaultSize => CommanderPanelLayout.SideSize(1000f);
+    private Vector2 DefaultSize => CommanderPanelLayout.SideSize(PanelWidth, wantedHeight);
 
     internal void Toggle()
     {
@@ -345,7 +350,7 @@ internal sealed class CommanderResearchUi
 
     private void DrawWindow(int windowId)
     {
-        float y = 38f;
+        float y = 34f;
         if (CommanderUiTheme.DrawHelpButton(windowRect.width, ref helpVisible))
         {
             string help = "Every research lab you hold makes research points (RP) into your pool. The pool pours into your queued "
@@ -353,7 +358,7 @@ internal sealed class CommanderResearchUi
                 + "a tech at once. Queue as many techs as you like: they share the points by priority (HIGH takes twice NORMAL, "
                 + "NORMAL twice LOW). A locked tech can be queued too: what it needs is queued with it, and it starts once that is "
                 + "done. Techs that add a percentage go to three levels (1/3, 2/3, 3/3); level 1 is enough to open what needs them. "
-                + "CANCEL puts its points back in the pool. Labs are built from BUILD > DEFENCE. Nuclear weapons are cleared "
+                + "CANCEL puts its points back in the pool. Labs are built from BUILD. Nuclear weapons are cleared "
                 + "only by the STRATEGIC branch. STARTERS are cheap roots, and your first one is free and instant. Nothing, not even that, can be researched without a lab. "
                 + $"Deep in each branch is a choice of DOCTRINES (stars): you follow one per branch, in two branches, "
                 + $"and the others are barred. A doctrine line needs {CommanderEconomyService.DoctrineDepth} levels in its branch, a "
@@ -374,13 +379,13 @@ internal sealed class CommanderResearchUi
 
         float width = windowRect.width - (Margin * 2f);
         DrawStrip(new Rect(Margin, y, width, StripHeight), hq, funds, labs);
-        y += StripHeight + 10f;
+        y += StripHeight + 8f;
         DrawTabs(new Rect(Margin, y, width, TabHeight), hq);
-        y += TabHeight + 10f;
+        y += TabHeight + 8f;
 
         float detailY = windowRect.height - DetailHeight - Margin;
         float treeWidth = width - QueueWidth - ColumnGap;
-        Rect treeRect = new(Margin, y, treeWidth, detailY - y - 10f);
+        Rect treeRect = new(Margin, y, treeWidth, detailY - y - 8f);
         if (branch == AbilitiesTab)
         {
             DrawAbilities(treeRect, hq);
@@ -390,7 +395,7 @@ internal sealed class CommanderResearchUi
             DrawTree(treeRect, hq);
         }
 
-        DrawQueue(new Rect(Margin + treeWidth + ColumnGap, y, QueueWidth, detailY - y - 10f), hq);
+        DrawQueue(new Rect(Margin + treeWidth + ColumnGap, y, QueueWidth, treeRect.height), hq);
         DrawDetail(new Rect(Margin, detailY, width, DetailHeight), hq);
 
         CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
@@ -403,29 +408,29 @@ internal sealed class CommanderResearchUi
         GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
         CommanderEconomyService.GetResearchRates(hq, out float made, out float flow);
         float x = rect.x + 12f;
-        GUI.Label(new Rect(x, rect.y + 8f, 150f, 18f), "RESEARCH POINTS", CommanderUiTheme.Caption);
-        GUI.Label(new Rect(x, rect.y + 26f, 140f, 28f), CommanderEconomyService.PointsLabel(CommanderEconomyService.GetResearchPoints(hq)), CommanderUiTheme.Figure);
+        GUI.Label(new Rect(x, rect.y + 4f, 150f, 18f), "RESEARCH POINTS", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(x, rect.y + 20f, 140f, 24f), CommanderEconomyService.PointsLabel(CommanderEconomyService.GetResearchPoints(hq)), CommanderUiTheme.Figure);
         x += 160f;
-        GUI.Label(new Rect(x, rect.y + 8f, 120f, 18f), "LABS", CommanderUiTheme.Caption);
-        GUI.Label(new Rect(x, rect.y + 26f, 140f, 28f), labs > 0 ? $"{labs}   +{made:0.#}/s" : "NONE", labs > 0 ? CommanderUiTheme.Figure : CommanderUiTheme.WarningLabel);
+        GUI.Label(new Rect(x, rect.y + 4f, 120f, 18f), "LABS", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(x, rect.y + 20f, 140f, 24f), labs > 0 ? $"{labs}   +{made:0.#}/s" : "NONE", labs > 0 ? CommanderUiTheme.Figure : CommanderUiTheme.WarningLabel);
         x += 150f;
-        GUI.Label(new Rect(x, rect.y + 8f, 120f, 18f), "FLOW", CommanderUiTheme.Caption);
-        GUI.Label(new Rect(x, rect.y + 26f, 120f, 28f), $"{flow:0.#}/s", CommanderUiTheme.Figure);
+        GUI.Label(new Rect(x, rect.y + 4f, 120f, 18f), "FLOW", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(x, rect.y + 20f, 120f, 24f), $"{flow:0.#}/s", CommanderUiTheme.Figure);
         x += 110f;
         Fill(new Rect(x, rect.y + 10f, 1f, rect.height - 20f), LockedLink);
         x += 14f;
 
         const float buttonWidth = 160f;
-        Rect button = new(rect.xMax - buttonWidth - 12f, rect.y + 16f, buttonWidth, 32f);
+        Rect button = new(rect.xMax - buttonWidth - 12f, rect.y + 9f, buttonWidth, 30f);
         float textWidth = button.x - x - 14f;
         if (labs > 0)
         {
-            GUI.Label(new Rect(x, rect.y + 8f, 160f, 18f), $"DOCTRINES {CommanderEconomyService.CountDoctrines(hq)}/{CommanderEconomyService.DoctrineSlots}", CommanderUiTheme.Caption);
-            GUI.Label(new Rect(x, rect.y + 24f, button.xMax - x, rect.height - 28f), DoctrineSummary(hq), CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(x, rect.y + 4f, 160f, 18f), $"DOCTRINES {CommanderEconomyService.CountDoctrines(hq)}/{CommanderEconomyService.DoctrineSlots}", CommanderUiTheme.Caption);
+            GUI.Label(new Rect(x, rect.y + 20f, button.xMax - x, 24f), DoctrineSummary(hq), CommanderUiTheme.MutedLabel);
             return;
         }
 
-        const string noLab = "No research lab: nothing can be researched. Build one from BUILD > DEFENCE, or here.";
+        const string noLab = "No research lab: nothing can be researched. Build one here.";
         GUI.Label(new Rect(x, rect.y + 6f, textWidth, rect.height - 12f), noLab, CommanderUiTheme.WarningLabel);
         bool pending = service.PendingBuild == CommanderBuildKind.ResearchLab;
         bool oldEnabled = GUI.enabled;
@@ -544,7 +549,7 @@ internal sealed class CommanderResearchUi
     /// </summary>
     private void DrawTree(Rect rect, FactionHQ? hq)
     {
-        const float pad = 16f;
+        const float pad = 12f;
         int count = CommanderEconomyService.TechCount;
         Vector2Int[] slots = new Vector2Int[count];
         for (int i = 0; i < count; i++)
@@ -577,6 +582,8 @@ internal sealed class CommanderResearchUi
             0f,
             Mathf.Max((rect.width - 16f) / treeZoom, (pad * 2f) + (columns * (NodeWidth + NodeColumnGap)) - NodeColumnGap),
             Mathf.Max((rect.height - 16f) / treeZoom, (pad * 2f) + (rows * (NodeHeight + NodeRowGap)) - NodeRowGap));
+        // At the size it has when it isn't zoomed, so that zooming never moves the window's edge.
+        wantedHeight = windowRect.height - rect.height + Mathf.Max(MinTreeHeight, (pad * 2f) + (rows * (NodeHeight + NodeRowGap)) - NodeRowGap + 16f);
         GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
         treeScroll = GUI.BeginScrollView(rect, treeScroll, new Rect(0f, 0f, content.width * treeZoom, content.height * treeZoom));
 

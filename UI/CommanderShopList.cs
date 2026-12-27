@@ -5,7 +5,7 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// The list on the left of every buying panel: units in groups that fold, a search field, and one line
+/// The list at the top of every buying panel: units in groups that fold, a search field, and one line
 /// per unit with its price or the reason it cannot be bought.
 /// </summary>
 /// <remarks>
@@ -15,10 +15,11 @@ namespace GroundControlRts;
 /// </remarks>
 internal sealed class CommanderShopList
 {
-    private const float SearchHeight = 30f;
-    private const float FilterWidth = 142f;
-    private const float RowHeight = 32f;
-    private const float HeaderHeight = 30f;
+    private const float SearchHeight = 26f;
+    private const float SearchGap = 6f;
+    private const float FilterWidth = 84f;
+    private const float RowHeight = 28f;
+    private const float HeaderHeight = 26f;
     private const float RefreshSeconds = 0.5f;
     private const float DoubleClickSeconds = 0.35f;
 
@@ -57,6 +58,16 @@ internal sealed class CommanderShopList
 
     /// <summary>The unit that was clicked twice in a row in the last <see cref="Draw"/>, which buys it.</summary>
     internal bool DoubleClicked { get; private set; }
+
+    /// <summary>How tall the search row and everything unfolded are, for a panel that is as tall as its content.</summary>
+    internal float WantedHeight
+    {
+        get
+        {
+            float rowsHeight = ContentHeight();
+            return SearchHeight + SearchGap + (rowsHeight > 0f ? rowsHeight : 48f);
+        }
+    }
 
     private static GUIStyle NameStyle => nameStyle ??= new GUIStyle(CommanderUiTheme.Figure) { fontSize = CommanderUiTheme.Figure.fontSize - 2, alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Clip };
 
@@ -147,20 +158,14 @@ internal sealed class CommanderShopList
         DoubleClicked = false;
         DrawSearch(new Rect(rect.x, rect.y, rect.width, SearchHeight));
 
-        Rect view = new(rect.x, rect.y + SearchHeight + 8f, rect.width, rect.height - SearchHeight - 8f);
+        Rect view = new(rect.x, rect.y + SearchHeight + SearchGap, rect.width, rect.height - SearchHeight - SearchGap);
         if (rows.Count == 0)
         {
             GUI.Label(new Rect(view.x + 4f, view.y + 4f, view.width - 8f, 44f), emptyText, CommanderUiTheme.MutedLabel);
             return null;
         }
 
-        float contentHeight = 0f;
-        for (int g = 0; g < groups.Count; g++)
-        {
-            int count = groupCounts[groups[g]];
-            contentHeight += count == 0 ? 0f : HeaderHeight + (IsOpen(groups[g]) ? count * RowHeight : 0f);
-        }
-
+        float contentHeight = ContentHeight();
         if (contentHeight <= 0f)
         {
             GUI.Label(
@@ -251,13 +256,24 @@ internal sealed class CommanderShopList
         GUI.contentColor = selected ? CommanderUiTheme.Ink(CommanderUiTheme.Accent) : text;
         float priceWidth = PriceStyle.CalcSize(new GUIContent(row.Price)).x + 2f;
         float right = rect.xMax - 10f - priceWidth;
-        GUI.Label(new Rect(right, rect.y, priceWidth, rect.height), row.Price, PriceStyle);
+        float nameX = rect.x + 44f;
+        float nameWidth = NameStyle.CalcSize(new GUIContent(row.Name)).x + 10f;
+        float reasonWidth = row.Reason != null ? ReasonStyle.CalcSize(new GUIContent(row.Reason)).x + 2f : 0f;
+        if (row.Reason != null && nameX + nameWidth + reasonWidth + 10f > right)
+        {
+            // No room for all three. The price of what can't be bought is under the list too.
+            right = rect.xMax;
+        }
+        else
+        {
+            GUI.Label(new Rect(right, rect.y, priceWidth, rect.height), row.Price, PriceStyle);
+        }
+
         GUI.color = previous;
         GUI.contentColor = text;
-        float nameX = rect.x + 44f;
         if (row.Reason != null)
         {
-            float reasonWidth = Mathf.Min(ReasonStyle.CalcSize(new GUIContent(row.Reason)).x + 2f, (right - nameX) * 0.6f);
+            reasonWidth = Mathf.Min(reasonWidth, (right - nameX) * 0.6f);
             right -= reasonWidth + 10f;
             GUI.Label(new Rect(right, rect.y, reasonWidth, rect.height), row.Reason, ReasonStyle);
         }
@@ -274,6 +290,18 @@ internal sealed class CommanderShopList
         GUI.contentColor = text;
         GUI.color = previous;
         return pressed;
+    }
+
+    private float ContentHeight()
+    {
+        float height = 0f;
+        for (int g = 0; g < groups.Count; g++)
+        {
+            int count = groupCounts[groups[g]];
+            height += count == 0 ? 0f : HeaderHeight + (IsOpen(groups[g]) ? count * RowHeight : 0f);
+        }
+
+        return height;
     }
 
     private bool Matches(Row row)
@@ -354,7 +382,7 @@ internal sealed class CommanderShopList
 
         if (CommanderUiTheme.Press(
             new Rect(rect.xMax - FilterWidth, rect.y, FilterWidth, rect.height),
-            new GUIContent("CAN BUY NOW", "Lists only what you can pay for and have unlocked."),
+            new GUIContent("CAN BUY", "Lists only what you can pay for and have unlocked."),
             onlyBuyable ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             onlyBuyable = !onlyBuyable;

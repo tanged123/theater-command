@@ -10,9 +10,9 @@ namespace GroundControlRts;
 /// </summary>
 internal static class CommanderBuySource
 {
-    internal const float Height = 28f;
+    internal const float Height = 26f;
 
-    private const float ArrowWidth = 28f;
+    private const float ArrowWidth = 26f;
 
     private static GUIStyle? nameStyle;
 

@@ -4,11 +4,17 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// What the buying panels say about one unit: its icon and name, what it is good against, its weapons,
+/// What the buying panels say about one unit: its name, what it is good against, its weapons,
 /// how many the side has, and why it cannot be bought.
 /// </summary>
 internal static class CommanderShopDetail
 {
+    /// <summary>The room <see cref="DrawHowMany"/> takes.</summary>
+    internal const float HowManyWidth = 88f;
+
+    /// <summary>How tall the row with the number, the price and the button is.</summary>
+    internal const float BuyRowHeight = 32f;
+
     /// <summary>A role figure from here on counts as something the unit is good at.</summary>
     private const float GoodFrom = 0.3f;
 
@@ -22,10 +28,14 @@ internal static class CommanderShopDetail
 
     private static GUIStyle? roleStyle;
     private static GUIStyle? valueStyle;
+    private static GUIStyle? countStyle;
     private static float nextCount;
 
-    /// <summary>The unit's name, role and icon across the top. Returns the y under them.</summary>
-    internal static float DrawHead(Rect rect, UnitDefinition definition, string name, string role, float iconHeight)
+    /// <summary>
+    /// The unit's name and role on one line, with <paramref name="about"/> under the mouse. Returns the y under them.
+    /// The list above shows its symbol already.
+    /// </summary>
+    internal static float DrawHead(Rect rect, string name, string role, string? about)
     {
         roleStyle ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight, wordWrap = false };
         float nameWidth = CommanderUiTheme.Figure.CalcSize(new GUIContent(name)).x;
@@ -37,20 +47,18 @@ internal static class CommanderShopDetail
             roleWidth = 0f;
         }
 
+        CommanderUiTheme.DrawRule(new Rect(rect.x, rect.y, rect.width, 1f));
         Color previous = GUI.contentColor;
         GUI.contentColor = CommanderUiTheme.Ink(CommanderUiTheme.Accent);
-        CommanderUiTheme.FitLineLabel(new Rect(rect.x, rect.y, rect.width - roleWidth - 10f, 26f), name, CommanderUiTheme.Figure);
+        CommanderUiTheme.FitLineLabel(new Rect(rect.x, rect.y + 3f, rect.width - roleWidth - 10f, 24f), name, CommanderUiTheme.Figure);
         GUI.contentColor = previous;
-        CommanderUiTheme.FitLineLabel(new Rect(rect.xMax - roleWidth, rect.y, roleWidth, 26f), role, roleStyle);
-        if (iconHeight <= 0f)
+        CommanderUiTheme.FitLineLabel(new Rect(rect.xMax - roleWidth, rect.y + 3f, roleWidth, 24f), role, roleStyle);
+        if (!string.IsNullOrWhiteSpace(about))
         {
-            return rect.y + 32f;
+            GUI.Label(new Rect(rect.x, rect.y, rect.width, 28f), new GUIContent(string.Empty, about));
         }
 
-        Rect picture = new(rect.x, rect.y + 30f, rect.width, iconHeight);
-        GUI.Box(picture, string.Empty, CommanderUiTheme.Inset);
-        CommanderUnitGlyph.Draw(picture, definition);
-        return picture.yMax + 8f;
+        return rect.y + 29f;
     }
 
     /// <summary>One line, what it is on the left and the answer on the right. An empty answer draws nothing.</summary>
@@ -64,36 +72,70 @@ internal static class CommanderShopDetail
         valueStyle ??= new GUIStyle(CommanderUiTheme.Label) { alignment = TextAnchor.UpperRight, wordWrap = true };
         const float labelWidth = 96f;
         float width = rect.width - labelWidth;
-        float height = Mathf.Max(24f, valueStyle.CalcHeight(new GUIContent(value), width) + 4f);
-        GUI.Label(new Rect(rect.x, y, labelWidth, 22f), label, CommanderUiTheme.MutedLabel);
+        float height = Mathf.Max(21f, valueStyle.CalcHeight(new GUIContent(value), width) + 2f);
+        GUI.Label(new Rect(rect.x, y, labelWidth, 20f), label, CommanderUiTheme.MutedLabel);
         GUI.Label(new Rect(rect.x + labelWidth, y, width, height), value, valueStyle);
         return y + height;
     }
 
-    /// <summary>"How many", with a minus and a plus. Returns the new number.</summary>
-    internal static int DrawHowMany(Rect rect, float y, int count, int most)
+    /// <summary>A minus, the number and a plus, <see cref="HowManyWidth"/> wide. Returns the new number.</summary>
+    internal static int DrawHowMany(float x, float y, float height, int count, int most)
     {
-        GUI.Label(new Rect(rect.x, y + 4f, 120f, 22f), "How many", CommanderUiTheme.MutedLabel);
-        roleStyle ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight, wordWrap = false };
+        countStyle ??= new GUIStyle(CommanderUiTheme.Figure) { alignment = TextAnchor.MiddleCenter };
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && count > 1;
-        if (CommanderUiTheme.Press(new Rect(rect.xMax - 104f, y, 30f, 28f), "-", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x, y, 26f, height), new GUIContent("-", "One less."), CommanderUiTheme.Button))
         {
             count--;
         }
 
         GUI.enabled = oldEnabled && count < most;
-        if (CommanderUiTheme.Press(new Rect(rect.xMax - 30f, y, 30f, 28f), "+", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x + HowManyWidth - 26f, y, 26f, height), new GUIContent("+", "One more."), CommanderUiTheme.Button))
         {
             count++;
         }
 
         GUI.enabled = oldEnabled;
-        TextAnchor anchor = CommanderUiTheme.Figure.alignment;
-        CommanderUiTheme.Figure.alignment = TextAnchor.MiddleCenter;
-        GUI.Label(new Rect(rect.xMax - 74f, y, 44f, 28f), count.ToString(System.Globalization.CultureInfo.InvariantCulture), CommanderUiTheme.Figure);
-        CommanderUiTheme.Figure.alignment = anchor;
+        GUI.Label(new Rect(x + 26f, y, HowManyWidth - 52f, height), count.ToString(System.Globalization.CultureInfo.InvariantCulture), countStyle);
         return Mathf.Clamp(count, 1, most);
+    }
+
+    /// <summary>The line under the facts: why it can't be bought, or what the panel has to say. Returns the y under it.</summary>
+    internal static float DrawNote(Rect rect, float y, string text, bool warning)
+    {
+        if (text.Length == 0)
+        {
+            return y;
+        }
+
+        GUIStyle style = warning ? CommanderUiTheme.WarningLabel : CommanderUiTheme.MutedLabel;
+        float height = Mathf.Max(20f, style.CalcHeight(new GUIContent(text), rect.width));
+        GUI.Label(new Rect(rect.x, y, rect.width, height), text, style);
+        return y + height + 2f;
+    }
+
+    /// <summary>A reason from the list as a sentence of its own.</summary>
+    internal static string Sentence(string reason)
+    {
+        return char.ToUpperInvariant(reason[0]) + reason.Substring(1) + ".";
+    }
+
+    /// <summary>Where new units gather: a button that sets the place, and an X beside it while one is set.</summary>
+    internal static void DrawRally(Rect rect, string place, bool isSet, bool choosing, System.Action set, System.Action clear)
+    {
+        float clearWidth = isSet ? 24f : 0f;
+        if (CommanderUiTheme.FitWordButton(
+            new Rect(rect.x, rect.y, rect.width - clearWidth, rect.height),
+            new GUIContent(choosing ? "CLICK THE SPOT" : "SET RALLY", $"New units gather: {place}. Click this, then the spot where they should go instead. A right click with only this building selected does the same."),
+            choosing || isSet ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        {
+            set();
+        }
+
+        if (isSet && CommanderUiTheme.Press(new Rect(rect.xMax - clearWidth + 2f, rect.y, clearWidth - 2f, rect.height), new GUIContent("X", "New units wait beside the building again."), CommanderUiTheme.Button))
+        {
+            clear();
+        }
     }
 
     /// <summary>What the game's own role figures say this unit is for, in words; empty for one that fights nothing.</summary>
