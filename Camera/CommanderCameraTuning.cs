@@ -50,6 +50,9 @@ internal static class CommanderCameraTuning
     internal const float GameOrbitAdjust = 10f;
     internal const float OrbitReach = 1500f;
 
+    /// <summary>The game's orbit camera catches up five times faster than its smoothing setting says.</summary>
+    internal const float LookSmoothing = 0.2f;
+
     /// <summary>Screen border, in pixels, that triggers edge scrolling.</summary>
     internal const float EdgeScrollMargin = 6f;
 

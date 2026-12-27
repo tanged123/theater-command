@@ -18,7 +18,6 @@ internal sealed class CommanderOrbitCamera
     private const float WheelPull = 60f;
     private const float ZoomDecay = 4f;
     private const float MaxZoomSpeed = 10f;
-    private const float DegreesPerSecond = 90f;
     private const float MaxTilt = 89f;
 
     /// <summary>The movement keys turn this fast, and pull this hard on the zoom.</summary>
@@ -72,7 +71,7 @@ internal sealed class CommanderOrbitCamera
     internal void Tick(CameraStateManager cam, Unit unit, in Controls controls)
     {
         float deltaTime = Time.unscaledDeltaTime;
-        Turn(cam, controls, deltaTime);
+        Turn(controls, deltaTime);
         Zoom(unit, controls, deltaTime);
 
         Vector3 flat = FlatHeading(unit);
@@ -135,13 +134,10 @@ internal sealed class CommanderOrbitCamera
         return position;
     }
 
-    private void Turn(CameraStateManager cam, in Controls controls, float deltaTime)
+    private void Turn(in Controls controls, float deltaTime)
     {
-        float lens = Mathf.Min(cam.mainCamera.fieldOfView / 20f, 1f);
-        float rate = lens * DegreesPerSecond * PlayerSettings.viewSensitivity * deltaTime;
-        float upright = PlayerSettings.viewInvertPitch ? -1f : 1f;
-        pan += (controls.Look.x * rate) + (lens * controls.RawLook.x);
-        tilt += upright * ((controls.Look.y * rate) + (lens * controls.RawLook.y));
+        pan += controls.Look.x;
+        tilt += controls.Look.y;
 
         // The keys move the camera the way they do in the free view, only around the unit.
         pan -= controls.Keys.x * KeyDegreesPerSecond * deltaTime;
@@ -176,11 +172,8 @@ internal sealed class CommanderOrbitCamera
     /// <summary>What the player does to the view this frame.</summary>
     internal struct Controls
     {
-        /// <summary>The game's "Pan View" and "Tilt View" actions.</summary>
+        /// <summary>Degrees to the right and down.</summary>
         internal Vector2 Look;
-
-        /// <summary>Degrees straight from the mouse, for a player who has no mouse on those actions.</summary>
-        internal Vector2 RawLook;
 
         /// <summary>The game's "Zoom View" action.</summary>
         internal float Wheel;

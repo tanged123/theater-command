@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.29.1
+
+- A drag with the right mouse button turns the view everywhere, not only while following a unit. A short right click is still the order and holding it still the list. The middle button keeps working.
+- Turning has the speed, smoothing and inversion of the game's own view settings. The setting LookSensitivity is gone.
+
 ## Theater Command 0.28.0
 
 - Following a unit works like the game's own orbit camera. The unit stays in the middle, the view turns with its heading, a drag with the right mouse button circles it and the wheel zooms, with the sensitivity, smoothing, inversion and bindings from the game's settings. The wheel reaches farther out than the game's, to 1.5 km.

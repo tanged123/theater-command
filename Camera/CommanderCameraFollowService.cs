@@ -8,7 +8,6 @@ namespace GroundControlRts;
 
 internal sealed class CommanderCameraFollowService : ICommanderDeactivate, ICommanderTickActive, ICommanderResetSession
 {
-    private const float PovMouseLookScale = 2f;
     private const float PovNearClipPlane = 0.05f;
     private const int BookmarkCount = 4;
     private const float HoldSeconds = 0.45f;
@@ -46,7 +45,6 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
     private float lostAt = float.NegativeInfinity;
 
     /// <summary>Whether the game's look and zoom actions have shown that they have the mouse; until then it is read directly.</summary>
-    private bool gameHasLook;
     private bool gameHasWheel;
 
     internal CommanderCameraFollowService(CommanderSelectionService selectionService)
@@ -180,7 +178,7 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
             return;
         }
 
-        service.orbit.Tick(cameraManager, followed, controlsRest ? default : service.ReadControls());
+        service.orbit.Tick(cameraManager, followed, controlsRest ? default : service.ReadControls(cameraManager));
         SyncFreeCameraAngles(cameraManager);
     }
 
@@ -643,10 +641,11 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
     /// The game's own look and zoom actions, so the player's bindings, sensitivity and inversion count. The
     /// movement keys are this mod's.
     /// </summary>
-    private CommanderOrbitCamera.Controls ReadControls()
+    private CommanderOrbitCamera.Controls ReadControls(CameraStateManager cameraManager)
     {
         CommanderOrbitCamera.Controls controls = new()
         {
+            Look = CommanderLook.Read(cameraManager),
             Keys = new Vector3(
                 CommanderShortcutInput.Axis(CommanderSettings.CameraRight, CommanderSettings.CameraLeft),
                 CommanderShortcutInput.Axis(CommanderSettings.CameraUp, CommanderSettings.CameraDown),
@@ -655,17 +654,6 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
         if (CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier))
         {
             controls.Keys *= 2f;
-        }
-
-        if (CommanderRightClick.Turning || CommanderShortcutInput.IsPressed(CommanderSettings.CameraFreeLook))
-        {
-            Vector2 mouse = new(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
-            controls.Look = new Vector2(GameManager.playerInput.GetAxis("Pan View"), GameManager.playerInput.GetAxis("Tilt View"));
-            gameHasLook |= controls.Look != Vector2.zero && mouse != Vector2.zero;
-            if (!gameHasLook && controls.Look == Vector2.zero)
-            {
-                controls.RawLook = new Vector2(mouse.x, -mouse.y) * (PovMouseLookScale * CommanderSettings.CameraLookSensitivity);
-            }
         }
 
         Vector3 cursor = Input.mousePosition;
@@ -819,31 +807,20 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
     private void ApplyPovLookInput(CameraStateManager cameraManager)
     {
         if (CommanderShortcutInput.IsTyping
-            || CommanderTacticalMapService.Instance?.IsFullscreenOpen == true
-            || !CommanderShortcutInput.IsPressed(CommanderSettings.CameraFreeLook))
+            || CommanderTacticalMapService.Instance?.IsFullscreenOpen == true)
         {
             return;
         }
 
-        float fovScale = Mathf.Min(cameraManager.mainCamera.fieldOfView / 20f, 1f);
-        float pitch = (PlayerSettings.viewInvertPitch ? 1f : -1f)
-            * fovScale
-            * Input.GetAxisRaw("Mouse Y")
-            * PovMouseLookScale
-            * PlayerSettings.viewSensitivity;
-        float yaw = fovScale
-            * Input.GetAxisRaw("Mouse X")
-            * PovMouseLookScale
-            * PlayerSettings.viewSensitivity;
-
-        if (Mathf.Approximately(pitch, 0f) && Mathf.Approximately(yaw, 0f))
+        Vector2 degrees = CommanderLook.Read(cameraManager);
+        if (degrees == Vector2.zero)
         {
             return;
         }
 
-        povLocalRotation = Quaternion.AngleAxis(yaw, Vector3.up)
+        povLocalRotation = Quaternion.AngleAxis(degrees.x, Vector3.up)
             * povLocalRotation
-            * Quaternion.AngleAxis(pitch, Vector3.right);
+            * Quaternion.AngleAxis(degrees.y, Vector3.right);
     }
 
     private void EnsurePovNearClip()
