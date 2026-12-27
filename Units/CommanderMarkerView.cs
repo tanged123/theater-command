@@ -360,7 +360,8 @@ internal sealed class CommanderMarkerView
                 markerSize = Mathf.Min(rectTransform.sizeDelta.x, rectTransform.sizeDelta.y);
             }
 
-            float statusSize = Mathf.Clamp(markerSize * 0.045f, 1.5f, 3f);
+            // The game's frame is one unit wide and scaled up; a symbol has its size in pixels.
+            float statusSize = symbol ? SymbolPixels : Mathf.Clamp(markerSize * 0.045f, 1.5f, 3f);
             Vector2 statusPosition = Vector2.zero;
             ammoStatusImage = CreateStatusImage(
                 "RadarOfflineAmmoStatus",

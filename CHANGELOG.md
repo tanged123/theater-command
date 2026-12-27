@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.36.1
+
+- The units' symbols over the world have their proper size again. They were about 30 times too big, so that one symbol covered the screen: the game's "Unit icon size" is a width in pixels, and it was used as a factor.
+- "Unit icon size" now makes the symbols from half to twice as big, with 30 as the normal size.
+- The sign for a launcher without a radar is visible on the symbols again. It was drawn two pixels wide.
+
 ## Theater Command 0.36.0
 
 - Tech tree. Every unit on land, at sea and in the air now needs research as well as money: 28 programmes in five tiers, from main battle tanks (3 minutes with one lab) to superplanes, supercarriers and strike satellites (13 minutes). A programme also opens the factories for its units. The first tier is free.
