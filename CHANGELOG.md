@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.33.2
+
+- An aircraft that lost a part in a hard landing goes back to stock instead of taking off again.
+
 ## Theater Command 0.33.0
 
 - Orbital rockets, with the Star Front mod installed. Research the Orbital Programme (STRATEGIC, after the Superweapon Programme), build a Launch Site under Build > New and launch from Build > Yours.
