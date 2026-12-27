@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.35.6
+
+- The aces of both sides are in one place only: the list behind ACES in the top strip. Forces no longer lists the squadrons a second time.
+- With several squadrons up on one side, each is one line with its name and how many are left. A click opens its pilots.
+- SELECT beside a squadron selects all of its aircraft in sight, ours or theirs, as the line in Forces did.
+
 ## Theater Command 0.35.4
 
 - An AI commander replaces a builder that drives about without getting nearer to its building site for two minutes. Only one that stood still was replaced before, so some sites waited more than ten minutes and were given up.
