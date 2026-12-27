@@ -275,7 +275,7 @@ internal sealed class CommanderWorldMarkerRenderer
             if (ReferenceEquals(site.Hq, hq) && TryGetScenePoint(camera, above, out Vector2 point))
             {
                 float rate = CommanderEconomyService.GetBuildRate(site);
-                BuildLines.Add(point, rate > 0f ? (1f - site.Progress) / rate : (float?)null, site.Builders.Count > 0);
+                BuildLines.Add(point, rate > 0f ? (1f - site.Progress) / rate : null, site.Builders.Count > 0);
             }
         }
 
