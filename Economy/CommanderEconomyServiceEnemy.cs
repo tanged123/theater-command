@@ -387,7 +387,8 @@ internal sealed partial class CommanderEconomyService
 
         // Income after every base can field and arm what it buys: seven mines ahead of these left
         // six Champions bases with nothing and the whole army rolling out of the capital.
-        if (service.IsBelowEnemyIncomeTarget(hq))
+        bool plenty = service.HasPlenty(hq);
+        if (!plenty && service.IsBelowEnemyIncomeTarget(hq))
         {
             income = true;
             return GetEnemyMineReserve(service, hq, out goldMine);
@@ -415,6 +416,13 @@ internal sealed partial class CommanderEconomyService
         if (defence != null && TryGetUndefendedBase(hq, EnemyDefenceBuildingsPerBase, out _))
         {
             return GetStructureCost(defence);
+        }
+
+        // With more in hand than it can spend, another mine only adds to the pile.
+        if (plenty)
+        {
+            factory = service.GetEnemyFactoryReserve(hq);
+            return factory > 0f ? factory : service.GetEnemyDockCost(hq, MaxLevel);
         }
 
         // Then income for the rest of the match, with no ceiling: a player has none, and capping the AI
@@ -1283,7 +1291,8 @@ internal sealed partial class CommanderEconomyService
             return true;
         }
 
-        if (IsBelowEnemyIncomeTarget(hq))
+        bool plenty = HasPlenty(hq);
+        if (!plenty && IsBelowEnemyIncomeTarget(hq))
         {
             return TryBuildEnemyMine(hq);
         }
@@ -1310,7 +1319,7 @@ internal sealed partial class CommanderEconomyService
             return true;
         }
 
-        if (TryBuildEnemyMine(hq))
+        if (!plenty && TryBuildEnemyMine(hq))
         {
             return true;
         }

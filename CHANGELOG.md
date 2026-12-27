@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## Theater Command 0.35.7
+
+- AI commanders and the assist stop adding gold mines and other income once they hold five minutes of income and at least $5b. That money goes into supply, factories, the dock and stronger units. A lost income building is still replaced.
+- While it is that rich, a side raises a supply as soon as less than 30% of it is free, instead of 15%.
+- AI commanders only choose aircraft that their free air supply has room for. They used to pick one, have the launch refused and lose the turn.
+- A supply building raised a level counts at once, so the next decision in the same review sees it.
+- The log no longer ends a refused launch with two full stops.
+
 ## Theater Command 0.35.6
 
 - The aces of both sides are in one place only: the list behind ACES in the top strip. Forces no longer lists the squadrons a second time.

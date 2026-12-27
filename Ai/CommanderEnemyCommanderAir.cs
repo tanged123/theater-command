@@ -2443,6 +2443,7 @@ internal sealed partial class CommanderEnemyCommanderService
             if (GetSuitability(definition, AirRole.Strike, bombing: true) < BomberSuitability
                 || IsBenched(definition)
                 || !IsAllowedByPack(hq, definition)
+                || CommanderSupply.RoomFor(hq, definition) == 0
                 || !IsInDraftStock(hq, definition))
             {
                 continue;
@@ -2509,12 +2510,22 @@ internal sealed partial class CommanderEnemyCommanderService
         airCandidates.Clear();
         CountAirframesOwned(hq);
         airRosterNow.Clear();
+        bool lacksRoom = false;
         foreach (AircraftDefinition entry in GetAirRoster(hq))
         {
-            if (IsAllowedByPack(hq, entry))
+            if (!IsAllowedByPack(hq, entry))
             {
-                airRosterNow.Add(entry);
+                continue;
             }
+
+            // Only what its supply has room for: a refused launch would cost it the whole review.
+            if (CommanderSupply.RoomFor(hq, entry) == 0)
+            {
+                lacksRoom = true;
+                continue;
+            }
+
+            airRosterNow.Add(entry);
         }
 
         // The any-airframe pass must not fall back on a helicopter while there is no convoy for it
@@ -2782,7 +2793,9 @@ internal sealed partial class CommanderEnemyCommanderService
             string denial = !sawAnyAirbase
                 ? "it holds no airbase to launch from"
                 : choice != null && CommanderAirCommandService.LastLaunchRefusal.Length > 0
-                    ? $"the launch of a {choice.unitName} was refused: {CommanderAirCommandService.LastLaunchRefusal}"
+                    ? $"the launch of a {choice.unitName} was refused: {CommanderAirCommandService.LastLaunchRefusal.TrimEnd('.')}"
+                : cheapestSeen == float.MaxValue && lacksRoom
+                    ? $"its supply has no room for another ({CommanderSupply.Describe(hq, CommanderSupply.Kind.Air)})"
                 : cheapestSeen == float.MaxValue
                     ? "no airframe its strips accept has an AI flight model (VTOLs have none)"
                     : $"its air fund is {budget:0} and the cheapest airframe its strips accept costs {cheapestSeen:0}";
@@ -2913,7 +2926,7 @@ internal sealed partial class CommanderEnemyCommanderService
         foreach (AircraftDefinition rosterEntry in GetAirRoster(hq))
         {
             AircraftDefinition? definition = rosterEntry;
-            if (definition == null || !IsRadarPicket(definition, hq) || !IsInDraftStock(hq, definition))
+            if (definition == null || !IsRadarPicket(definition, hq) || CommanderSupply.RoomFor(hq, definition) == 0 || !IsInDraftStock(hq, definition))
             {
                 continue;
             }

@@ -31,6 +31,10 @@ internal sealed partial class CommanderEconomyService
     /// <summary>Income from which an AI commander buys only gold mines.</summary>
     private const float EnemyMinesOnlyIncome = 850f;
 
+    /// <summary>A commander with this many minutes of income in hand, and at least this much, stops adding income.</summary>
+    private const float EnemyPlentyMinutes = 5f;
+    private const float EnemyPlentyFunds = 5000f;
+
     /// <summary>Cheapest first, which is the order the BUILD window lists them in.</summary>
     private static readonly IncomeStage[] IncomeStages =
     {
@@ -188,6 +192,13 @@ internal sealed partial class CommanderEconomyService
         return mineOpen ? CommanderBuildKind.Mine : CommanderBuildKind.GasTerminal;
     }
 
+    /// <summary>True when a side holds more than it can spend soon, so that more income would only pile up. Its money
+    /// is better spent on supply, factories and stronger units.</summary>
+    private static bool HasPlenty(float funds, float incomePerMinute)
+    {
+        return funds >= Mathf.Max(EnemyPlentyFunds, incomePerMinute * EnemyPlentyMinutes);
+    }
+
     private static bool WantsGoldMine(bool mineOpen, float income, int goldMines, bool rebuilding)
     {
         return income >= EnemyMinesOnlyIncome
@@ -211,7 +222,11 @@ internal sealed partial class CommanderEconomyService
             || !WantsGoldMine(true, 150f, 1, true)
             || !WantsGoldMine(false, 850f, 1, false)
             || WantsGoldMine(true, 600f, 1, false)
-            || WantsGoldMine(false, 600f, 0, false))
+            || WantsGoldMine(false, 600f, 0, false)
+            || HasPlenty(4000f, 100f)
+            || !HasPlenty(6000f, 100f)
+            || HasPlenty(20000f, 5000f)
+            || !HasPlenty(41000f, 5000f))
         {
             CommanderPlugin.Log.LogError("Economy self-check FAILED: the enemy's income building choice is wrong.");
         }
@@ -346,6 +361,11 @@ internal sealed partial class CommanderEconomyService
         Unit? best = null;
         float bestPayback = float.MaxValue;
         cost = 0f;
+        if (HasPlenty(hq))
+        {
+            return null;
+        }
+
         foreach (KeyValuePair<Unit, int> entry in incomeLevels)
         {
             if (entry.Value <= 0
@@ -400,6 +420,11 @@ internal sealed partial class CommanderEconomyService
         return GetIncomePerMinute(hq) >= GetIncomePerMinute(CommanderBuildKind.FuelExchange, MaxLevel)
                 + GetIncomePerMinute(CommanderBuildKind.GasTerminal, MaxLevel)
             && CountMines(hq, CommanderBuildKind.Mine) > 0;
+    }
+
+    private bool HasPlenty(FactionHQ hq)
+    {
+        return HasPlenty(hq.factionFunds, GetIncomePerMinute(hq));
     }
 
     /// <summary>What this faction's income buildings pay a minute, before the AI multiplier.</summary>

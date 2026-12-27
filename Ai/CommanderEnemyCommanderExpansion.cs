@@ -455,6 +455,7 @@ internal sealed partial class CommanderEnemyCommanderService
                 || CommanderAirCommandService.HasPlanePilot(definition)
                 || !CommanderAirCommandService.CanAiFly(definition)
                 || !CommanderPackRules.MayFly(definition, hq)
+                || CommanderSupply.RoomFor(hq, definition) == 0
                 || BuildSlingLoadout(definition) is not Loadout loadout)
             {
                 continue;
