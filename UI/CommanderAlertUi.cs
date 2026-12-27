@@ -1,22 +1,25 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using UnityEngine;
 
 namespace GroundControlRts;
 
 /// <summary>
-/// The alerts panel, under the map on the right until the player drags it away. The important news stands on top in two
-/// lines with a bar at its side, the rest in one line each and the small losses in a count. How many units wait for an
+/// The alerts panel, under the map on the right until the player drags it away. News comes in full and shrinks
+/// after a while: the important lines stay as one line each with a bar at the side, the rest is a number in the title
+/// bar until the mouse is on the panel. How many units wait for an
 /// order or for ammunition stands in the title bar. A click goes where the news is and puts it away. While the player only
 /// flies, it shows the important news alone.
 /// </summary>
 internal sealed class CommanderAlertUi
 {
-    /// <summary>How wide the panel is; the large map leaves this much room.</summary>
-    internal const float Width = 320f;
-
     private const int WindowId = 0x434F4D41;
     private const int MostLines = 5;
+
+    /// <summary>News is new for this long. After that only the important lines stay, each on one line.</summary>
+    private const float FreshSeconds = 20f;
+
     private const float TitleHeight = 28f;
     private const float MajorHeight = 42f;
     private const float RowHeight = 24f;
@@ -27,8 +30,12 @@ internal sealed class CommanderAlertUi
     private readonly CommanderAlertService alertService;
     private readonly System.Func<bool> commanderActive;
     private readonly List<CommanderAlertBook.Entry> lines = new();
+    private readonly List<CommanderAlertBook.Entry> all = new();
+    private readonly HashSet<CommanderAlertBook.Entry> tall = new();
     private Rect windowRect;
     private bool moved;
+    private bool opened;
+    private int hidden;
     private string small = string.Empty;
     private int idle;
     private int lowAmmo;
@@ -46,7 +53,7 @@ internal sealed class CommanderAlertUi
     /// <summary>The mouse is on the panel: nothing may move or go away under it.</summary>
     internal bool IsHeld { get; private set; }
 
-    private bool Shown => CommanderSettings.AlertWindow && (lines.Count > 0 || IsAnyWaiting || small.Length > 0);
+    private bool Shown => CommanderSettings.AlertWindow && (lines.Count > 0 || hidden > 0 || IsAnyWaiting || small.Length > 0);
 
     private bool IsAnyWaiting => idle > 0 || lowAmmo > 0;
 
@@ -92,7 +99,7 @@ internal sealed class CommanderAlertUi
             height += HeightOf(lines[i]);
         }
 
-        float width = CommanderWindowScale.Size(WindowId, new Vector2(Mathf.Min(Width, CommanderUiScale.Width - 24f), 0f), new Vector2(280f, 80f)).x;
+        float width = CommanderWindowScale.Size(WindowId, new Vector2(Mathf.Min(CommanderPanelLayout.RightColumnWidth, CommanderUiScale.Width - 24f), 0f), new Vector2(260f, 30f)).x;
         windowRect = moved ? new Rect(windowRect.x, windowRect.y, width, height) : Docked(width, height);
         windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
         if (CommanderCargoPanel.Panel.Area.Overlaps(windowRect) || CommanderLoadoutPanel.Panel.Area.Overlaps(windowRect))
@@ -103,7 +110,7 @@ internal sealed class CommanderAlertUi
         }
 
         Vector2 before = windowRect.position;
-        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "ALERTS");
+        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, hidden > 0 ? $"ALERTS +{hidden.ToString(CultureInfo.InvariantCulture)}" : "ALERTS");
         moved |= windowRect.position != before;
         IsHeld = ContainsScreenPoint(Input.mousePosition);
     }
@@ -122,11 +129,6 @@ internal sealed class CommanderAlertUi
 
         float right = CommanderUiScale.Width - CommanderPanelLayout.Margin;
         return new Rect(right - width, CommanderPanelLayout.Top, width, height);
-    }
-
-    private static float HeightOf(CommanderAlertBook.Entry entry)
-    {
-        return entry.Rank == CommanderAlertBook.Rank.Major ? MajorHeight : RowHeight;
     }
 
     private static Color Faded(Color color, float alpha)
@@ -165,6 +167,11 @@ internal sealed class CommanderAlertUi
 
     private static void DrawNormal(Rect row, CommanderAlertBook.Entry entry)
     {
+        if (entry.Rank == CommanderAlertBook.Rank.Major)
+        {
+            CommanderUiTheme.DrawFlat(new Rect(row.x, row.y + 3f, BarWidth, row.height - 6f), ToneColor(entry.Tone));
+        }
+
         float x = row.x + BarWidth + 9f;
         float room = row.xMax - CloseWidth - x;
         float title = Mathf.Min(room, WidthOf(entry.Title) + 2f);
@@ -211,7 +218,15 @@ internal sealed class CommanderAlertUi
         bool active = commanderActive();
         if (!IsHeld)
         {
-            alertService.Book.Show(lines, MostLines, majorOnly: !active);
+            opened = false;
+            Collect(active);
+        }
+        else if (!opened)
+        {
+            // The mouse asks for the rest. It goes under what is there, so that no line moves away from the mouse.
+            opened = true;
+            lines.AddRange(all.Where(entry => !lines.Contains(entry)));
+            hidden = 0;
             small = active ? alertService.Book.SmallLosses() : string.Empty;
         }
 
@@ -224,6 +239,37 @@ internal sealed class CommanderAlertUi
         {
             CommanderForcesUi.CountOwn(out idle, out lowAmmo);
         }
+    }
+
+    /// <summary>What is new and what is important; the rest is only counted until the mouse is on the panel.</summary>
+    private void Collect(bool active)
+    {
+        float now = Time.unscaledTime;
+        alertService.Book.Show(all, MostLines, majorOnly: !active);
+        lines.Clear();
+        tall.Clear();
+        foreach (CommanderAlertBook.Entry entry in all)
+        {
+            bool fresh = now - entry.FirstAt < FreshSeconds;
+            bool major = entry.Rank == CommanderAlertBook.Rank.Major;
+            if (fresh || major)
+            {
+                lines.Add(entry);
+            }
+
+            if (fresh && major)
+            {
+                tall.Add(entry);
+            }
+        }
+
+        hidden = all.Count - lines.Count;
+        small = string.Empty;
+    }
+
+    private float HeightOf(CommanderAlertBook.Entry entry)
+    {
+        return tall.Contains(entry) ? MajorHeight : RowHeight;
     }
 
     private void Open(CommanderAlertBook.Entry entry)
@@ -254,7 +300,7 @@ internal sealed class CommanderAlertUi
             Rect row = new(6f, y, windowRect.width - 12f, HeightOf(entry));
             y += row.height;
             CommanderUiTheme.DrawListRow(row, picked: false, row.Contains(Event.current.mousePosition));
-            if (entry.Rank == CommanderAlertBook.Rank.Major)
+            if (tall.Contains(entry))
             {
                 DrawMajor(row, entry);
             }
@@ -299,6 +345,8 @@ internal sealed class CommanderAlertUi
         {
             alertService.Book.Clear(Time.unscaledTime);
             lines.Clear();
+            all.Clear();
+            hidden = 0;
             small = string.Empty;
         }
 
@@ -309,8 +357,8 @@ internal sealed class CommanderAlertUi
     /// <summary>How many units wait, as small buttons in the title bar that end at <paramref name="right"/>.</summary>
     private void DrawWaiting(float right)
     {
-        const float lowWidth = 104f;
-        const float idleWidth = 72f;
+        const float lowWidth = 92f;
+        const float idleWidth = 60f;
         if (lowAmmo > 0)
         {
             right -= lowWidth;

@@ -224,10 +224,10 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
                 380f,
                 radarContentHeight);
             float settingsWidth = Mathf.Min(SettingsWidth, CommanderUiScale.Width - 24f);
-            float settingsHeight = Mathf.Min(SettingsHeight, CommanderUiScale.Height - 24f);
+            float settingsHeight = SettingsWantedHeight();
             settingsWindowRect = new Rect(
                 Mathf.Max(12f, (CommanderUiScale.Width - settingsWidth) * 0.5f),
-                Mathf.Max(12f, (CommanderUiScale.Height - settingsHeight) * 0.5f),
+                CommanderPanelLayout.Top,
                 settingsWidth,
                 settingsHeight);
             positionsInitialized = true;
@@ -235,7 +235,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         else
         {
             settingsWindowRect.width = Mathf.Min(SettingsWidth, CommanderUiScale.Width - 24f);
-            settingsWindowRect.height = Mathf.Min(SettingsHeight, CommanderUiScale.Height - 24f);
+            settingsWindowRect.height = SettingsWantedHeight();
         }
 
         settingsWindowRect.size = CommanderWindowScale.Size(SettingsWindowId, settingsWindowRect.size, new Vector2(520f, 360f));
