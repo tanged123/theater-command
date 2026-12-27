@@ -185,7 +185,6 @@ internal sealed partial class CommanderOverlayUi
             {
                 ToggleOrderOfBattle();
             }
-
         }
 
         x = topBarSettingsX;

@@ -123,7 +123,6 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
     private bool selectionMoreVisible;
     private Rect settingsWindowRect;
     private Rect pinnedLauncherRect;
-    private float nextBaseSupplyAt;
     private Vector2 pinnedScroll;
     private Unit? siteUiTarget;
     private string selectionCardText = string.Empty;

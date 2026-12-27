@@ -389,7 +389,7 @@ internal sealed partial class CommanderForcesUi
     private void DrawLog(Rect rect)
     {
         IReadOnlyList<CommanderAlertService.LogEntry> log = CommanderAlertService.Instance?.Log
-            ?? (IReadOnlyList<CommanderAlertService.LogEntry>)Array.Empty<CommanderAlertService.LogEntry>();
+            ?? Array.Empty<CommanderAlertService.LogEntry>();
         if (log.Count == 0)
         {
             GUI.Label(new Rect(rect.x, rect.y, rect.width, 26f), "Nothing has happened yet.", CommanderUiTheme.MutedLabel);

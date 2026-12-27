@@ -155,7 +155,6 @@ internal sealed partial class CommanderAirCommandUi
             windowRect.size = size;
             windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
         }
-
     }
 
     internal bool ContainsScreenPoint(Vector2 screenPoint)
