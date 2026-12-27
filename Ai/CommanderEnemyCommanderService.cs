@@ -1564,6 +1564,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
                         // Basic air defence at every base first.
                         || CountOwnedAirDefence() < ownedBases * MinAirDefencePerBase))
+                || IsGunTypeFull(definition)
                 || (ArtilleryReach.TryGetValue(definition, out float reach) && reviewArtilleryDistance > reach));
     }
 
@@ -1640,7 +1641,9 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     private void NoteOwned(VehicleDefinition definition)
     {
         int index = (int)definition.vehicleType;
-        if (index >= 0 && index < ownedByType.Length)
+
+        // A launcher for ships is no gun for the army, so it doesn't fill the army's share of guns.
+        if (index >= 0 && index < ownedByType.Length && !CommanderPackRules.FiresAtShipsOnly(definition))
         {
             ownedByType[index]++;
         }

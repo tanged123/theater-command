@@ -33,6 +33,7 @@ internal static class CommanderPackRules
     private static readonly Dictionary<AircraftDefinition, AirJobs> Jobs = new();
     private static readonly Dictionary<WeaponMount, bool> Oversized = new();
     private static readonly Dictionary<UnitDefinition, bool> Boats = new();
+    private static readonly Dictionary<VehicleDefinition, bool> ShipKillers = new();
 
     private static bool looked;
     private static MethodInfo? useOf;
@@ -163,6 +164,21 @@ internal static class CommanderPackRules
     internal static bool IsSubmarineHunter(AircraftDefinition definition)
     {
         return (JobsOf(definition) & AirJobs.SubmarineHunter) != 0;
+    }
+
+    /// <summary>True for a launcher whose turret the Tank Pack keeps for ships, which is no use against an army.</summary>
+    internal static bool FiresAtShipsOnly(VehicleDefinition definition)
+    {
+        if (!ShipKillers.TryGetValue(definition, out bool shipsOnly))
+        {
+            Type? marker = FindType("TankPack", "TankPack.ShipsOnly");
+            shipsOnly = marker != null
+                && definition.unitPrefab != null
+                && definition.unitPrefab.GetComponentInChildren(marker, includeInactive: true) != null;
+            ShipKillers[definition] = shipsOnly;
+        }
+
+        return shipsOnly;
     }
 
     /// <summary>True while this side has heard or seen an enemy submarine in the last minutes.</summary>
