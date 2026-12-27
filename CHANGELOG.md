@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Theater Command 0.36.3
+
+- No more runs of slow frames when an army sets out or is called back. Each vehicle's order searches the way along the roads, and the game's own search sorts every junction of the map again at each step. The mod now does that search with a queue, with the same result in a fraction of the time, for every vehicle and ship in the match. Orders also share a time limit per frame.
+- A rich AI commander, and a rich side's assist, puts stronger vehicles into its army. It used to fill its ground supply with the cheapest trucks while its money piled up.
+- AI commanders stop sending FQ-102 Hydras from a base where they never get out of the shelter.
+- The log says how often a part of the mod took more than 8 ms in one frame, and names the size of the sound buffer.
+
 ## Theater Command 0.36.1
 
 - The units' symbols over the world have their proper size again. They were about 30 times too big, so that one symbol covered the screen: the game's "Unit icon size" is a width in pixels, and it was used as a factor.

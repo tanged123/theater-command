@@ -31,6 +31,7 @@ internal sealed class CommanderServiceRegistry
 {
     /// <summary>A single tick longer than this is named in the log, at most every few seconds.</summary>
     private const double SlowTickMilliseconds = 40d;
+    private const double LongTickMilliseconds = 8d;
     private const double SlowTickLogSeconds = 5d;
     private const double CostLogSeconds = 120d;
 
@@ -41,6 +42,7 @@ internal sealed class CommanderServiceRegistry
     private readonly List<ICommanderResetSession> resetSession = new();
     private readonly HashSet<string> reportedFailures = new();
     private readonly Dictionary<object, long> tickTime = new();
+    private readonly Dictionary<object, (int Count, double Worst)> longTicks = new();
     private long lastSlowLogAt;
     private long lastCostLogAt;
     private int tickedFrames;
@@ -157,7 +159,9 @@ internal sealed class CommanderServiceRegistry
 
             try
             {
+                long started = Stopwatch.GetTimestamp();
                 entry.Service.TickActive();
+                NoteTick(entry.Service, Stopwatch.GetTimestamp() - started);
             }
             catch (Exception ex)
             {
@@ -227,6 +231,12 @@ internal sealed class CommanderServiceRegistry
         tickTime.TryGetValue(service, out long sum);
         tickTime[service] = sum + ticks;
         double milliseconds = ticks * 1000d / Stopwatch.Frequency;
+        if (milliseconds >= LongTickMilliseconds)
+        {
+            longTicks.TryGetValue(service, out (int Count, double Worst) known);
+            longTicks[service] = (known.Count + 1, Math.Max(known.Worst, milliseconds));
+        }
+
         long now = Stopwatch.GetTimestamp();
         if (milliseconds < SlowTickMilliseconds || !LogFailures || now - lastSlowLogAt < SlowTickLogSeconds * Stopwatch.Frequency)
         {
@@ -258,12 +268,18 @@ internal sealed class CommanderServiceRegistry
                 }
             }
 
+            foreach (KeyValuePair<object, (int Count, double Worst)> entry in longTicks)
+            {
+                line.Append($" {entry.Key.GetType().Name} over {LongTickMilliseconds:0} ms in {entry.Value.Count} frame(s), worst {entry.Value.Worst:0} ms,");
+            }
+
             CommanderPlugin.Log.LogInfo(line.ToString().TrimEnd(','));
         }
 
         lastCostLogAt = now;
         tickedFrames = 0;
         tickTime.Clear();
+        longTicks.Clear();
     }
 
     private readonly struct Gated<T>

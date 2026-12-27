@@ -102,6 +102,7 @@ internal sealed partial class CommanderAirCommandService
 
     /// <summary>Failures after which AI commanders stop launching a type from a field, and for how long.</summary>
     private const int HopelessTakeoffs = 3;
+    private const float StandstillSpeed = 1f;
     private const float HopelessTakeoffSeconds = 600f;
 
     /// <summary>Share of the capture radius a landing spot may be rolled in, so a helicopter parked
@@ -249,11 +250,12 @@ internal sealed partial class CommanderAirCommandService
         }
 
         // A helicopter whose pilot gives up on the pad is one more failure of its type at this field. The
-        // rescues below only count aeroplanes.
+        // rescues below only count aeroplanes that taxi. The Hydra drone leaves its shelter on a rocket sled,
+        // its pilot already fighting: one that stands still in that state never got away either.
         Pilot? crew = aircraft.pilots is { Length: > 0 } ? aircraft.pilots[0] : null;
         if (crew != null
-            && crew.currentState is AIHeloTakeoffState
-            && !crew.flightInfo.HasTakenOff
+            && ((crew.currentState is AIHeloTakeoffState && !crew.flightInfo.HasTakenOff)
+                || (crew.currentState is AIPilotCombatModes && aircraft.speed < StandstillSpeed && !HasRotaryPilot(aircraft)))
             && HeloTakeoffsFailed.Add(aircraft))
         {
             NoteFailedTakeoff(aircraft);

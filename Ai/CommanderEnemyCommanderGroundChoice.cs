@@ -23,6 +23,10 @@ internal sealed partial class CommanderEnemyCommanderService
     /// <summary>How hard a poor commander looks at the price of a vehicle any of which would do the job.</summary>
     private const float VehicleThriftPower = 0.5f;
 
+    /// <summary>How much a rich commander prefers the stronger vehicle for its army, by price. It runs out of supply
+    /// before money, and a light truck takes as much of that as a fighting vehicle.</summary>
+    private const float RichTastePower = 0.35f;
+
     /// <summary>How much of its judgement a NORMAL commander uses: the odds are drawn toward each other by
     /// this power, so that it buys the second best more often than a CHALLENGING one.</summary>
     private const float NormalJudgement = 0.5f;
@@ -89,7 +93,8 @@ internal sealed partial class CommanderEnemyCommanderService
         }
 
         ScoreAgainstOpposition(definition, out float offence, out float exposure);
-        float weight = CounterWeight(offence, exposure, definition.value, CountOwnedType(definition.vehicleType));
+        float weight = CounterWeight(offence, exposure, definition.value, CountOwnedType(definition.vehicleType))
+            * Mathf.Pow(Mathf.Max(1f, definition.value), RichTastePower * dearLean);
         return counterBuying
             ? weight
             : Mathf.Pow(weight, NormalJudgement) * GetPlanWeight(plan, definition.vehicleType);

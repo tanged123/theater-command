@@ -35,8 +35,10 @@ internal sealed partial class CommanderEnemyCommanderService
     /// </summary>
     private const float DefenceReviewIntervalSeconds = 10f;
 
-    // Road pathfinds (enemy orders) sent per frame; see PinTo.
+    // Road pathfinds (enemy orders) sent per frame: at least one, then more until this many or this
+    // much time; see PinTo.
     private const int PinsPerFrame = 3;
+    private const float PinMillisecondsPerFrame = 2f;
 
     /// <summary>Tanks and other non-air-defence vehicles held at home per base, on top of the air
     /// defence. Fixed whatever the posture, so the push is not starved.</summary>
@@ -213,6 +215,7 @@ internal sealed partial class CommanderEnemyCommanderService
     private static readonly HashSet<VehicleDepot> LoggedRearHolds = new();
     private static int pinFrame = -1;
     private static int pinsThisFrame;
+    private static long pinTicksThisFrame;
 
     private readonly List<Unit> defenceCandidates = new();
     private readonly List<Unit> staleDefenders = new();
@@ -287,9 +290,11 @@ internal sealed partial class CommanderEnemyCommanderService
         {
             pinFrame = Time.frameCount;
             pinsThisFrame = 0;
+            pinTicksThisFrame = 0;
         }
 
-        if (pinsThisFrame >= PinsPerFrame)
+        if (pinsThisFrame >= PinsPerFrame
+            || pinTicksThisFrame > PinMillisecondsPerFrame * System.Diagnostics.Stopwatch.Frequency / 1000f)
         {
             PendingPins[unit] = spot;
             return;
@@ -297,7 +302,9 @@ internal sealed partial class CommanderEnemyCommanderService
 
         pinsThisFrame++;
         PendingPins.Remove(unit);
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
         CommanderGameAccess.GetUnitCommand(unit)?.SetDestination(spot, true);
+        pinTicksThisFrame += System.Diagnostics.Stopwatch.GetTimestamp() - started;
     }
 
     /// <summary>Sends orders <see cref="PinTo"/> deferred, a frame's budget at a time.</summary>
