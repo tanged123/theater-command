@@ -125,6 +125,15 @@ internal static class CommanderSupply
         return Of(hq).Used[(int)kind];
     }
 
+    /// <summary>For a supply building that changed within this frame, so that the next question sees it.</summary>
+    internal static void ReadAgain(FactionHQ hq)
+    {
+        if (States.TryGetValue(hq, out State state))
+        {
+            state.Frame = -1;
+        }
+    }
+
     /// <summary>What is left of a kind's supply, 0 when the side is over it.</summary>
     internal static int Free(FactionHQ? hq, Kind kind)
     {

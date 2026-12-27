@@ -22,6 +22,9 @@ internal sealed partial class CommanderEconomyService
     /// <summary>An AI commander makes room once less than this share of a supply is free.</summary>
     private const float ShortSupplyShare = 0.15f;
 
+    /// <summary>The same for one with plenty of money, which can afford to build ahead of its army.</summary>
+    private const float ShortSupplyShareRich = 0.3f;
+
     /// <summary>How long an AI commander waits after it found no place for a supply building.</summary>
     private const float SupplySiteRetrySeconds = 60f;
 
@@ -162,10 +165,10 @@ internal sealed partial class CommanderEconomyService
     }
 
     /// <summary>True when an AI commander could use more of a kind and little is left of its supply.</summary>
-    private static bool IsShortOf(FactionHQ hq, CommanderSupply.Kind kind)
+    private bool IsShortOf(FactionHQ hq, CommanderSupply.Kind kind)
     {
         int limit = CommanderSupply.Limit(hq, kind);
-        if (limit <= 0 || CommanderSupply.Free(hq, kind) >= limit * ShortSupplyShare)
+        if (limit <= 0 || CommanderSupply.Free(hq, kind) >= limit * (HasPlenty(hq) ? ShortSupplyShareRich : ShortSupplyShare))
         {
             return false;
         }
@@ -346,6 +349,7 @@ internal sealed partial class CommanderEconomyService
                 dockLevels[plan.Upgrade]++;
             }
 
+            CommanderSupply.ReadAgain(hq);
             CommanderPlugin.Log.LogInfo(
                 $"Enemy commander ({hq.faction.name}) upgraded {CommanderGameAccess.GetUnitLabel(plan.Upgrade)} for more supply, with {CommanderSupply.Describe(hq, plan.Kind)} in use.");
             return true;
