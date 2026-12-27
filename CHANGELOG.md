@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## Theater Command 0.13.0
+
+- The BUILD window has one list of everything you can put up, in groups, with a search. Each line says what the building earns or makes, or why you can't have it yet.
+- A click on a building starts placing it. The reason a spot doesn't work stands beside the cursor in plain words, and a good spot says how soon a builder can be there.
+- YOURS has everything that wants a click: blueprints, damaged buildings and upgrades. A click on a name goes there.
+- Hired base commanders and the ledger are pages of the same window, COMMANDERS and MONEY.
+- A selected damaged building has its own REPAIR button.
+
 ## Theater Command 0.12.0
 
 - The right mouse button gives the order that fits what is under it: move, attack, guard, capture or build. Hold it for a list of the other orders for that spot, such as moving without firing, patrolling to there and back, shelling the area or calling an air strike.

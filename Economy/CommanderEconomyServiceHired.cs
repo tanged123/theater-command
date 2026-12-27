@@ -430,7 +430,7 @@ internal sealed partial class CommanderEconomyService
         {
             hired.Earned++;
             hired.NextRankAt = Time.time + hired.RankSeconds;
-            TellOwner(hq, $"{hired.Name} at {CommanderCaptureService.GetAirbaseLabel(airbase)} can rank up: pick an upgrade under MANAGE > BASE COMMANDERS", fail: false);
+            TellOwner(hq, $"{hired.Name} at {CommanderCaptureService.GetAirbaseLabel(airbase)} can rank up: pick an upgrade in BUILD, COMMANDERS", fail: false);
         }
 
         // A carrier commander's only risk is its carrier, checked by the caller.

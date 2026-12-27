@@ -130,6 +130,9 @@ internal sealed class CommanderBuildPreview
     /// <summary>The site under the cursor is legal to build on.</summary>
     internal bool SiteValid { get; private set; }
 
+    /// <summary>The spot the ghost stands on, while there is one: not over a panel, and not over the sky.</summary>
+    internal GlobalPosition? Site => hasSite ? site : null;
+
     /// <summary>
     /// The facing the next building is put down at. The rotate key steps it, and it is kept between
     /// placements so a row of buildings faces the same way.
@@ -1734,8 +1737,8 @@ internal sealed class CommanderBuildPreview
             && !IsInsideBuildRadius(hq, target, radiusKm, out bool contested))
         {
             reason = contested
-                ? "Blocked: that base is being captured."
-                : $"Blocked: more than {radiusKm:0.#} km from a captured base or 1 km from a control tower.";
+                ? "That base is being captured"
+                : $"Too far out: {radiusKm:0.#} km from your base or 1 km from your control tower at most";
             return false;
         }
 
@@ -1752,25 +1755,25 @@ internal sealed class CommanderBuildPreview
         // once put an AA emplacement on the sea floor, where nothing could reach it.
         if (!dock && !paved && CommanderGameAccess.IsBelowSeaLevel(target))
         {
-            reason = "Blocked: that is water.";
+            reason = "Water here";
             return false;
         }
 
         if (dock && !IsShoreline(target))
         {
-            reason = "Blocked: a naval dock has to stand on dry land at the water's edge.";
+            reason = "A dock has to stand at the water's edge";
             return false;
         }
 
         if (OverlapsBlueprint(candidate, target))
         {
-            reason = "Blocked by a blueprint.";
+            reason = "Another blueprint is in the way";
             return false;
         }
 
         if (CommanderEconomyService.OverlapsBuiltUnit(this, candidate, target))
         {
-            reason = "Blocked by a building.";
+            reason = "A building is in the way";
             return false;
         }
 
@@ -1797,13 +1800,13 @@ internal sealed class CommanderBuildPreview
                 && (!occupant.disabled || occupant is Building)
                 && !CommanderEconomyService.IsBuilder(occupant))
             {
-                reason = $"Blocked by {CommanderGameAccess.GetUnitLabel(occupant)}.";
+                reason = $"{CommanderGameAccess.GetUnitLabel(occupant)} is in the way";
                 return false;
             }
 
             if (occupant == null && IsMapStructure(hit) && !(paved && PavedColliders.Contains(hit!)))
             {
-                reason = "Blocked by a building.";
+                reason = "A building is in the way";
                 return false;
             }
         }
@@ -1811,7 +1814,7 @@ internal sealed class CommanderBuildPreview
         float span = Mathf.Max(footprint.x, footprint.z);
         if (IsFootprintOnRoad(candidate, target, rotation, RoadClearanceMeters))
         {
-            reason = "Blocked: too close to a road.";
+            reason = "Too close to a road";
             return false;
         }
 
@@ -1820,7 +1823,7 @@ internal sealed class CommanderBuildPreview
         if (IsOnAirfieldSurface(target, span + RunwayClearanceMeters, taxiways: !hangar)
             || (hangar && !paved && IsFootprintOnRoad(candidate, target, rotation, TaxiClearanceMeters, taxiways: true)))
         {
-            reason = "Blocked: that is a runway or taxiway.";
+            reason = "On a runway or taxiway";
             return false;
         }
 
@@ -1832,7 +1835,7 @@ internal sealed class CommanderBuildPreview
             floor = CommanderBuiltHangar.GetFloorGround(this, candidate, target, rotation, out float step);
             if (step > CommanderBuiltHangar.MaxStepMeters)
             {
-                reason = "Blocked: too steep for a level hangar floor.";
+                reason = "Too steep here";
                 return false;
             }
         }
@@ -1840,7 +1843,7 @@ internal sealed class CommanderBuildPreview
         // The dock borrows the depot prefab but launches ships at the sea lane, never out of its door.
         if (!dock && IsDepotExitBuried(candidate, floor, rotation))
         {
-            reason = "Blocked: too steep, vehicles would come out under the ground.";
+            reason = "Too steep for vehicles to drive out";
             return false;
         }
 

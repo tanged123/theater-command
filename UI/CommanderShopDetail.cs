@@ -41,6 +41,11 @@ internal static class CommanderShopDetail
         CommanderUiTheme.FitLineLabel(new Rect(rect.x, rect.y, rect.width - roleWidth - 10f, 26f), name, CommanderUiTheme.Figure);
         GUI.contentColor = previous;
         CommanderUiTheme.FitLineLabel(new Rect(rect.xMax - roleWidth, rect.y, roleWidth, 26f), role, roleStyle);
+        if (iconHeight <= 0f)
+        {
+            return rect.y + 32f;
+        }
+
         Rect picture = new(rect.x, rect.y + 30f, rect.width, iconHeight);
         GUI.Box(picture, string.Empty, CommanderUiTheme.Inset);
         CommanderUnitGlyph.Draw(picture, definition);

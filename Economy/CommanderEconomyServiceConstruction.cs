@@ -75,6 +75,7 @@ internal sealed partial class CommanderEconomyService
 
     private readonly List<ConstructionSite> constructionSites = new();
     private readonly List<Unit> idleBuilderScratch = new();
+    private readonly List<Unit> freeBuilders = new();
     private readonly Dictionary<Unit, ConstructionSite> pulledHelperScratch = new();
     private readonly List<GhostedBuilder> ghostedBuilders = new();
 
@@ -92,6 +93,7 @@ internal sealed partial class CommanderEconomyService
     private readonly List<Unit> queuedBuildOne = new(1);
     private float nextQueuedBuildCheckAt;
     private float nextConstructionReviewAt;
+    private float nextFreeBuilderCheck;
 
     /// <summary>The site being spawned right now. It has already left the list, and its builders
     /// must still not count as blocking it.</summary>
@@ -103,6 +105,25 @@ internal sealed partial class CommanderEconomyService
     /// <summary>Blueprints still waiting to be finished. The site check reads these, because a
     /// blueprint's blocker is no building and a second building could otherwise be placed on top of one.</summary>
     internal static IReadOnlyList<ConstructionSite>? Blueprints => Instance?.constructionSites;
+
+    /// <summary>The player's repair vehicles with nothing to do, looked up twice a second while somebody asks.</summary>
+    internal IReadOnlyList<Unit> FreeBuilders
+    {
+        get
+        {
+            if (CommanderScheduler.IsDueRealtime(ref nextFreeBuilderCheck, 0.5f))
+            {
+                freeBuilders.Clear();
+                FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+                if (hq != null)
+                {
+                    CollectIdleBuilders(hq, freeBuilders);
+                }
+            }
+
+            return freeBuilders;
+        }
+    }
 
     /// <summary>How far an AI builder is trusted to drive to any other blueprint, and past which it is
     /// flown. Its post is at a held base and every AI blueprint is inside the build radius of one,
@@ -224,6 +245,38 @@ internal sealed partial class CommanderEconomyService
 
         label = string.Empty;
         progress = 0f;
+        return false;
+    }
+
+    /// <summary>
+    /// Whether a free builder would come to a blueprint at <paramref name="target"/> by itself, in words.
+    /// The time is a rough one: straight there at two thirds of its top speed, rounded to five seconds.
+    /// </summary>
+    internal bool TryDescribeBuilder(GlobalPosition target, out string text)
+    {
+        IReadOnlyList<Unit> free = FreeBuilders;
+        CommanderRepairService? repair = CommanderRepairService.Instance;
+        float best = float.MaxValue;
+        for (int i = 0; i < free.Count; i++)
+        {
+            if (free[i] is not GroundVehicle vehicle || vehicle.disabled
+                || SquareReach(repair, vehicle, target) > AutoBuildRangeMeters * AutoBuildRangeMeters)
+            {
+                continue;
+            }
+
+            Vector3 way = vehicle.GlobalPosition() - target;
+            way.y = 0f;
+            best = Mathf.Min(best, way.magnitude / Mathf.Max(1f, vehicle.GetTopSpeed() * 0.67f));
+        }
+
+        if (best < float.MaxValue)
+        {
+            text = $"Builder there in about {CommanderBuildTimes.Format(Mathf.Max(5f, Mathf.Round(best / 5f) * 5f))}";
+            return true;
+        }
+
+        text = free.Count > 0 ? $"No free builder within {AutoBuildRangeMeters / 1000f:0} km" : "No builder is free";
         return false;
     }
 

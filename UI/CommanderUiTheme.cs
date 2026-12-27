@@ -33,8 +33,6 @@ internal static class CommanderUiTheme
     private static readonly Color TextColor = Color.white;
     private static readonly Color SentenceText = new(0.706f, 0.722f, 0.741f, 1f);
     private static readonly Color MutedText = new(0.549f, 0.565f, 0.588f, 1f);
-    private static readonly Color DangerText = new(0.878f, 0.416f, 0.227f, 1f);
-    private static readonly Color GoodText = new(0.561f, 1f, 0.643f, 1f);
     private static readonly Color DarkText = new(0.07f, 0.06f, 0.03f, 1f);
     private static readonly Color GreenFill = new(0.15f, 0.40f, 0.29f, 1f);
     private static readonly Color GreenEdge = new(0.34f, 0.68f, 0.51f, 1f);
@@ -140,6 +138,12 @@ internal static class CommanderUiTheme
     internal static GUISkin Skin { get; private set; } = null!;
 
     internal static Color Accent => neon;
+
+    /// <summary>For what can't be done or is being lost.</summary>
+    internal static Color Danger { get; } = new(0.878f, 0.416f, 0.227f, 1f);
+
+    /// <summary>For what is done or can go ahead.</summary>
+    internal static Color Done { get; } = new(0.561f, 1f, 0.643f, 1f);
 
     internal static Color Friendly => GameAssets.i != null ? GameAssets.i.HUDFriendly : Accent;
 
@@ -527,8 +531,8 @@ internal static class CommanderUiTheme
     {
         return kind switch
         {
-            CommanderAlertService.LogKind.Attack or CommanderAlertService.LogKind.Loss or CommanderAlertService.LogKind.Setback => DangerText,
-            CommanderAlertService.LogKind.Kill or CommanderAlertService.LogKind.Gain => GoodText,
+            CommanderAlertService.LogKind.Attack or CommanderAlertService.LogKind.Loss or CommanderAlertService.LogKind.Setback => Danger,
+            CommanderAlertService.LogKind.Kill or CommanderAlertService.LogKind.Gain => Done,
             CommanderAlertService.LogKind.Supply => neon,
             _ => TextColor,
         };
@@ -761,6 +765,27 @@ internal static class CommanderUiTheme
         GUI.color = color;
         GUI.Label(rect, label, WorldLabel);
         GUI.color = previous;
+    }
+
+    /// <summary>A small plate with one line beside the mouse, for what is being placed.</summary>
+    internal static void DrawCursorNote(string text, Color color)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        Ensure();
+        Vector2 mouse = CommanderUiScale.ScreenToGui(Input.mousePosition);
+        Vector2 size = Label.CalcSize(new GUIContent(text));
+        Rect plate = new(mouse.x + 22f, mouse.y + 18f, size.x + 24f, 28f);
+        plate.x = Mathf.Min(plate.x, CommanderUiScale.Width - plate.width - 4f);
+        plate.y = Mathf.Min(plate.y, CommanderUiScale.Height - plate.height - 4f);
+        DrawFlat(plate, background);
+        Color previous = GUI.contentColor;
+        GUI.contentColor = color;
+        FitLineLabel(new Rect(plate.x + 12f, plate.y, plate.width - 20f, plate.height), text, Label);
+        GUI.contentColor = previous;
     }
 
     internal static bool DrawHelpButton(float windowWidth, ref bool visible)
