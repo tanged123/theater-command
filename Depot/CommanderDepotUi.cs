@@ -366,6 +366,7 @@ internal sealed class CommanderDepotUi
             rect, definition, CommanderGameAccess.GetVehicleLabel(definition), CommanderGameAccess.GetVehicleCategoryLabel(definition).ToUpperInvariant(), 96f);
         y = CommanderShopDetail.DrawFact(rect, y, "Good against", CommanderShopDetail.GoodAgainst(definition));
         y = CommanderShopDetail.DrawFact(rect, y, "Weapons", CommanderShopDetail.WeaponsOf(definition));
+        y = CommanderShopDetail.DrawFact(rect, y, "Needs", CommanderShopDetail.NeedsOf(definition));
         y = CommanderShopDetail.DrawFact(rect, y, "You have", DescribeOwned(definition, held));
         y = CommanderShopDetail.DrawFact(rect, y, "Build time", CommanderBuildTimes.Format(held > 0 ? 0f : CommanderBuildTimes.For(definition, hq)));
         if (CommanderFeatureGate.AdvancedFeaturesEnabled)

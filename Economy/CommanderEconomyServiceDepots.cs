@@ -70,6 +70,27 @@ internal sealed partial class CommanderEconomyService
     /// <summary>Level 1 to 2. The enemy only ever saves for this one.</summary>
     internal static float DepotUpgradeCost => Mathf.Max(0f, CommanderSettings.DepotUpgradeCost);
 
+    /// <summary>
+    /// A munitions or fuel truck, either faction's. Munitions trucks carry the game's
+    /// <c>Rearmer</c>; the fuel ones are matched by name because nothing else sets them apart.
+    /// The builder carries a <c>Repairer</c> and is priced on its own; a trailer is not a truck.
+    /// </summary>
+    internal static bool IsSupplyTruck(VehicleDefinition definition)
+    {
+        if (definition.unitPrefab == null
+            || CommanderGameAccess.IsTrailerVehicleDefinition(definition)
+            || definition.unitPrefab.GetComponentInChildren<Repairer>(true) != null)
+        {
+            return false;
+        }
+
+        string name = definition.unitName ?? string.Empty;
+        return name.IndexOf("Fuel", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("Munitions", StringComparison.OrdinalIgnoreCase) >= 0
+            || (definition.vehicleType == VehicleType.TRUCK
+                && definition.unitPrefab.GetComponentInChildren<Rearmer>(true) != null);
+    }
+
     /// <summary>The economy profile changed: the next frame's pass writes the new prices.</summary>
     internal static void InvalidatePrices()
     {
@@ -375,27 +396,6 @@ internal sealed partial class CommanderEconomyService
         {
             CommanderPlugin.Log.LogWarning($"{unitName} is not in this game version; its depot level does nothing.");
         }
-    }
-
-    /// <summary>
-    /// A munitions or fuel truck, either faction's. Munitions trucks carry the game's
-    /// <c>Rearmer</c>; the fuel ones are matched by name because nothing else sets them apart.
-    /// The builder carries a <c>Repairer</c> and is priced on its own; a trailer is not a truck.
-    /// </summary>
-    internal static bool IsSupplyTruck(VehicleDefinition definition)
-    {
-        if (definition.unitPrefab == null
-            || CommanderGameAccess.IsTrailerVehicleDefinition(definition)
-            || definition.unitPrefab.GetComponentInChildren<Repairer>(true) != null)
-        {
-            return false;
-        }
-
-        string name = definition.unitName ?? string.Empty;
-        return name.IndexOf("Fuel", StringComparison.OrdinalIgnoreCase) >= 0
-            || name.IndexOf("Munitions", StringComparison.OrdinalIgnoreCase) >= 0
-            || (definition.vehicleType == VehicleType.TRUCK
-                && definition.unitPrefab.GetComponentInChildren<Rearmer>(true) != null);
     }
 
     /// <summary>A tier of 0 leaves the vehicle on the value rule.</summary>

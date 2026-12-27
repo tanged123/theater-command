@@ -17,6 +17,7 @@ internal static class CommanderShopDetail
 
     private static readonly Dictionary<UnitDefinition, int> Owned = new();
     private static readonly Dictionary<UnitDefinition, string> Weapons = new();
+    private static readonly Dictionary<UnitDefinition, string> Needs = new();
     private static readonly List<string> Words = new();
 
     private static GUIStyle? roleStyle;
@@ -121,6 +122,20 @@ internal static class CommanderShopDetail
         }
 
         return string.Join(", ", Words);
+    }
+
+    /// <summary>What a vehicle can't fight without: a radar-guided launcher never fires alone. Empty for the rest.</summary>
+    internal static string NeedsOf(VehicleDefinition definition)
+    {
+        if (!Needs.TryGetValue(definition, out string needs))
+        {
+            needs = CommanderRadarService.IsRadarGuidedLauncherDefinition(definition)
+                ? "a fire control truck and a radar within 300 m"
+                : string.Empty;
+            Needs[definition] = needs;
+        }
+
+        return needs;
     }
 
     /// <summary>The weapons built into a unit's prefab, each named once.</summary>

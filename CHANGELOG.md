@@ -5,6 +5,7 @@
 - One price rule for every unit: its price in the game times a factor for its kind. The mod used to set about 38 prices by name and left units from other mods at the game's, so a modded launcher could cost a fortieth of its equal. UNITS.md has the factors.
 - Standing guns and launchers cost more too. The biggest guns, such as Stonehenge, need the Superweapon Programme first, and AI commanders don't use them for base defence.
 - Submarines that are aircraft to the game can no longer be ordered as aircraft or made in a factory.
+- The Buy window says when a launcher needs a fire control truck and a radar beside it.
 - The MobileArtilleryCost setting is gone. Your own price profile still goes over everything.
 
 ## Theater Command 0.18.0
