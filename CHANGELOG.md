@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.32.2
+
+- The command view and BUY > Air open without a pause. What took a third of a second at the first opening is now done in small pieces in the menu and while a mission loads, and the list of aircraft is worked out once instead of twice, without going through every cargo load again. The log says "Command view prepared" with the time it took.
+
 ## Theater Command 0.32.1
 
 - A helicopter or tiltrotor told to land takes the nearest good spot to its LZ, up to 300 m away, instead of the game's random points. The ground has to be level under the whole aircraft and free of trees, runways, blueprints, water, buildings, units and wrecks.

@@ -223,6 +223,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
 
     public void ResetSession()
     {
+        BayChoices.Clear();
         aircraftOptions.Clear();
         airbaseOptions.Clear();
         assignedMissions.Clear();
