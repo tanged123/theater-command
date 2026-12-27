@@ -1,12 +1,31 @@
 ﻿# Changelog
 
-## Theater Command 0.26.2
+## Theater Command 0.29.2
 
 - Cargo planes no longer fly their run like a fighter. The game's own airdrop AI has them now: 200 m up, slow enough for the ramp to open, no steep turns, no dodging at treetop height. In a match two laden MC-260s arrived at 200 m/s, dropped nothing and hit the ground beside their zone.
 - They line up on the drop point and hold their heading until the last load is out. A plane that comes in too fast or crooked flies on and comes round again; one that can't drop within three minutes brings its cargo home instead of circling.
 - Loads are let go a little before the point, because they still travel forward under the parachute.
 - The log has a "Cargo flight:" line every five seconds near the drop point with height, speed and bank.
 - StarFront's launch pad and rocket are not in Build for now.
+
+## Theater Command 0.29.1
+
+- A drag with the right mouse button turns the view everywhere, not only while following a unit. A short right click is still the order and holding it still the list. The middle button keeps working.
+- Turning has the speed, smoothing and inversion of the game's own view settings. The setting LookSensitivity is gone.
+
+## Theater Command 0.29.0
+
+- Ground units cost what they are worth beside aircraft and tanks. Radar-guided SAMs cost about a quarter of before, artillery and missile launchers less than half, and radars, guns and lasers against aircraft about two thirds. A battery with its radars costs about as much as one good fighter.
+- A side can field 12 radar-guided SAM launchers for each base it holds, and 40 at most. The rule is the same for players and AI commanders.
+
+## Theater Command 0.28.0
+
+- Following a unit works like the game's own orbit camera. The unit stays in the middle, the view turns with its heading, a drag with the right mouse button circles it and the wheel zooms, with the sensitivity, smoothing, inversion and bindings from the game's settings. The wheel reaches farther out than the game's, to 1.5 km.
+- The movement keys no longer lose the unit. While following they move the camera around it: left and right circle, up and down raise and lower, forward and back go closer and farther off.
+- A sign under the top strip names the unit and the key that lets go. Hold Space to follow, tap it to let go. A click on the map, an alert or a saved view ends it too, and a second click on another unit on a map or in a list moves over to that one.
+- Selecting other units and giving orders leaves the camera where it is. A short right click is still the order and holding it still the list.
+- When the unit is destroyed, goes back into its hangar or, for an enemy, gets out of sight, the sign says so and the camera stays where it was.
+- The settings FollowSmoothing and FollowLeadSeconds are gone.
 
 ## Theater Command 0.26.1
 

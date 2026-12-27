@@ -70,7 +70,6 @@ internal sealed partial class CommanderOverlayUi
         float y = SettingsSection(0f, width, "MOVEMENT");
         CommanderSettings.CameraPanSpeed = SettingsSlider(ref y, width, "Speed", CommanderSettings.CameraPanSpeed, 50f, 1200f, "0", " m/s");
         CommanderSettings.CameraZoomSpeed = SettingsSlider(ref y, width, "Zoom", CommanderSettings.CameraZoomSpeed, 0.2f, 3f, "0.0", "x");
-        CommanderSettings.CameraLookSensitivity = SettingsSlider(ref y, width, "Looking around", CommanderSettings.CameraLookSensitivity, 0.1f, 4f, "0.0", "x");
         CommanderSettings.CameraSmoothing = SettingsSlider(ref y, width, "Smoothing", CommanderSettings.CameraSmoothing, 0f, 0.4f, "0.00", " s");
         CommanderSettings.CameraHeightScaledSpeed = SettingsCheck(ref y, width, CommanderSettings.CameraHeightScaledSpeed, "Faster the higher it is", string.Empty);
         CommanderSettings.CameraEdgeScroll = SettingsCheck(ref y, width, CommanderSettings.CameraEdgeScroll, "Move when the mouse touches the edge of the screen", string.Empty);

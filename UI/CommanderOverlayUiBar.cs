@@ -39,7 +39,7 @@ internal sealed partial class CommanderOverlayUi
         float margin = CommanderPanelLayout.Margin;
         float left = SidePanelRight + margin;
         float right = CommanderUiScale.Width - margin;
-        float top = CommanderPanelLayout.Top;
+        float top = CommanderPanelLayout.Top + (FollowSignShown ? FollowSignHeight + margin : 0f);
         CommanderTacticalMapService? service = CommanderTacticalMapService.Instance;
         if (service != null && service.TryGetOpenMapRect(out Rect map))
         {

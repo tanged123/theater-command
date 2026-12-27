@@ -34,17 +34,29 @@ internal sealed partial class CommanderOverlayUi
     /// <summary>The height of the selection panel, 0 while nothing is selected.</summary>
     internal float SelectionHeight => selectionService.SelectedUnits.Count == 0 ? 0f : barDrawn ? barRect.height : selectionBarRect.height;
 
+    private static GUIStyle KeyCapStyle => keyCapStyle ??= new GUIStyle(CommanderUiTheme.Caption)
+    {
+        alignment = TextAnchor.MiddleCenter,
+        normal = { textColor = Color.white },
+    };
+
     private bool BuyVisible => depotUi.Visible || navalPurchaseUi.Visible || airCommandUi.Visible;
+
+    /// <summary>How wide <see cref="DrawKeyHint"/> gets, without the gap to the next one.</summary>
+    private static float KeyHintWidth(string key, string action)
+    {
+        float cap = Mathf.Max(22f, KeyCapStyle.CalcSize(new GUIContent(key.ToUpperInvariant())).x + 12f);
+        return cap + 7f + CommanderUiTheme.Caption.CalcSize(new GUIContent(action)).x + 2f;
+    }
 
     /// <summary>One key hint: the key in an outlined cap, what it does after it. Returns where the next one starts.</summary>
     private static float DrawKeyHint(float x, Rect strip, string key, string action)
     {
-        keyCapStyle ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } };
         string cap = key.ToUpperInvariant();
-        float capWidth = Mathf.Max(22f, keyCapStyle.CalcSize(new GUIContent(cap)).x + 12f);
+        float capWidth = Mathf.Max(22f, KeyCapStyle.CalcSize(new GUIContent(cap)).x + 12f);
         Rect box = new(x, strip.center.y - 10f, capWidth, 20f);
         CommanderUiTheme.DrawOutline(box);
-        GUI.Label(box, cap, keyCapStyle);
+        GUI.Label(box, cap, KeyCapStyle);
         float textWidth = CommanderUiTheme.Caption.CalcSize(new GUIContent(action)).x + 2f;
         GUI.Label(new Rect(box.xMax + 7f, strip.y, textWidth, strip.height), action, CommanderUiTheme.Caption);
         return box.xMax + 7f + textWidth + 20f;
@@ -62,10 +74,16 @@ internal sealed partial class CommanderOverlayUi
             yield break;
         }
 
+        yield return ("DRAG RMB", "TURN THE VIEW");
         yield return ("RMB", "MOVE OR ATTACK");
         yield return ("HOLD RMB", "MORE ORDERS");
         yield return (CommanderKeys.Name(CommanderSettings.StopOrder.MainKey), "STOP");
-        yield return (CommanderKeys.Name(CommanderSettings.CameraCenterFollow.MainKey), "FOLLOW");
+        if (CommanderCameraFollowService.Instance?.Enabled != true)
+        {
+            // While following, the sign at the top names the key.
+            yield return ("HOLD " + CommanderKeys.Name(CommanderSettings.CameraCenterFollow.MainKey), "FOLLOW");
+        }
+
         yield return (CommanderKeys.Name(CommanderSettings.ToggleUi.MainKey), "HIDE PANELS");
     }
 

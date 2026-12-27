@@ -5,12 +5,18 @@ namespace GroundControlRts;
 
 /// <summary>
 /// The order button. A short click gives the order that fits what is under the cursor: move, attack,
-/// guard, capture or build. Holding it opens a list of the other orders for the same spot.
+/// guard, capture or build. Holding it opens a list of the other orders for the same spot. Dragging it turns
+/// the view, as it does in the game's own cameras.
 /// </summary>
 internal sealed class CommanderRightClick
 {
     /// <summary>Held this long, a click becomes the list. Short enough not to wait for, long enough for a slow click.</summary>
     private const float HoldSeconds = 0.28f;
+
+    /// <summary>A drag begins after this part of the screen's height, 11 pixels on 1080: more than a click shakes.</summary>
+    private const float DragFraction = 0.01f;
+
+    private static bool turning;
 
     private readonly CommanderSelectionService selectionService;
     private readonly CommanderMoveService moveService;
@@ -22,6 +28,7 @@ internal sealed class CommanderRightClick
     private float pressedAt;
     private int openedForSelection;
     private Spot spot;
+    private System.Action? soleOrder;
 
     internal CommanderRightClick(CommanderSelectionService selectionService, CommanderMoveService moveService, CommanderOrderMenu menu)
     {
@@ -30,18 +37,24 @@ internal sealed class CommanderRightClick
         this.menu = menu;
     }
 
-    /// <summary>True while the button is held or its list is open: nothing else may read the mouse.</summary>
-    internal bool OwnsMouse => pressed || menu.IsOpen;
+    /// <summary>The button is held to turn the view.</summary>
+    internal static bool Turning
+    {
+        get => turning && CommanderShortcutInput.IsPressed(CommanderSettings.SecondaryAction);
+        private set => turning = value;
+    }
 
-    /// <summary>The button went down over the world or the map with something selected.</summary>
-    internal void Press(Vector2 mousePosition, DynamicMap? map)
+    /// <summary>True while the button is held or its list is open: nothing else may read the mouse.</summary>
+    internal bool OwnsMouse => pressed || Turning || menu.IsOpen;
+
+    /// <summary>The button went down over the world or the map.</summary>
+    /// <param name="mousePosition">Where, in screen pixels.</param>
+    /// <param name="map">The map it went down on, null for the world.</param>
+    /// <param name="only">The one order there is, given on release in place of the usual ones and without a list.</param>
+    internal void Press(Vector2 mousePosition, DynamicMap? map, System.Action? only = null)
     {
         menu.Close();
-        if (selectionService.SelectedUnits.Count == 0)
-        {
-            return;
-        }
-
+        soleOrder = only;
         spot = Read(mousePosition, map);
         pressed = true;
         opened = false;
@@ -57,6 +70,11 @@ internal sealed class CommanderRightClick
             return;
         }
 
+        if (Turning)
+        {
+            return;
+        }
+
         bool released = pressed && !CommanderShortcutInput.IsPressed(CommanderSettings.SecondaryAction);
         if (pressed && !opened)
         {
@@ -67,7 +85,12 @@ internal sealed class CommanderRightClick
                 return;
             }
 
-            if (Time.unscaledTime - pressedAt >= HoldSeconds)
+            if (IsDrag(mousePosition))
+            {
+                pressed = false;
+                Turning = true;
+            }
+            else if (soleOrder == null && selectionService.SelectedUnits.Count > 0 && Time.unscaledTime - pressedAt >= HoldSeconds)
             {
                 OpenMenu();
             }
@@ -90,6 +113,7 @@ internal sealed class CommanderRightClick
     {
         pressed = false;
         opened = false;
+        Turning = false;
         menu.Close();
     }
 
@@ -101,6 +125,12 @@ internal sealed class CommanderRightClick
     private static string Km(float meters)
     {
         return meters < 1000f ? $"{meters:0} m" : $"{meters / 1000f:0} km";
+    }
+
+    private bool IsDrag(Vector2 mousePosition)
+    {
+        return !spot.OnMap
+            && Vector2.Distance(mousePosition, spot.Screen) > Screen.height * DragFraction;
     }
 
     private Spot Read(Vector2 mousePosition, DynamicMap? map)
@@ -133,6 +163,17 @@ internal sealed class CommanderRightClick
     /// <summary>What a short click does, at the spot where the button went down.</summary>
     private void GiveDefault()
     {
+        if (soleOrder != null)
+        {
+            soleOrder();
+            return;
+        }
+
+        if (selectionService.SelectedUnits.Count == 0)
+        {
+            return;
+        }
+
         if (!spot.OnMap)
         {
             moveService.TryIssueMoveOrder(spot.Screen);

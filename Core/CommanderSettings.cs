@@ -128,10 +128,6 @@ internal static class CommanderSettings
 
     internal static float CameraZoomSpeed { get => Get("Camera", "ZoomSpeed", 1f); set => Set("Camera", "ZoomSpeed", value); }
 
-    // The RTS camera keeps its own look feel instead of borrowing PlayerSettings.viewSensitivity
-    // and viewSmoothing, which are tuned for a pilot's head in a cockpit and read as lag here.
-    internal static float CameraLookSensitivity { get => Get("Camera", "LookSensitivity", 1f); set => Set("Camera", "LookSensitivity", value); }
-
     internal static float CameraSmoothing { get => Get("Camera", "Smoothing", 0.05f); set => Set("Camera", "Smoothing", value); }
 
     internal static bool CameraHeightScaledSpeed { get => Get("Camera", "HeightScaledSpeed", true); set => Set("Camera", "HeightScaledSpeed", value); }
@@ -143,12 +139,6 @@ internal static class CommanderSettings
     internal static bool MapJumpKeepHeight { get => Get("Camera", "MapJumpKeepHeight", true); set => Set("Camera", "MapJumpKeepHeight", value); }
 
     internal static bool CameraEdgeScroll { get => Get("Camera", "EdgeScroll", false); set => Set("Camera", "EdgeScroll", value); }
-
-    // Follow copies a smoothed anchor rather than the unit's exact per-frame movement, so an
-    // aircraft's jitter does not become camera shake. Lead is off by default: it is a taste knob.
-    internal static float FollowSmoothing { get => Get("Camera", "FollowSmoothing", 0.1f); set => Set("Camera", "FollowSmoothing", value); }
-
-    internal static float FollowLeadSeconds { get => Get("Camera", "FollowLeadSeconds", 0f); set => Set("Camera", "FollowLeadSeconds", value); }
 
     internal static bool GroupHotkeys { get => Get("Gameplay", "GroupHotkeys", true); set => Set("Gameplay", "GroupHotkeys", value); }
 
@@ -388,7 +378,7 @@ internal static class CommanderSettings
 
     internal static KeyboardShortcut GameSpeed4 { get => GetShortcut("GameSpeed4", KeyCode.Keypad4, "Set the game speed to 4x (host only)."); set => Set("Keybinds", "GameSpeed4", value); }
 
-    internal static KeyboardShortcut CameraCenterFollow { get => GetShortcut("CameraCenterFollow", KeyCode.Space, "Tap to center; hold to center and follow."); set => Set("Keybinds", "CameraCenterFollow", value); }
+    internal static KeyboardShortcut CameraCenterFollow { get => GetShortcut("CameraCenterFollow", KeyCode.Space, "Tap to go to the selection, hold to follow it. While following, a tap lets go."); set => Set("Keybinds", "CameraCenterFollow", value); }
 
     internal static KeyboardShortcut ToggleCommander { get => GetShortcut("ToggleCommander", KeyCode.F5, "Enter or leave the Commander view, also while flying; your aircraft holds its course meanwhile."); set => Set("Keybinds", "ToggleCommander", value); }
 
@@ -421,7 +411,7 @@ internal static class CommanderSettings
 
     internal static KeyboardShortcut CycleBase { get => GetShortcut("CycleBase", KeyCode.Home, "Move the camera to the next airbase your faction owns; press again to cycle through them all."); set => Set("Keybinds", "CycleBase", value); }
 
-    internal static KeyboardShortcut CameraFreeLook { get => GetShortcut("CameraFreeLook", KeyCode.Mouse2, "Hold while moving the mouse to look around in RTS mode."); set => Set("Keybinds", "CameraFreeLook", value); }
+    internal static KeyboardShortcut CameraFreeLook { get => GetShortcut("CameraFreeLook", KeyCode.Mouse2, "Hold while moving the mouse to look around in RTS mode. Dragging with the right button does it too."); set => Set("Keybinds", "CameraFreeLook", value); }
 
     internal static string AirCommandMode { get => Get("Air Command", "MissionMode", "Standby"); set => Set("Air Command", "MissionMode", value); }
 
@@ -542,14 +532,11 @@ internal static class CommanderSettings
         _ = AutoFrameSelection;
         _ = CameraPanSpeed;
         _ = CameraZoomSpeed;
-        _ = CameraLookSensitivity;
         _ = CameraSmoothing;
         _ = CameraHeightScaledSpeed;
         _ = CameraEdgeScroll;
         _ = MapJumpHeight;
         _ = MapJumpKeepHeight;
-        _ = FollowSmoothing;
-        _ = FollowLeadSeconds;
         _ = ShowWorldMarkers;
         _ = PlainUi;
         _ = AccentColor;

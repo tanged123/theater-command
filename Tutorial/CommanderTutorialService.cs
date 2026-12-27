@@ -41,7 +41,7 @@ internal sealed class CommanderTutorialService : ICommanderTickPersistent, IComm
                 CommandModeOpen),
             new Step(
                 "MOVE THE CAMERA",
-                () => $"This is command mode. Move the camera with {CommanderKeys.Name(CommanderSettings.CameraForward)} {CommanderKeys.Name(CommanderSettings.CameraLeft)} {CommanderKeys.Name(CommanderSettings.CameraBackward)} {CommanderKeys.Name(CommanderSettings.CameraRight)}, climb and dive with {CommanderKeys.Name(CommanderSettings.CameraUp)} and {CommanderKeys.Name(CommanderSettings.CameraDown)}, zoom with the mouse wheel and hold the middle mouse button to look around. Hold {CommanderKeys.Name(CommanderSettings.AddModifier)} to go faster.",
+                () => $"This is command mode. Move the camera with {CommanderKeys.Name(CommanderSettings.CameraForward)} {CommanderKeys.Name(CommanderSettings.CameraLeft)} {CommanderKeys.Name(CommanderSettings.CameraBackward)} {CommanderKeys.Name(CommanderSettings.CameraRight)}, climb and dive with {CommanderKeys.Name(CommanderSettings.CameraUp)} and {CommanderKeys.Name(CommanderSettings.CameraDown)}, zoom with the mouse wheel and drag with the right mouse button to look around. Hold {CommanderKeys.Name(CommanderSettings.AddModifier)} to go faster.",
                 CameraMoved),
             new Step(
                 "BUY FUEL AND AMMUNITION",
@@ -80,7 +80,7 @@ internal sealed class CommanderTutorialService : ICommanderTickPersistent, IComm
                 () => BaseObjective("Maris")),
             new Step(
                 "FOLLOW YOUR VEHICLE",
-                () => $"While you wait, watch it drive. Select your vehicle and tap {CommanderKeys.Name(CommanderSettings.CameraCenterFollow)} to center the camera on it, or hold it to center and follow. The map window's CAMERA row has the same FOLLOW and CENTER buttons. Keep the vehicle inside the ring until the bar fills and Maris is yours.",
+                () => $"While you wait, watch it drive. Select your vehicle and tap {CommanderKeys.Name(CommanderSettings.CameraCenterFollow)} to go to it, or hold it to follow. While you follow, drag with the right mouse button to circle it and use the wheel to zoom; another tap lets go. Keep the vehicle inside the ring until the bar fills and Maris is yours.",
                 HoldsMaris,
                 () => BaseObjective("Maris")),
             new Step(

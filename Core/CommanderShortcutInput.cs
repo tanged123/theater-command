@@ -46,6 +46,12 @@ internal static class CommanderShortcutInput
             && AreModifiersPressed(shortcut);
     }
 
+    /// <summary>1 while <paramref name="positive"/> is held, -1 while <paramref name="negative"/> is, 0 with both or none.</summary>
+    internal static float Axis(KeyboardShortcut positive, KeyboardShortcut negative)
+    {
+        return (IsPressed(positive) ? 1f : 0f) - (IsPressed(negative) ? 1f : 0f);
+    }
+
     // Mouse buttons type nothing, so clicks keep working with the chat open.
     private static bool BlockedByTyping(KeyCode key)
     {

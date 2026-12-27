@@ -8,11 +8,10 @@ namespace GroundControlRts;
 
 internal sealed class CommanderCameraFollowService : ICommanderDeactivate, ICommanderTickActive, ICommanderResetSession
 {
-    private const float PovMouseLookScale = 2f;
     private const float PovNearClipPlane = 0.05f;
     private const int BookmarkCount = 4;
-    private const float GlideSmoothing = 0.12f;
-    private const float GlideTimeoutSeconds = 1.5f;
+    private const float HoldSeconds = 0.45f;
+    private const float SightCheckSeconds = 1f;
 
     /// <summary>How exactly a side must know where an enemy is for the camera to ride along with it.</summary>
     private const float SeenMeters = 100f;
@@ -21,9 +20,9 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
 
     private readonly CommanderSelectionService selectionService;
     private readonly List<PovCrewSeat> povCrewSeats = new();
+    private readonly CommanderOrbitCamera orbit = new();
     private readonly CameraBookmark[] bookmarks = new CameraBookmark[BookmarkCount];
     private Unit? target;
-    private Vector3 lastGlobalPosition;
     private Vector3 povLocalPosition;
     private Quaternion povLocalRotation;
     private Aircraft? povEffectsAircraft;
@@ -42,11 +41,11 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
     private bool spaceHeld;
     private bool longSpaceTriggered;
     private int lastSelectionRevision = -1;
-    private Vector3 followAnchor;
-    private Vector3 followVelocity;
-    private Vector3 glideViewDirection = Vector3.forward;
-    private float glideElapsed;
-    private bool gliding;
+    private float nextSightCheckAt;
+    private float lostAt = float.NegativeInfinity;
+
+    /// <summary>Whether the game's look and zoom actions have shown that they have the mouse; until then it is read directly.</summary>
+    private bool gameHasWheel;
 
     internal CommanderCameraFollowService(CommanderSelectionService selectionService)
     {
@@ -58,7 +57,24 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
 
     internal static bool IsPovActive => Instance?.Enabled == true && Instance.PovMode;
 
+    /// <summary>The camera circles a unit, as opposed to flying free or looking out of one.</summary>
+    internal static bool IsOrbiting => Instance?.Enabled == true && !Instance.PovMode;
+
+    /// <summary>
+    /// The camera goes along with <see cref="Target"/>. Once it has begun that has nothing to do with the
+    /// selection: orders and clicks on other units leave it alone.
+    /// </summary>
     internal bool Enabled { get; private set; }
+
+    internal Unit? Target => Enabled ? target : null;
+
+    /// <summary>What the followed unit is called, kept when it is gone.</summary>
+    internal string TargetName { get; private set; } = string.Empty;
+
+    /// <summary>Why the camera had to let go of the last unit.</summary>
+    internal string LostWords { get; private set; } = string.Empty;
+
+    internal float SecondsSinceLost => Time.unscaledTime - lostAt;
 
     internal bool PovMode { get; private set; }
 
@@ -87,68 +103,30 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
             HandleSelectionChanged();
         }
 
-        if (!Enabled)
+        if (!Enabled || !CheckTarget(out Unit followed))
         {
-            return;
-        }
-
-        Unit? selected = selectionService.FocusedSelection;
-        if (selected == null || selected.disabled)
-        {
-            Deactivate();
-            return;
-        }
-
-        Vector3 currentGlobalPosition = GetFollowAnchor(selected);
-        if (!ReferenceEquals(selected, target))
-        {
-            target = selected;
-            PovCrewIndex = -1;
-            BindPovEffectsAircraft(PovMode ? selected as Aircraft : null);
-            lastGlobalPosition = currentGlobalPosition;
-            followAnchor = currentGlobalPosition;
-            followVelocity = Vector3.zero;
-            CapturePovOffset();
-            TryMoveToFirstCrewPosition();
             return;
         }
 
         CameraStateManager? cameraManager = SceneSingleton<CameraStateManager>.i;
-        if (cameraManager != null)
+        if (PovMode && cameraManager != null)
         {
-            if (PovMode)
-            {
-                cameraManager.transform.position = selected.transform.TransformPoint(povLocalPosition);
-                cameraManager.transform.rotation = selected.transform.rotation * povLocalRotation;
-                SyncFreeCameraAngles(cameraManager);
-            }
-            else if (gliding)
-            {
-                TickAutoFrameGlide(cameraManager, currentGlobalPosition);
-            }
-            else
-            {
-                // The camera tracks a damped anchor rather than copying the unit's exact movement
-                // frame by frame, so an aircraft's jitter no longer arrives as camera shake.
-                Vector3 desired = currentGlobalPosition + LeadOffset(currentGlobalPosition);
-                Vector3 next = Vector3.Lerp(
-                    followAnchor,
-                    desired,
-                    CommanderCameraTuning.SmoothBlend(CommanderSettings.FollowSmoothing, Time.unscaledDeltaTime));
-                cameraManager.transform.position += next - followAnchor;
-                followAnchor = next;
-            }
+            cameraManager.transform.position = followed.transform.TransformPoint(povLocalPosition);
+            cameraManager.transform.rotation = followed.transform.rotation * povLocalRotation;
+            SyncFreeCameraAngles(cameraManager);
         }
-
-        lastGlobalPosition = currentGlobalPosition;
     }
 
     public void Deactivate()
     {
         ExitPovMode();
+        lostAt = float.NegativeInfinity;
+        if (target != null)
+        {
+            target.SetDoppler(true);
+        }
+
         Enabled = false;
-        gliding = false;
-        followVelocity = Vector3.zero;
         target = null;
     }
 
@@ -164,13 +142,8 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
     internal static void ApplyCommanderLatePose(CameraStateManager cameraManager)
     {
         CommanderCameraFollowService? service = Instance;
-        Unit? selected = service?.selectionService.FocusedSelection;
-        if (service == null || !service.Enabled || selected == null || selected.disabled)
-        {
-            return;
-        }
-
-        if (!service.PovMode)
+        Unit? followed = service?.Target;
+        if (service == null || !service.PovMode || followed == null || followed.disabled)
         {
             return;
         }
@@ -181,59 +154,81 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
         // CameraFreeState always produces a zero-roll Euler rotation, which otherwise
         // slowly removes aircraft bank from an attached POV.
         Vector3 movedPosition = cameraManager.transform.position;
-        service.povLocalPosition = selected.transform.InverseTransformPoint(movedPosition);
+        service.povLocalPosition = followed.transform.InverseTransformPoint(movedPosition);
         service.IntegratePovInertiaPosition();
         cameraManager.transform.position = movedPosition
             + (service.povInertiaPosition * PlayerSettings.cockpitCamInertia)
             + service.GetPovCameraShake();
         service.ApplyPovLookInput(cameraManager);
-        cameraManager.transform.rotation = selected.transform.rotation * service.povLocalRotation;
+        cameraManager.transform.rotation = followed.transform.rotation * service.povLocalRotation;
         SyncFreeCameraAngles(cameraManager);
     }
 
-    internal void Toggle()
+    /// <summary>
+    /// Places the camera for this frame around the unit it follows. Runs where the free camera would move, so
+    /// after everything else of the frame. The unit stays in the middle while the player types or has the
+    /// large map open; only the controls rest.
+    /// </summary>
+    internal static void PlaceOrbit(CameraStateManager cameraManager, bool controlsRest)
     {
-        if (Enabled)
+        CommanderCameraFollowService? service = Instance;
+        Unit? followed = service?.Target;
+        if (service == null || service.PovMode || followed == null)
         {
-            Deactivate();
             return;
         }
 
+        service.orbit.Tick(cameraManager, followed, controlsRest ? default : service.ReadControls(cameraManager));
+        SyncFreeCameraAngles(cameraManager);
+    }
+
+    /// <summary>Whether the camera circles this unit.</summary>
+    internal bool IsCircling(Unit? unit)
+    {
+        return Enabled && !PovMode && unit != null && ReferenceEquals(target, unit);
+    }
+
+    /// <summary>Whether the camera looks out of this unit.</summary>
+    internal bool IsAboard(Unit? unit)
+    {
+        return Enabled && PovMode && unit != null && ReferenceEquals(target, unit);
+    }
+
+    /// <summary>Follows the selection from where the camera is, or lets go of it.</summary>
+    internal void Toggle()
+    {
+        Unit? selected = selectionService.FocusedSelection;
+        if (IsCircling(selected))
+        {
+            Deactivate();
+        }
+        else if (selected != null)
+        {
+            // Out of a seat the camera is inside the unit, so it has to step back.
+            Follow(selected, closeUp: PovMode || !IsComfortablyFramed(selected));
+        }
+    }
+
+    internal void TogglePov()
+    {
         Unit? selected = selectionService.FocusedSelection;
         if (selected == null || selected.disabled)
         {
             return;
         }
 
+        bool leave = IsAboard(selected);
+        Deactivate();
+        if (leave)
+        {
+            return;
+        }
+
         target = selected;
-        followAnchor = GetFollowAnchor(selected);
-        lastGlobalPosition = followAnchor;
-        followVelocity = Vector3.zero;
-        gliding = false;
+        TargetName = CommanderGameAccess.GetUnitLabel(selected);
         Enabled = true;
-    }
-
-    internal void TogglePov()
-    {
-        if (!CanFollow)
-        {
-            return;
-        }
-
-        if (!Enabled)
-        {
-            Toggle();
-        }
-
-        if (PovMode)
-        {
-            ExitPovMode();
-            return;
-        }
-
         PovMode = true;
-        PovCrewIndex = -1;
-        BindPovEffectsAircraft(target as Aircraft);
+        BindPovEffectsAircraft(selected as Aircraft);
         CapturePovOffset();
         TryMoveToFirstCrewPosition();
         EnsurePovNearClip();
@@ -302,36 +297,37 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
     {
         Unit? selected = selectionService.FocusedSelection;
         CameraStateManager? cameraManager = SceneSingleton<CameraStateManager>.i;
-        if (selected == null || cameraManager == null
-            || !TryGetFramingPose(cameraManager.transform.forward, out Vector3 position, out Quaternion rotation))
+        if (selected == null || cameraManager == null)
         {
             return;
         }
 
-        gliding = false;
+        if (Enabled)
+        {
+            Follow(selected, closeUp: true);
+            return;
+        }
+
+        if (!TryGetFramingPose(cameraManager.transform.forward, out Vector3 position, out Quaternion rotation))
+        {
+            return;
+        }
+
         cameraManager.transform.SetPositionAndRotation(position, rotation);
         cameraManager.cameraVelocity = Vector3.zero;
-        FinishCameraMove(cameraManager, selected);
+        SyncFreeCameraAngles(cameraManager);
     }
 
     /// <summary>
-    /// Jump to whatever was just picked and keep following it. Used by every list row that
-    /// selects a unit, so "click a unit in a list" always shows you the unit without a
-    /// second trip to the CENTER button.
+    /// Go to whatever was just picked and keep following it: what a second click on a list row that selects
+    /// a unit does, so it always shows you the unit without a trip to another button.
     /// </summary>
     internal void FocusSelection()
     {
-        if (!CanFollow)
+        if (selectionService.FocusedSelection is Unit selected)
         {
-            return;
+            Follow(selected, closeUp: true);
         }
-
-        Enabled = true;
-
-        // The selection this row just made is handled here, so the next tick must not read it as a
-        // fresh click and undo the follow (a plain click no longer moves the camera at all).
-        lastSelectionRevision = selectionService.SelectionRevision;
-        CenterOnSelection();
     }
 
     /// <summary>
@@ -351,7 +347,7 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
         if (seen)
         {
             selectionService.SelectUnit(unit, false);
-            FocusSelection();
+            Follow(CommanderSamSiteCoreRegistry.ResolveSelection(unit) ?? unit, closeUp: true);
         }
         else if (hq != null && hq.TryGetKnownPosition(unit, out GlobalPosition known))
         {
@@ -361,10 +357,10 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
         return seen;
     }
 
-    /// <summary>The player took the camera away with the movement keys: it stops riding along.</summary>
+    /// <summary>The camera goes somewhere else: it lets go of the unit and is free from where it is.</summary>
     internal void StopFollowing()
     {
-        if (Enabled && !PovMode)
+        if (Enabled)
         {
             Deactivate();
         }
@@ -490,14 +486,12 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
             return false;
         }
 
-        float length = selected.definition != null ? selected.definition.length : selected.maxRadius * 2f;
-        float distance = Mathf.Max(20f, selected.maxRadius * 4f, length * 2f);
+        float distance = FramingDistance(selected);
         Vector3 targetPosition = selected.transform.position + (Vector3.up * Mathf.Max(1f, selected.maxRadius * 0.35f));
         if (selectionService.SelectedUnits.Count > 1
-            && TryGetSelectionBounds(out Vector3 center, out float extent))
+            && TryGetSelectionBounds(out Vector3 center, out _))
         {
             targetPosition = center + (Vector3.up * Mathf.Max(1f, selected.maxRadius * 0.35f));
-            distance = Mathf.Max(distance, (extent * 2.2f) + 60f);
         }
 
         if (viewDirection.sqrMagnitude < 0.1f)
@@ -510,26 +504,16 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
         return true;
     }
 
-    /// <summary>
-    /// The bookkeeping every camera jump shares. Writing the angles back is the important part:
-    /// the free camera lerps its rotation toward its own stored pan/tilt every frame, so a jump
-    /// that sets only transform.rotation is unwound within a few frames - which is why the camera
-    /// could end up following a unit while pointing somewhere else entirely.
-    /// </summary>
-    private void FinishCameraMove(CameraStateManager cameraManager, Unit selected)
+    /// <summary>How far off the camera shows a unit well, or the whole selection when several units are selected.</summary>
+    private float FramingDistance(Unit unit)
     {
-        SyncFreeCameraAngles(cameraManager);
-        target = selected;
-        followAnchor = GetFollowAnchor(selected);
-        lastGlobalPosition = followAnchor;
-        followVelocity = Vector3.zero;
-        if (PovMode)
-        {
-            PovCrewIndex = -1;
-            BindPovEffectsAircraft(selected as Aircraft);
-            CapturePovOffset();
-            TryMoveToFirstCrewPosition();
-        }
+        float length = unit.definition != null ? unit.definition.length : unit.maxRadius * 2f;
+        float distance = Mathf.Max(20f, unit.maxRadius * 4f, length * 2f);
+        return selectionService.SelectedUnits.Count > 1
+            && selectionService.IsSelected(unit)
+            && TryGetSelectionBounds(out _, out float extent)
+            ? Mathf.Max(distance, (extent * 2.2f) + 60f)
+            : distance;
     }
 
     /// <summary>
@@ -559,55 +543,6 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
             camera.WorldToViewportPoint(point),
             Vector3.Distance(camera.transform.position, point),
             CommanderCameraTuning.ReadableDistance(radius));
-    }
-
-    /// <summary>
-    /// Travels to the framing pose over a fraction of a second instead of teleporting, and hands
-    /// the camera straight back the moment the player touches it.
-    /// </summary>
-    private void TickAutoFrameGlide(CameraStateManager cameraManager, Vector3 currentAnchor)
-    {
-        glideElapsed += Time.unscaledDeltaTime;
-        followAnchor = currentAnchor;
-        if (CommanderCameraPatches.CommanderFreeCameraInputPatch.PlayerMovedCameraThisFrame
-            || glideElapsed > GlideTimeoutSeconds
-            || !TryGetFramingPose(glideViewDirection, out Vector3 position, out Quaternion rotation))
-        {
-            gliding = false;
-            return;
-        }
-
-        float blend = CommanderCameraTuning.SmoothBlend(GlideSmoothing, Time.unscaledDeltaTime);
-        cameraManager.transform.SetPositionAndRotation(
-            Vector3.Lerp(cameraManager.transform.position, position, blend),
-            Quaternion.Slerp(cameraManager.transform.rotation, rotation, blend));
-        cameraManager.cameraVelocity = Vector3.zero;
-        SyncFreeCameraAngles(cameraManager);
-        if (Vector3.Distance(cameraManager.transform.position, position) < 5f)
-        {
-            gliding = false;
-        }
-    }
-
-    /// <summary>
-    /// How far ahead of a moving unit the camera sits. Off by default: leading is a taste knob,
-    /// and it only earns its keep on something fast enough to outrun the frame.
-    /// </summary>
-    private Vector3 LeadOffset(Vector3 currentAnchor)
-    {
-        float lead = CommanderSettings.FollowLeadSeconds;
-        float deltaTime = Time.unscaledDeltaTime;
-        if (lead <= 0f || deltaTime <= 0f)
-        {
-            followVelocity = Vector3.zero;
-            return Vector3.zero;
-        }
-
-        followVelocity = Vector3.Lerp(
-            followVelocity,
-            (currentAnchor - lastGlobalPosition) / deltaTime,
-            CommanderCameraTuning.SmoothBlend(0.25f, deltaTime));
-        return followVelocity * lead;
     }
 
     /// <summary>World-space centre and radius of everything currently selected.</summary>
@@ -645,71 +580,112 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
         return true;
     }
 
-    /// <summary>Global position the camera tracks: one unit, or the centre of a group.</summary>
-    private Vector3 GetFollowAnchor(Unit fallback)
+    /// <summary>
+    /// Goes along with <paramref name="unit"/>. Close up, the camera comes as near as it needs to show the unit
+    /// well, or all of the selection when several are selected; else it stays as far off as it is.
+    /// </summary>
+    private void Follow(Unit unit, bool closeUp)
     {
-        if (selectionService.SelectedUnits.Count <= 1 || PovMode)
+        CameraStateManager? cameraManager = SceneSingleton<CameraStateManager>.i;
+        if (unit == null || unit.disabled || cameraManager == null)
         {
-            return fallback.GlobalPosition().AsVector3();
+            return;
         }
 
-        return TryGetSelectionBounds(out Vector3 center, out _)
-            ? center.ToGlobalPosition().AsVector3()
-            : fallback.GlobalPosition().AsVector3();
+        Deactivate();
+        target = unit;
+        TargetName = CommanderGameAccess.GetUnitLabel(unit);
+        Enabled = true;
+        nextSightCheckAt = Time.unscaledTime + SightCheckSeconds;
+
+        // The selection that led here is dealt with; the next tick must not take it for a fresh one.
+        lastSelectionRevision = selectionService.SelectionRevision;
+
+        // The camera flies beside it, so its engine must not whine past. The game's orbit camera does the same.
+        unit.SetDoppler(false);
+        cameraManager.cameraVelocity = Vector3.zero;
+        orbit.Begin(cameraManager.transform, unit, closeUp ? FramingDistance(unit) : null);
     }
 
     /// <summary>
-    /// Starts following whatever was just selected. It deliberately does not centre: yanking the
-    /// camera on every click is what made selecting a unit feel violent. It only travels when the
-    /// unit is off screen, hugging an edge, or too far away to read - and then it glides.
+    /// Lets go of a unit that is gone: shot down, back in its hangar, taken aboard. The camera stays where it
+    /// was, as the game's does. An enemy is let go when the side no longer sees where it is.
+    /// </summary>
+    private bool CheckTarget(out Unit followed)
+    {
+        followed = target!;
+        string why = "GONE:";
+        bool there = followed != null && !followed.disabled && followed.gameObject.activeInHierarchy;
+        if (there && Time.unscaledTime >= nextSightCheckAt)
+        {
+            nextSightCheckAt = Time.unscaledTime + SightCheckSeconds;
+            FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+            there = hq == null
+                || followed!.NetworkHQ == null
+                || CommanderGameAccess.IsFriendlyUnit(followed, hq)
+                || hq.IsTargetPositionAccurate(followed, SeenMeters);
+            why = "OUT OF SIGHT:";
+        }
+
+        if (!there)
+        {
+            Deactivate();
+            LostWords = why;
+            lostAt = Time.unscaledTime;
+        }
+
+        return there;
+    }
+
+    /// <summary>
+    /// The game's own look and zoom actions, so the player's bindings, sensitivity and inversion count. The
+    /// movement keys are this mod's.
+    /// </summary>
+    private CommanderOrbitCamera.Controls ReadControls(CameraStateManager cameraManager)
+    {
+        CommanderOrbitCamera.Controls controls = new()
+        {
+            Look = CommanderLook.Read(cameraManager),
+            Keys = new Vector3(
+                CommanderShortcutInput.Axis(CommanderSettings.CameraRight, CommanderSettings.CameraLeft),
+                CommanderShortcutInput.Axis(CommanderSettings.CameraUp, CommanderSettings.CameraDown),
+                CommanderShortcutInput.Axis(CommanderSettings.CameraForward, CommanderSettings.CameraBackward)),
+        };
+        if (CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier))
+        {
+            controls.Keys *= 2f;
+        }
+
+        Vector3 cursor = Input.mousePosition;
+        if (CommanderOverlayUi.Instance?.ContainsScreenPoint(cursor) != true
+            && CommanderTacticalMapService.Instance?.ContainsScreenPoint(cursor) != true)
+        {
+            float notches = Input.mouseScrollDelta.y;
+            controls.Wheel = GameManager.playerInput.GetAxis("Zoom View");
+            bool moved = !Mathf.Approximately(controls.Wheel, 0f);
+            gameHasWheel |= moved && !Mathf.Approximately(notches, 0f);
+            controls.RawWheel = gameHasWheel || moved ? 0f : notches;
+        }
+
+        return controls;
+    }
+
+    /// <summary>
+    /// With the setting on, every unit that is picked in the world is followed. The camera only comes closer
+    /// when the unit is off the screen, at its edge or too far away to read. A pick on a map is left alone:
+    /// the player is looking at the map, and the view behind it stays where they left it.
     /// </summary>
     private void HandleSelectionChanged()
     {
-        // Off means the camera does not move at all on a selection — including letting go of
-        // whatever it was already following, or turning the setting off mid-follow left the camera
-        // riding the last unit forever. The centre-and-follow key still works: that is an order.
-        // A pick made on the tactical map is the same: the player is looking at the map, and the
-        // 3D view behind it stays where they left it.
         if (!CommanderSettings.AutoFollowSelection
+            || selectionService.FocusedSelection is not Unit selected
             || CommanderTacticalMapService.Instance?.ContainsScreenPoint(Input.mousePosition) == true
             || (DynamicMap.mapMaximized && SceneSingleton<DynamicMap>.i?.IsCursorInMapRectangle() == true))
         {
-            if (Enabled)
-            {
-                Deactivate();
-            }
-
             return;
         }
 
-        Unit? selected = selectionService.FocusedSelection;
-        if (selected == null || selected.disabled)
-        {
-            if (Enabled)
-            {
-                Deactivate();
-            }
-
-            return;
-        }
-
-        CameraStateManager? cameraManager = SceneSingleton<CameraStateManager>.i;
-        target = selected;
-        Enabled = true;
-        followAnchor = GetFollowAnchor(selected);
-        lastGlobalPosition = followAnchor;
-        followVelocity = Vector3.zero;
-        glideElapsed = 0f;
-        gliding = CommanderSettings.AutoFrameSelection
-            && cameraManager != null
-            && !PovMode
-            && !IsComfortablyFramed(selected);
-        if (gliding && cameraManager != null)
-        {
-            // Locked in at the start: re-reading it every frame would let the target pose chase
-            // its own rotation while the camera slerps toward it.
-            glideViewDirection = cameraManager.transform.forward;
-        }
+        Follow(selected, closeUp: CommanderSettings.AutoFrameSelection && !IsComfortablyFramed(selected));
     }
 
     /// <summary>
@@ -764,6 +740,7 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
         }
     }
 
+    /// <summary>A tap goes to the selection, held it follows it. A tap also lets go of what the camera follows.</summary>
     private void HandleSpaceShortcut()
     {
         BepInEx.Configuration.KeyboardShortcut shortcut = CommanderSettings.CameraCenterFollow;
@@ -774,39 +751,43 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
             spacePressedAt = Time.unscaledTime;
         }
 
-        if (spaceHeld && !longSpaceTriggered && CommanderShortcutInput.IsPressed(shortcut) && Time.unscaledTime - spacePressedAt >= 0.45f)
+        if (spaceHeld && !longSpaceTriggered && CommanderShortcutInput.IsPressed(shortcut) && Time.unscaledTime - spacePressedAt >= HoldSeconds)
         {
-            if (!Enabled)
-            {
-                Toggle();
-            }
-
-            CenterOnSelection();
+            FocusSelection();
             longSpaceTriggered = true;
         }
 
         if (spaceHeld && CommanderShortcutInput.IsUp(shortcut))
         {
-            if (!longSpaceTriggered)
+            spaceHeld = false;
+            if (longSpaceTriggered)
+            {
+                return;
+            }
+
+            Unit? selected = selectionService.FocusedSelection;
+            if (Enabled && (PovMode || selected == null || ReferenceEquals(selected, target)))
+            {
+                Deactivate();
+            }
+            else
             {
                 CenterOnSelection();
             }
-
-            spaceHeld = false;
         }
     }
 
     private void CapturePovOffset()
     {
-        Unit? selected = selectionService.FocusedSelection;
+        Unit? followed = target;
         CameraStateManager? cameraManager = SceneSingleton<CameraStateManager>.i;
-        if (selected == null || cameraManager == null)
+        if (followed == null || cameraManager == null)
         {
             return;
         }
 
-        povLocalPosition = selected.transform.InverseTransformPoint(cameraManager.transform.position);
-        Vector3 localForward = Quaternion.Inverse(selected.transform.rotation)
+        povLocalPosition = followed.transform.InverseTransformPoint(cameraManager.transform.position);
+        Vector3 localForward = Quaternion.Inverse(followed.transform.rotation)
             * cameraManager.transform.forward;
         if (localForward.sqrMagnitude < 0.001f)
         {
@@ -819,38 +800,27 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
             ? Vector3.forward
             : Vector3.up;
         povLocalRotation = Quaternion.LookRotation(localForward, localUp);
-        cameraManager.transform.rotation = selected.transform.rotation * povLocalRotation;
+        cameraManager.transform.rotation = followed.transform.rotation * povLocalRotation;
         SyncFreeCameraAngles(cameraManager);
     }
 
     private void ApplyPovLookInput(CameraStateManager cameraManager)
     {
         if (CommanderShortcutInput.IsTyping
-            || CommanderTacticalMapService.Instance?.IsFullscreenOpen == true
-            || !CommanderShortcutInput.IsPressed(CommanderSettings.CameraFreeLook))
+            || CommanderTacticalMapService.Instance?.IsFullscreenOpen == true)
         {
             return;
         }
 
-        float fovScale = Mathf.Min(cameraManager.mainCamera.fieldOfView / 20f, 1f);
-        float pitch = (PlayerSettings.viewInvertPitch ? 1f : -1f)
-            * fovScale
-            * Input.GetAxisRaw("Mouse Y")
-            * PovMouseLookScale
-            * PlayerSettings.viewSensitivity;
-        float yaw = fovScale
-            * Input.GetAxisRaw("Mouse X")
-            * PovMouseLookScale
-            * PlayerSettings.viewSensitivity;
-
-        if (Mathf.Approximately(pitch, 0f) && Mathf.Approximately(yaw, 0f))
+        Vector2 degrees = CommanderLook.Read(cameraManager);
+        if (degrees == Vector2.zero)
         {
             return;
         }
 
-        povLocalRotation = Quaternion.AngleAxis(yaw, Vector3.up)
+        povLocalRotation = Quaternion.AngleAxis(degrees.x, Vector3.up)
             * povLocalRotation
-            * Quaternion.AngleAxis(pitch, Vector3.right);
+            * Quaternion.AngleAxis(degrees.y, Vector3.right);
     }
 
     private void EnsurePovNearClip()
