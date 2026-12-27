@@ -2306,6 +2306,7 @@ internal sealed partial class CommanderEnemyCommanderService
             EscortRadiusMeters,
             allowRotary: true))
         {
+            CommanderAirCommandService.BreakOffHeloLanding(aircraft);
             CommanderPlugin.Log.LogInfo(
                 $"Enemy commander ({hq.faction.name}) put {CommanderGameAccess.GetUnitLabel(aircraft)} "
                     + "on the convoy as a gunship escort.");
