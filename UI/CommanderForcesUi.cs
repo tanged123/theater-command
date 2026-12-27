@@ -88,6 +88,14 @@ internal sealed partial class CommanderForcesUi
         Visible = false;
     }
 
+    /// <summary>Opens the window on the bases and their stores.</summary>
+    internal void ShowBases()
+    {
+        page = Page.Bases;
+        nextRefresh = 0f;
+        Visible = true;
+    }
+
     internal void ResetPosition()
     {
         positionInitialized = false;
@@ -253,6 +261,7 @@ internal sealed partial class CommanderForcesUi
         if (again)
         {
             CommanderCameraFollowService.Instance?.FocusSelection();
+            CommanderTacticalMapService.Instance?.Shrink();
         }
     }
 
@@ -370,7 +379,7 @@ internal sealed partial class CommanderForcesUi
         {
             if (units[i] != null && !units[i].disabled)
             {
-                string name = CommanderGameAccess.GetUnitLabel(units[i]);
+                string name = units[i].definition != null ? units[i].definition.unitName : units[i].unitName;
                 groupCounts.TryGetValue(name, out int count);
                 groupCounts[name] = count + 1;
             }
@@ -418,7 +427,7 @@ internal sealed partial class CommanderForcesUi
             CommanderUiTheme.DrawListRow(line, picked: false, canShow && line.Contains(Event.current.mousePosition));
             GUI.Label(new Rect(line.x + 4f, line.y, 56f, line.height), entry.Timestamp, CommanderUiTheme.MutedLabel);
             Color previous = GUI.contentColor;
-            GUI.contentColor = CommanderUiTheme.EventColor(entry.Kind);
+            GUI.contentColor = CommanderUiTheme.Ink(CommanderUiTheme.EventColor(entry.Kind));
             CommanderUiTheme.FitLineLabel(new Rect(line.x + 64f, line.y, width - 134f, line.height), entry.Text, NameStyle);
             GUI.contentColor = previous;
             if (canShow)

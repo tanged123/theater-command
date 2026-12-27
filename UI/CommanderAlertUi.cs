@@ -1,48 +1,70 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 namespace GroundControlRts;
 
 /// <summary>
-/// Movable window for combat alerts, under the tactical map until the player drags it away. Drawn whether
-/// or not RTS mode is active. SHOW takes the RTS camera there; a click on the line itself puts it away.
+/// The alerts panel, under the map on the right until the player drags it away. The important news stands on top in two
+/// lines with a bar at its side, the rest in one line each, the small losses in a count, and at the bottom how many
+/// units wait for an order or for ammunition. A click goes where the news is and puts it away. While the player only
+/// flies, it shows the important news alone.
 /// </summary>
 internal sealed class CommanderAlertUi
 {
-    private const int WindowId = 0x434F4D41;
-    private const float WindowWidth = 380f;
-    private const float TitleHeight = 28f;
-    private const float ToastHeight = 30f;
-    private const float ShowWidth = 70f;
+    /// <summary>How wide the panel is; the large map leaves this much room.</summary>
+    internal const float Width = 380f;
 
-    /// <summary>Row height per alert, measured in <see cref="Draw"/> and drawn in <see cref="DrawWindow"/>.</summary>
-    private readonly List<float> toastHeights = new();
+    private const int WindowId = 0x434F4D41;
+    private const int MostLines = 8;
+    private const float TitleHeight = 28f;
+    private const float MajorHeight = 46f;
+    private const float RowHeight = 26f;
+    private const float StripHeight = 32f;
+    private const float BarWidth = 3f;
+    private const float CloseWidth = 22f;
+    private const float CountSeconds = 3f;
 
     private readonly CommanderAlertService alertService;
-    private readonly CommanderSelectionService selectionService;
     private readonly System.Func<bool> commanderActive;
+    private readonly List<CommanderAlertBook.Entry> lines = new();
     private Rect windowRect;
     private bool moved;
-    private CommanderAlertService.Alert? pendingDismiss;
+    private string small = string.Empty;
+    private int idle;
+    private int lowAmmo;
+    private float nextCountAt;
 
-    internal CommanderAlertUi(
-        CommanderAlertService alertService,
-        CommanderSelectionService selectionService,
-        System.Func<bool> commanderActive)
+    internal CommanderAlertUi(CommanderAlertService alertService, System.Func<bool> commanderActive)
     {
         this.alertService = alertService;
-        this.selectionService = selectionService;
         this.commanderActive = commanderActive;
         Instance = this;
     }
 
     internal static CommanderAlertUi? Instance { get; private set; }
 
+    /// <summary>The mouse is on the panel: nothing may move or go away under it.</summary>
+    internal bool IsHeld { get; private set; }
+
+    private bool Shown => CommanderSettings.AlertWindow && (lines.Count > 0 || HasStrip || small.Length > 0);
+
+    private bool HasStrip => idle > 0 || lowAmmo > 0;
+
+    internal static Color ToneColor(CommanderAlertBook.Tone tone)
+    {
+        return tone switch
+        {
+            CommanderAlertBook.Tone.Bad => CommanderUiTheme.Danger,
+            CommanderAlertBook.Tone.Good => CommanderUiTheme.Done,
+            CommanderAlertBook.Tone.Ask => CommanderUiTheme.Accent,
+            _ => Color.white,
+        };
+    }
+
     internal bool ContainsScreenPoint(Vector2 screenPoint)
     {
-        return CommanderSettings.AlertWindow
-            && alertService.Alerts.Count > 0
-            && CommanderWindowScale.Visual(WindowId, windowRect).Contains(CommanderUiScale.ScreenToGui(screenPoint));
+        return Shown && CommanderWindowScale.Visual(WindowId, windowRect).Contains(CommanderUiScale.ScreenToGui(screenPoint));
     }
 
     internal void ResetPosition()
@@ -52,28 +74,41 @@ internal sealed class CommanderAlertUi
 
     internal void Draw()
     {
-        int count = alertService.Alerts.Count;
-        if (count == 0 || !CommanderSettings.AlertWindow)
+        // Between the passes of one frame the lines must not change.
+        if (Event.current.type == EventType.Layout)
         {
+            Refresh();
+        }
+
+        if (!Shown)
+        {
+            IsHeld = false;
             return;
         }
 
         CommanderUiTheme.Ensure();
-        Vector2 min = new(260f, 80f);
-        float width = CommanderWindowScale.Size(WindowId, new Vector2(Mathf.Min(WindowWidth, CommanderUiScale.Width - 24f), 0f), min).x;
-        float height = CommanderWindowScale.Size(WindowId, new Vector2(width, TitleHeight + 6f + MeasureToasts(width)), min).y;
+        float height = TitleHeight + 6f + (small.Length > 0 ? RowHeight : 0f) + (HasStrip ? StripHeight : 0f);
+        for (int i = 0; i < lines.Count; i++)
+        {
+            height += HeightOf(lines[i]);
+        }
+
+        float width = CommanderWindowScale.Size(WindowId, new Vector2(Mathf.Min(Width, CommanderUiScale.Width - 24f), 0f), new Vector2(280f, 80f)).x;
         windowRect = moved ? new Rect(windowRect.x, windowRect.y, width, height) : Docked(width, height);
         windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
         Vector2 before = windowRect.position;
         windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "ALERTS");
         moved |= windowRect.position != before;
+        IsHeld = ContainsScreenPoint(Input.mousePosition);
     }
 
-    /// <summary>Under the map on the right, or at its place while the map is closed.</summary>
+    /// <summary>Under the map on the right, or at its place while the map is closed or takes the middle.</summary>
     private static Rect Docked(float width, float height)
     {
-        if (CommanderTacticalMapService.Instance != null
-            && CommanderTacticalMapService.Instance.TryGetOpenMapRect(out Rect map)
+        CommanderTacticalMapService? tactical = CommanderTacticalMapService.Instance;
+        if (tactical != null
+            && !tactical.IsLarge
+            && tactical.TryGetOpenMapRect(out Rect map)
             && map.yMax + CommanderPanelLayout.Margin + height <= CommanderPanelLayout.Bottom)
         {
             return new Rect(map.xMax - width, map.yMax + CommanderPanelLayout.Margin, width, height);
@@ -83,89 +118,177 @@ internal sealed class CommanderAlertUi
         return new Rect(right - width, CommanderPanelLayout.Top, width, height);
     }
 
-    private bool CanShow(CommanderAlertService.Alert alert)
+    private static float HeightOf(CommanderAlertBook.Entry entry)
     {
-        return alert.Place != null && commanderActive();
+        return entry.Rank == CommanderAlertBook.Rank.Major ? MajorHeight : RowHeight;
     }
 
-    private float TextWidth(CommanderAlertService.Alert alert, float width)
+    private static Color Faded(Color color, float alpha)
     {
-        return width - 12f - (CanShow(alert) ? ShowWidth + 4f : 0f);
+        color.a = alpha;
+        return CommanderUiTheme.Ink(color);
     }
 
-    private void Show(CommanderAlertService.Alert alert)
+    private static float WidthOf(string text)
     {
-        if (alert.Unit != null && !alert.Unit.disabled)
+        return CommanderUiTheme.Label.CalcSize(new GUIContent(text)).x;
+    }
+
+    /// <summary>A line of text in one colour, cut with dots where the room ends.</summary>
+    private static void Write(Rect rect, string text, Color color)
+    {
+        Color previous = GUI.contentColor;
+        GUI.contentColor = color;
+        CommanderUiTheme.ClipLineLabel(rect, text, CommanderUiTheme.Label);
+        GUI.contentColor = previous;
+    }
+
+    private static void DrawMajor(Rect row, CommanderAlertBook.Entry entry)
+    {
+        Color tone = ToneColor(entry.Tone);
+        CommanderUiTheme.DrawFlat(new Rect(row.x, row.y + 3f, BarWidth, row.height - 6f), tone);
+        float x = row.x + BarWidth + 9f;
+        float width = row.xMax - x;
+        bool two = entry.Words.Length > 0;
+        Write(new Rect(x, row.y + (two ? 2f : 10f), width - CloseWidth, 22f), entry.Title, CommanderUiTheme.Ink(Color.white));
+        if (two)
         {
-            selectionService.SelectUnit(alert.Unit, false);
-            CommanderCameraFollowService.Instance?.FocusSelection();
+            Write(new Rect(x, row.y + 22f, width - CloseWidth, 22f), entry.Words, CommanderUiTheme.Ink(tone));
         }
-        else if (alert.Place is GlobalPosition place)
+    }
+
+    private static void DrawNormal(Rect row, CommanderAlertBook.Entry entry)
+    {
+        float x = row.x + BarWidth + 9f;
+        float room = row.xMax - CloseWidth - x;
+        float title = Mathf.Min(room, WidthOf(entry.Title) + 2f);
+        Color tone = entry.Tone == CommanderAlertBook.Tone.Plain ? Color.white : ToneColor(entry.Tone);
+        Write(new Rect(x, row.y, title, row.height), entry.Title, Faded(tone, 0.9f));
+        if (entry.Words.Length > 0 && room - title > 40f)
         {
+            Write(new Rect(x + title + 8f, row.y, room - title - 8f, row.height), entry.Words, CommanderUiTheme.Ink(CommanderUiTheme.BodyColor));
+        }
+    }
+
+    private void Refresh()
+    {
+        bool active = commanderActive();
+        if (!IsHeld)
+        {
+            alertService.Book.Show(lines, MostLines, majorOnly: !active);
+            small = active ? alertService.Book.SmallLosses() : string.Empty;
+        }
+
+        if (!active)
+        {
+            idle = 0;
+            lowAmmo = 0;
+        }
+        else if (CommanderScheduler.IsDueRealtime(ref nextCountAt, CountSeconds))
+        {
+            CommanderForcesUi.CountOwn(out idle, out lowAmmo);
+        }
+    }
+
+    private void Open(CommanderAlertBook.Entry entry)
+    {
+        bool active = commanderActive();
+        if (active && entry.Unit != null && !entry.Unit.disabled)
+        {
+            CommanderCameraFollowService.Instance?.GoTo(entry.Unit);
+        }
+        else if (active && entry.Place is GlobalPosition place)
+        {
+            CommanderCameraFollowService.Instance?.StopFollowing();
             CommanderTacticalMapService.Instance?.JumpCameraToPosition(place);
         }
-    }
-
-    /// <summary>
-    /// A toast is as tall as its own text. A supply or capture message is a sentence, and at a
-    /// flat 30 px row the sentence wrapped and lost half of both its lines.
-    /// </summary>
-    private float MeasureToasts(float width)
-    {
-        IReadOnlyList<CommanderAlertService.Alert> alerts = alertService.Alerts;
-        toastHeights.Clear();
-        float total = 0f;
-        for (int i = 0; i < alerts.Count; i++)
+        else if (active)
         {
-            float height = CommanderUiTheme.RowHeight(CommanderUiTheme.Toast, TextWidth(alerts[i], width), alerts[i].Text, ToastHeight);
-            toastHeights.Add(height);
-            total += height + 4f;
+            CommanderOverlayUi.Instance?.ShowFor(entry.Opens);
         }
 
-        return total;
+        if (active && (entry.Unit != null || entry.Place != null))
+        {
+            CommanderTacticalMapService.Instance?.Shrink();
+        }
+
+        Remove(entry);
+    }
+
+    private void Remove(CommanderAlertBook.Entry entry)
+    {
+        alertService.Book.Dismiss(entry, Time.unscaledTime);
+        lines.Remove(entry);
     }
 
     private void DrawWindow(int windowId)
     {
-        IReadOnlyList<CommanderAlertService.Alert> alerts = alertService.Alerts;
         float y = TitleHeight + 2f;
-        for (int i = alerts.Count - 1; i >= 0; i--)
+        for (int i = 0; i < lines.Count; i++)
         {
-            CommanderAlertService.Alert alert = alerts[i];
-            float toastHeight = i < toastHeights.Count ? toastHeights[i] : ToastHeight;
-            Rect rect = new(6f, y, windowRect.width - 12f, toastHeight);
-            y += toastHeight + 4f;
-
-            Color previous = GUI.contentColor;
-            GUI.contentColor = CommanderUiTheme.EventColor(alert.Kind);
-            bool clicked = GUI.Button(new Rect(rect.x, rect.y, TextWidth(alert, windowRect.width), rect.height), alert.Text, CommanderUiTheme.Toast);
-            GUI.contentColor = previous;
-            if (CanShow(alert)
-                && CommanderUiTheme.Press(new Rect(rect.xMax - ShowWidth, rect.y, ShowWidth, rect.height), "SHOW ›", CommanderUiTheme.Button))
+            CommanderAlertBook.Entry entry = lines[i];
+            Rect row = new(6f, y, windowRect.width - 12f, HeightOf(entry));
+            y += row.height;
+            CommanderUiTheme.DrawListRow(row, picked: false, row.Contains(Event.current.mousePosition));
+            if (entry.Rank == CommanderAlertBook.Rank.Major)
             {
-                Show(alert);
-                clicked = true;
+                DrawMajor(row, entry);
+            }
+            else
+            {
+                DrawNormal(row, entry);
             }
 
-            if (clicked)
+            if (row.Contains(Event.current.mousePosition)
+                && GUI.Button(new Rect(row.xMax - CloseWidth, row.y + 2f, CloseWidth, 22f), new GUIContent("X", "Puts this away."), CommanderUiTheme.ChromeButton))
             {
-                pendingDismiss = alert;
-                break;
+                Remove(entry);
+                return;
+            }
+
+            if (GUI.Button(row, new GUIContent(string.Empty, entry.Leads && commanderActive() ? "Click to go there." : string.Empty), GUIStyle.none))
+            {
+                Open(entry);
+                return;
             }
         }
 
-        // Puts these away. The next alert opens the box again; the settings can switch it off for good.
-        if (GUI.Button(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (small.Length > 0)
         {
-            alertService.DismissAll();
+            Write(new Rect(6f + BarWidth + 9f, y, windowRect.width - 30f, RowHeight), small, Faded(CommanderUiTheme.BodyColor, 0.8f));
+            y += RowHeight;
         }
 
+        if (HasStrip)
+        {
+            DrawStrip(new Rect(6f, y + 3f, windowRect.width - 12f, StripHeight - 6f));
+        }
+
+        // The next alert opens the panel again; the settings can switch it off for good.
+        if (GUI.Button(new Rect(windowRect.width - 34f, 3f, 26f, 22f), new GUIContent("X", "Puts all of these away."), CommanderUiTheme.ChromeButton))
+        {
+            alertService.Book.Clear(Time.unscaledTime);
+            lines.Clear();
+            small = string.Empty;
+        }
+
+        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
         GUI.DragWindow(new Rect(0f, 0f, windowRect.width, TitleHeight));
+    }
 
-        if (pendingDismiss != null)
+    private void DrawStrip(Rect strip)
+    {
+        float half = (strip.width - 8f) * 0.5f;
+        if (idle > 0
+            && CommanderUiTheme.FitWordButton(new Rect(strip.x, strip.y, half, strip.height), new GUIContent($"{idle.ToString(CultureInfo.InvariantCulture)} IDLE", "Units that wait for an order. Click for the list."), CommanderUiTheme.Button))
         {
-            alertService.DismissAlert(pendingDismiss);
-            pendingDismiss = null;
+            CommanderOverlayUi.Instance?.ShowForces(lowOnAmmo: false);
+        }
+
+        if (lowAmmo > 0
+            && CommanderUiTheme.FitWordButton(new Rect(strip.x + half + 8f, strip.y, half, strip.height), new GUIContent($"{lowAmmo.ToString(CultureInfo.InvariantCulture)} LOW AMMO", "Units with less than 30% of their ammunition. Click for the list."), CommanderUiTheme.Button))
+        {
+            CommanderOverlayUi.Instance?.ShowForces(lowOnAmmo: true);
         }
     }
 }

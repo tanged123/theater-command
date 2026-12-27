@@ -138,7 +138,7 @@ internal sealed class CommanderOrderMenu
             CommanderUiTheme.DrawListRow(row, picked: false, hovered: i == hovered);
             float noteWidth = CommanderUiTheme.MutedLabel.CalcSize(new GUIContent(Note(i))).x + 4f;
             float textWidth = row.width - (Padding * 2f) - noteWidth;
-            GUI.contentColor = i == 0 ? CommanderUiTheme.Accent : Color.white;
+            GUI.contentColor = i == 0 ? CommanderUiTheme.Ink(CommanderUiTheme.Accent) : Color.white;
             CommanderUiTheme.FitLineLabel(
                 new Rect(Padding, row.y, textWidth, row.height),
                 lines[i].Label,

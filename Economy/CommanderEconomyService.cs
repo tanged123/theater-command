@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Globalization;
 using NuclearOption.Networking;
 using UnityEngine;
@@ -858,6 +858,22 @@ internal sealed partial class CommanderEconomyService
     internal bool IsBuiltNavalDock(Unit? unit)
     {
         return unit != null && dockLevels.ContainsKey(unit);
+    }
+
+    /// <summary>Puts the docks of the player's side into <paramref name="docks"/>, by name.</summary>
+    internal void CopyOwnDocks(List<Unit> docks)
+    {
+        docks.Clear();
+        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+        foreach (Unit dock in dockLevels.Keys)
+        {
+            if (dock != null && !dock.disabled && CommanderGameAccess.IsFriendlyUnit(dock, hq))
+            {
+                docks.Add(dock);
+            }
+        }
+
+        docks.Sort(static (left, right) => string.Compare(CommanderGameAccess.GetUnitLabel(left), CommanderGameAccess.GetUnitLabel(right), System.StringComparison.OrdinalIgnoreCase));
     }
 
     internal int GetNavalDockLevel(Unit dock)

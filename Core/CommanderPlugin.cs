@@ -26,6 +26,15 @@ public sealed class CommanderPlugin : BaseUnityPlugin
 
     internal bool IsCommanderModeActive => modeController != null && modeController.IsActive;
 
+    /// <summary>Overwatch's radio and names go on while the player commands without an aircraft.</summary>
+    internal void KeepOverwatchOnAir()
+    {
+        if (harmony != null)
+        {
+            CommanderOverwatch.KeepOnAir(harmony);
+        }
+    }
+
     internal void EndCommanderModeForLocalAircraft(Aircraft aircraft)
     {
         modeController?.EndForLocalAircraftSpawn(aircraft);
@@ -73,6 +82,9 @@ public sealed class CommanderPlugin : BaseUnityPlugin
         CommanderMissionInstaller.InstallShippedMissions();
         CommanderServiceRegistryCheck.Run();
         CommanderScheduler.SelfCheck();
+        CommanderOverwatch.SelfCheck();
+        CommanderAlertBook.SelfCheck();
+        CommanderSiteNames.SelfCheck();
         CommanderNetwork.SelfCheck();
         CommanderEnemyCommanderService.SelfCheck();
         CommanderEconomyService.SelfCheck();

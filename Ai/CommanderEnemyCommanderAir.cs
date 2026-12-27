@@ -62,6 +62,10 @@ internal sealed partial class CommanderEnemyCommanderService
     /// <summary>A CHALLENGING anti-ship buy keeps the airframes whose reach is at least this share of
     /// the longest on offer.</summary>
     private const float AntiShipReachShare = 0.6f;
+
+    /// <summary>How many vehicles one ship counts for when the strike wing is split between land and sea.</summary>
+    private const float VehiclesPerShip = 4f;
+
     private const int StrikeWaveBreakSize = 2;
 
     /// <summary>The smallest wave <see cref="ReachableWaveSize"/> cuts to: one strike airframe and
@@ -1003,6 +1007,13 @@ internal sealed partial class CommanderEnemyCommanderService
         return reach;
     }
 
+    /// <summary>The part of the strike buys that go against ships: one hull counts like <see cref="VehiclesPerShip"/> vehicles.</summary>
+    private static float AntiShipShare(int ships, int vehicles)
+    {
+        float weight = ships * VehiclesPerShip;
+        return weight <= 0f ? 0f : weight / (weight + Mathf.Max(0, vehicles));
+    }
+
     /// <summary>
     /// Narrows this buy's candidates to the airframes that can carry something that hurts the
     /// fleet, when any can; <paramref name="standoff"/> (CHALLENGING) narrows them again to the ones
@@ -1023,7 +1034,8 @@ internal sealed partial class CommanderEnemyCommanderService
             return;
         }
 
-        float floor = standoff ? best * AntiShipReachShare : 0f;
+        // Beyond the stand-off distance more reach is no better, or one missile would pick the whole wing.
+        float floor = standoff ? Mathf.Min(best * AntiShipReachShare, AntiShipStandoffMeters) : 0f;
         airCandidates.RemoveAll(candidate => GetAntiShipReach(candidate.Definition, shipArmour) < floor);
     }
 
@@ -2357,8 +2369,11 @@ internal sealed partial class CommanderEnemyCommanderService
 
         // Stock flies first and doesn't count as one of the review's purchases (NextAirLaunch), so the wanted
         // buy still follows, a launch later. Two aircraft in one frame are a stall the player feels.
+        // A commander that can afford anything picks from everything instead: its plants make a few types over
+        // and over, and with a limit on the wing those would be all it ever flies.
+        bool rich = wealthSteps >= DearAirframeDecades;
         state.LaunchedFromStock = false;
-        if (!CommanderDraftService.IsDraftMission && HasAirStock(hq))
+        if (!CommanderDraftService.IsDraftMission && !rich && HasAirStock(hq))
         {
             float launched = TryBuyRole(hq, state, 0f, null, bombing, false, playerForce, wealthSteps);
             if (launched > 0f)
@@ -2370,8 +2385,6 @@ internal sealed partial class CommanderEnemyCommanderService
 
         // A commander several tenfolds past the authored balance never serves the cheap opening: it
         // can replace anything it loses, so the first airframe it buys is already the dear one.
-        bool rich = wealthSteps >= DearAirframeDecades;
-
         float spent = TryBuyRole(
             hq, state, budget, wanted, bombing, rich || CountRole(hq, wanted) >= CheapAirframesPerRole, playerForce, wealthSteps);
         if (spent > 0f && wanted == AirRole.Strike)
@@ -2493,14 +2506,13 @@ internal sealed partial class CommanderEnemyCommanderService
         // ships and wrote themselves off: eight lost in two minutes, none to enemy fire.
         bool noRotary = role == null && CountGroundVehicles(hq) == 0;
 
-        // Against a fleet the strike wing is an anti-ship wing: CHALLENGING arms every strike
-        // airframe for it, NORMAL half of them (all of them when the player's home is a ship), and
-        // either buys a hull that can carry such a store whenever its strips offer one. A trainer
-        // with rockets and light bombs cannot scratch a warship, and on Carrier Duel the warships
-        // are the bases.
+        // Against a fleet part of the strike wing is an anti-ship wing, bought from the hulls that can carry
+        // such a store: as large a part as the ships are of what it has to fight, all of it when the player's
+        // home is a ship, and NORMAL half as much. A trainer with rockets and light bombs cannot scratch a
+        // warship, but a few boats must not keep the bombers from the war on land.
         bool antiShip = role != AirRole.Fighter
             && playerForce.Ships > 0
-            && (IsChallenging(hq) || playerForce.HomeAfloat || Random.value < 0.5f);
+            && (playerForce.HomeAfloat || Random.value < AntiShipShare(playerForce.Ships, playerForce.Ground) * (IsChallenging(hq) ? 1f : 0.5f));
         foreach (Airbase airbase in hq.GetAirbases())
         {
             if (airbase == null || airbase.disabled || airbase.center == null)
@@ -2581,7 +2593,8 @@ internal sealed partial class CommanderEnemyCommanderService
         // Aircraft that are poor at the job don't dilute the draw while good ones are on offer. On a bombing
         // buy that is decided before stock: a stocked trainer is not a bomber.
         bool bomberBuy = escalate && !antiShip && role == AirRole.Strike && bombing;
-        if (!bomberBuy)
+        bool stockFirst = wealthSteps < DearAirframeDecades || CommanderDraftService.IsDraftMission;
+        if (stockFirst && !bomberBuy)
         {
             KeepStockedCandidates(hq);
         }
@@ -2597,7 +2610,7 @@ internal sealed partial class CommanderEnemyCommanderService
             airCandidates.RemoveAll(candidate => GetSuitability(candidate.Definition, role, bombing) < bestFit * SettleShare);
         }
 
-        if (bomberBuy)
+        if (stockFirst && bomberBuy)
         {
             KeepStockedCandidates(hq);
         }

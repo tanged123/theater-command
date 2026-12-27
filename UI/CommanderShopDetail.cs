@@ -38,7 +38,7 @@ internal static class CommanderShopDetail
         }
 
         Color previous = GUI.contentColor;
-        GUI.contentColor = CommanderUiTheme.Accent;
+        GUI.contentColor = CommanderUiTheme.Ink(CommanderUiTheme.Accent);
         CommanderUiTheme.FitLineLabel(new Rect(rect.x, rect.y, rect.width - roleWidth - 10f, 26f), name, CommanderUiTheme.Figure);
         GUI.contentColor = previous;
         CommanderUiTheme.FitLineLabel(new Rect(rect.xMax - roleWidth, rect.y, roleWidth, 26f), role, roleStyle);

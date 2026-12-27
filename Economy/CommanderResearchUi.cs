@@ -115,6 +115,13 @@ internal sealed class CommanderResearchUi
         windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "RESEARCH");
     }
 
+    /// <summary>Turns to the page that holds <paramref name="tech"/> and picks it.</summary>
+    internal void Show(CommanderTech tech)
+    {
+        selected = tech;
+        branch = CommanderEconomyService.GetTechBranch(tech);
+    }
+
     internal bool ContainsScreenPoint(Vector2 screenPoint)
     {
         return Visible && CommanderWindowScale.Visual(WindowId, windowRect).Contains(CommanderUiScale.ScreenToGui(screenPoint));
@@ -457,7 +464,7 @@ internal sealed class CommanderResearchUi
                 Outline(row, CommanderUiTheme.Accent, 1f);
             }
 
-            const float priorityWidth = 64f;
+            const float priorityWidth = 82f;
             const float cancelWidth = 24f;
             float textWidth = row.width - priorityWidth - cancelWidth - 16f;
             if (CommanderUiTheme.Press(new Rect(row.x, row.y, textWidth, 24f), new GUIContent(string.Empty, "Show it in the tree."), GUIStyle.none))
@@ -469,7 +476,7 @@ internal sealed class CommanderResearchUi
             CommanderUiTheme.FitLineLabel(new Rect(row.x + 4f, row.y + 2f, textWidth, 20f), CommanderEconomyService.GetTechName(tech), CommanderUiTheme.Label);
             GUI.Label(new Rect(row.x + 4f, row.y + 22f, textWidth, 16f), $"{progress * 100f:0}%   {TimeLeftLabel(hq, tech, progress, rate)}", CommanderUiTheme.Caption);
             CommanderUiTheme.DrawBar(new Rect(row.x + 4f, row.yMax - 6f, row.width - 8f, 4f), progress, CommanderEconomyService.IsTechUnlocked(hq, tech) ? CommanderUiTheme.Accent : CommanderUiTheme.StatusColor(0.4f));
-            if (CommanderUiTheme.Press(new Rect(row.xMax - priorityWidth - cancelWidth - 8f, row.y + 4f, priorityWidth, 24f), new GUIContent(CommanderEconomyService.PriorityNames[priority], "Priority: its share of the flow. Click to change."), priority == 2 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            if (CommanderUiTheme.FitWordButton(new Rect(row.xMax - priorityWidth - cancelWidth - 8f, row.y + 4f, priorityWidth, 24f), new GUIContent(CommanderEconomyService.PriorityNames[priority], "Priority: its share of the flow. Click to change."), priority == 2 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
                 service.CycleResearchPriority(tech);
             }
@@ -707,6 +714,12 @@ internal sealed class CommanderResearchUi
         GUI.DrawTexture(new Rect(rect.x + (6f * s), rect.y + (6f * s), 32f * s, 32f * s), CommanderResearchIcons.Get(tech));
         GUI.color = previous;
 
+        // Under the words, which stay readable.
+        if (state is NodeState.Locked or NodeState.Barred)
+        {
+            Fill(rect, new Color(0f, 0f, 0f, state == NodeState.Barred ? 0.6f : 0.35f));
+        }
+
         float x = rect.x + (44f * s);
         float inner = rect.xMax - x - (6f * s);
         CommanderUiTheme.FitLabel(new Rect(x, rect.y + (2f * s), inner, rect.height - (17f * s)), CommanderEconomyService.GetTechName(tech), CommanderUiTheme.Label);
@@ -724,7 +737,7 @@ internal sealed class CommanderResearchUi
         Color previousContent = GUI.contentColor;
         if (state is NodeState.Done or NodeState.Active)
         {
-            GUI.contentColor = accent;
+            GUI.contentColor = CommanderUiTheme.Ink(accent);
         }
 
         GUI.Label(new Rect(x, rect.yMax - (17f * s), inner, 15f * s), tag, CommanderUiTheme.Caption);
@@ -734,18 +747,12 @@ internal sealed class CommanderResearchUi
             CommanderUiTheme.DrawBar(new Rect(rect.x + 1f, rect.yMax - (4f * s), (rect.width - 2f) * progress, 3f * s), 1f, accent);
         }
 
-        if (state is NodeState.Locked or NodeState.Barred)
-        {
-            Fill(rect, new Color(0f, 0f, 0f, state == NodeState.Barred ? 0.6f : 0.35f));
-        }
-
-        // After the dimming, so a barred doctrine still reads as one.
         if (CommanderEconomyService.GetTechKind(tech) == TechKind.Doctrine)
         {
             bool dim = state is NodeState.Locked or NodeState.Barred;
             Color gold = dim ? new Color(DoctrineGold.r, DoctrineGold.g, DoctrineGold.b, 0.55f) : DoctrineGold;
             Fill(new Rect(rect.x, rect.y, 3f * s, rect.height), gold);
-            GUI.contentColor = gold;
+            GUI.contentColor = CommanderUiTheme.Ink(gold);
             GUI.Label(new Rect(rect.xMax - (76f * s), rect.yMax - (17f * s), 70f * s, 15f * s), "DOCTRINE", rightCaption!);
             GUI.contentColor = previousContent;
         }

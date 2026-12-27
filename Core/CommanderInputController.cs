@@ -5,7 +5,7 @@ namespace GroundControlRts;
 
 internal sealed class CommanderInputController
 {
-    private const float DoubleClickSeconds = 0.35f;
+    internal const float DoubleClickSeconds = 0.35f;
     private const float RotateRepeatDelay = 0.25f;
     private const float RotateStepSeconds = 1f / 120f;
 

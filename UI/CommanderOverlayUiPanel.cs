@@ -93,6 +93,36 @@ internal sealed partial class CommanderOverlayUi
         }
     }
 
+    /// <summary>Forces, with only the units that wait for an order or for ammunition.</summary>
+    internal void ShowForces(bool lowOnAmmo)
+    {
+        forcesUi.ShowWaiting(lowOnAmmo);
+    }
+
+    /// <summary>The Research window on the page that holds <paramref name="tech"/>.</summary>
+    internal void ShowResearch(CommanderTech tech)
+    {
+        if (!researchUi.Visible)
+        {
+            ToggleResearch();
+        }
+
+        researchUi.Show(tech);
+    }
+
+    /// <summary>The window for news that has no place on the map.</summary>
+    internal void ShowFor(CommanderAlertBook.Opens opens)
+    {
+        if (opens == CommanderAlertBook.Opens.Research && !researchUi.Visible)
+        {
+            ToggleResearch();
+        }
+        else if (opens == CommanderAlertBook.Opens.Supplies)
+        {
+            forcesUi.ShowBases();
+        }
+    }
+
     private void ToggleBuild()
     {
         if (CommanderDraftService.IsDraftMission)

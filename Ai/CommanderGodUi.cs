@@ -362,7 +362,7 @@ internal static class CommanderGodUi
         labelStyle.normal.textColor = Color.white;
         GUI.Label(new Rect(rect.x + 3f, rect.y + 3f, rect.width, rect.height), content, labelStyle);
         GUI.color = new Color(1f, 1f, 1f, alpha);
-        labelStyle.normal.textColor = colour;
+        labelStyle.normal.textColor = CommanderUiTheme.Ink(colour);
         GUI.Label(rect, content, labelStyle);
     }
 

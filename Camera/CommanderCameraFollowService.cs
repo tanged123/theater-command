@@ -13,6 +13,9 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
     private const int BookmarkCount = 4;
     private const float GlideSmoothing = 0.12f;
     private const float GlideTimeoutSeconds = 1.5f;
+
+    /// <summary>How exactly a side must know where an enemy is for the camera to ride along with it.</summary>
+    private const float SeenMeters = 100f;
     private static readonly FieldInfo? FreeCameraPanField = AccessTools.Field(typeof(CameraFreeState), "panView");
     private static readonly FieldInfo? FreeCameraTiltField = AccessTools.Field(typeof(CameraFreeState), "tiltView");
 
@@ -329,6 +332,39 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
         // fresh click and undo the follow (a plain click no longer moves the camera at all).
         lastSelectionRevision = selectionService.SelectionRevision;
         CenterOnSelection();
+    }
+
+    /// <summary>
+    /// Selects a unit, takes the camera there and follows it: what a double click on it means on the maps,
+    /// in Forces and in the alerts. An enemy out of sight is only shown where it was last seen.
+    /// </summary>
+    internal void GoTo(Unit unit)
+    {
+        if (unit == null || unit.disabled)
+        {
+            return;
+        }
+
+        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+        bool seen = CommanderGameAccess.IsFriendlyUnit(unit, hq) || (hq != null && hq.IsTargetPositionAccurate(unit, SeenMeters));
+        if (seen)
+        {
+            selectionService.SelectUnit(unit, false);
+            FocusSelection();
+        }
+        else if (hq != null && hq.TryGetKnownPosition(unit, out GlobalPosition known))
+        {
+            CommanderTacticalMapService.Instance?.JumpCameraToPosition(known);
+        }
+    }
+
+    /// <summary>The player took the camera away with the movement keys: it stops riding along.</summary>
+    internal void StopFollowing()
+    {
+        if (Enabled && !PovMode)
+        {
+            Deactivate();
+        }
     }
 
     internal void FixedTick()

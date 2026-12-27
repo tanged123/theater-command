@@ -243,7 +243,7 @@ internal sealed class CommanderDepotUi
         if (spawnService.IsLockedAtSelectedDepot(vehicle))
         {
             return CommanderEconomyService.IsResearchLocked(hq, vehicle)
-                ? "needs research"
+                ? CommanderResearchNeed.Reason(hq, vehicle)
                 : $"needs depot level {CommanderEconomyService.GetRequiredDepotLevel(vehicle)}";
         }
 
@@ -306,7 +306,12 @@ internal sealed class CommanderDepotUi
 
         VehicleDepot? depot = spawnService.SelectedDepot;
         int level = depot != null ? CommanderEconomyService.GetDepotLevel(CommanderGameAccess.GetDepotOwner(depot)) : 1;
-        GUI.Label(new Rect(320f, y, windowRect.width - 332f, 26f), $"{spawnService.GetSelectedDepotLabel().ToUpperInvariant()}  |  LEVEL {level}", RightCaption);
+        CommanderBuySource.Draw(
+            new Rect(330f, y, windowRect.width - 342f, CommanderBuySource.Height),
+            spawnService.OwnDepots(),
+            depot != null ? CommanderGameAccess.GetDepotOwner(depot) : null,
+            $"level {level}",
+            spawnService.SelectDepot);
         y = CommanderBuyTabs.Draw(y, windowRect.width, CommanderBuyTabs.Kind.Ground);
 
         float maxDetail = windowRect.width - 340f;
@@ -393,12 +398,19 @@ internal sealed class CommanderDepotUi
         y = rect.yMax - footer;
         howMany = CommanderShopDetail.DrawHowMany(rect, y + 6f, howMany, MostAtOnce);
         string? reason = GetReason(definition, hq);
-        string note = reason != null ? char.ToUpperInvariant(reason[0]) + reason.Substring(1) + "." : spawnService.StatusText;
+        bool research = spawnService.IsLockedAtSelectedDepot(definition) && CommanderEconomyService.IsResearchLocked(hq, definition);
+        string note = research ? CommanderResearchNeed.Describe(hq, definition) : reason != null ? char.ToUpperInvariant(reason[0]) + reason.Substring(1) + "." : spawnService.StatusText;
         CommanderUiTheme.FitLineLabel(new Rect(rect.x, y + 40f, rect.width, 22f), note, reason != null ? CommanderUiTheme.WarningLabel : CommanderUiTheme.MutedLabel);
         y += 68f;
         string price = draft ? $"{held} left"
             : CommanderEconomyService.FundsLabel(CommanderFactionVehicleService.GetPurchaseCost(definition) * Mathf.Max(0, howMany - held));
         GUI.Label(new Rect(rect.x, y, rect.width * 0.5f, 40f), price, CommanderUiTheme.Figure);
+        if (research)
+        {
+            CommanderResearchNeed.DrawButton(new Rect(rect.xMax - 190f, y, 190f, 40f), hq, definition);
+            return;
+        }
+
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && reason == null;
         if (CommanderUiTheme.Press(new Rect(rect.xMax - 170f, y, 170f, 40f), draft ? "SEND OUT ›" : "BUY ›", CommanderUiTheme.PrimaryButton))

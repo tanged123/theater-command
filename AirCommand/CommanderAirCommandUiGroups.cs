@@ -34,9 +34,15 @@ internal sealed partial class CommanderAirCommandUi
             return Groups[3];
         }
 
-        if (CommanderPackRules.UseOf(definition) == CommanderPackRules.AirUse.AceOnly)
+        if (CommanderPackRules.IsTopTier(definition))
         {
             return Groups[7];
+        }
+
+        if (CommanderPackRules.UseOf(definition) == CommanderPackRules.AirUse.AceOnly && jobs == 0)
+        {
+            // Left to players because no autopilot can handle it, which so far is a helicopter with physics of its own.
+            return Groups[3];
         }
 
         if ((jobs & CommanderPackRules.AirJobs.Transport) != 0)
@@ -62,7 +68,7 @@ internal sealed partial class CommanderAirCommandUi
     {
         if (CommanderEconomyService.IsResearchLocked(hq, definition))
         {
-            return "needs research";
+            return CommanderResearchNeed.Reason(hq, definition);
         }
 
         if (held > 0)

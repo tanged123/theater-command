@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace GroundControlRts;
@@ -11,18 +11,22 @@ namespace GroundControlRts;
 internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommanderResetSession
 {
     private const float DamageThrottleSeconds = 0.5f;
-    private const float AlertCooldownSeconds = 25f;
-    private const float AlertLifetimeSeconds = 14f;
 
-    /// <summary>Attacks and losses this close together are one line with a count.</summary>
-    private const float JoinMeters = 5000f;
+    /// <summary>A building this close to an airbase belongs to it.</summary>
+    private const float BaseMeters = 5000f;
+
+    /// <summary>A lost building worth this much, in millions, is news of its own.</summary>
+    private const float DearBuilding = 50f;
+    private const float BaseAttackSeconds = 40f;
+    private const float OrderNoteSeconds = 12f;
+    private const float SuperweaponSeconds = 180f;
     private const float AttackerMemorySeconds = 20f;
     private const float HqRefreshSeconds = 2f;
-    private const int MaxVisibleAlerts = 4;
     private const int MaxLogEntries = 120;
 
     private readonly Dictionary<Unit, DamageState> damageStates = new();
-    private readonly List<Alert> alerts = new();
+    private readonly CommanderAlertBook book = new(NameOfPlace);
+    private readonly Dictionary<string, BaseAttack> baseAttacks = new();
     private readonly List<LogEntry> log = new();
     private readonly List<Unit> staleDamage = new();
 
@@ -54,7 +58,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
 
     internal static CommanderAlertService? Instance { get; private set; }
 
-    internal IReadOnlyList<Alert> Alerts => alerts;
+    internal CommanderAlertBook Book => book;
 
     internal IReadOnlyList<LogEntry> Log => log;
 
@@ -66,12 +70,10 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
             RebindHq(CommanderGameAccess.GetLocalHq());
         }
 
-        for (int i = alerts.Count - 1; i >= 0; i--)
+        CommanderRadioReports.Listen();
+        if (CommanderAlertUi.Instance?.IsHeld != true)
         {
-            if (Time.unscaledTime - alerts[i].RaisedAt > AlertLifetimeSeconds)
-            {
-                alerts.RemoveAt(i);
-            }
+            book.Prune(Time.unscaledTime);
         }
 
         if (!CommanderScheduler.IsDue(ref nextPruneAt, 10f) || damageStates.Count == 0)
@@ -101,7 +103,9 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         RebindHq(null);
         CommanderCallSignPatches.Reset();
         damageStates.Clear();
-        alerts.Clear();
+        baseAttacks.Clear();
+        book.Reset();
+        CommanderAlertPing.Clear();
         log.Clear();
         CommandFeed.Reset();
     }
@@ -131,6 +135,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         if (boundHq == null
             || unit == null
             || unit.disabled
+            || unit is Missile or PilotDismounted
             || !ReferenceEquals(unit.NetworkHQ, boundHq))
         {
             return;
@@ -158,18 +163,10 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
             state.Attacker = dealer;
         }
 
-        if (!CommanderSettings.CombatAlerts
-            || Time.unscaledTime - state.LastAlertAt < AlertCooldownSeconds)
+        if (CommanderSettings.CombatAlerts)
         {
-            return;
+            ReportHit(unit);
         }
-
-        state.LastAlertAt = Time.unscaledTime;
-        int group = CommanderGroupService.Instance?.GetGroupOf(unit) ?? 0;
-        string label = group > 0
-            ? $"Group {group} is under attack"
-            : $"{CommanderGameAccess.GetUnitLabel(unit)} is under attack";
-        Raise(LogKind.Attack, label, unit);
     }
 
     /// <summary>Called from the <c>Unit.ReportKilled</c> patch; the unit passed is the one that died.</summary>
@@ -202,7 +199,95 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
     /// </summary>
     internal void NotifyCapture(string text, LogKind kind = LogKind.Capture, GlobalPosition? place = null)
     {
-        Raise(kind, text, null, place);
+        bool good = kind is LogKind.Gain or LogKind.Arrival;
+        bool bad = kind is LogKind.Setback or LogKind.Attack or LogKind.Loss;
+        AddLog(kind, text, null);
+        Post(new CommanderAlertBook.Entry(
+            text,
+            good || bad ? CommanderAlertBook.Rank.Major : CommanderAlertBook.Rank.Normal,
+            good ? CommanderAlertBook.Tone.Good : bad ? CommanderAlertBook.Tone.Bad : CommanderAlertBook.Tone.Plain,
+            text,
+            string.Empty)
+        {
+            Place = place,
+        });
+    }
+
+    /// <summary>
+    /// Research finished. The player's own is one line that lists what came together; the enemy's is a warning, and
+    /// says nothing about where it was done.
+    /// </summary>
+    internal void NotifyResearch(string tech, bool own, bool superweapons)
+    {
+        AddLog(own ? LogKind.Gain : LogKind.Setback, own ? $"Research done: {tech}" : $"The enemy has researched {tech}", null);
+        if (superweapons && !own)
+        {
+            Post(new CommanderAlertBook.Entry("enemy superweapons", CommanderAlertBook.Rank.Major, CommanderAlertBook.Tone.Bad, "The enemy can build superweapons", "Expect superplanes and superweapon ships")
+            {
+                Life = SuperweaponSeconds,
+                Opens = CommanderAlertBook.Opens.Research,
+            });
+            return;
+        }
+
+        book.Fold(
+            new CommanderAlertBook.Entry(
+                own ? "research" : "enemy research",
+                CommanderAlertBook.Rank.Normal,
+                own ? CommanderAlertBook.Tone.Good : CommanderAlertBook.Tone.Bad,
+                own ? "Research done" : "New enemy weapons",
+                string.Empty)
+            {
+                Opens = CommanderAlertBook.Opens.Research,
+            },
+            tech,
+            Time.unscaledTime);
+    }
+
+    /// <summary>
+    /// What the radio is about to say. The words are Radio Director's; bases, own ships and research are left out
+    /// because they start here and have their line already.
+    /// </summary>
+    internal void NotifyReport(string what, string about, Unit? unit, GlobalPosition? place)
+    {
+        if (boundHq == null)
+        {
+            return;
+        }
+
+        bool own = unit != null && ReferenceEquals(unit.NetworkHQ, boundHq);
+        string name = about.Length > 0 ? about : unit != null ? CommanderGameAccess.GetUnitLabel(unit) : string.Empty;
+        (string title, CommanderAlertBook.Tone tone) = what switch
+        {
+            "super.theirs" => ("Enemy superweapon", CommanderAlertBook.Tone.Bad),
+            "super.ours" => ("Your superweapon is ready", CommanderAlertBook.Tone.Good),
+            "super.down" => ("Superweapon destroyed", own ? CommanderAlertBook.Tone.Bad : CommanderAlertBook.Tone.Good),
+            "aces.arrive" => own ? ("Aces have joined your side", CommanderAlertBook.Tone.Good) : ("Enemy aces", CommanderAlertBook.Tone.Bad),
+            "aces.defeated" => ("Ace squadron down", own ? CommanderAlertBook.Tone.Bad : CommanderAlertBook.Tone.Good),
+            _ => (string.Empty, CommanderAlertBook.Tone.Plain),
+        };
+        if (title.Length == 0)
+        {
+            return;
+        }
+
+        AddLog(tone == CommanderAlertBook.Tone.Good ? LogKind.Gain : LogKind.Setback, name.Length > 0 ? $"{title}: {name}" : title, unit);
+        Post(new CommanderAlertBook.Entry(what == "aces.arrive" ? AcesKey(own) : $"{what} {name}", CommanderAlertBook.Rank.Major, tone, title, name)
+        {
+            Unit = own ? unit : null,
+            Place = own ? place : SeenPlace(unit),
+        });
+    }
+
+    /// <summary>An ace squadron is up. The radio's report of the same squadron takes this line's place.</summary>
+    internal void NotifyAces(bool own, string detail, GlobalPosition? place)
+    {
+        string title = own ? "Aces have joined your side" : "Enemy aces are hunting your aircraft";
+        AddLog(own ? LogKind.Arrival : LogKind.Attack, title, null);
+        Post(new CommanderAlertBook.Entry(AcesKey(own), CommanderAlertBook.Rank.Major, own ? CommanderAlertBook.Tone.Good : CommanderAlertBook.Tone.Bad, title, detail)
+        {
+            Place = place,
+        });
     }
 
     /// <summary>
@@ -225,7 +310,8 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
             return;
         }
 
-        Raise(LogKind.Capture, text, anchor);
+        AddLog(LogKind.Capture, text, anchor);
+        PostNote(text, CommanderAlertBook.Tone.Plain, anchor, OrderNoteSeconds);
     }
 
     /// <summary>
@@ -240,30 +326,63 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
             return;
         }
 
-        Raise(LogKind.Supply, text, anchor);
+        AddLog(LogKind.Supply, text, anchor);
+        PostNote(text, CommanderAlertBook.Tone.Ask, anchor, CommanderAlertBook.NormalSeconds);
     }
 
     /// <summary>A hired base commander's news, such as a rank ready to claim.</summary>
     internal void NotifyCommander(string text)
     {
-        Raise(LogKind.Arrival, text, null);
+        AddLog(LogKind.Arrival, text, null);
+        PostNote(text, CommanderAlertBook.Tone.Good, null, CommanderAlertBook.NormalSeconds);
     }
 
     /// <summary>A teammate's ping. Ignores <see cref="CommanderSettings.CombatAlerts"/>: a ping is a
     /// person asking for your attention, and it is the only sign of one a pilot gets off the map.</summary>
     internal void NotifyPing(string text, Unit? anchor)
     {
-        Raise(LogKind.Arrival, text, anchor);
+        AddLog(LogKind.Arrival, text, anchor);
+        PostNote(text, CommanderAlertBook.Tone.Ask, anchor, CommanderAlertBook.NormalSeconds);
     }
 
-    internal void DismissAlert(Alert alert)
+    internal static Airbase? NearestBase(GlobalPosition place, float within)
     {
-        alerts.Remove(alert);
+        Airbase? nearest = null;
+        float best = within * within;
+        foreach (Airbase airbase in FactionRegistry.airbaseLookup.Values)
+        {
+            if (airbase == null || airbase.center == null)
+            {
+                continue;
+            }
+
+            float distance = FastMath.SquareDistance(airbase.center.GlobalPosition(), place);
+            if (distance < best)
+            {
+                best = distance;
+                nearest = airbase;
+            }
+        }
+
+        return nearest;
     }
 
-    internal void DismissAll()
+    private static string AcesKey(bool own)
     {
-        alerts.Clear();
+        return own ? "aces ours" : "aces theirs";
+    }
+
+    /// <summary>Where the player's side has this enemy, or nothing if it has not seen it.</summary>
+    private static GlobalPosition? SeenPlace(Unit? unit)
+    {
+        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+        return hq != null && unit != null && hq.TryGetKnownPosition(unit, out GlobalPosition known) ? known : null;
+    }
+
+    private static string NameOfPlace(GlobalPosition place)
+    {
+        Airbase? nearest = NearestBase(place, float.MaxValue);
+        return nearest != null ? CommanderCaptureService.GetAirbaseLabel(nearest) : "the front";
     }
 
     /// <summary>
@@ -281,6 +400,13 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
 
         CommanderNetwork.SendToFaction(owner, "alert", CommanderNetwork.Flag(capture), text, CommanderNetwork.Id(anchor));
         return !ReferenceEquals(owner, GameManager.GetLocalHQ(out FactionHQ localHq) ? localHq : null);
+    }
+
+    /// <summary>The base a building stands on, or the building itself when it stands alone.</summary>
+    private static string BaseKey(Unit building)
+    {
+        Airbase? home = NearestBase(building.GlobalPosition(), BaseMeters);
+        return home != null ? CommanderCaptureService.GetAirbaseLabel(home) : CommanderGameAccess.GetUnitLabel(building);
     }
 
     private void RebindHq(FactionHQ? hq)
@@ -322,6 +448,12 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
             return;
         }
 
+        if (unit is PilotDismounted)
+        {
+            AddLog(LogKind.Loss, $"Lost {CommanderGameAccess.GetUnitLabel(unit)}", unit);
+            return;
+        }
+
         damageStates.Remove(unit);
         if (unit is Building)
         {
@@ -332,13 +464,10 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         string label = group > 0
             ? $"Lost {CommanderGameAccess.GetUnitLabel(unit)} of group {group}"
             : $"Lost {CommanderGameAccess.GetUnitLabel(unit)}";
+        AddLog(LogKind.Loss, label, unit);
         if (CommanderSettings.CombatAlerts)
         {
-            Raise(LogKind.Loss, label, unit);
-        }
-        else
-        {
-            AddLog(LogKind.Loss, label, unit);
+            ReportLoss(unit);
         }
     }
 
@@ -355,61 +484,119 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         }
     }
 
-    private void Raise(LogKind kind, string text, Unit? unit, GlobalPosition? place = null)
+    private void ReportHit(Unit unit)
     {
-        if (place == null && unit != null)
+        float now = Time.unscaledTime;
+        switch (unit)
         {
-            place = unit.GlobalPosition();
+            case Building:
+                AttackOn(unit).Hit.Add(unit.persistentID);
+                PostBaseAttack(unit);
+                break;
+            case Ship:
+                Post(new CommanderAlertBook.Entry($"ship {unit.persistentID.Id}", CommanderAlertBook.Rank.Major, CommanderAlertBook.Tone.Bad, "Ship under attack", $"{CommanderGameAccess.GetUnitLabel(unit)}, {CommanderGameAccess.GetUnitCondition(unit) * 100f:0}%")
+                {
+                    Unit = unit,
+                    Life = BaseAttackSeconds,
+                });
+                break;
+            case GroundVehicle:
+                book.NoteHit(unit.persistentID.Id, unit.GlobalPosition(), now);
+                break;
+            default:
+                // An aircraft that is hit is home or gone before anyone can help it.
+                break;
         }
-
-        if (TryJoin(kind, unit, place))
-        {
-            AddLog(kind, text, unit);
-            return;
-        }
-
-        for (int i = 0; i < alerts.Count; i++)
-        {
-            if (string.Equals(alerts[i].Text, text, System.StringComparison.Ordinal))
-            {
-                alerts[i].RaisedAt = Time.unscaledTime;
-                AddLog(kind, text, unit);
-                return;
-            }
-        }
-
-        alerts.Add(new Alert(kind, text, unit, place));
-        while (alerts.Count > MaxVisibleAlerts)
-        {
-            alerts.RemoveAt(0);
-        }
-
-        AddLog(kind, text, unit);
     }
 
-    /// <summary>
-    /// A column under fire is one event, not one line per vehicle: it pushed everything else out of a list
-    /// of four.
-    /// </summary>
-    private bool TryJoin(LogKind kind, Unit? unit, GlobalPosition? place)
+    private void ReportLoss(Unit unit)
     {
-        if (unit == null || place is not GlobalPosition here || kind is not (LogKind.Attack or LogKind.Loss))
+        float now = Time.unscaledTime;
+        GlobalPosition place = unit.GlobalPosition();
+        string type = unit.definition != null ? unit.definition.unitName : unit.unitName;
+        switch (unit)
         {
-            return false;
+            case Building:
+                AttackOn(unit).Lost.Add(type);
+                if (unit.definition != null && CommanderEconomyService.PriceOf(unit.definition) >= DearBuilding)
+                {
+                    PostLoss($"building {unit.persistentID.Id}", $"Lost {type}", NameOfPlace(place), place);
+                }
+                else
+                {
+                    PostBaseAttack(unit);
+                }
+
+                break;
+            case Ship:
+                PostLoss($"ship {unit.persistentID.Id}", "Ship lost", CommanderGameAccess.GetUnitLabel(unit), place);
+                break;
+            case Aircraft aircraft when aircraft.definition is AircraftDefinition definition && CommanderPackRules.IsSuperplane(definition):
+                PostLoss($"plane {unit.persistentID.Id}", "Superplane lost", CommanderGameAccess.GetUnitLabel(unit), place);
+                break;
+            case Aircraft:
+                book.Fold(
+                    new CommanderAlertBook.Entry("aircraft", CommanderAlertBook.Rank.Normal, CommanderAlertBook.Tone.Bad, "Aircraft lost", string.Empty) { Place = place },
+                    type,
+                    now);
+                break;
+            case GroundVehicle:
+                book.NoteLoss(unit.persistentID.Id, type, place, now);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private BaseAttack AttackOn(Unit building)
+    {
+        string key = BaseKey(building);
+        if (!baseAttacks.TryGetValue(key, out BaseAttack attack) || Time.unscaledTime - attack.LastAt > BaseAttackSeconds)
+        {
+            attack = new BaseAttack();
+            baseAttacks[key] = attack;
         }
 
-        for (int i = 0; i < alerts.Count; i++)
-        {
-            if (alerts[i].Kind == kind
-                && alerts[i].Place is GlobalPosition there
-                && FastMath.InRange(here, there, JoinMeters))
-            {
-                alerts[i].Join(unit, here);
-                return true;
-            }
-        }
+        attack.LastAt = Time.unscaledTime;
+        return attack;
+    }
 
-        return false;
+    private void PostBaseAttack(Unit building)
+    {
+        string name = BaseKey(building);
+        BaseAttack attack = AttackOn(building);
+        string hit = attack.Hit.Count == 1 ? "1 building hit" : $"{attack.Hit.Count} buildings hit";
+        string lost = attack.Lost.Count > 0 ? $", lost {CommanderAlertBook.Count(attack.Lost, 2)}" : string.Empty;
+        Post(new CommanderAlertBook.Entry($"base {name}", CommanderAlertBook.Rank.Major, CommanderAlertBook.Tone.Bad, $"{name} is under attack", hit + lost)
+        {
+            Place = building.GlobalPosition(),
+            Life = BaseAttackSeconds,
+        });
+    }
+
+    private void PostLoss(string key, string title, string detail, GlobalPosition place)
+    {
+        Post(new CommanderAlertBook.Entry(key, CommanderAlertBook.Rank.Major, CommanderAlertBook.Tone.Bad, title, detail) { Place = place });
+    }
+
+    /// <summary>A sentence about one unit, or none. The same sentence again only renews it.</summary>
+    private void PostNote(string text, CommanderAlertBook.Tone tone, Unit? unit, float seconds)
+    {
+        Post(new CommanderAlertBook.Entry(text, CommanderAlertBook.Rank.Normal, tone, text, string.Empty)
+        {
+            Unit = unit,
+            Life = seconds,
+            Opens = unit == null && tone == CommanderAlertBook.Tone.Ask ? CommanderAlertBook.Opens.Supplies : CommanderAlertBook.Opens.Nothing,
+        });
+    }
+
+    /// <summary>Adds the line. Important news with a place also gets its mark on the map, once.</summary>
+    private void Post(CommanderAlertBook.Entry entry)
+    {
+        if (book.Post(entry, Time.unscaledTime) && entry.Rank == CommanderAlertBook.Rank.Major && entry.Place is GlobalPosition place)
+        {
+            CommanderAlertPing.Show(entry.Title, place, CommanderAlertUi.ToneColor(entry.Tone));
+        }
     }
 
     private void AddLog(LogKind kind, string text, Unit? unit)
@@ -418,54 +605,6 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         if (log.Count > MaxLogEntries)
         {
             log.RemoveAt(log.Count - 1);
-        }
-    }
-
-    internal sealed class Alert
-    {
-        private readonly HashSet<PersistentID> joined = new();
-        private readonly string label = string.Empty;
-        private bool mixed;
-
-        internal Alert(LogKind kind, string text, Unit? unit, GlobalPosition? place)
-        {
-            Kind = kind;
-            Text = text;
-            Unit = unit;
-            Place = place;
-            RaisedAt = Time.unscaledTime;
-            if (unit != null)
-            {
-                joined.Add(unit.persistentID);
-                label = unit.definition != null ? unit.definition.unitName : string.Empty;
-            }
-        }
-
-        internal LogKind Kind { get; }
-
-        internal string Text { get; private set; }
-
-        internal Unit? Unit { get; private set; }
-
-        /// <summary>Where it happened last, for SHOW. Null for news without a place.</summary>
-        internal GlobalPosition? Place { get; private set; }
-
-        internal float RaisedAt { get; set; }
-
-        /// <summary>Another unit in the same trouble at the same place.</summary>
-        internal void Join(Unit unit, GlobalPosition place)
-        {
-            RaisedAt = Time.unscaledTime;
-            Unit = unit;
-            Place = place;
-            if (!joined.Add(unit.persistentID))
-            {
-                return;
-            }
-
-            mixed |= unit.definition == null || unit.definition.unitName != label;
-            string what = mixed || label.Length == 0 ? $"{joined.Count} units" : $"{joined.Count} × {label}";
-            Text = Kind == LogKind.Loss ? $"Lost {what}" : $"{what} are under attack";
         }
     }
 
@@ -494,8 +633,16 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
     {
         internal float LastDamageAt { get; set; }
 
-        internal float LastAlertAt { get; set; }
-
         internal Unit? Attacker { get; set; }
+    }
+
+    /// <summary>What one attack has done to a base so far.</summary>
+    private sealed class BaseAttack
+    {
+        internal HashSet<PersistentID> Hit { get; } = new();
+
+        internal List<string> Lost { get; } = new();
+
+        internal float LastAt { get; set; }
     }
 }

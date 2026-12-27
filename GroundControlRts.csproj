@@ -6,10 +6,10 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>TheaterCommand</AssemblyName>
     <RootNamespace>GroundControlRts</RootNamespace>
-    <Version>0.19.0.0</Version>
-    <AssemblyVersion>0.19.0.0</AssemblyVersion>
-    <FileVersion>0.19.0.0</FileVersion>
-    <InformationalVersion>0.19.0.0</InformationalVersion>
+    <Version>0.20.0.0</Version>
+    <AssemblyVersion>0.20.0.0</AssemblyVersion>
+    <FileVersion>0.20.0.0</FileVersion>
+    <InformationalVersion>0.20.0.0</InformationalVersion>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <!-- The SDK would otherwise stamp the git remote into the .pdb as a source link. -->
     <EnableSourceLink>false</EnableSourceLink>
@@ -49,7 +49,7 @@
   </Target>
 
   <ItemGroup>
-    <EmbeddedResource Include="UI\Fonts\*.ttf" LogicalName="TheaterCommand.Fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="UI\Fonts\fonts.bundle" LogicalName="TheaterCommand.Fonts.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -79,6 +79,10 @@
     </Reference>
     <Reference Include="0Harmony">
       <HintPath>$(GameDir)\BepInEx\core\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>$(GameDir)\NuclearOption_Data\Managed\UnityEngine.AssetBundleModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Assembly-CSharp">

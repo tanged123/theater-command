@@ -93,6 +93,7 @@ internal sealed class CommanderWorldMarkerRenderer
         ScenePoints.Clear();
         MapPoints.Clear();
         CommanderOrderPing.Draw(camera);
+        CommanderAlertPing.Draw(camera, IsSceneHiddenByMap);
         CommanderGroupControl.Draw(camera);
         CommanderEconomyService.Instance?.DrawPlacementRing(camera);
         CommanderCockpitMarkerUi.DrawCommanderView(camera, IsSceneHiddenByMap);
@@ -139,6 +140,11 @@ internal sealed class CommanderWorldMarkerRenderer
             {
                 DrawMarker(camera, destination, "MOVE", new Color(0.2f, 0.85f, 0.82f, 0.9f));
             }
+        }
+
+        if (spawnService.SelectedDepot != null && CommanderGameAccess.GetDepotOwner(spawnService.SelectedDepot) is Unit source)
+        {
+            DrawMarker(camera, source.GlobalPosition(), CommanderGameAccess.GetUnitLabel(source).ToUpperInvariant(), new Color(0.95f, 0.78f, 0.22f, 0.9f));
         }
 
         if (spawnService.SelectedDepot != null && spawnService.TryGetSelectedRallyPoint(out GlobalPosition rallyPoint))

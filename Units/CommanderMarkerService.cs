@@ -44,15 +44,11 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
     {
         EnsureMarkerRoot();
 
-        if (!CommanderScheduler.IsDueRealtime(ref nextRefreshTime, RefreshIntervalSeconds))
+        if (CommanderScheduler.IsDueRealtime(ref nextRefreshTime, RefreshIntervalSeconds))
         {
-            UpdateMarkerViews();
-            return;
+            RefreshBindings();
+            SyncExistingUnits();
         }
-
-        RefreshBindings();
-        SyncExistingUnits();
-        UpdateMarkerViews();
     }
 
     /// <summary>Every unit whose world marker currently sits inside a screen-space rectangle.</summary>
@@ -107,6 +103,34 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
         }
 
         return nearestDistance < float.MaxValue;
+    }
+
+    /// <summary>Puts every mark on its unit. Runs once a frame, after the camera has moved.</summary>
+    internal void PlaceMarkers()
+    {
+        Camera? camera = SceneSingleton<CameraStateManager>.i?.mainCamera;
+        if (camera == null)
+        {
+            return;
+        }
+
+        unitsToRemove.Clear();
+        foreach (KeyValuePair<Unit, CommanderMarkerView> pair in markerViews)
+        {
+            if (!CommanderGameAccess.ShouldRetainCommanderMarker(pair.Key, boundHq))
+            {
+                unitsToRemove.Add(pair.Key);
+                continue;
+            }
+
+            Unit selectedUnit = CommanderSamSiteCoreRegistry.ResolveSelection(pair.Key) ?? pair.Key;
+            pair.Value.Update(camera, selectionService.IsSelected(selectedUnit));
+        }
+
+        for (int i = 0; i < unitsToRemove.Count; i++)
+        {
+            RemoveMarker(unitsToRemove[i]);
+        }
     }
 
     private void RefreshBindings()
@@ -236,33 +260,6 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
 
         markerViews[unit] = new CommanderMarkerView(unit, image, boundHq!);
         return true;
-    }
-
-    private void UpdateMarkerViews()
-    {
-        Camera? camera = SceneSingleton<CameraStateManager>.i?.mainCamera;
-        if (camera == null)
-        {
-            return;
-        }
-
-        unitsToRemove.Clear();
-        foreach (KeyValuePair<Unit, CommanderMarkerView> pair in markerViews)
-        {
-            if (!CommanderGameAccess.ShouldRetainCommanderMarker(pair.Key, boundHq))
-            {
-                unitsToRemove.Add(pair.Key);
-                continue;
-            }
-
-            Unit selectedUnit = CommanderSamSiteCoreRegistry.ResolveSelection(pair.Key) ?? pair.Key;
-            pair.Value.Update(camera, selectionService.IsSelected(selectedUnit));
-        }
-
-        for (int i = 0; i < unitsToRemove.Count; i++)
-        {
-            RemoveMarker(unitsToRemove[i]);
-        }
     }
 
     private void RemoveMarker(Unit unit)

@@ -97,6 +97,20 @@ internal sealed partial class CommanderOverlayUi
         return false;
     }
 
+    /// <summary>Someone else's unit, of which the player knows what their side sees. A spectator knows everything.</summary>
+    private static bool IsContact(Unit? unit)
+    {
+        return unit != null && !CommanderModeController.IsSpectating() && !CommanderGameAccess.IsFriendlyUnit(unit, CommanderGameAccess.GetLocalHq());
+    }
+
+    /// <summary>What a contact shows from outside: whose it is, and whether it is damaged.</summary>
+    private static string DescribeContact(Unit unit)
+    {
+        float condition = CommanderGameAccess.GetUnitCondition(unit);
+        string state = condition > 0.9f ? "no damage seen" : condition > 0.5f ? "damaged" : "badly damaged";
+        return $"{(unit.NetworkHQ != null ? "Enemy" : "Neutral")}, {state}";
+    }
+
     /// <summary>A status the services write in capitals, as the sentence the box shows.</summary>
     private static string Sentence(string status)
     {
@@ -303,7 +317,7 @@ internal sealed partial class CommanderOverlayUi
             CommanderAirCommandService.HasRotaryPilot(lead));
         CommanderUiTheme.FitLabel(
             new Rect(x + width - valueWidth, y, valueWidth, 20f),
-            $"{CommanderAirCommandService.FormatTargetAltitude(altitude)}  |  {lead.radarAlt:0} m AGL",
+            $"ordered {CommanderAirCommandService.FormatTargetAltitude(altitude)}, now {lead.radarAlt:0} m",
             CommanderUiTheme.MutedLabel);
         if (delta == 0f)
         {
@@ -338,6 +352,13 @@ internal sealed partial class CommanderOverlayUi
         if (count == 0)
         {
             selectionCardText = string.Empty;
+            return selectionCardText;
+        }
+
+        if (IsContact(selectionService.FocusedSelection))
+        {
+            selectionCardWarning = false;
+            selectionCardText = DescribeContact(selectionService.FocusedSelection!);
             return selectionCardText;
         }
 
@@ -409,7 +430,7 @@ internal sealed partial class CommanderOverlayUi
     private void RefreshLoadout()
     {
         Unit? focused = selectionService.SelectedUnits.Count == 1 ? selectionService.FocusedSelection : null;
-        if (focused == null)
+        if (focused == null || IsContact(focused))
         {
             loadoutUnit = null;
             loadoutRows.Clear();
@@ -567,6 +588,7 @@ internal sealed partial class CommanderOverlayUi
         const float fireWidth = 52f;
         float columnWidth = (selectionBarRect.width - 34f) * 0.5f;
         float y = selectionBarRect.y + 68f;
+        bool oldEnabled = GUI.enabled;
         bool canFire = CommanderGameAccess.IsFriendlyUnit(loadoutUnit, CommanderGameAccess.GetLocalHq());
         for (int i = 0; i < loadoutRows.Count; i++)
         {
@@ -581,6 +603,7 @@ internal sealed partial class CommanderOverlayUi
             // RepeatButton reports true on every GUI pass while held. A gap of a few frames is a
             // new press and fires at once; holding on keeps firing until the rack is empty, with
             // the reloading and still-firing refusals in between kept quiet.
+            GUI.enabled = oldEnabled && loadoutAmmo[i] > 0;
             if (hasFire
                 && GUI.RepeatButton(
                     new Rect(x + columnWidth - fireWidth, rowY + 1f, fireWidth, LoadoutRowHeight - 2f),
@@ -601,6 +624,8 @@ internal sealed partial class CommanderOverlayUi
                     CommanderFireNow.Request(loadoutUnit, loadoutFireKeys[i], quiet: true);
                 }
             }
+
+            GUI.enabled = oldEnabled;
         }
     }
 

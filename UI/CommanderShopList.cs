@@ -240,7 +240,7 @@ internal sealed class CommanderShopList
         CommanderUnitGlyph.Draw(new Rect(rect.x + 4f, rect.y, 34f, rect.height), row.Definition);
 
         Color text = GUI.contentColor;
-        GUI.contentColor = selected ? CommanderUiTheme.Accent : text;
+        GUI.contentColor = selected ? CommanderUiTheme.Ink(CommanderUiTheme.Accent) : text;
         float priceWidth = PriceStyle.CalcSize(new GUIContent(row.Price)).x + 2f;
         float right = rect.xMax - 10f - priceWidth;
         GUI.Label(new Rect(right, rect.y, priceWidth, rect.height), row.Price, PriceStyle);
@@ -261,7 +261,7 @@ internal sealed class CommanderShopList
         }
 
         GUI.color = new Color(previous.r, previous.g, previous.b, previous.a * (buyable ? 1f : 0.5f));
-        GUI.contentColor = selected ? CommanderUiTheme.Accent : text;
+        GUI.contentColor = selected ? CommanderUiTheme.Ink(CommanderUiTheme.Accent) : text;
         CommanderUiTheme.FitLineLabel(new Rect(nameX, rect.y, right - nameX - 8f, rect.height), row.Name, NameStyle);
         GUI.contentColor = text;
         GUI.color = previous;

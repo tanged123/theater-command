@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
@@ -30,6 +30,7 @@ internal sealed class CommanderNavalPurchaseUi
 
     private readonly CommanderNavalPurchaseService service;
     private readonly CommanderShopList list = new("sea");
+    private readonly List<Unit> docks = new();
     private bool helpVisible;
     private Unit? trackedDock;
     private bool positionInitialized;
@@ -167,7 +168,7 @@ internal sealed class CommanderNavalPurchaseUi
 
         if (CommanderEconomyService.IsResearchLocked(hq, ship))
         {
-            return "needs research";
+            return CommanderResearchNeed.Reason(hq, ship);
         }
 
         if (!CommanderNavalPurchaseService.IsUnlocked(ship, dockLevel))
@@ -254,11 +255,18 @@ internal sealed class CommanderNavalPurchaseUi
             FillList();
         }
 
-        int dockLevel = CommanderNavalPurchaseService.DockLevel;
-        GUI.Label(
-            new Rect(320f, y, windowRect.width - 332f, 26f),
-            dockLevel <= 0 ? "NO NAVAL DOCK" : $"NAVAL DOCK  |  LEVEL {dockLevel} OF {CommanderEconomyService.MaxLevel}",
-            RightCaption);
+        CommanderEconomyService.Instance?.CopyOwnDocks(docks);
+        if (service.SelectedDock == null && docks.Count > 0)
+        {
+            service.SelectedDock = docks[0];
+        }
+
+        CommanderBuySource.Draw(
+            new Rect(330f, y, windowRect.width - 342f, CommanderBuySource.Height),
+            docks,
+            service.SelectedDock,
+            $"level {CommanderNavalPurchaseService.DockLevel} of {CommanderEconomyService.MaxLevel}",
+            dock => service.SelectedDock = dock);
         y = CommanderBuyTabs.Draw(y, windowRect.width, CommanderBuyTabs.Kind.Sea);
 
         float maxDetail = windowRect.width - 340f;
@@ -342,11 +350,18 @@ internal sealed class CommanderNavalPurchaseUi
         string? reason = GetReason(definition, hq);
         string note = reason == null ? service.StatusText
             : CommanderNavalPurchaseService.DockLevel <= 0 ? "Build a naval dock on the shore first (BUILD)."
+            : CommanderEconomyService.IsResearchLocked(hq, definition) ? CommanderResearchNeed.Describe(hq, definition)
             : char.ToUpperInvariant(reason[0]) + reason.Substring(1) + ".";
         CommanderUiTheme.FitLineLabel(new Rect(rect.x, y + 40f, rect.width, 22f), note, reason != null ? CommanderUiTheme.WarningLabel : CommanderUiTheme.MutedLabel);
         y += 68f;
         float total = CommanderEconomyService.ShipPriceOf(definition, hq) * Mathf.Max(0, howMany - held);
         GUI.Label(new Rect(rect.x, y, rect.width * 0.5f, 40f), CommanderEconomyService.FundsLabel(total), CommanderUiTheme.Figure);
+        if (CommanderEconomyService.IsResearchLocked(hq, definition))
+        {
+            CommanderResearchNeed.DrawButton(new Rect(rect.xMax - 190f, y, 190f, 40f), hq, definition);
+            return;
+        }
+
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && reason == null;
         if (CommanderUiTheme.Press(new Rect(rect.xMax - 170f, y, 170f, 40f), "BUY ›", CommanderUiTheme.PrimaryButton))

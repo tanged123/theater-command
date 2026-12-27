@@ -1019,7 +1019,7 @@ internal sealed partial class CommanderAirCommandService
                     continue;
                 }
 
-                int stores = mount != null ? GetRackStoreCount(mount) : 1;
+                int stores = mount != null ? GetRackStoreCount(mount) * Mathf.Max(sets![i].hardpoints?.Count ?? 1, 1) : 1;
                 int existing = names.IndexOf(label);
                 if (existing >= 0)
                 {

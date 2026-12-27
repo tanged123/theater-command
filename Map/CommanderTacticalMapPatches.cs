@@ -34,6 +34,9 @@ internal static class CommanderTacticalMapPatches
         private static Vector2 lastMousePosition;
         private static bool dragTracking;
         private static bool pressBeganOffMap;
+        private static Unit? lastClickedUnit;
+        private static float lastClickAt = float.NegativeInfinity;
+        private static Vector2 lastClickPosition;
 
         /// <summary>Basegame icon picking, reimplemented because the original lives inside MapControls.</summary>
         internal static MapIcon? FindIconUnderCursor(DynamicMap map)
@@ -204,15 +207,35 @@ internal static class CommanderTacticalMapPatches
             if (leftButtonMoved
                 || pressDuringPlacement
                 || CommanderBoxSelectService.Instance?.Dragging == true
-                || CommanderSpawnService.Instance?.AwaitingRallyPointSelection == true)
+                || CommanderSpawnService.Instance?.AwaitingRallyPointSelection == true
+                || CommanderTacticalMapService.Instance?.SuppressMapFollow == true)
             {
                 return;
             }
 
-            MapIcon? icon = FindIconUnderCursor(map);
-            if (icon == null)
+            // Judged by time and place, not by the icon: a picked icon stops taking clicks, and a fast
+            // unit has left the cursor by the second one.
+            bool again = Time.unscaledTime - lastClickAt <= CommanderInputController.DoubleClickSeconds
+                && Vector2.Distance(lastClickPosition, Input.mousePosition) <= ClickSlopPixels * 2f;
+            lastClickAt = again ? float.NegativeInfinity : Time.unscaledTime;
+            lastClickPosition = Input.mousePosition;
+            if (again)
             {
-                // Not on any icon: a click on the map itself, which puts the 3D view there.
+                if (lastClickedUnit != null)
+                {
+                    CommanderCameraFollowService.Instance?.GoTo(lastClickedUnit);
+                }
+
+                // The view is behind the large map.
+                CommanderTacticalMapService.Instance?.Shrink();
+                return;
+            }
+
+            MapIcon? icon = FindIconUnderCursor(map);
+            lastClickedUnit = (icon as UnitMapIcon)?.unit;
+            if (icon == null || (icon is AirbaseMapIcon && CommanderAirCommandService.Instance?.IsUiVisible != true))
+            {
+                // Not on a unit: a click on the map itself, which puts the 3D view there.
                 if (map.TryGetCursorCoordinates(out GlobalPosition position))
                 {
                     CommanderTacticalMapService.Instance?.JumpCameraToPosition(position);

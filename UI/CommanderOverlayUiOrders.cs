@@ -127,7 +127,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         Rect icon = new(selectionBarRect.x + 14f, selectionBarRect.y + 12f, 44f, 34f);
-        CommanderUnitGlyph.Draw(icon, focused.definition);
+        CommanderUnitGlyph.Draw(icon, focused.definition, IsContact(focused) && focused.NetworkHQ != null);
         float condition = CommanderGameAccess.GetUnitCondition(focused);
         CommanderUiTheme.DrawBar(new Rect(icon.x, icon.yMax + 5f, icon.width, 3f), condition, CommanderUiTheme.StatusColor(condition));
 

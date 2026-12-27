@@ -155,12 +155,12 @@ internal static class CommanderAces
         nextCheckAt = Time.time + SpawnSeconds;
         if (ReferenceEquals(hunted, CommanderGameAccess.GetLocalHq()))
         {
-            CommanderAlertService.Instance?.NotifyCapture("Enemy aces are hunting your aircraft", CommanderAlertService.LogKind.Attack, target.GlobalPosition());
+            CommanderAlertService.Instance?.NotifyAces(own: false, "They come for your most valuable aircraft", target.GlobalPosition());
             CommandFeed.Raise(CommandFeed.AcesInbound, null, target.transform.position, hunted);
         }
         else
         {
-            CommanderAlertService.Instance?.NotifyCapture("An ace squadron has joined your side", CommanderAlertService.LogKind.Arrival, target.GlobalPosition());
+            CommanderAlertService.Instance?.NotifyAces(own: true, "They choose their own targets", target.GlobalPosition());
         }
     }
 

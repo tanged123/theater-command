@@ -97,6 +97,21 @@ public static class CommandFeed
     [SuppressMessage("Design", "CA1003:Use generic event handler instances", Justification = "Plain types let another mod subscribe by reflection without referencing this one.")]
     public static event Action<string, Unit?, Vector3, FactionHQ?>? Raised;
 
+    /// <summary>
+    /// What the event being raised is about, for a listener that wants to name it: the <c>CommanderTech</c> of finished
+    /// research, or the <c>CommanderBuildKind</c> of a building. Null for the rest, and outside of <see cref="Raised"/>.
+    /// </summary>
+    public static string? Subject { get; private set; }
+
+    /// <summary>
+    /// The call sign this mod shows for a unit, the same for the unit's whole life, so that a voice or a caption can
+    /// use it. Empty for a unit without one, such as a building or a vehicle of the enemy.
+    /// </summary>
+    public static string NameOf(Unit? unit)
+    {
+        return unit is Ship or GroundVehicle or Aircraft { Player: null } ? CommanderCallSigns.Get(unit) : string.Empty;
+    }
+
     /// <summary>Forgets the last match, so that the first report of the next one is not held back.</summary>
     internal static void Reset()
     {
@@ -120,7 +135,7 @@ public static class CommandFeed
     }
 
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A listener that fails must not take the order it hears about down with it.")]
-    internal static void Raise(string what, Unit? unit, Vector3 position, FactionHQ? side)
+    internal static void Raise(string what, Unit? unit, Vector3 position, FactionHQ? side, string? subject = null)
     {
         // What the host does for a guest is the guest's news, not the host's.
         if (Raised == null
@@ -131,6 +146,7 @@ public static class CommandFeed
         }
 
         LastRaised[what] = Time.unscaledTime;
+        Subject = subject;
         foreach (Delegate listener in Raised.GetInvocationList())
         {
             try
@@ -142,6 +158,8 @@ public static class CommandFeed
                 CommanderPlugin.Log.LogWarning($"A mod listening to the command feed failed on {what}: {e.Message}");
             }
         }
+
+        Subject = null;
     }
 
     /// <summary>Events that come in bursts. An order is never held back: the player waits for its answer.</summary>

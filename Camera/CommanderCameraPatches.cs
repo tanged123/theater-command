@@ -19,6 +19,24 @@ internal static class CommanderCameraPatches
     }
 
     /// <summary>
+    /// The camera takes its place for the frame in LateUpdate, after every Update. Marks placed before that
+    /// stand where the units were on last frame's picture, and swing beside them while the view turns, so
+    /// they are placed here, last.
+    /// </summary>
+    [HarmonyPatch(typeof(CameraStateManager), "LateUpdate")]
+    internal static class CommanderMarkerPlacementPatch
+    {
+        [HarmonyPriority(Priority.Last)]
+        private static void Postfix()
+        {
+            if (CommanderPlugin.Instance?.IsCommanderModeActive == true)
+            {
+                CommanderMarkerService.Instance?.PlaceMarkers();
+            }
+        }
+    }
+
+    /// <summary>
     /// Spawning from the map while RTS mode is open: the game follows the new aircraft and then
     /// switches to its cockpit, and the patch above swallowed the follow. The cockpit view then had
     /// no aircraft and the player could not fly. RTS mode closes first, so both calls go through.
@@ -404,6 +422,10 @@ internal static class CommanderCameraPatches
 
             cam.transform.position += customVelocity * Time.unscaledDeltaTime;
             PlayerMovedCameraThisFrame |= hasMovementInput;
+            if (hasMovementInput)
+            {
+                CommanderCameraFollowService.Instance?.StopFollowing();
+            }
         }
 
         /// <summary>Classic RTS screen-edge push, off by default because the mod's windows crowd the edges.</summary>

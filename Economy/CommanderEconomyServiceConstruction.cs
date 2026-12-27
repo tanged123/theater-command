@@ -895,7 +895,7 @@ internal sealed partial class CommanderEconomyService
         }
 
         constructionSites.Add(site);
-        CommandFeed.Raise(CommandFeed.BuildStarted, null, site.Site.ToLocalPosition(), hq);
+        CommandFeed.Raise(CommandFeed.BuildStarted, null, site.Site.ToLocalPosition(), hq, site.Kind.ToString());
         AddBlocker(site);
         ReviewBuilders();
 
@@ -1497,7 +1497,7 @@ internal sealed partial class CommanderEconomyService
         }
         else
         {
-            CommandFeed.Raise(CommandFeed.BuildFinished, built);
+            CommandFeed.Raise(CommandFeed.BuildFinished, built, built.transform.position, built.NetworkHQ, site.Kind.ToString());
         }
 
         GhostBuilders(built, site.Builders);
