@@ -116,7 +116,7 @@ internal sealed partial class CommanderOverlayUi
     private void LayoutTopBar()
     {
         topBarRect = new Rect(0f, 0f, CommanderUiScale.Width, TopBarHeight);
-        float tabs = TopBarTabWidth * (CommanderEconomyService.ResearchEnabled ? 6f : 5f);
+        float tabs = TopBarTabWidth * (CommanderEconomyService.ResearchEnabled ? 4f : 3f);
         float money = showFactionMoney ? TopBarFundsWidth + 12f : 0f;
         topBarTabsX = Mathf.Max(TopBarMargin + money, Mathf.Round((CommanderUiScale.Width - tabs) * 0.5f));
         float right = 96f + 4f + 28f + (DiplomacyShown ? 144f : 0f);
@@ -180,24 +180,12 @@ internal sealed partial class CommanderOverlayUi
                 ToggleAirCommand();
             }
 
-            if (DrawTopBarTab(ref x, y, height, "MISSIONS", KeyCode.None, "What is flying, and aircraft sitting idle waiting for a task.", airCommandUi.MissionsVisible))
-            {
-                airCommandUi.ToggleMissions();
-            }
-
             GUI.enabled = oldEnabled;
-            if (DrawTopBarTab(ref x, y, height, "FORCES", CommanderSettings.OpenOrderOfBattle.MainKey, "Every unit you own, tracked hostiles, control groups and the battle log.", unitListUi.Visible))
+            if (DrawTopBarTab(ref x, y, height, "FORCES", CommanderSettings.OpenOrderOfBattle.MainKey, "What you have and what it is doing, what each base has left, your groups and the log.", forcesUi.Visible))
             {
                 ToggleOrderOfBattle();
             }
 
-            GUI.enabled = oldEnabled && advanced;
-            if (DrawTopBarTab(ref x, y, height, "SUPPLY", KeyCode.None, "Fuel and ammunition held around each airbase you own.", baseSupplyWindowVisible))
-            {
-                baseSupplyWindowVisible = !baseSupplyWindowVisible;
-            }
-
-            GUI.enabled = oldEnabled;
         }
 
         x = topBarSettingsX;

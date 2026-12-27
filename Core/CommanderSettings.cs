@@ -397,7 +397,7 @@ internal static class CommanderSettings
 
     internal static KeyboardShortcut OpenResearch { get => GetShortcut("OpenResearch", KeyCode.R, "Open or close the RESEARCH tech tree. While placing a building R rotates it instead."); set => Set("Keybinds", "OpenResearch", value); }
 
-    internal static KeyboardShortcut OpenOrderOfBattle { get => GetShortcut("OpenOrderOfBattle", KeyCode.O, "Open or close the ORDER OF BATTLE window."); set => Set("Keybinds", "OpenOrderOfBattle", value); }
+    internal static KeyboardShortcut OpenOrderOfBattle { get => GetShortcut("OpenOrderOfBattle", KeyCode.O, "Open or close FORCES."); set => Set("Keybinds", "OpenOrderOfBattle", value); }
 
     internal static KeyboardShortcut ToggleTacticalMap { get => GetShortcut("ToggleTacticalMap", KeyCode.J, "Open or close the tactical map."); set => Set("Keybinds", "ToggleTacticalMap", value); }
 

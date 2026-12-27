@@ -595,13 +595,13 @@ internal sealed partial class CommanderAirCommandService
     {
         PendingAreaSelection? selection = pendingAreaSelection;
         Aircraft? relocationAircraft = pendingMissionRelocation;
-        Aircraft? adoptionAircraft = pendingAdoption;
+        bool adopting = pendingAdoptions.Count > 0;
 
         // The same repeat key the supply and BUILD placements use keeps the purchase armed, so a
         // row of sorties is one click each instead of a trip back to LAUNCH for every one.
         if (selection != null
             && relocationAircraft == null
-            && adoptionAircraft == null
+            && !adopting
             && CommanderShortcutInput.IsPressed(CommanderSettings.RepeatDeployment))
         {
             SpawnMission(selection.Option, GetCurrentDeparture(selection), target);
@@ -610,7 +610,6 @@ internal sealed partial class CommanderAirCommandService
 
         pendingAreaSelection = null;
         pendingMissionRelocation = null;
-        pendingAdoption = null;
         DestroyPendingAreaPreview();
         CloseOrderMap();
         if (relocationAircraft != null && missions.TryGetValue(relocationAircraft, out AirMission relocationMission))
@@ -627,27 +626,9 @@ internal sealed partial class CommanderAirCommandService
             return;
         }
 
-        if (adoptionAircraft != null)
+        if (adopting)
         {
-            if (ForwardAir(
-                "air.adopt",
-                adoptionAircraft,
-                CommanderNetwork.Num((int)SelectedMode),
-                CommanderNetwork.Position(target),
-                CommanderNetwork.Num(GetMissionRadius(SelectedMode))))
-            {
-                return;
-            }
-
-            if (TryAdoptAircraft(adoptionAircraft, SelectedMode, target, GetMissionRadius(SelectedMode)))
-            {
-                SetStatus($"{CommanderGameAccess.GetUnitLabel(adoptionAircraft)} tasked with a {GetModeLabel(SelectedMode)} mission.");
-            }
-            else
-            {
-                SetStatus("That aircraft can no longer be tasked.");
-            }
-
+            AdoptPending(target);
             return;
         }
 
@@ -657,6 +638,32 @@ internal sealed partial class CommanderAirCommandService
         }
 
         SpawnMission(selection.Option, GetCurrentDeparture(selection), target);
+    }
+
+    /// <summary>Gives every aircraft that waited for an area the one that was just picked.</summary>
+    private void AdoptPending(GlobalPosition target)
+    {
+        float radius = GetMissionRadius(SelectedMode);
+        int tasked = 0;
+        for (int i = 0; i < pendingAdoptions.Count; i++)
+        {
+            Aircraft aircraft = pendingAdoptions[i];
+            if (ForwardAir(
+                "air.adopt",
+                aircraft,
+                CommanderNetwork.Num((int)SelectedMode),
+                CommanderNetwork.Position(target),
+                CommanderNetwork.Num(radius))
+                || TryAdoptAircraft(aircraft, SelectedMode, target, radius))
+            {
+                tasked++;
+            }
+        }
+
+        pendingAdoptions.Clear();
+        SetStatus(tasked > 0
+            ? $"{tasked} aircraft tasked with a {GetModeLabel(SelectedMode)} mission."
+            : "That aircraft can no longer be tasked.");
     }
 
     /// <summary>The field armed when the map opened can have gone busy by the time the area is
@@ -671,14 +678,14 @@ internal sealed partial class CommanderAirCommandService
 
     private void CancelAreaSelection(bool showStatus)
     {
-        if (pendingAreaSelection == null && pendingMissionRelocation == null && pendingAdoption == null)
+        if (pendingAreaSelection == null && pendingMissionRelocation == null && pendingAdoptions.Count == 0)
         {
             return;
         }
 
         pendingAreaSelection = null;
         pendingMissionRelocation = null;
-        pendingAdoption = null;
+        pendingAdoptions.Clear();
         DestroyPendingAreaPreview();
         CloseOrderMap();
         if (showStatus)

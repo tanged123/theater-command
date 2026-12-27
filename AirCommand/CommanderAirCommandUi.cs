@@ -14,7 +14,6 @@ namespace GroundControlRts;
 internal sealed partial class CommanderAirCommandUi
 {
     internal const int WindowId = 0x434F4143;
-    private const int MissionWindowId = 0x434F414D;
     private const int DetailSlot = 2;
     private const float DefaultDetailWidth = 440f;
     private const float MinDetailWidth = 380f;
@@ -22,16 +21,12 @@ internal sealed partial class CommanderAirCommandUi
     private const float AirbaseRowHeight = 28f;
 
     private static readonly Vector2 MinSize = new(740f, 700f);
-    private static readonly Vector2 MinMissionSize = new(300f, 160f);
 
     private static GUIStyle? placeStyle;
 
     private readonly CommanderAirCommandService service;
     private readonly CommanderShopList list = new("air");
-    private readonly List<Aircraft> missionAircraft = new();
-    private readonly List<Aircraft> idleAircraft = new();
     private Rect windowRect = new(0f, 0f, 820f, 760f);
-    private float missionContentHeight = 160f;
     private Vector2 presetScroll;
     private Vector2 loadoutDropdownScroll;
     private Vector2 airbaseScroll;
@@ -40,9 +35,6 @@ internal sealed partial class CommanderAirCommandUi
     private bool positionInitialized;
 
     private bool helpVisible;
-    private Rect missionWindowRect;
-    private Vector2 missionScroll;
-    private bool missionPositionInitialized;
     private bool openedMap;
 
     internal CommanderAirCommandUi(CommanderAirCommandService service)
@@ -60,21 +52,6 @@ internal sealed partial class CommanderAirCommandUi
     /// <summary>The TRANSPORT button's handoff: cargo runs have their own planner (SUPPLY RUN), and
     /// the overlay that owns both windows supplies how to open it on an airframe.</summary>
     internal System.Action<AircraftDefinition?>? OpenTransport { get; set; }
-
-    // The mission list is its own window: it outlives the AIR COMMAND window so the player can see
-    // and re-task what is already flying without reopening the whole launch panel. It starts
-    // closed — at mission start there is nothing flying for it to list.
-    internal bool MissionsVisible { get; private set; }
-
-    internal void ShowMissions()
-    {
-        MissionsVisible = true;
-    }
-
-    internal void ToggleMissions()
-    {
-        MissionsVisible = !MissionsVisible;
-    }
 
     internal void Toggle()
     {
@@ -140,7 +117,6 @@ internal sealed partial class CommanderAirCommandUi
     internal void ResetPosition()
     {
         positionInitialized = false;
-        missionPositionInitialized = false;
     }
 
     /// <summary>Enter on the buy button. A mission with an area to place is left to the mouse, and
@@ -180,61 +156,20 @@ internal sealed partial class CommanderAirCommandUi
             windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
         }
 
-        // Edges and grip like AIR COMMAND: width and height drag on their own, the list fills what is left.
-        Vector2 missionSize = CommanderWindowScale.Size(
-            MissionWindowId,
-            new Vector2(326f, Mathf.Min(missionContentHeight, (CommanderUiScale.Height - 64f) / CommanderWindowScale.Get(MissionWindowId))),
-            MinMissionSize);
-        if (!missionPositionInitialized)
-        {
-            // Beside the AIR COMMAND window rather than against the right edge, which the tactical map uses.
-            missionWindowRect = new Rect(
-                Mathf.Min(windowRect.xMax + 8f, Mathf.Max(12f, CommanderUiScale.Width - missionSize.x - 16f)),
-                52f,
-                missionSize.x,
-                missionSize.y);
-            missionPositionInitialized = true;
-        }
-        else
-        {
-            missionWindowRect.size = missionSize;
-            missionWindowRect = CommanderWindowScale.Clamp(MissionWindowId, missionWindowRect);
-        }
-
-        service.CollectMissionAircraft(missionAircraft);
-        if (Visible || MissionsVisible)
-        {
-            // Scans every faction unit, so keep it to the frames the list is actually shown.
-            service.CollectIdleAircraft(idleAircraft);
-        }
     }
 
     internal bool ContainsScreenPoint(Vector2 screenPoint)
     {
         Vector2 guiPoint = CommanderUiScale.ScreenToGui(screenPoint);
-        return (Visible && CommanderWindowScale.Visual(WindowId, windowRect).Contains(guiPoint))
-            || (MissionsVisible && CommanderWindowScale.Visual(MissionWindowId, missionWindowRect).Contains(guiPoint));
+        return Visible && Area.Contains(guiPoint);
     }
 
     internal void Draw()
     {
-        if (!Visible && !MissionsVisible)
-        {
-            return;
-        }
-
-        SetBlockingRects();
         if (Visible)
         {
             windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "BUY");
         }
-
-        if (MissionsVisible)
-        {
-            missionWindowRect = CommanderWindowScale.Window(MissionWindowId, missionWindowRect, DrawMissionWindow, "AIR MISSIONS");
-        }
-
-        SetBlockingRects();
     }
 
     private void ShowInternal(Hangar? hangar)
@@ -256,15 +191,6 @@ internal sealed partial class CommanderAirCommandUi
 
         // The mod's own map, not the game's fullscreen map, so picking an area stays inside the RTS layer.
         openedMap = CommanderTacticalMapService.Instance?.OpenForPlacement() == true;
-    }
-
-    /// <summary>A window that is not drawn must not swallow an area-selection click, so a hidden one
-    /// hands over an empty rect rather than its last position.</summary>
-    private void SetBlockingRects()
-    {
-        service.SetAreaSelectionBlockingRects(
-            Visible ? CommanderWindowScale.Visual(WindowId, windowRect) : default,
-            MissionsVisible ? CommanderWindowScale.Visual(MissionWindowId, missionWindowRect) : default);
     }
 
     private void DrawWindow(int windowId)
@@ -465,10 +391,10 @@ internal sealed partial class CommanderAirCommandUi
         y += 20f;
         const int columns = 4;
         float width = (rect.width - (6f * (columns - 1))) / columns;
-        for (int i = 0; i <= Tasks.Length; i++)
+        for (int i = 0; i <= CommanderAirTasks.All.Length; i++)
         {
             Rect button = new(rect.x + ((i % columns) * (width + 6f)), y + ((i / columns) * 34f), width, 30f);
-            if (i == Tasks.Length)
+            if (i == CommanderAirTasks.All.Length)
             {
                 // Not a task of the launch: cargo runs and pilot rescue are planned in their own panel.
                 if (CommanderUiTheme.FitWordButton(button, new GUIContent("CARGO", "Carries vehicles, supplies or troops, or brings home a downed pilot. Opens the transport planner with this aircraft."), CommanderUiTheme.Button))
@@ -479,15 +405,15 @@ internal sealed partial class CommanderAirCommandUi
                 continue;
             }
 
-            (CommanderAirCommandService.AirCommandMode mode, string label, string tooltip) = Tasks[i];
-            if (CommanderUiTheme.FitWordButton(button, new GUIContent(label, tooltip), service.SelectedMode == mode ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            CommanderAirTasks.Task task = CommanderAirTasks.All[i];
+            if (CommanderUiTheme.FitWordButton(button, new GUIContent(task.Label, task.Tooltip), service.SelectedMode == task.Mode ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
-                service.SelectMode(mode);
+                service.SelectMode(task.Mode);
                 openHardpointGroup = -1;
             }
         }
 
-        y += (((Tasks.Length + columns) / columns) * 34f) + 4f;
+        y += (((CommanderAirTasks.All.Length + columns) / columns) * 34f) + 4f;
         if (!CommanderAirCommandService.RequiresMissionArea(service.SelectedMode))
         {
             return y;

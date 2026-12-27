@@ -8,7 +8,7 @@ namespace GroundControlRts;
 
 internal sealed partial class CommanderAirCommandService : ICommanderActivate, ICommanderDeactivate, ICommanderTickActive, ICommanderTickPersistent, ICommanderResetSession
 {
-    /// <summary>Altitude slider granularity for the mission tab and the AIR MISSIONS window.</summary>
+    /// <summary>Altitude slider granularity for the selection box and BUY.</summary>
     internal const float TargetAltitudeStepMeters = 250f;
 
     /// <summary>The altitude slider's top (12 km).</summary>
@@ -42,13 +42,15 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
     private readonly Dictionary<Aircraft, Loadout> launchLoadouts = new();
     private readonly List<Aircraft> staleAircraft = new();
 
+    /// <summary>Aircraft without a mission that wait for the area being picked on the map.</summary>
+    private readonly List<Aircraft> pendingAdoptions = new();
+
     /// <summary>Launches waiting for their airframe to register. A list, not a slot: a carrier's
     /// hangar can hold its spawn for a while, and one slot refused every other launch on the map
     /// until that airframe appeared.</summary>
     private readonly List<PendingAircraftSpawn> pendingAircraftSpawns = new();
     private PendingAreaSelection? pendingAreaSelection;
     private Aircraft? pendingMissionRelocation;
-    private Aircraft? pendingAdoption;
 
     private float nextAirbaseRefreshAt;
     private float nextMissionPruneAt;
@@ -133,7 +135,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
 
     internal bool AwaitingAreaSelection => pendingAreaSelection != null
         || pendingMissionRelocation != null
-        || pendingAdoption != null;
+        || pendingAdoptions.Count > 0;
 
     internal float PendingMissionRadius => pendingAreaSelection != null
         ? GetMissionRadius(pendingAreaSelection.Option.Mode)
@@ -244,7 +246,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
         IsUiVisible = false;
         pendingAreaSelection = null;
         pendingMissionRelocation = null;
-        pendingAdoption = null;
+        pendingAdoptions.Clear();
         pendingAircraftSpawns.Clear();
         waitingFlights.Clear();
         options.Clear();
@@ -821,63 +823,6 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
     internal void StepMissionRadius(float deltaKm)
     {
         SetMissionRadius(SelectedMode, Mathf.Clamp(SelectedMissionRadiusKm + deltaKm, 5f, 150f));
-    }
-
-    internal void CollectMissionAircraft(List<Aircraft> aircraft)
-    {
-        aircraft.Clear();
-
-        // The enemy commander tasks its own airframes through this same dictionary, so the player's
-        // mission list has to filter by faction or it offers an RTB button for their bombers.
-        FactionHQ? localHq = CommanderGameAccess.GetLocalHq();
-        foreach (Aircraft unit in missions.Keys)
-        {
-            if (unit != null && !unit.disabled && CommanderGameAccess.IsFriendlyUnit(unit, localHq))
-            {
-                aircraft.Add(unit);
-            }
-        }
-
-        aircraft.Sort((left, right) => string.Compare(
-            CommanderGameAccess.GetUnitLabel(left), CommanderGameAccess.GetUnitLabel(right), StringComparison.OrdinalIgnoreCase));
-    }
-
-    internal bool IsMissionAircraftSelected(Aircraft aircraft)
-    {
-        return ReferenceEquals(selectedMissionAircraft, aircraft);
-    }
-
-    internal void ToggleMissionAircraft(Aircraft aircraft)
-    {
-        selectedMissionAircraft = ReferenceEquals(selectedMissionAircraft, aircraft) ? null : aircraft;
-        RefreshMissionMapVisuals();
-    }
-
-    internal void ClearMissionAircraftSelection()
-    {
-        selectedMissionAircraft = null;
-        RefreshMissionMapVisuals();
-    }
-
-    internal string GetMissionAircraftLabel(Aircraft aircraft)
-    {
-        if (!missions.TryGetValue(aircraft, out AirMission mission))
-        {
-            return CommanderGameAccess.GetUnitLabel(aircraft);
-        }
-
-        string state = mission.Intent == LandingIntent.Reserve
-            ? "TO RESERVE"
-            : mission.Intent == LandingIntent.Hold
-            ? mission.Parked ? "ON PAD" : "TO PAD"
-            : mission.Parked && mission.Intent == LandingIntent.Resupply
-            ? mission.ReportedShortfall ? "GROUNDED" : "SERVICING"
-            : mission.LandingBase != null
-                ? mission.Intent == LandingIntent.Capture ? "LANDING" : "REARMING"
-                : mission.Returning
-                    ? "RTB"
-                    : "ACTIVE";
-        return $"{CommanderGameAccess.GetUnitLabel(aircraft)}\n{GetModeLabel(mission.Mode)}  |  {state}";
     }
 
     /// <summary>

@@ -618,7 +618,7 @@ internal sealed partial class CommanderOverlayUi
     }
 
     /// <summary>
-    /// One thin line just above the order row, the same slider as AIR MISSIONS. Every selected
+    /// One thin line just above the order row, the same slider as BUY. Every selected
     /// aircraft goes to the height picked, on a mission or on autopilot; AUTO leaves it to the game.
     /// </summary>
     private void DrawAltitudeRow()

@@ -667,7 +667,7 @@ internal sealed partial class CommanderOverlayUi
         showAirCommandUi = CommanderUiTheme.Check(new Rect(left, y + 152f, width, 28f), showAirCommandUi, "Air Command UI", CommanderUiTheme.Toggle);
         showNavalUi = CommanderUiTheme.Check(new Rect(right, y + 152f, width, 28f), showNavalUi, "Naval UI", CommanderUiTheme.Toggle);
         showWorldMarkers = CommanderUiTheme.Check(new Rect(left, y + 186f, width, 28f), showWorldMarkers, "World markers", CommanderUiTheme.Toggle);
-        showUnitListUi = CommanderUiTheme.Check(new Rect(right, y + 186f, width, 28f), showUnitListUi, "Order of battle", CommanderUiTheme.Toggle);
+        showForcesUi = CommanderUiTheme.Check(new Rect(right, y + 186f, width, 28f), showForcesUi, "Forces", CommanderUiTheme.Toggle);
         showBuildUi = CommanderUiTheme.Check(new Rect(left, y + 220f, width, 28f), showBuildUi, "Build UI", CommanderUiTheme.Toggle);
         CommanderSettings.AlertWindow = CommanderUiTheme.Check(new Rect(right, y + 220f, width, 28f), CommanderSettings.AlertWindow, "Alerts window", CommanderUiTheme.Toggle);
 
@@ -729,7 +729,7 @@ internal sealed partial class CommanderOverlayUi
         CommanderSettings.ShowNavalUi = showNavalUi;
         CommanderSettings.ShowSamAnalyzerUi = showSamAnalyzerUi;
         CommanderSettings.ShowWorldMarkers = showWorldMarkers;
-        CommanderSettings.ShowUnitListUi = showUnitListUi;
+        CommanderSettings.ShowUnitListUi = showForcesUi;
         CommanderSettings.ShowBuildUi = showBuildUi;
     }
 
@@ -770,7 +770,7 @@ internal sealed partial class CommanderOverlayUi
             "Selects the nearest depot, which opens its purchase list.");
         DrawBinding(new Rect(left, rowY + 384f, columnWidth, 30f), "Air Command", "open_air");
         DrawBinding(new Rect(left, rowY + 416f, columnWidth, 30f), "Ships", "open_naval");
-        DrawBinding(new Rect(left, rowY + 448f, columnWidth, 30f), "Order of battle", "open_oob");
+        DrawBinding(new Rect(left, rowY + 448f, columnWidth, 30f), "Forces", "open_oob");
 
         DrawBinding(new Rect(right, rowY, columnWidth, 30f), "Select / place", "primary");
         DrawBinding(new Rect(right, rowY + 32f, columnWidth, 30f), "Move / order", "secondary");
@@ -925,7 +925,7 @@ internal sealed partial class CommanderOverlayUi
         economyUi.ResetPosition();
         researchUi.ResetPosition();
         depotUi.ResetPosition();
-        unitListUi.ResetPosition();
+        forcesUi.ResetPosition();
         CommanderAlertUi.Instance?.ResetPosition();
         CommanderTacticalMapService.Instance?.ResetLayoutPosition();
     }
