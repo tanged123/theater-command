@@ -8,24 +8,21 @@ internal sealed class CommanderWorldMarkerRenderer
 {
     internal static readonly Color RescueColor = new(1f, 0.85f, 0.2f, 0.92f);
 
-    /// <summary>Cells in the capture bar. ASCII, because the IMGUI font guarantees nothing else.</summary>
-    private const int CaptureBarCells = 10;
+    private const float CrowdedRadius = 26f;
 
     private static readonly Color LzColor = new(0.35f, 0.9f, 0.42f, 0.95f);
     private static readonly Color DefendColor = new(0.3f, 0.62f, 1f, 0.92f);
-    private static readonly Color NeutralBaseColor = new(1f, 0.86f, 0.25f, 0.95f);
-    private static readonly Color HostileBaseColor = new(1f, 0.48f, 0.28f, 0.95f);
-    private static readonly Color CapturingBaseColor = new(0.35f, 1f, 0.5f, 0.98f);
-    private static readonly Color LosingBaseColor = new(1f, 0.3f, 0.3f, 0.98f);
     private static readonly Color RepairColor = new(0.45f, 0.95f, 1f, 0.95f);
     private static readonly Color ResupplyColor = new(0.45f, 0.8f, 1f, 0.85f);
-
-    private static readonly System.Text.StringBuilder CaptureBar = new();
 
     /// <summary>Terrain-following ring per store, sampled once: a building does not move, and a
     /// sample is a raycast per point.</summary>
     private static readonly Dictionary<Unit, GlobalPosition[]> ResupplyRings = new();
     private static readonly GlobalPosition[] MobileRingPoints = new GlobalPosition[72];
+
+    /// <summary>Where this frame's markers already stand, in the 3D view and on the map.</summary>
+    private static readonly List<Vector2> ScenePoints = new();
+    private static readonly List<Vector2> MapPoints = new();
 
     private readonly CommanderSelectionService selectionService;
     private readonly CommanderMoveService moveService;
@@ -39,7 +36,6 @@ internal sealed class CommanderWorldMarkerRenderer
     private readonly List<Unit> routeTargets = new();
     private readonly List<CommanderSamSiteAnalyzerService.SiteLayoutMarker> samSiteLayout = new();
     private readonly List<CommanderSamSiteAnalyzerService.SiteCandidate> samSiteProposals = new();
-    private readonly List<CommanderCaptureService.CaptureTarget> captureTargets = new();
     private readonly List<GlobalPosition> slingZones = new();
 
     internal CommanderWorldMarkerRenderer(
@@ -67,6 +63,20 @@ internal sealed class CommanderWorldMarkerRenderer
     private static bool IsSceneHiddenByMap =>
         DynamicMap.mapMaximized && CommanderTacticalMapService.Instance?.IsOpen != true;
 
+    /// <summary>Where a place is on screen. False when it is off screen or behind the map box, where a mark read as one on the map.</summary>
+    internal static bool TryGetScenePoint(Camera camera, GlobalPosition position, out Vector2 point)
+    {
+        point = default;
+        Vector3 screen = camera.WorldToScreenPoint(position.ToLocalPosition());
+        if (screen.z <= 0f || screen.x < 0f || screen.x > Screen.width || screen.y < 0f || screen.y > Screen.height)
+        {
+            return false;
+        }
+
+        point = CommanderUiScale.ScreenToGui(screen);
+        return CommanderTacticalMapService.Instance?.TryGetOpenMapRect(out Rect map) != true || !map.Contains(point);
+    }
+
     internal void Draw(bool supplyWindowVisible)
     {
         if (Event.current.type != EventType.Repaint)
@@ -80,11 +90,13 @@ internal sealed class CommanderWorldMarkerRenderer
             return;
         }
 
+        ScenePoints.Clear();
+        MapPoints.Clear();
         CommanderOrderPing.Draw(camera);
         CommanderGroupControl.Draw(camera);
         CommanderEconomyService.Instance?.DrawPlacementRing(camera);
         CommanderCockpitMarkerUi.DrawCommanderView(camera, IsSceneHiddenByMap);
-        DrawCaptureTargets(camera);
+        CommanderBaseMarkers.Draw(camera, IsSceneHiddenByMap);
         DrawRepairCountdowns(camera);
         DrawBuildCountdowns(camera);
         CommanderRadarExposure.Draw();
@@ -416,7 +428,10 @@ internal sealed class CommanderWorldMarkerRenderer
         // Clamped to the screen so a route that runs off the edge still shows which way it goes.
         guiPoint.x = Mathf.Clamp(guiPoint.x, 16f, Mathf.Max(16f, CommanderUiScale.Width - 16f));
         guiPoint.y = Mathf.Clamp(guiPoint.y, 16f, Mathf.Max(16f, CommanderUiScale.Height - 12f));
-        CommanderUiTheme.DrawWorldMarker(guiPoint, label, color, size, below);
+        if (!IsCrowded(ScenePoints, guiPoint))
+        {
+            CommanderUiTheme.DrawWorldMarker(guiPoint, label, color, size, below);
+        }
     }
 
     private static string FormatDistance(float metres)
@@ -465,63 +480,6 @@ internal sealed class CommanderWorldMarkerRenderer
         CommanderUiTheme.DrawWorldMarker(new Vector2(guiPoint.x, guiPoint.y + 30f), label, color, 22f);
     }
 
-    /// <summary>
-    /// The other half: the player's own bases while the enemy drains them. The bar fills toward the
-    /// moment the base is lost, which is the first of the game's two capture steps; after that the
-    /// base is neutral and shows up above as CONTESTED.
-    /// </summary>
-    private static void DrawOwnBasesUnderCapture(
-        Camera camera, bool mapOpen, bool sceneHidden, CommanderTacticalMapService? map)
-    {
-        FactionHQ? localHq = CommanderGameAccess.GetLocalHq();
-        if (localHq == null)
-        {
-            return;
-        }
-
-        foreach (Airbase airbase in localHq.GetAirbases())
-        {
-            float grip = CommanderCaptureService.GetOwnerGrip(airbase);
-            if (grip >= 0.995f || airbase.center == null)
-            {
-                continue;
-            }
-
-            string state = CommanderCapturePatches.IsContested(airbase.capture) ? "CONTESTED"
-                : CommanderCapturePatches.IsRecovering(airbase.capture) ? "RECOVERING"
-                : "BEING CAPTURED";
-            string label = $"{state}  {CommanderCaptureService.GetAirbaseLabel(airbase).ToUpperInvariant()}  "
-                + BuildCaptureBar(1f - grip);
-            GlobalPosition point = airbase.center.GlobalPosition();
-            if (!sceneHidden)
-            {
-                DrawWorldPoint(camera, point, label, LosingBaseColor, 34f);
-            }
-
-            if (mapOpen && map != null && map.TryWorldToMapScreen(point, out Vector2 mapPoint))
-            {
-                CommanderUiTheme.DrawWorldMarker(CommanderUiScale.ScreenToGui(mapPoint), label, LosingBaseColor, 24f);
-            }
-        }
-    }
-
-    /// <summary>An ASCII progress bar, e.g. <c>[####------] 42%</c>.</summary>
-    private static string BuildCaptureBar(float progress)
-    {
-        int filled = Mathf.Clamp(Mathf.RoundToInt(progress * CaptureBarCells), 0, CaptureBarCells);
-        CaptureBar.Length = 0;
-        CaptureBar.Append('[');
-        for (int i = 0; i < CaptureBarCells; i++)
-        {
-            CaptureBar.Append(i < filled ? '#' : '-');
-        }
-
-        CaptureBar.Append("] ");
-        CaptureBar.Append(Mathf.RoundToInt(Mathf.Clamp01(progress) * 100f));
-        CaptureBar.Append('%');
-        return CaptureBar.ToString();
-    }
-
     private static void DrawMarker(Camera camera, GlobalPosition position, string label, Color color)
     {
         DrawWorldPoint(camera, position, label, color, 26f);
@@ -534,20 +492,28 @@ internal sealed class CommanderWorldMarkerRenderer
 
     private static void DrawWorldPoint(Camera camera, GlobalPosition position, string label, Color color, float size)
     {
-        Vector3 screen = camera.WorldToScreenPoint(position.ToLocalPosition());
-        if (screen.z <= 0f || screen.x < 0f || screen.x > Screen.width || screen.y < 0f || screen.y > Screen.height)
+        if (TryGetScenePoint(camera, position, out Vector2 point) && !IsCrowded(ScenePoints, point))
         {
-            return;
+            CommanderUiTheme.DrawWorldMarker(point, label, color, size);
+        }
+    }
+
+    /// <summary>
+    /// True when a marker already stands there this frame. A dozen units sent to one place drew a dozen
+    /// brackets and labels over each other.
+    /// </summary>
+    private static bool IsCrowded(List<Vector2> drawn, Vector2 point)
+    {
+        for (int i = 0; i < drawn.Count; i++)
+        {
+            if ((drawn[i] - point).sqrMagnitude < CrowdedRadius * CrowdedRadius)
+            {
+                return true;
+            }
         }
 
-        // The map box is see-through, so a mark behind it read as one on the map, in the wrong place.
-        Vector2 point = CommanderUiScale.ScreenToGui(screen);
-        if (CommanderTacticalMapService.Instance?.TryGetOpenMapRect(out Rect map) == true && map.Contains(point))
-        {
-            return;
-        }
-
-        CommanderUiTheme.DrawWorldMarker(point, label, color, size);
+        drawn.Add(point);
+        return false;
     }
 
     /// <summary>
@@ -644,7 +610,10 @@ internal sealed class CommanderWorldMarkerRenderer
                 DrawRoutePoint(camera, routePoints[i], label, routeColor, size, distance);
             }
 
-            if (mapOpen && map != null && map.TryWorldToMapScreen(routePoints[i], out Vector2 mapPoint))
+            if (mapOpen
+                && map != null
+                && map.TryWorldToMapScreen(routePoints[i], out Vector2 mapPoint)
+                && !IsCrowded(MapPoints, CommanderUiScale.ScreenToGui(mapPoint)))
             {
                 CommanderUiTheme.DrawWorldMarker(
                     CommanderUiScale.ScreenToGui(mapPoint), label, routeColor, attackPoint ? 20f : 14f, distance);
@@ -681,59 +650,6 @@ internal sealed class CommanderWorldMarkerRenderer
             if (TryGetRouteSegment(camera, routePoints[i - 1], routePoints[i], out Vector2 from, out Vector2 to))
             {
                 CommanderUiTheme.DrawLine(from, to, color, 2f);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Marks every capturable base the player has found — on the tactical map while it is open, in
-    /// the 3D view while it is not, the same split the route markers use. Found bases stay marked
-    /// for the rest of the mission, so the map is a record of where there is ground to take rather
-    /// than of what happens to be in sensor range right now.
-    /// </summary>
-    private void DrawCaptureTargets(Camera camera)
-    {
-        CommanderCaptureService? capture = CommanderCaptureService.Instance;
-        if (capture == null)
-        {
-            return;
-        }
-
-        capture.CopyDiscoveredTargets(captureTargets);
-        bool mapOpen = DynamicMap.mapMaximized;
-        bool sceneHidden = IsSceneHiddenByMap;
-        CommanderTacticalMapService? map = CommanderTacticalMapService.Instance;
-        DrawOwnBasesUnderCapture(camera, mapOpen, sceneHidden, map);
-        for (int i = 0; i < captureTargets.Count; i++)
-        {
-            CommanderCaptureService.CaptureTarget target = captureTargets[i];
-            Color color = target.HeldByOther ? HostileBaseColor : NeutralBaseColor;
-
-            // ASCII only: the IMGUI font has no guarantee about symbols.
-            string label = $"CAPTURABLE  {target.Label.ToUpperInvariant()}";
-            float progress = target.CaptureProgress;
-            if (progress > 0.005f)
-            {
-                // The base game shows capture progress nowhere outside its debug overlay, so
-                // without this a squad standing in the ring looks like a squad doing nothing.
-                bool ours = target.IsCapturedBy(CommanderGameAccess.GetLocalHq());
-                color = ours ? CapturingBaseColor : LosingBaseColor;
-
-                // "CONTESTED" is a stalemate in the ring; an enemy taking the base is a moving bar.
-                string step = CommanderCapturePatches.IsContested(target.Airbase?.capture) ? "CONTESTED"
-                    : !ours ? "ENEMY CAPTURING"
-                    : target.Neutralising ? "NEUTRALISING 1/2" : "CAPTURING 2/2";
-                label = $"{step}  {target.Label.ToUpperInvariant()}  " + BuildCaptureBar(progress);
-            }
-
-            if (!sceneHidden)
-            {
-                DrawWorldPoint(camera, target.HoldPoint, label, color, 34f);
-            }
-
-            if (mapOpen && map != null && map.TryWorldToMapScreen(target.HoldPoint, out Vector2 mapPoint))
-            {
-                CommanderUiTheme.DrawWorldMarker(CommanderUiScale.ScreenToGui(mapPoint), label, color, 24f);
             }
         }
     }

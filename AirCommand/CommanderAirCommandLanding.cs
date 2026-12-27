@@ -127,6 +127,9 @@ internal sealed partial class CommanderAirCommandService
     /// <summary>AI launches that have had that one line-up.</summary>
     private static readonly HashSet<Aircraft> UntaskedRescued = new();
 
+    /// <summary>Helicopters already counted as a failed takeoff: their pilot asks to eject again every step.</summary>
+    private static readonly HashSet<Aircraft> HeloTakeoffsFailed = new();
+
     /// <summary>Airframes whose abandon has been logged, so a stuck one does not log every frame.</summary>
     private static readonly HashSet<Aircraft> AbandonLogged = new();
 
@@ -246,6 +249,17 @@ internal sealed partial class CommanderAirCommandService
         if (CommanderPackRules.WasPutAway(aircraft))
         {
             return false;
+        }
+
+        // A helicopter whose pilot gives up on the pad is one more failure of its type at this field. The
+        // rescues below only count aeroplanes.
+        Pilot? crew = aircraft.pilots is { Length: > 0 } ? aircraft.pilots[0] : null;
+        if (crew != null
+            && crew.currentState is AIHeloTakeoffState
+            && !crew.flightInfo.HasTakenOff
+            && HeloTakeoffsFailed.Add(aircraft))
+        {
+            NoteFailedTakeoff(aircraft);
         }
 
         // Already on a commanded field: the landing tick owns this aeroplane and is either parking
@@ -1194,7 +1208,7 @@ internal sealed partial class CommanderAirCommandService
         return true;
     }
 
-    /// <summary>Remembers that this aeroplane could not get off the field it is standing on.</summary>
+    /// <summary>Remembers that this aircraft could not get off the field it is standing on.</summary>
     private static void NoteFailedTakeoff(Aircraft aircraft)
     {
         Airbase? field = FindNearestOwnedAirbase(aircraft);
@@ -1613,8 +1627,8 @@ internal sealed partial class CommanderAirCommandService
             mission.ResupplyReadyAt = Time.time + Mathf.Max(0f, CommanderSettings.AircraftResupplySeconds);
             mission.ShortfallReason = string.Empty;
             CommanderAlertService.Instance?.NotifySupply(
-                $"{CommanderGameAccess.GetUnitLabel(aircraft).ToUpperInvariant()} DOWN AT "
-                    + $"{CommanderCaptureService.GetAirbaseLabel(airbase).ToUpperInvariant()} - SERVICING",
+                $"{CommanderGameAccess.GetUnitLabel(aircraft)} landed at "
+                    + $"{CommanderCaptureService.GetAirbaseLabel(airbase)} to rearm",
                 aircraft);
         }
         else if (mission.Intent == LandingIntent.Reserve)
@@ -1665,8 +1679,8 @@ internal sealed partial class CommanderAirCommandService
         }
 
         CommanderAlertService.Instance?.NotifyCaptureOrder(
-            $"{CommanderGameAccess.GetUnitLabel(aircraft).ToUpperInvariant()} DOWN ON "
-                + CommanderCaptureService.GetAirbaseLabel(airbase).ToUpperInvariant(),
+            $"{CommanderGameAccess.GetUnitLabel(aircraft)} landed at "
+                + CommanderCaptureService.GetAirbaseLabel(airbase),
             aircraft);
     }
 
@@ -1764,10 +1778,10 @@ internal sealed partial class CommanderAirCommandService
         CommanderAlertService.Instance?.NotifyCaptureOrder(
             intent switch
             {
-                LandingIntent.Capture => $"AIR CAPTURE: {field_.ToUpperInvariant()}",
-                LandingIntent.Hold => $"STANDBY: {field_.ToUpperInvariant()}",
-                LandingIntent.Reserve => $"RESERVE: {field_.ToUpperInvariant()}",
-                _ => $"RESUPPLY: {field_.ToUpperInvariant()}",
+                LandingIntent.Capture => $"{label} will land at {field_} and take it",
+                LandingIntent.Hold => $"{label} stands by at {field_}",
+                LandingIntent.Reserve => $"{label} goes back into the hangar at {field_}",
+                _ => $"{label} rearms at {field_}",
             },
             aircraft);
     }
@@ -1852,7 +1866,7 @@ internal sealed partial class CommanderAirCommandService
             if (resupplying)
             {
                 CommanderAlertService.Instance?.NotifySupply(
-                    $"{CommanderGameAccess.GetUnitLabel(aircraft).ToUpperInvariant()} BREAKING OFF TO REARM", aircraft);
+                    $"{CommanderGameAccess.GetUnitLabel(aircraft)} breaks off to rearm", aircraft);
             }
         }
     }
@@ -1924,8 +1938,8 @@ internal sealed partial class CommanderAirCommandService
                 SetStatus($"{CommanderGameAccess.GetUnitLabel(aircraft)} is held at "
                     + $"{CommanderCaptureService.GetAirbaseLabel(airbase)}: {message}.");
                 CommanderAlertService.Instance?.NotifySupply(
-                    $"{CommanderGameAccess.GetUnitLabel(aircraft).ToUpperInvariant()} GROUNDED - "
-                        + message.ToUpperInvariant(),
+                    $"{CommanderGameAccess.GetUnitLabel(aircraft)} can't leave: "
+                        + message,
                     aircraft);
             }
 
@@ -1962,7 +1976,7 @@ internal sealed partial class CommanderAirCommandService
         RestoreResumeState(aircraft, mission);
         SetStatus($"{CommanderGameAccess.GetUnitLabel(aircraft)} {message} and is back on task.");
         CommanderAlertService.Instance?.NotifySupply(
-            $"{CommanderGameAccess.GetUnitLabel(aircraft).ToUpperInvariant()} REARMED - BACK ON TASK", aircraft);
+            $"{CommanderGameAccess.GetUnitLabel(aircraft)} rearmed, back on its task", aircraft);
     }
 
     /// <summary>
@@ -2204,7 +2218,7 @@ internal sealed partial class CommanderAirCommandService
             if (mission.Intent == LandingIntent.Capture && airbase.CurrentHQ == mission.Hq)
             {
                 CommanderAlertService.Instance?.NotifyCaptureOrder(
-                    $"{CommanderCaptureService.GetAirbaseLabel(airbase).ToUpperInvariant()} TAKEN — AIRBORNE AGAIN",
+                    $"{CommanderCaptureService.GetAirbaseLabel(airbase)} is ours, {CommanderGameAccess.GetUnitLabel(aircraft)} takes off again",
                     aircraft);
 
                 CommanderPlugin.Log.LogInfo(

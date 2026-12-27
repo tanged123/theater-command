@@ -301,7 +301,7 @@ internal static class CommanderAreaFire
 
         if (args.Count == 2)
         {
-            CommanderNotice.Fail("AREA FIRE: nothing selected carries unguided artillery.");
+            CommanderNotice.Fail("Nothing selected can shell an area.");
             return;
         }
 
@@ -322,7 +322,7 @@ internal static class CommanderAreaFire
 
         if (given == 0)
         {
-            CommanderNotice.Fail("AREA FIRE: the area is out of reach of every selected gun.");
+            CommanderNotice.Fail("The area is out of reach of every selected gun.");
             CommandFeed.Raise(CommandFeed.OrderFailed, selection[0]);
             return;
         }
@@ -353,7 +353,7 @@ internal static class CommanderAreaFire
 
         if (given == 0)
         {
-            CommanderNotice.Fail("AREA FIRE: the area is out of reach of every selected gun.");
+            CommanderNotice.Fail("The area is out of reach of every selected gun.");
         }
     }
 
@@ -819,7 +819,7 @@ internal static class CommanderAreaFire
 
         if (given == 0)
         {
-            CommanderNotice.Fail("LAUNCH: the target is out of reach of every selected launcher.");
+            CommanderNotice.Fail("The target is out of reach of every selected launcher.");
         }
     }
 

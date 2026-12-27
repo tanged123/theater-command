@@ -282,7 +282,7 @@ internal sealed partial class CommanderEconomyService
         float cost = GetDepotUpgradeCost(level - 1);
         if (hq.factionFunds < cost)
         {
-            CommanderNotice.Fail("NOT ENOUGH FUNDS FOR THE DEPOT UPGRADE");
+            CommanderNotice.Fail("Not enough money for the depot upgrade.");
             return;
         }
 

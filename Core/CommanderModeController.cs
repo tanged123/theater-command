@@ -138,7 +138,7 @@ internal sealed class CommanderModeController : MonoBehaviour
 
         // Core tier: a pilot on a commanded team has to receive pings whatever mode the mission is in.
         services.Register(new CommanderPingService(markerService));
-        tacticalMapService = services.Register(new CommanderTacticalMapService(cameraFollowService));
+        tacticalMapService = services.Register(new CommanderTacticalMapService());
 
         // Alerts run first among the persistent ticks and outside the feature gate: their whole
         // point is telling the player what happened while they were flying.

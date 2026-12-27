@@ -109,7 +109,10 @@ internal static class CommanderAlertPatches
         }
 
         CommanderCaptureSpoils.HandOver(__instance, __state);
-        CommanderAlertService.Instance?.NotifyCapture(CaptureText(__instance, __state, out CommanderAlertService.LogKind kind), kind);
+        CommanderAlertService.Instance?.NotifyCapture(
+            CaptureText(__instance, __state, out CommanderAlertService.LogKind kind),
+            kind,
+            __instance.center != null ? __instance.center.GlobalPosition() : null);
         ReportCapture(__instance, __state);
     }
 
@@ -150,32 +153,32 @@ internal static class CommanderAlertPatches
     private static string CaptureText(Airbase airbase, FactionHQ? previous, out CommanderAlertService.LogKind kind)
     {
         kind = CommanderAlertService.LogKind.Setback;
-        string label = CommanderCaptureService.GetAirbaseLabel(airbase).ToUpperInvariant();
+        string label = CommanderCaptureService.GetAirbaseLabel(airbase);
         FactionHQ? local = CommanderGameAccess.GetLocalHq();
         FactionHQ? owner = airbase.CurrentHQ;
         if (owner != null && ReferenceEquals(owner, local))
         {
             kind = CommanderAlertService.LogKind.Gain;
-            return $"CAPTURED {label}";
+            return $"{label} is ours";
         }
 
         if (previous != null && ReferenceEquals(previous, local))
         {
-            return $"LOST {label}";
+            return $"We lost {label}";
         }
 
         if (owner == null)
         {
             kind = CommanderAlertService.LogKind.Capture;
-            return $"{label} IS NEUTRAL";
+            return $"{label} is neutral now";
         }
 
-        return $"{FactionName(owner)} TOOK {label}";
+        return $"{FactionName(owner)} took {label}";
     }
 
     private static string FactionName(FactionHQ hq)
     {
         string? name = hq.faction?.factionName;
-        return string.IsNullOrEmpty(name) ? "ENEMY" : name!.ToUpperInvariant();
+        return string.IsNullOrEmpty(name) ? "The enemy" : name!;
     }
 }

@@ -751,7 +751,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         }
 
         CommanderAlertService.Instance?.NotifySupply(
-            $"RESUPPLY AT {CommanderGameAccess.GetUnitLabel(store).ToUpperInvariant()}", selection[0]);
+            $"They rearm at {CommanderGameAccess.GetUnitLabel(store)}", selection[0]);
         return true;
     }
 
@@ -874,7 +874,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
                 }
 
                 CommanderAlertService.Instance?.NotifySupply(
-                    $"{CommanderGameAccess.GetUnitLabel(unit)} HAS NOWHERE TO RETREAT TO", unit);
+                    $"{CommanderGameAccess.GetUnitLabel(unit)} has nowhere to retreat to", unit);
                 CommandFeed.Raise(CommandFeed.OrderFailed, unit);
                 continue;
             }
@@ -1226,7 +1226,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         GlobalPosition storePosition = rearmer != null ? rearmer.GetPosition() : store.GlobalPosition();
         if (!FastMath.InRange(unit.GlobalPosition(), storePosition, reach))
         {
-            CommanderAlertService.Instance?.NotifySupply($"{label} COULD NOT GET CLOSE ENOUGH TO REARM", unit);
+            CommanderAlertService.Instance?.NotifySupply($"{label} could not get close enough to rearm", unit);
             return;
         }
 
@@ -1237,13 +1237,13 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         {
             string unloaded = CommanderSupplyStoreService.Instance?.UnloadTruck(unit, store) ?? string.Empty;
             CommanderAlertService.Instance?.NotifySupply(
-                unloaded.Length > 0 ? unloaded : $"{label} IS EMPTY, OR THE DUMP IS FULL", unit);
+                unloaded.Length > 0 ? unloaded : $"{label} is empty, or the dump is full", unit);
         }
         else if (CommanderSupplyStoreService.IsMobileStore(unit) && store is Building)
         {
             string loaded = CommanderSupplyStoreService.Instance?.RefillTruck(unit, store) ?? string.Empty;
             CommanderAlertService.Instance?.NotifySupply(
-                loaded.Length > 0 ? loaded : $"{label} IS FULL, OR THE STORE IS EMPTY", unit);
+                loaded.Length > 0 ? loaded : $"{label} is full, or the store is empty", unit);
         }
 
         if (rearmer == null)
@@ -1258,7 +1258,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
             $"{label} rearmed at {CommanderGameAccess.GetUnitLabel(store)}: "
                 + (rearmed ? "loaded" : "nothing loaded") + $", {shortfall} round(s) short.");
         CommanderAlertService.Instance?.NotifySupply(
-            rearmed ? $"{label} REARMED" : $"{label} NEEDED NOTHING, OR THE STORE IS EMPTY", unit);
+            rearmed ? $"{label} rearmed" : $"{label} needed nothing, or the store is empty", unit);
     }
 
     /// <summary>

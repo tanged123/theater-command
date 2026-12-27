@@ -407,7 +407,7 @@ internal sealed partial class CommanderEconomyService
             if (hq == null || airbase == null || airbase.center == null || airbase.CurrentHQ != hq)
             {
                 hiredCommanders.Remove(airbase!);
-                TellOwner(hq, $"BASE COMMANDER AT {CommanderCaptureService.GetAirbaseLabel(airbase).ToUpperInvariant()} LOST WITH THE BASE", fail: true);
+                TellOwner(hq, $"The commander of {CommanderCaptureService.GetAirbaseLabel(airbase)} was lost with the base", fail: true);
                 continue;
             }
 
@@ -415,7 +415,7 @@ internal sealed partial class CommanderEconomyService
             if (airbase.TryGetAttachedUnit(out Unit deck) && !IsCarrierDeck(airbase, out _))
             {
                 hiredCommanders.Remove(airbase);
-                TellOwner(hq, $"{hired.Name.ToUpperInvariant()} WENT DOWN WITH {CommanderGameAccess.GetUnitLabel(deck).ToUpperInvariant()}", fail: true);
+                TellOwner(hq, $"{hired.Name} went down with {CommanderGameAccess.GetUnitLabel(deck)}", fail: true);
                 continue;
             }
 
@@ -471,7 +471,7 @@ internal sealed partial class CommanderEconomyService
         if (!HasTech(hq, CommanderTech.SuccessionPlan))
         {
             hiredCommanders.Remove(airbase);
-            TellOwner(hq, $"{hired.Name.ToUpperInvariant()} KILLED AT {label.ToUpperInvariant()}", fail: true);
+            TellOwner(hq, $"{hired.Name} was killed at {label}", fail: true);
             return true;
         }
 
@@ -496,7 +496,7 @@ internal sealed partial class CommanderEconomyService
 
         hired.NextRankAt = Time.time + hired.RankSeconds;
         hired.Status = $"Took over after {fallen} was killed.";
-        TellOwner(hq, $"{fallen.ToUpperInvariant()} KILLED AT {label.ToUpperInvariant()}: DEPUTY {hired.Name.ToUpperInvariant()} TAKES COMMAND", fail: true);
+        TellOwner(hq, $"{fallen} was killed at {label}, {hired.Name} takes command", fail: true);
         return false;
     }
 

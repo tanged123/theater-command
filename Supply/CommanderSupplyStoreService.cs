@@ -2107,7 +2107,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
             {
                 warnedEmpty = true;
                 warnedLow = true;
-                CommanderAlertService.Instance?.NotifySupply("SUPPLY DEPOTS EMPTY - BUY FUEL AND AMMO", null);
+                CommanderAlertService.Instance?.NotifySupply("The supply depots are empty: buy fuel and ammunition in FORCES, BASES", null);
             }
 
             return;
@@ -2119,7 +2119,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
             if (!warnedLow)
             {
                 warnedLow = true;
-                CommanderAlertService.Instance?.NotifySupply($"SUPPLY LOW - {average * 100f:0}% ACROSS DEPOTS", null);
+                CommanderAlertService.Instance?.NotifySupply($"Supplies are low: the depots hold {average * 100f:0}%", null);
             }
 
             return;

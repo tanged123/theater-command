@@ -677,7 +677,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
             && CommanderEconomyService.GetRequiredTech(definition) is CommanderTech tech)
         {
             SetStatus($"Research {CommanderEconomyService.GetTechName(tech)} to buy that.");
-            CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} NEEDS {CommanderEconomyService.GetTechName(tech).ToUpperInvariant()} RESEARCH");
+            CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} needs {CommanderEconomyService.GetTechName(tech)} research.");
             return false;
         }
 
@@ -685,7 +685,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
         {
             int tier = CommanderEconomyService.GetRequiredDepotLevel(definition);
             SetStatus($"Upgrade this depot to level {tier} to buy that.");
-            CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} NEEDS A LEVEL {tier} DEPOT");
+            CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} needs a level {tier} depot.");
             return false;
         }
 
@@ -715,7 +715,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
         if (nuclearReason.Length > 0)
         {
             SetStatus($"{CommanderGameAccess.GetVehicleLabel(definition)} cannot roll out of this depot: {nuclearReason}.");
-            CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} CANNOT SPAWN: {nuclearReason}");
+            CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} can't be sent out: {nuclearReason}");
             return false;
         }
 
@@ -750,7 +750,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
             {
                 CommandFeed.RaiseMoneyShort();
                 SetStatus($"Insufficient faction funds for {CommanderGameAccess.GetVehicleLabel(definition)}.");
-                CommanderNotice.Fail($"NOT ENOUGH FUNDS FOR {CommanderGameAccess.GetVehicleLabel(definition)}");
+                CommanderNotice.Fail($"Not enough money for {CommanderGameAccess.GetVehicleLabel(definition)}.");
                 return false;
             }
         }
@@ -1178,7 +1178,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
         }
 
         SetStatus($"{CommanderGameAccess.GetVehicleLabel(definition)} is waiting on supply: {reason}.");
-        CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} CANNOT SPAWN: {reason}");
+        CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} can't be sent out: {reason}");
     }
 
     /// <summary>
@@ -1802,7 +1802,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
             if (!prepaid && !CommanderFactionVehicleService.CanAcquire(definition, queue.Depot.HQ, out string reason))
             {
                 SetStatus(reason);
-                CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} CANNOT SPAWN: {reason}");
+                CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} can't be sent out: {reason}");
                 continue;
             }
 
@@ -2071,7 +2071,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
             }
             else if (!prepaid && !CommanderFactionVehicleService.CanAcquire(definition, depot.HQ, out string reason))
             {
-                CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} CANNOT SPAWN: {reason}");
+                CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} can't be sent out: {reason}");
             }
             else if (depot.TrySpawnVehicle(definition))
             {
