@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
@@ -139,7 +139,7 @@ internal static class CommanderWindowScale
         }
 
         GUI.Box(bar, new GUIContent(string.Empty, SplitterHint), GUIStyle.none);
-        DrawNotch(bar, !alongX, extentId == id && extentSlot == slot);
+        DrawNotch(bar, !alongX, extentId == id && extentSlot == slot, quiet: true);
     }
 
     /// <summary>RESET UI LAYOUT: every window back to its own width, height and sections.</summary>
@@ -331,7 +331,8 @@ internal static class CommanderWindowScale
     }
 
     /// <summary>A short mark at the middle of a bar; under the cursor or dragged, the whole bar lights.</summary>
-    private static void DrawNotch(Rect bar, bool lengthwise, bool dragging)
+    /// <summary>A bar that can be dragged: gold under the mouse. A <paramref name="quiet"/> one also keeps a small mark while idle.</summary>
+    private static void DrawNotch(Rect bar, bool lengthwise, bool dragging, bool quiet)
     {
         if (Event.current.type != EventType.Repaint)
         {
@@ -347,8 +348,13 @@ internal static class CommanderWindowScale
             return;
         }
 
-        // Accent even at rest: in the theme's rule colour the marks were lost beside a scroll bar.
-        CommanderUiTheme.DrawAccentLine(
+        if (!quiet)
+        {
+            return;
+        }
+
+        // Lighter than the theme's rules, in which the marks were lost beside a scroll bar.
+        CommanderUiTheme.DrawQuietLine(
             lengthwise
                 ? new Rect(centre.x - (NotchLength * 0.5f), centre.y - (NotchThickness * 0.5f), NotchLength, NotchThickness)
                 : new Rect(centre.x - (NotchThickness * 0.5f), centre.y - (NotchLength * 0.5f), NotchThickness, NotchLength));
@@ -413,9 +419,9 @@ internal static class CommanderWindowScale
 
             if (edges)
             {
-                DrawNotch(left, lengthwise: false, extentId == windowId && extentRightEdge >= 0f);
-                DrawNotch(right, lengthwise: false, extentId == windowId && extentSlot == WidthSlot && extentRightEdge < 0f);
-                DrawNotch(bottom, lengthwise: true, extentId == windowId && extentSlot == HeightSlot);
+                DrawNotch(left, lengthwise: false, extentId == windowId && extentRightEdge >= 0f, quiet: false);
+                DrawNotch(right, lengthwise: false, extentId == windowId && extentSlot == WidthSlot && extentRightEdge < 0f, quiet: false);
+                DrawNotch(bottom, lengthwise: true, extentId == windowId && extentSlot == HeightSlot, quiet: false);
             }
 
             DrawGrip(windowId, grip);
@@ -428,8 +434,13 @@ internal static class CommanderWindowScale
     /// <summary>Drawn last, so a control under the corner still gets its click first.</summary>
     private static void DrawGrip(int id, Rect grip)
     {
-        GUI.Box(grip, string.Empty, CommanderUiTheme.Panel);
-        CommanderUiTheme.DrawFrame(grip, 1f);
+        // Shown only under the mouse, like a window's edges: idle, the panel keeps its clean corner.
+        if (resizingId == id || grip.Contains(Event.current.mousePosition))
+        {
+            GUI.Box(grip, string.Empty, CommanderUiTheme.Panel);
+            CommanderUiTheme.DrawOutline(grip);
+        }
+
         HandleGripPress(id, grip);
     }
 

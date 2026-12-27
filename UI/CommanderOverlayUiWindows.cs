@@ -53,7 +53,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         GUI.enabled = oldEnabled && friendly && funds >= cost;
-        if (GUI.Button(new Rect(x, y, width, 36f), $"UPGRADE   {CommanderEconomyService.FundsLabel(cost)}", CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(new Rect(x, y, width, 36f), $"UPGRADE   {CommanderEconomyService.FundsLabel(cost)}", CommanderUiTheme.PrimaryButton))
         {
             upgrade();
         }
@@ -86,7 +86,7 @@ internal sealed partial class CommanderOverlayUi
         int tabCount = (hasManualPins ? 1 : 0) + (hasMissions ? 1 : 0) + (hasSamSites ? 1 : 0);
         float tabWidth = (pinnedWindowRect.width - 24f - (Mathf.Max(0, tabCount - 1) * 6f)) / Mathf.Max(1, tabCount);
         float tabX = 12f;
-        if (hasManualPins && GUI.Button(
+        if (hasManualPins && CommanderUiTheme.Press(
             new Rect(tabX, y, tabWidth, 30f),
             "PINS",
             pinnedTab == 0 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -100,7 +100,7 @@ internal sealed partial class CommanderOverlayUi
             tabX += tabWidth + 6f;
         }
 
-        if (hasMissions && GUI.Button(
+        if (hasMissions && CommanderUiTheme.Press(
             new Rect(tabX, y, tabWidth, 30f),
             "MISSIONS",
             pinnedTab == 1 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -114,7 +114,7 @@ internal sealed partial class CommanderOverlayUi
             tabX += tabWidth + 6f;
         }
 
-        if (hasSamSites && GUI.Button(
+        if (hasSamSites && CommanderUiTheme.Press(
             new Rect(tabX, y, tabWidth, 30f),
             "SAM SITES",
             pinnedTab == 2 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -172,7 +172,7 @@ internal sealed partial class CommanderOverlayUi
         {
             Unit unit = visibleUnits[i];
             float rowY = 2f + (i * rowHeight);
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(4f, rowY, inner.width - 44f, rowHeight - 6f),
                 string.Empty,
                 pinnedTab == 1 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -183,7 +183,7 @@ internal sealed partial class CommanderOverlayUi
             string unitLabel = pinnedTab == 2
                 ? selectionService.GetSamSiteLabel(unit)
                 : CommanderGameAccess.GetUnitLabel(unit);
-            GUI.Label(new Rect(12f, rowY + 5f, inner.width - 64f, 22f), unitLabel, CommanderUiTheme.Header);
+            GUI.Label(new Rect(12f, rowY + 5f, inner.width - 64f, 22f), unitLabel, CommanderUiTheme.Figure);
             if (pinnedTab == 1)
             {
                 CommanderSelectionService.MissionPinInfo info = selectionService.GetMissionInfo(unit);
@@ -193,7 +193,7 @@ internal sealed partial class CommanderOverlayUi
                     CommanderUiTheme.MutedLabel);
             }
 
-            if (GUI.Button(new Rect(inner.width - 36f, rowY, 32f, rowHeight - 6f), "X", CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(inner.width - 36f, rowY, 32f, rowHeight - 6f), "X", CommanderUiTheme.Button))
             {
                 selectionService.RemovePinnedUnit(unit);
                 break;
@@ -245,7 +245,7 @@ internal sealed partial class CommanderOverlayUi
             GUI.Label(
                 new Rect(12f, y, radarWindowRect.width - 24f, 22f),
                 shortfall.Length == 0 ? "FIRE CONTROL LINKED" : $"WILL NOT FIRE: {shortfall.ToUpperInvariant()}",
-                shortfall.Length == 0 ? CommanderUiTheme.Header : CommanderUiTheme.WarningLabel);
+                shortfall.Length == 0 ? CommanderUiTheme.Figure : CommanderUiTheme.WarningLabel);
             y += 30f;
         }
 
@@ -260,7 +260,7 @@ internal sealed partial class CommanderOverlayUi
             GUI.enabled = oldEnabled && friendly;
             bool nearest = repairService.UsesNearestTarget(focusedUnit);
             bool off = repairService.IsRepairOff(focusedUnit);
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(12f, y, radarWindowRect.width - 24f, 36f),
                 off ? "REPAIR: OFF" : nearest ? "REPAIR: NEAREST" : "REPAIR: PRIORITY",
                 nearest || off ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -270,7 +270,7 @@ internal sealed partial class CommanderOverlayUi
 
             y += 40f;
             bool stay = repairService.StaysAfterBuild(focusedUnit);
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(12f, y, radarWindowRect.width - 24f, 36f),
                 stay ? "AFTER BUILD: STAY" : "AFTER BUILD: RETURN",
                 stay ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -287,7 +287,7 @@ internal sealed partial class CommanderOverlayUi
         if (focusedUnit is Ship ship)
         {
             GUI.enabled = oldEnabled && friendly;
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(12f, y, radarWindowRect.width - 24f, 36f),
                 supplyHeliService.GetNavalSupplyButtonLabel(),
                 CommanderUiTheme.PrimaryButton))
@@ -307,7 +307,7 @@ internal sealed partial class CommanderOverlayUi
             if (towing)
             {
                 GUI.enabled = oldEnabled && friendly;
-                if (GUI.Button(hitchButtonRect, "DROP TRAILER", CommanderUiTheme.PrimaryButton))
+                if (CommanderUiTheme.Press(hitchButtonRect, "DROP TRAILER", CommanderUiTheme.PrimaryButton))
                 {
                     mobileEmplacementService.DropTrailer(focusedUnit);
                 }
@@ -315,7 +315,7 @@ internal sealed partial class CommanderOverlayUi
             else
             {
                 GUI.enabled = oldEnabled && friendly && !inJob && mobileEmplacementService.HasAvailableHauler(focusedUnit);
-                if (GUI.Button(
+                if (CommanderUiTheme.Press(
                     hitchButtonRect,
                     new GUIContent(inJob ? "HITCHING..." : "HITCH TO HAULER", "Idle Tractor or Flatbed required within 300 m."),
                     CommanderUiTheme.PrimaryButton))
@@ -377,7 +377,7 @@ internal sealed partial class CommanderOverlayUi
             && samSiteService.CanQueueConstruction(
                 focusedUnit,
                 CommanderSamSiteService.SiteBuildType.SamBattery);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(12f, y, buttonWidth, 36f),
             "SAM 40K",
             CommanderUiTheme.PrimaryButton))
@@ -392,7 +392,7 @@ internal sealed partial class CommanderOverlayUi
             && samSiteService.CanQueueConstruction(
                 focusedUnit,
                 CommanderSamSiteService.SiteBuildType.Irm);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(16f + buttonWidth, y, buttonWidth, 36f),
             "IR 2K",
             CommanderUiTheme.Button))
@@ -407,7 +407,7 @@ internal sealed partial class CommanderOverlayUi
             && samSiteService.CanQueueConstruction(
                 focusedUnit,
                 CommanderSamSiteService.SiteBuildType.Gun23mm);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(20f + (buttonWidth * 2f), y, buttonWidth, 36f),
             "23MM 2K",
             CommanderUiTheme.Button))
@@ -438,7 +438,7 @@ internal sealed partial class CommanderOverlayUi
         string selectedLabel = selectedOption != null
             ? $"{selectedOption.Label}  ({selectedOption.Distance / 1000f:0.0} km)"
             : "NO COMPATIBLE AIRBASE";
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(12f, y, contentWidth, 34f),
             selectedLabel,
             siteAirbaseDropdownOpen ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -458,7 +458,7 @@ internal sealed partial class CommanderOverlayUi
                     ? "SUPPLY + JACKNIFE"
                     : option.SupportsSupply ? "SUPPLY" : "JACKNIFE";
                 string safety = option.Safe ? "SAFE" : "FORWARD";
-                if (GUI.Button(
+                if (CommanderUiTheme.Press(
                     new Rect(12f, y, contentWidth, 30f),
                     $"{option.Label}  |  {option.Distance / 1000f:0.0} km  |  {capability}  |  {safety} {option.Risk:P0}",
                     ReferenceEquals(option.Airbase, selectedAirbase) ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -474,7 +474,7 @@ internal sealed partial class CommanderOverlayUi
         float halfWidth = (contentWidth - 6f) * 0.5f;
         bool automaticSupply = samSiteService.GetAutomaticSupplyEnabled(focusedUnit);
         GUI.enabled = oldEnabled && friendly;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(12f, y, halfWidth, 34f),
             automaticSupply ? "AUTO SUPPLY: ON" : "AUTO SUPPLY: OFF",
             automaticSupply ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -483,7 +483,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         float threshold = samSiteService.GetAutomaticSupplyThreshold(focusedUnit);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(18f + halfWidth, y, halfWidth, 34f),
             $"BELOW {threshold:0}",
             siteThresholdDropdownOpen ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -498,7 +498,7 @@ internal sealed partial class CommanderOverlayUi
         bool customRoute = samSiteService.GetConstructionCustomRouteEnabled(focusedUnit);
         bool routeVisible = samSiteService.IsConstructionSupplyRouteVisible(focusedUnit);
         GUI.enabled = oldEnabled && friendly;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(12f, y, halfWidth, 32f),
             customRoute ? "CUSTOM ROUTE: ON" : "CUSTOM ROUTE: OFF",
             customRoute ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -510,7 +510,7 @@ internal sealed partial class CommanderOverlayUi
             && friendly
             && customRoute
             && samSiteService.CanShowConstructionSupplyRoute(focusedUnit);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(18f + halfWidth, y, halfWidth, 32f),
             routeVisible ? "HIDE SUPPLY ROUTE" : "SHOW SUPPLY ROUTE",
             routeVisible ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -527,7 +527,7 @@ internal sealed partial class CommanderOverlayUi
             for (int i = 0; i < CommanderSamSiteService.SupplyThresholdOptions.Length; i++)
             {
                 float option = CommanderSamSiteService.SupplyThresholdOptions[i];
-                if (GUI.Button(
+                if (CommanderUiTheme.Press(
                     new Rect(12f + (optionWidth * i), y, optionWidth - 2f, 30f),
                     option >= 1000f ? $"{option / 1000f:0}K" : $"{option:0}",
                     Mathf.Approximately(option, threshold) ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -543,7 +543,7 @@ internal sealed partial class CommanderOverlayUi
         GUI.enabled = oldEnabled
             && friendly
             && samSiteService.CanRequestConstructionSupply(focusedUnit);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(12f, y, contentWidth, 36f),
             "REQUEST SUPPLY",
             CommanderUiTheme.PrimaryButton))
@@ -563,7 +563,7 @@ internal sealed partial class CommanderOverlayUi
         GUI.enabled = oldEnabled
             && friendly
             && samSiteService.CanRequestConstructionJacknife(focusedUnit);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(18f + halfWidth, y, halfWidth, 34f),
             "REQUEST JACKNIFE",
             CommanderUiTheme.Button))
@@ -619,7 +619,7 @@ internal sealed partial class CommanderOverlayUi
                 $"Every supply depot within {CommanderSettings.SupplyStoreRangeKm:0} km of a base counts toward that base — a depot anywhere inside the build radius feeds the field, it does not have to sit beside the strip. Refuelling and rearming spend these totals, nearest depot first, and so does every unit you put on the field. FIELD DEPOTS are stores that stand away from any airbase. Select a depot to buy more.") + 10f;
         }
 
-        if (GUI.Button(new Rect(baseSupplyWindowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(baseSupplyWindowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
         {
             baseSupplyWindowVisible = false;
             return;

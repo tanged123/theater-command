@@ -312,10 +312,10 @@ internal sealed partial class CommanderOverlayUi
             return;
         }
 
-        paperTitle = new GUIStyle(CommanderUiTheme.Header) { fontSize = 30, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+        paperTitle = new GUIStyle(CommanderUiTheme.Header) { fontSize = CommanderUiTheme.TitleSize(30), alignment = TextAnchor.MiddleCenter, wordWrap = false };
         paperText = new GUIStyle(CommanderUiTheme.Label) { fontSize = 17, wordWrap = true, alignment = TextAnchor.UpperLeft };
         paperSmall = new GUIStyle(paperText) { fontSize = 14, alignment = TextAnchor.UpperCenter };
-        paperStamp = new GUIStyle(CommanderUiTheme.Header) { fontSize = 64, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+        paperStamp = new GUIStyle(CommanderUiTheme.Header) { fontSize = CommanderUiTheme.TitleSize(64), alignment = TextAnchor.MiddleCenter, wordWrap = false };
         foreach (GUIStyle style in new[] { paperTitle, paperText, paperSmall })
         {
             foreach (GUIStyleState state in new[] { style.normal, style.hover, style.active, style.focused, style.onNormal, style.onFocused })
@@ -329,7 +329,7 @@ internal sealed partial class CommanderOverlayUi
         hintStyle = new GUIStyle(CommanderUiTheme.MutedLabel) { wordWrap = true };
         paperStamp.normal.background = null;
         paperStamp.normal.textColor = StampRed;
-        sealLetter = new GUIStyle(CommanderUiTheme.Header) { fontSize = 12, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, padding = new RectOffset(0, 0, 0, 0) };
+        sealLetter = new GUIStyle(CommanderUiTheme.Header) { fontSize = CommanderUiTheme.TitleSize(12), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, padding = new RectOffset(0, 0, 0, 0) };
         sealLetter.normal.background = null;
         sealLetter.normal.textColor = Color.white;
     }
@@ -605,7 +605,7 @@ internal sealed partial class CommanderOverlayUi
         int waiting = Inbox(CommanderGameAccess.GetLocalHq());
         string label = waiting > 0 ? $"DIPLOMACY ({waiting})" : "DIPLOMACY";
         GUIStyle style = diplomacyVisible ? CommanderUiTheme.SelectedButton : waiting > 0 ? CommanderUiTheme.PrimaryButton : CommanderUiTheme.Button;
-        if (GUI.Button(new Rect(x, y, 140f, height), new GUIContent(label, "Treaties with the other factions: alliances, non-aggression pacts, declarations of war."), style))
+        if (CommanderUiTheme.Press(new Rect(x, y, 140f, height), new GUIContent(label, "Treaties with the other factions: alliances, non-aggression pacts, declarations of war."), style))
         {
             diplomacyVisible = !diplomacyVisible;
         }
@@ -653,7 +653,7 @@ internal sealed partial class CommanderOverlayUi
     private void DrawDiplomacyWindow(int windowId)
     {
         float width = diplomacyWindowRect.width;
-        if (GUI.Button(new Rect(width - 36f, 4f, 30f, 22f), "X", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(width - 36f, 4f, 30f, 22f), "X", CommanderUiTheme.Button))
         {
             diplomacyVisible = false;
         }
@@ -691,14 +691,14 @@ internal sealed partial class CommanderOverlayUi
             Rect button = new(width - 160f, y + 4f, 148f, DiplomacyRowHeight - 10f);
             if (incoming != null)
             {
-                if (GUI.Button(button, new GUIContent("READ THEIR OFFER", $"{name} has sent you a {KindName(incoming.Kind)} to sign."), CommanderUiTheme.PrimaryButton))
+                if (CommanderUiTheme.Press(button, new GUIContent("READ THEIR OFFER", $"{name} has sent you a {KindName(incoming.Kind)} to sign."), CommanderUiTheme.PrimaryButton))
                 {
                     OpenTreaty(incoming.Id);
                 }
             }
             else if (outgoing != null)
             {
-                if (GUI.Button(button, new GUIContent($"SENT  {Clock(outgoing.SecondsLeft)}", "Waiting for their signature. Click to look at it or withdraw it."), CommanderUiTheme.Button))
+                if (CommanderUiTheme.Press(button, new GUIContent($"SENT  {Clock(outgoing.SecondsLeft)}", "Waiting for their signature. Click to look at it or withdraw it."), CommanderUiTheme.Button))
                 {
                     OpenTreaty(outgoing.Id);
                 }
@@ -710,19 +710,19 @@ internal sealed partial class CommanderOverlayUi
                 GUIContent content = war > 0f
                     ? new GUIContent($"WAR IN {Clock(war)}", $"War on {name} is declared: the alliance ends when this runs out.")
                     : new GUIContent("DECLARE WAR", pact > 0f ? "A non-aggression pact binds you: it cannot be broken before it runs out." : $"Draft a declaration of war on {name}: the alliance ends the moment you send it.");
-                if (GUI.Button(button, content, CommanderUiTheme.DangerButton))
+                if (CommanderUiTheme.Press(button, content, CommanderUiTheme.DangerButton))
                 {
                     OpenDraft(other, 2);
                 }
             }
-            else if (GUI.Button(button, new GUIContent("DRAFT TREATY", $"Write {name} a treaty: an alliance or a non-aggression pact, a tribute, your own words, and your signature."), CommanderUiTheme.PrimaryButton))
+            else if (CommanderUiTheme.Press(button, new GUIContent("DRAFT TREATY", $"Write {name} a treaty: an alliance or a non-aggression pact, a tribute, your own words, and your signature."), CommanderUiTheme.PrimaryButton))
             {
                 OpenDraft(other, 0);
             }
 
             GUI.enabled = oldEnabled && mine != null;
             bool giving = giveTo == other;
-            if (GUI.Button(new Rect(width - 196f, y + 4f, 32f, DiplomacyRowHeight - 10f), new GUIContent("$", $"Give {name} some of your funds, at once."), giving ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(width - 196f, y + 4f, 32f, DiplomacyRowHeight - 10f), new GUIContent("$", $"Give {name} some of your funds, at once."), giving ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
                 giveTo = giving ? null : other;
                 giveText = string.Empty;
@@ -758,7 +758,7 @@ internal sealed partial class CommanderOverlayUi
                     3 => "lapsed",
                     _ => "withdrawn",
                 };
-                if (GUI.Button(new Rect(12f, y, width - 24f, 22f), $"{KindTitle(treaty.Kind)}  {treaty.From} to {treaty.To}: {outcome}", CommanderUiTheme.Button))
+                if (CommanderUiTheme.Press(new Rect(12f, y, width - 24f, 22f), $"{KindTitle(treaty.Kind)}  {treaty.From} to {treaty.To}: {outcome}", CommanderUiTheme.Button))
                 {
                     OpenTreaty(treaty.Id);
                 }
@@ -787,7 +787,7 @@ internal sealed partial class CommanderOverlayUi
         GUI.Label(new Rect(194f, y, width - 362f, 28f), note, tooMuch || giveNote.Length > 0 ? CommanderUiTheme.WarningLabel : CommanderUiTheme.MutedLabel);
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && thousands > 0 && !tooMuch;
-        if (GUI.Button(new Rect(width - 160f, y + 2f, 148f, 26f), new GUIContent("GIVE", $"Hand {other.faction.factionName} {CommanderEconomyService.FundsLabel(thousands / 1000f)} now. There is no taking it back."), CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(new Rect(width - 160f, y + 2f, 148f, 26f), new GUIContent("GIVE", $"Hand {other.faction.factionName} {CommanderEconomyService.FundsLabel(thousands / 1000f)} now. There is no taking it back."), CommanderUiTheme.PrimaryButton))
         {
             giveNote = CommanderFactionsBridge.SendTreaty(3, other, 0, thousands, string.Empty, Array.Empty<byte>(), Array.Empty<byte>()) ?? string.Empty;
             if (giveNote.Length == 0)
@@ -805,7 +805,7 @@ internal sealed partial class CommanderOverlayUi
     {
         EnsurePaperStyles();
         float width = treatyWindowRect.width;
-        if (GUI.Button(new Rect(width - 36f, 4f, 30f, 22f), "X", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(width - 36f, 4f, 30f, 22f), "X", CommanderUiTheme.Button))
         {
             CloseDesk();
             return;
@@ -999,13 +999,13 @@ internal sealed partial class CommanderOverlayUi
         {
             GUI.enabled = oldEnabled && !fromSignature.IsEmpty && draftTo != null;
             bool war = draftKind == 2;
-            if (GUI.Button(right, new GUIContent(war ? "DECLARE WAR" : "SEAL AND SEND", fromSignature.IsEmpty ? "Sign it first: draw your signature on your line." : "Send it to them to sign."), war ? CommanderUiTheme.DangerButton : CommanderUiTheme.PrimaryButton))
+            if (CommanderUiTheme.Press(right, new GUIContent(war ? "DECLARE WAR" : "SEAL AND SEND", fromSignature.IsEmpty ? "Sign it first: draw your signature on your line." : "Send it to them to sign."), war ? CommanderUiTheme.DangerButton : CommanderUiTheme.PrimaryButton))
             {
                 Finish(CommanderFactionsBridge.SendTreaty(draftKind, draftTo!, draftMinutes, draftTribute, PlaceText(draftTextAt, draftTextScale, draftTextAngle, draftText), paperInk.ToBytes(), fromSignature.ToBytes()));
             }
 
             GUI.enabled = oldEnabled;
-            if (GUI.Button(left, "DISCARD", CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(left, "DISCARD", CommanderUiTheme.Button))
             {
                 CloseDesk();
             }
@@ -1013,18 +1013,18 @@ internal sealed partial class CommanderOverlayUi
         else if (signing)
         {
             GUI.enabled = oldEnabled && !toSignature.IsEmpty;
-            if (GUI.Button(right, new GUIContent("SIGN", toSignature.IsEmpty ? "Draw your signature on your line first." : "Sign it: it takes effect at once."), CommanderUiTheme.PrimaryButton))
+            if (CommanderUiTheme.Press(right, new GUIContent("SIGN", toSignature.IsEmpty ? "Draw your signature on your line first." : "Sign it: it takes effect at once."), CommanderUiTheme.PrimaryButton))
             {
                 Finish(CommanderFactionsBridge.AnswerTreaty(treaty!.Id, toSignature.ToBytes()));
             }
 
             GUI.enabled = oldEnabled;
-            if (GUI.Button(left, new GUIContent("TEAR IT UP", "Refuse it."), CommanderUiTheme.DangerButton))
+            if (CommanderUiTheme.Press(left, new GUIContent("TEAR IT UP", "Refuse it."), CommanderUiTheme.DangerButton))
             {
                 Finish(CommanderFactionsBridge.AnswerTreaty(treaty!.Id, null));
             }
         }
-        else if (sender && GUI.Button(left, new GUIContent("WITHDRAW", "Take it back before they sign."), CommanderUiTheme.Button))
+        else if (sender && CommanderUiTheme.Press(left, new GUIContent("WITHDRAW", "Take it back before they sign."), CommanderUiTheme.Button))
         {
             Finish(CommanderFactionsBridge.AnswerTreaty(treaty!.Id, null));
         }
@@ -1226,14 +1226,14 @@ internal sealed partial class CommanderOverlayUi
             draftKind = 0;
         }
 
-        if (GUI.Button(new Rect(x, y, 120f, 28f), "ALLIANCE", draftKind == 0 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x, y, 120f, 28f), "ALLIANCE", draftKind == 0 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             draftKind = 0;
         }
 
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && !pact;
-        if (GUI.Button(new Rect(x + 124f, y, 150f, 28f), new GUIContent("NON-AGGRESSION", pact ? "A pact already runs." : "No fighting for a set time. It cannot be broken."), draftKind == 1 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x + 124f, y, 150f, 28f), new GUIContent("NON-AGGRESSION", pact ? "A pact already runs." : "No fighting for a set time. It cannot be broken."), draftKind == 1 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             draftKind = 1;
         }
@@ -1245,7 +1245,7 @@ internal sealed partial class CommanderOverlayUi
             GUI.Label(new Rect(x, y, 80f, 28f), "LASTS", CommanderUiTheme.MutedLabel);
             for (int i = 0; i < PactMinutes.Length; i++)
             {
-                if (GUI.Button(new Rect(x + 80f + (i * 74f), y, 70f, 28f), $"{PactMinutes[i]} MIN", draftMinutes == PactMinutes[i] ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+                if (CommanderUiTheme.Press(new Rect(x + 80f + (i * 74f), y, 70f, 28f), $"{PactMinutes[i]} MIN", draftMinutes == PactMinutes[i] ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
                 {
                     draftMinutes = PactMinutes[i];
                 }
@@ -1276,13 +1276,13 @@ internal sealed partial class CommanderOverlayUi
         float x = 12f;
         if (drafting)
         {
-            if (GUI.Button(new Rect(x, y, 70f, 28f), new GUIContent("TYPE", "Type your own words. Click anywhere on the page to put them there; drag the handles to move, size and turn them."), !penMode ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(x, y, 70f, 28f), new GUIContent("TYPE", "Type your own words. Click anywhere on the page to put them there; drag the handles to move, size and turn them."), !penMode ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
                 penMode = false;
                 PlayerPrefs.SetInt(PenModePref, 0);
             }
 
-            if (GUI.Button(new Rect(x + 74f, y, 70f, 28f), new GUIContent("PEN", "Draw anywhere on the page with the mouse."), penMode ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(x + 74f, y, 70f, 28f), new GUIContent("PEN", "Draw anywhere on the page with the mouse."), penMode ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
                 penMode = true;
                 PlayerPrefs.SetInt(PenModePref, 1);
@@ -1296,7 +1296,7 @@ internal sealed partial class CommanderOverlayUi
         for (int i = 0; i < CommanderInkCanvas.Inks.Length; i++)
         {
             Rect swatch = new(x + (i * 74f), y, 70f, 28f);
-            if (GUI.Button(swatch, names[i], penColour == i ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(swatch, names[i], penColour == i ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
                 penColour = i;
                 PlayerPrefs.SetInt(PenColourPref, i);
@@ -1309,13 +1309,13 @@ internal sealed partial class CommanderOverlayUi
         }
 
         x += 230f;
-        if (GUI.Button(new Rect(x, y, 70f, 28f), new GUIContent("UNDO", "Take back the last stroke, on the page or your signature."), CommanderUiTheme.Button) && strokeOrder.Count > 0)
+        if (CommanderUiTheme.Press(new Rect(x, y, 70f, 28f), new GUIContent("UNDO", "Take back the last stroke, on the page or your signature."), CommanderUiTheme.Button) && strokeOrder.Count > 0)
         {
             strokeOrder[strokeOrder.Count - 1].Undo();
             strokeOrder.RemoveAt(strokeOrder.Count - 1);
         }
 
-        if (GUI.Button(new Rect(x + 74f, y, 70f, 28f), new GUIContent("CLEAR", "Wipe all your ink off: the page and your signature."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x + 74f, y, 70f, 28f), new GUIContent("CLEAR", "Wipe all your ink off: the page and your signature."), CommanderUiTheme.Button))
         {
             if (drafting)
             {

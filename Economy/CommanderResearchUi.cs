@@ -71,7 +71,9 @@ internal sealed class CommanderResearchUi
 
     internal bool Visible { get; private set; }
 
-    private static Vector2 DefaultSize => new(Mathf.Min(1000f, CommanderUiScale.Width - 24f), Mathf.Min(700f, CommanderUiScale.Height - 64f));
+    internal Rect Area => CommanderWindowScale.Visual(WindowId, windowRect);
+
+    private static Vector2 DefaultSize => CommanderPanelLayout.SideSize(1000f);
 
     internal void Toggle()
     {
@@ -344,7 +346,7 @@ internal sealed class CommanderResearchUi
             y = 34f + CommanderUiTheme.DrawHelpOverlay(new Rect(Margin, 34f, windowRect.width - (Margin * 2f), 150f), help) + 10f;
         }
 
-        if (GUI.Button(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
         {
             Hide();
             return;
@@ -385,7 +387,7 @@ internal sealed class CommanderResearchUi
         GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
         CommanderEconomyService.GetResearchRates(hq, out float made, out float flow);
         float x = rect.x + 12f;
-        GUI.Label(new Rect(x, rect.y + 8f, 120f, 18f), "RESEARCH POINTS", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(x, rect.y + 8f, 150f, 18f), "RESEARCH POINTS", CommanderUiTheme.Caption);
         GUI.Label(new Rect(x, rect.y + 26f, 140f, 28f), CommanderEconomyService.PointsLabel(CommanderEconomyService.GetResearchPoints(hq)), CommanderUiTheme.Figure);
         x += 160f;
         GUI.Label(new Rect(x, rect.y + 8f, 120f, 18f), "LABS", CommanderUiTheme.Caption);
@@ -412,7 +414,7 @@ internal sealed class CommanderResearchUi
         bool pending = service.PendingBuild == CommanderBuildKind.ResearchLab;
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && (pending || funds >= CommanderEconomyService.ResearchLabBuildCost);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             button,
             new GUIContent(pending ? "PLACING LAB..." : $"BUILD LAB {CommanderEconomyService.FundsLabel(CommanderEconomyService.ResearchLabBuildCost)}", "Arms a research lab blueprint to site in the world."),
             pending ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
@@ -458,7 +460,7 @@ internal sealed class CommanderResearchUi
             const float priorityWidth = 64f;
             const float cancelWidth = 24f;
             float textWidth = row.width - priorityWidth - cancelWidth - 16f;
-            if (GUI.Button(new Rect(row.x, row.y, textWidth, 24f), new GUIContent(string.Empty, "Show it in the tree."), GUIStyle.none))
+            if (CommanderUiTheme.Press(new Rect(row.x, row.y, textWidth, 24f), new GUIContent(string.Empty, "Show it in the tree."), GUIStyle.none))
             {
                 selected = tech;
                 branch = CommanderEconomyService.GetTechBranch(tech);
@@ -467,12 +469,12 @@ internal sealed class CommanderResearchUi
             CommanderUiTheme.FitLineLabel(new Rect(row.x + 4f, row.y + 2f, textWidth, 20f), CommanderEconomyService.GetTechName(tech), CommanderUiTheme.Label);
             GUI.Label(new Rect(row.x + 4f, row.y + 22f, textWidth, 16f), $"{progress * 100f:0}%   {TimeLeftLabel(hq, tech, progress, rate)}", CommanderUiTheme.Caption);
             CommanderUiTheme.DrawBar(new Rect(row.x + 4f, row.yMax - 6f, row.width - 8f, 4f), progress, CommanderEconomyService.IsTechUnlocked(hq, tech) ? CommanderUiTheme.Accent : CommanderUiTheme.StatusColor(0.4f));
-            if (GUI.Button(new Rect(row.xMax - priorityWidth - cancelWidth - 8f, row.y + 4f, priorityWidth, 24f), new GUIContent(CommanderEconomyService.PriorityNames[priority], "Priority: its share of the flow. Click to change."), priority == 2 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(row.xMax - priorityWidth - cancelWidth - 8f, row.y + 4f, priorityWidth, 24f), new GUIContent(CommanderEconomyService.PriorityNames[priority], "Priority: its share of the flow. Click to change."), priority == 2 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
                 service.CycleResearchPriority(tech);
             }
 
-            if (GUI.Button(new Rect(row.xMax - cancelWidth - 4f, row.y + 4f, cancelWidth, 24f), new GUIContent("X", "Cancel: its points, and those of anything queued that needs it, go back to the pool."), CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(row.xMax - cancelWidth - 4f, row.y + 4f, cancelWidth, 24f), new GUIContent("X", "Cancel: its points, and those of anything queued that needs it, go back to the pool."), CommanderUiTheme.Button))
             {
                 service.CancelResearch(tech);
             }
@@ -488,7 +490,7 @@ internal sealed class CommanderResearchUi
         const float gap = 4f;
         float tabWidth = (rect.width - (gap * branches)) / (branches + 1);
         Rect abilitiesTab = new(rect.x + (branches * (tabWidth + gap)), rect.y, tabWidth, rect.height);
-        if (GUI.Button(abilitiesTab, new GUIContent("ABILITIES", "Powers your capstones unlock: fire them from here."), branch == AbilitiesTab ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        if (CommanderUiTheme.PressTab(abilitiesTab, new GUIContent("ABILITIES", "Powers your capstones unlock: fire them from here."), branch == AbilitiesTab))
         {
             branch = AbilitiesTab;
             treeScroll = Vector2.zero;
@@ -509,7 +511,7 @@ internal sealed class CommanderResearchUi
 
             Rect tab = new(rect.x + (b * (tabWidth + gap)), rect.y, tabWidth, rect.height);
             string doctrine = CommanderEconomyService.GetBranchDoctrine(hq, b) is CommanderTech chosen ? $", doctrine {CommanderEconomyService.GetTechName(chosen)}" : string.Empty;
-            if (GUI.Button(tab, new GUIContent(CommanderEconomyService.ResearchBranchNames[b], $"{done}/{total} levels{doctrine}."), b == branch ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button) && b != branch)
+            if (CommanderUiTheme.PressTab(tab, new GUIContent(CommanderEconomyService.ResearchBranchNames[b], $"{done}/{total} levels{doctrine}."), b == branch) && b != branch)
             {
                 branch = b;
                 treeScroll = Vector2.zero;
@@ -624,13 +626,13 @@ internal sealed class CommanderResearchUi
         CommanderUiTheme.Caption.fontSize = rightCaption.fontSize = captionSize;
         GUI.EndScrollView();
 
-        Rect zoomOut = new(rect.xMax - 78f, rect.y + 6f, 26f, 22f);
-        if (GUI.Button(zoomOut, new GUIContent("-", "Zoom out (Ctrl+wheel)."), CommanderUiTheme.Button))
+        Rect zoomOut = new(rect.x + 8f, rect.yMax - 30f, 26f, 22f);
+        if (CommanderUiTheme.Press(zoomOut, new GUIContent("-", "Zoom out (Ctrl+wheel)."), CommanderUiTheme.Button))
         {
             SetZoom(treeZoom / 1.25f, Vector2.zero);
         }
 
-        if (GUI.Button(new Rect(zoomOut.xMax + 2f, zoomOut.y, 26f, 22f), new GUIContent("+", "Zoom in (Ctrl+wheel)."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(zoomOut.xMax + 2f, zoomOut.y, 26f, 22f), new GUIContent("+", "Zoom in (Ctrl+wheel)."), CommanderUiTheme.Button))
         {
             SetZoom(treeZoom * 1.25f, Vector2.zero);
         }
@@ -749,7 +751,7 @@ internal sealed class CommanderResearchUi
         }
 
         // Double-click researches or queues it; shift-click queues every level.
-        if (GUI.Button(rect, new GUIContent(string.Empty, HoverText(hq, tech, state)), GUIStyle.none))
+        if (CommanderUiTheme.Press(rect, new GUIContent(string.Empty, HoverText(hq, tech, state)), GUIStyle.none))
         {
             bool doubleClick = selected == tech && Time.unscaledTime - lastNodeClickAt < 0.35f;
             selected = tech;
@@ -765,7 +767,6 @@ internal sealed class CommanderResearchUi
     private void DrawDetail(Rect rect, FactionHQ? hq)
     {
         GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
-        CommanderUiTheme.DrawAccentLine(new Rect(rect.x, rect.y, rect.width, 2f));
         CommanderTech tech = selected;
         NodeState state = StateOf(hq, tech, out _);
         float cost = CommanderEconomyService.GetTechCost(hq, tech);
@@ -789,7 +790,7 @@ internal sealed class CommanderResearchUi
                 GUI.Label(button, "RESEARCHED", CommanderUiTheme.Header);
                 return;
             case NodeState.Active or NodeState.Queued:
-                if (GUI.Button(button, new GUIContent("CANCEL", "Takes it off the queue; its points go back to the pool."), CommanderUiTheme.Button))
+                if (CommanderUiTheme.Press(button, new GUIContent("CANCEL", "Takes it off the queue; its points go back to the pool."), CommanderUiTheme.Button))
                 {
                     service.CancelResearch(tech);
                 }
@@ -799,7 +800,7 @@ internal sealed class CommanderResearchUi
                 CommanderUiTheme.FitLabel(button, CommanderEconomyService.GetDoctrineBlock(hq, tech), CommanderUiTheme.WarningLabel);
                 return;
             case NodeState.Open when IsFree(hq, tech):
-                if (GUI.Button(button, new GUIContent("TAKE FREE", "Your founding pick: researched at once, no points."), CommanderUiTheme.PrimaryButton))
+                if (CommanderUiTheme.Press(button, new GUIContent("TAKE FREE", "Your founding pick: researched at once, no points."), CommanderUiTheme.PrimaryButton))
                 {
                     service.StartResearch(tech);
                 }
@@ -807,14 +808,14 @@ internal sealed class CommanderResearchUi
                 return;
             case NodeState.Open:
                 string label = CommanderEconomyService.GetTechMaxLevel(tech) > 1 ? $"RESEARCH L{level + 1}" : "RESEARCH";
-                if (GUI.Button(button, $"{label}  {CommanderEconomyService.PointsLabel(cost)}", CommanderUiTheme.PrimaryButton))
+                if (CommanderUiTheme.Press(button, $"{label}  {CommanderEconomyService.PointsLabel(cost)}", CommanderUiTheme.PrimaryButton))
                 {
                     service.StartResearch(tech, Event.current.shift);
                 }
 
                 return;
             default:
-                if (GUI.Button(button, new GUIContent("QUEUE", "Queues it with what it needs; it starts once that is done."), CommanderUiTheme.Button))
+                if (CommanderUiTheme.Press(button, new GUIContent("QUEUE", "Queues it with what it needs; it starts once that is done."), CommanderUiTheme.Button))
                 {
                     service.StartResearch(tech, Event.current.shift);
                 }
@@ -846,7 +847,7 @@ internal sealed class CommanderResearchUi
             string branchName = CommanderEconomyService.ResearchBranchNames[CommanderEconomyService.GetTechBranch(tech)];
             CommanderUiTheme.FitLineLabel(new Rect(row.x + 50f, row.y + 4f, textWidth, 20f), $"{CommanderEconomyService.GetTechName(tech).ToUpperInvariant()}   {branchName}", CommanderUiTheme.Label);
             CommanderUiTheme.FitLabel(new Rect(row.x + 50f, row.y + 24f, textWidth, row.height - 26f), CommanderEconomyService.GetTechEffect(tech), CommanderUiTheme.MutedLabel);
-            if (GUI.Button(new Rect(row.x, row.y, row.width - buttonWidth - 12f, row.height), GUIContent.none, GUIStyle.none))
+            if (CommanderUiTheme.Press(new Rect(row.x, row.y, row.width - buttonWidth - 12f, row.height), GUIContent.none, GUIStyle.none))
             {
                 selected = tech;
             }
@@ -866,7 +867,7 @@ internal sealed class CommanderResearchUi
             {
                 GUI.Label(button, $"READY IN {CommanderBuildTimes.Format(cooldown)}", CommanderUiTheme.Caption);
             }
-            else if (GUI.Button(button, new GUIContent("USE", block.Length > 0 ? block : "Fire it now."), CommanderUiTheme.PrimaryButton))
+            else if (CommanderUiTheme.Press(button, new GUIContent("USE", block.Length > 0 ? block : "Fire it now."), CommanderUiTheme.PrimaryButton))
             {
                 service.UseAbility(tech);
             }
@@ -883,11 +884,7 @@ internal sealed class CommanderResearchUi
         }
 
         Vector2 size = CommanderWindowScale.Size(WindowId, DefaultSize, MinSize);
-        windowRect = new Rect(
-            Mathf.Round((CommanderUiScale.Width - size.x) * 0.5f),
-            Mathf.Max(52f, Mathf.Round((CommanderUiScale.Height - size.y) * 0.5f)),
-            size.x,
-            size.y);
+        windowRect = CommanderPanelLayout.Left(size);
         positionInitialized = true;
     }
 }

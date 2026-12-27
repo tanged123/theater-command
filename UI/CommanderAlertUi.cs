@@ -4,8 +4,7 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// Movable toast window for combat alerts, parked in the top-right corner so it never covers
-/// the faction funds readout. Drawn whether or not RTS mode is active; clicking a toast
+/// Movable window for combat alerts, under the tactical map until the player drags it away. Drawn whether or not RTS mode is active; clicking a toast
 /// selects the unit and jumps the RTS camera to it.
 /// </summary>
 internal sealed class CommanderAlertUi
@@ -22,7 +21,7 @@ internal sealed class CommanderAlertUi
     private readonly CommanderSelectionService selectionService;
     private readonly System.Func<bool> commanderActive;
     private Rect windowRect;
-    private bool positionInitialized;
+    private bool moved;
     private CommanderAlertService.Alert? pendingDismiss;
 
     internal CommanderAlertUi(
@@ -47,7 +46,7 @@ internal sealed class CommanderAlertUi
 
     internal void ResetPosition()
     {
-        positionInitialized = false;
+        moved = false;
     }
 
     internal void Draw()
@@ -62,30 +61,25 @@ internal sealed class CommanderAlertUi
         Vector2 min = new(260f, 80f);
         float width = CommanderWindowScale.Size(WindowId, new Vector2(Mathf.Min(WindowWidth, CommanderUiScale.Width - 24f), 0f), min).x;
         float height = CommanderWindowScale.Size(WindowId, new Vector2(width, TitleHeight + 6f + MeasureToasts(width)), min).y;
-        if (!positionInitialized)
-        {
-            // Centred under the command bar: the tactical map owns the top-right corner.
-            windowRect = new Rect(Mathf.Round((CommanderUiScale.Width - width) * 0.5f), 88f, width, height);
-            positionInitialized = true;
-        }
-        else
-        {
-            windowRect.width = width;
-            windowRect.height = height;
-        }
-
+        windowRect = moved ? new Rect(windowRect.x, windowRect.y, width, height) : Docked(width, height);
         windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
+        Vector2 before = windowRect.position;
         windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "ALERTS");
+        moved |= windowRect.position != before;
     }
 
-    private static Color GetColor(CommanderAlertService.LogKind kind)
+    /// <summary>Under the map on the right, or at its place while the map is closed.</summary>
+    private static Rect Docked(float width, float height)
     {
-        return kind switch
+        if (CommanderTacticalMapService.Instance != null
+            && CommanderTacticalMapService.Instance.TryGetOpenMapRect(out Rect map)
+            && map.yMax + CommanderPanelLayout.Margin + height <= CommanderPanelLayout.Bottom)
         {
-            CommanderAlertService.LogKind.Kill => new Color(0.55f, 1f, 0.6f, 1f),
-            CommanderAlertService.LogKind.Arrival => new Color(0.6f, 0.85f, 1f, 1f),
-            _ => new Color(1f, 0.65f, 0.55f, 1f),
-        };
+            return new Rect(map.xMax - width, map.yMax + CommanderPanelLayout.Margin, width, height);
+        }
+
+        float right = CommanderUiScale.Width - CommanderPanelLayout.Margin;
+        return new Rect(right - width, CommanderPanelLayout.Top, width, height);
     }
 
     /// <summary>
@@ -119,10 +113,10 @@ internal sealed class CommanderAlertUi
             Rect rect = new(6f, y, windowRect.width - 12f, toastHeight);
             y += toastHeight + 4f;
 
-            Color previous = GUI.color;
-            GUI.color = GetColor(alert.Kind);
+            Color previous = GUI.contentColor;
+            GUI.contentColor = CommanderUiTheme.EventColor(alert.Kind);
             bool clicked = GUI.Button(rect, alert.Text, CommanderUiTheme.Toast);
-            GUI.color = previous;
+            GUI.contentColor = previous;
             if (!clicked)
             {
                 continue;

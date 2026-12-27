@@ -213,7 +213,7 @@ internal sealed class CommanderDraftUi
             service.Mine.Ready ? "Your army is locked in. Waiting for the other side." : "Pick your army before the battle starts.",
             CommanderUiTheme.MutedLabel);
         EventType activation = Event.current.type;
-        if (GUI.Button(new Rect(plate.xMax - 158f, plate.y + 14f, 144f, 42f), "OPEN DRAFT", CommanderUiTheme.PrimaryButton)
+        if (CommanderUiTheme.Press(new Rect(plate.xMax - 158f, plate.y + 14f, 144f, 42f), "OPEN DRAFT", CommanderUiTheme.PrimaryButton)
             && activation == EventType.MouseUp)
         {
             GUI.FocusControl(null);
@@ -241,7 +241,7 @@ internal sealed class CommanderDraftUi
         int count = service.GetCount(entry.Key);
         int room = service.GetRoomFor(entry);
         int step = Event.current.shift ? ShiftAddCount : 1;
-        if (count > 0 && GUI.Button(new Rect(card.xMax - 30f, card.y + 4f, 26f, 22f), new GUIContent("-", "Take one back. Shift takes five."), CommanderUiTheme.Button))
+        if (count > 0 && CommanderUiTheme.Press(new Rect(card.xMax - 30f, card.y + 4f, 26f, 22f), new GUIContent("-", "Take one back. Shift takes five."), CommanderUiTheme.Button))
         {
             service.Remove(entry, step);
         }
@@ -268,7 +268,7 @@ internal sealed class CommanderDraftUi
         pillRect = new Rect((CommanderUiScale.Width - width) * 0.5f, 48f, width, 34f);
         string clock = service.SecondsLeft >= 0f ? $"  |  {FormatClock(service.SecondsLeft)}" : string.Empty;
         string text = $"ARMY DRAFT  {Points(service.GetSpent())} / {Points(service.Budget)} PTS{clock}   OPEN";
-        if (GUI.Button(pillRect, text, service.Mine.Ready ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(pillRect, text, service.Mine.Ready ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
         {
             Show();
         }
@@ -289,7 +289,7 @@ internal sealed class CommanderDraftUi
                 HelpText) + 8f;
         }
 
-        if (GUI.Button(new Rect(width - 34f, 3f, 26f, 22f), new GUIContent("X", "Hide the draft. It stays open: bring it back from the DRAFT tab on the command bar."), CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(width - 34f, 3f, 26f, 22f), new GUIContent("X", "Hide the draft. It stays open: bring it back from the DRAFT tab on the command bar."), CommanderUiTheme.ChromeButton))
         {
             Hide();
             return;
@@ -340,7 +340,7 @@ internal sealed class CommanderDraftUi
         Rect budgetRect = new(width - 222f, y + 6f, 210f, 40f);
         if (service.CanChangeBudget)
         {
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 budgetRect,
                 new GUIContent($"BUDGET  {Points(service.Budget)}", "Cycle the points each side gets. Every side is fitted to the new budget and has to ready up again."),
                 CommanderUiTheme.Button))
@@ -362,7 +362,7 @@ internal sealed class CommanderDraftUi
             int count = group.HasValue ? groupCount[(int)group.Value] : groundUnits + airUnits;
             string label = count > 0 ? $"{GetGroupLabel(group)}   {count}" : GetGroupLabel(group);
             Rect rect = new(12f, y + (i * 34f), TabWidth, 30f);
-            if (GUI.Button(rect, label, tab == group ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(rect, label, tab == group ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
                 tab = group;
                 rosterScroll = Vector2.zero;
@@ -376,7 +376,7 @@ internal sealed class CommanderDraftUi
 
         float sortY = y + (Tabs.Length * 34f) + 10f;
         if (sortY + 30f <= y + height
-            && GUI.Button(
+            && CommanderUiTheme.Press(
                 new Rect(12f, sortY, TabWidth, 30f),
                 new GUIContent(sortByName ? "SORT: NAME" : "SORT: PRICE", "Order the roster by price or by name."),
                 CommanderUiTheme.Button))
@@ -523,7 +523,7 @@ internal sealed class CommanderDraftUi
             DrawSwatch(new Rect(4f, rowY + 5f, 3f, 16f), GetGroupColor(entry.Group));
             CommanderUiTheme.FitLabel(new Rect(12f, rowY + 2f, inner.width - 118f, 22f), $"{count} x {entry.Label}", CommanderUiTheme.Label);
             GUI.Label(new Rect(inner.width - 104f, rowY + 2f, 70f, 22f), Points(entry.Cost * count), CommanderUiTheme.MutedLabel);
-            if (GUI.Button(new Rect(inner.width - 30f, rowY + 1f, 26f, 24f), "-", CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(inner.width - 30f, rowY + 1f, 26f, 24f), "-", CommanderUiTheme.Button))
             {
                 service.Remove(entry, Event.current.shift ? ShiftAddCount : 1);
             }
@@ -551,7 +551,7 @@ internal sealed class CommanderDraftUi
         }
 
         GUI.enabled = enabled && editable && mine.Picks.Count > 0;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(12f, y, 130f, 40f),
             new GUIContent(clearArmed ? "CLEAR? CONFIRM" : "CLEAR", "Empty the whole draft. Click twice."),
             CommanderUiTheme.DangerButton))
@@ -569,7 +569,7 @@ internal sealed class CommanderDraftUi
         }
 
         GUI.enabled = enabled && editable && CommanderDraftService.HasLastDraft;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(150f, y, 130f, 40f),
             new GUIContent("LOAD LAST", "The army you took into your last draft battle, fitted to this budget."),
             CommanderUiTheme.Button))
@@ -578,7 +578,7 @@ internal sealed class CommanderDraftUi
         }
 
         GUI.enabled = enabled && editable && service.Budget - spent > 0f;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(288f, y, 150f, 40f),
             new GUIContent("AUTO-FILL", "Spend the points you have left the way the enemy commander drafts, keeping what you picked."),
             CommanderUiTheme.Button))
@@ -595,7 +595,7 @@ internal sealed class CommanderDraftUi
             : CommanderDraftService.IsSolo
                 ? "Lock in this army and start the battle."
                 : "Lock in this army. The battle starts when every side is ready, or when the clock runs out.";
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(width - 232f, y, 220f, 40f),
             new GUIContent(readyLabel, readyTip),
             mine.Ready ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))

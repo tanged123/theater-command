@@ -179,7 +179,7 @@ internal sealed partial class CommanderOverlayUi
                 "Settings are saved in the BepInEx configuration. RTS camera bindings are read only while RTS mode is active and do not alter aircraft controls. MATCH RULES change the game itself, not just the interface.") + 10f;
         }
 
-        if (GUI.Button(new Rect(settingsWindowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(settingsWindowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
         {
             settingsVisible = false;
             bindingCapture = null;
@@ -308,7 +308,7 @@ internal sealed partial class CommanderOverlayUi
 
     private void DrawSettingsTab(Rect rect, string label, int tab)
     {
-        if (GUI.Button(rect, label, settingsTab == tab ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        if (CommanderUiTheme.PressTab(rect, label, settingsTab == tab))
         {
             settingsTab = tab;
             settingsScroll = Vector2.zero;
@@ -400,7 +400,7 @@ internal sealed partial class CommanderOverlayUi
         bool wasEnabled = GUI.enabled;
         GUI.enabled = wasEnabled && !enemyLocked;
         const float DifficultyWidth = 230f;
-        bool enemyClicked = GUI.Button(
+        bool enemyClicked = CommanderUiTheme.Press(
             new Rect(24f, rulesY + 40f, settingsWindowRect.width - 56f - DifficultyWidth, 32f),
             buttonLabel,
             enemyMode > 0 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button);
@@ -412,7 +412,7 @@ internal sealed partial class CommanderOverlayUi
 
         // Not locked on Champions: the mission fixes the enemy's money, not how well it spends it.
         int difficulty = CommanderSettings.EnemyDifficulty;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(settingsWindowRect.width - 24f - DifficultyWidth, rulesY + 40f, DifficultyWidth, 32f),
             new GUIContent(
                 $"DIFFICULTY: {CommanderEnemyCommanderService.GetDifficultyLabel(difficulty)}",
@@ -436,7 +436,7 @@ internal sealed partial class CommanderOverlayUi
         GUI.Box(new Rect(12f, buildersY, settingsWindowRect.width - 24f, 118f), string.Empty, CommanderUiTheme.Panel);
         GUI.Label(new Rect(24f, buildersY + 10f, settingsWindowRect.width - 48f, 22f), "BUILDERS (HOST'S SETTING COUNTS)", CommanderUiTheme.Header);
         int repairMode = CommanderSettings.BuilderRepairMode;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(24f, buildersY + 40f, half, 32f),
             repairMode == 2 ? "REPAIR: OFF" : repairMode == 1 ? "REPAIR: NEAREST" : "REPAIR: PRIORITY",
             repairMode != 0 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -445,7 +445,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         bool stay = CommanderSettings.BuilderStayAfterBuild;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(32f + half, buildersY + 40f, half, 32f),
             stay ? "AFTER BUILD: STAY" : "AFTER BUILD: RETURN",
             stay ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -603,12 +603,12 @@ internal sealed partial class CommanderOverlayUi
         CommanderSettings.NightVisionFill = DrawCameraSlider(
             nightY + 184f, "Fill light", CommanderSettings.NightVisionFill, 0f, 1.5f, "0.00", string.Empty);
         string tintName = CommanderSettings.NightVisionTint switch { 1 => "White phosphor", 2 => "Full colour", _ => "Green phosphor" };
-        if (GUI.Button(new Rect(24f, nightY + 220f, width - 24f, 30f), "Tint: " + tintName, CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(24f, nightY + 220f, width - 24f, 30f), "Tint: " + tintName, CommanderUiTheme.Button))
         {
             CommanderSettings.NightVisionTint = (CommanderSettings.NightVisionTint + 1) % 3;
         }
 
-        if (GUI.Button(new Rect(24f, nightY + 258f, width - 24f, 30f), "RESET NIGHT VISION", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(24f, nightY + 258f, width - 24f, 30f), "RESET NIGHT VISION", CommanderUiTheme.Button))
         {
             CommanderSettings.EnhanceNightVision = true;
             CommanderSettings.NightVisionGain = 2.5f;
@@ -618,7 +618,7 @@ internal sealed partial class CommanderOverlayUi
             CommanderSettings.NightVisionTint = 2;
         }
 
-        if (GUI.Button(new Rect(24f, rowY + (rows * 36f) + 4f, width - 24f, 30f), "RESET COLOURS", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(24f, rowY + (rows * 36f) + 4f, width - 24f, 30f), "RESET COLOURS", CommanderUiTheme.Button))
         {
             CommanderSettings.AccentColor = CommanderSettings.DefaultAccentColor;
             CommanderSettings.BackgroundColor = CommanderSettings.DefaultBackgroundColor;
@@ -709,7 +709,7 @@ internal sealed partial class CommanderOverlayUi
             new Rect(28f, y + 352f, settingsWindowRect.width - 56f, 20f),
             $"{CommanderSettings.ToggleUi} cycles visible, RTS UI hidden, and all UI hidden.",
             CommanderUiTheme.MutedLabel);
-        if (GUI.Button(new Rect(28f, y + 376f, settingsWindowRect.width - 56f, 30f), "RESET UI LAYOUT", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(28f, y + 376f, settingsWindowRect.width - 56f, 30f), "RESET UI LAYOUT", CommanderUiTheme.Button))
         {
             ResetUiLayout();
         }
@@ -827,13 +827,13 @@ internal sealed partial class CommanderOverlayUi
             "open_research",
             "Opens or closes the RESEARCH tech tree. While placing a building the rotate key wins.");
 
-        if (GUI.Button(new Rect(left, y + 684f, columnWidth, 32f), "RESET CAMERA + WINDOWS", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(left, y + 684f, columnWidth, 32f), "RESET CAMERA + WINDOWS", CommanderUiTheme.Button))
         {
             ResetCameraBindings();
             bindingCapture = null;
         }
 
-        if (GUI.Button(new Rect(right, y + 684f, columnWidth, 32f), "RESET ACTIONS", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(right, y + 684f, columnWidth, 32f), "RESET ACTIONS", CommanderUiTheme.Button))
         {
             ResetActionBindings();
             bindingCapture = null;
@@ -845,7 +845,7 @@ internal sealed partial class CommanderOverlayUi
         float labelWidth = Mathf.Min(94f, rect.width * 0.36f);
         GUI.Label(new Rect(rect.x, rect.y, labelWidth, rect.height), new GUIContent(label, tooltip), CommanderUiTheme.Label);
         string buttonText = bindingCapture == binding ? "PRESS KEY..." : GetBinding(binding).ToString();
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(rect.x + labelWidth, rect.y, rect.width - labelWidth - 34f, rect.height),
             buttonText,
             bindingCapture == binding ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -853,7 +853,7 @@ internal sealed partial class CommanderOverlayUi
             bindingCapture = binding;
         }
 
-        if (GUI.Button(new Rect(rect.xMax - 28f, rect.y, 28f, rect.height), "X", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(rect.xMax - 28f, rect.y, 28f, rect.height), "X", CommanderUiTheme.Button))
         {
             SetBinding(binding, new KeyboardShortcut(KeyCode.None));
             bindingCapture = null;

@@ -232,7 +232,8 @@ internal sealed class CommanderModeController : MonoBehaviour
             samSiteAnalyzerService,
             samSiteService,
             economyService,
-            UnlockAdvancedFeatures));
+            UnlockAdvancedFeatures,
+            () => Deactivate("back to base button")));
 
         povCrewUi = new CommanderPovCrewUi(cameraFollowService);
         alertUi = new CommanderAlertUi(alertService, selectionService, () => IsActive);
@@ -264,7 +265,6 @@ internal sealed class CommanderModeController : MonoBehaviour
         }
 
         services.TickPersistent(CommanderFeatureGate.AdvancedFeaturesEnabled);
-        CommanderUnitPreview.Tick();
         if (IsInGame())
         {
             if (CommanderFeatureGate.AdvancedFeaturesEnabled)
@@ -497,7 +497,6 @@ internal sealed class CommanderModeController : MonoBehaviour
         boxSelectService?.Cancel();
         CommanderFeatureGate.ResetSession();
         CommanderNetwork.HostFeaturesUnlocked = false;
-        CommanderUnitPreview.Reset();
         services.ResetSession();
     }
 }

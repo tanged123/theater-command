@@ -7,8 +7,8 @@ namespace GroundControlRts;
 internal static class CommanderSettings
 {
     // Visuals. Defaults are the theme's own colours, so an untouched config looks as it always did.
-    internal static readonly Color DefaultAccentColor = new(0.40f, 0.78f, 0.60f, 1f);
-    internal static readonly Color DefaultBackgroundColor = new(0.085f, 0.098f, 0.110f, 1f);
+    internal static readonly Color DefaultAccentColor = new(0.949f, 0.757f, 0.306f, 1f);
+    internal static readonly Color DefaultBackgroundColor = new(0.086f, 0.086f, 0.110f, 1f);
 
     private static readonly Dictionary<string, ConfigEntryBase> Entries = new();
     private static ConfigFile? config;
@@ -87,11 +87,11 @@ internal static class CommanderSettings
     // Plain UI is the accessibility mode: opaque plates, solid edges, no fades or gradients.
     internal static bool PlainUi { get => Get("Visuals", "PlainUi", false); set => Set("Visuals", "PlainUi", value); }
 
-    // Theme colours live under new keys (was Visuals/AccentColor): BepInEx keeps an old value, and
-    // the 0.9 neon defaults would otherwise survive the move to the slate look.
-    internal static Color AccentColor { get => Get("Theme", "Accent", DefaultAccentColor); set => Set("Theme", "Accent", value); }
+    // The colours live under new keys (was Theme/Accent): BepInEx keeps an old value, and the green
+    // defaults of before would otherwise survive the move to NOWT's black and gold.
+    internal static Color AccentColor { get => Get("Look", "Accent", DefaultAccentColor); set => Set("Look", "Accent", value); }
 
-    internal static Color BackgroundColor { get => Get("Theme", "Background", DefaultBackgroundColor); set => Set("Theme", "Background", value); }
+    internal static Color BackgroundColor { get => Get("Look", "Background", DefaultBackgroundColor); set => Set("Look", "Background", value); }
 
     // The base game's night vision is one post-exposure gain driven by the mission's ambient light,
     // and at night it lands dark with every fire and lamp blooming over what little it revealed.

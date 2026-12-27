@@ -33,13 +33,15 @@ internal sealed class CommanderNavalPurchaseUi
 
     internal bool Visible { get; private set; }
 
+    internal Rect Area => CommanderWindowScale.Visual(WindowId, windowRect);
+
     private static GUIStyle RightCaption => rightCaption ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight };
 
     private static GUIStyle RightLabel => rightLabel ??= new GUIStyle(CommanderUiTheme.Label) { alignment = TextAnchor.MiddleRight, wordWrap = false };
 
     private static GUIStyle DescriptionStyle => descriptionStyle ??= new GUIStyle(CommanderUiTheme.MutedLabel) { alignment = TextAnchor.UpperLeft, clipping = TextClipping.Clip };
 
-    private static Vector2 DefaultSize => new(Mathf.Min(640f, CommanderUiScale.Width - 24f), Mathf.Min(680f, CommanderUiScale.Height - 64f));
+    private static Vector2 DefaultSize => CommanderPanelLayout.SideSize(640f);
 
     internal void Toggle()
     {
@@ -152,7 +154,7 @@ internal sealed class CommanderNavalPurchaseUi
                 "A naval dock unlocks all of this. Build one from the BUILD window on dry land at the water's edge, within the naval build radius of a base you hold; each of its three levels opens a heavier class of hull, and the enemy commander is on exactly the same ladder. Click a ship, then PURCHASE to queue it (Shift+click PURCHASE queues 5). Each hull takes a build time, longer for bigger ships (up to 3 minutes), counted down on its picture in the build queue; it is paid for when it launches, in the water beside the dock it was ordered at, and waits there for orders.");
         }
 
-        if (GUI.Button(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
         {
             Hide();
             return;
@@ -176,12 +178,12 @@ internal sealed class CommanderNavalPurchaseUi
         y += 24f;
 
         float half = (windowRect.width - 24f - 4f) / 2f;
-        if (GUI.Button(new Rect(12f, y, half, 28f), new GUIContent("SET RALLY", "Click, then click the water where this dock's new ships should gather. Each one gets its own berth, spaced so they never collide."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(12f, y, half, 28f), new GUIContent("SET RALLY", "Click, then click the water where this dock's new ships should gather. Each one gets its own berth, spaced so they never collide."), CommanderUiTheme.Button))
         {
             service.BeginRallySelection();
         }
 
-        if (GUI.Button(new Rect(16f + half, y, half, 28f), new GUIContent("CLEAR RALLY", "New ships wait beside the dock."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(16f + half, y, half, 28f), new GUIContent("CLEAR RALLY", "New ships wait beside the dock."), CommanderUiTheme.Button))
         {
             service.ClearRallyPoint();
         }
@@ -220,7 +222,7 @@ internal sealed class CommanderNavalPurchaseUi
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && selected != null && LockText(selected, dockLevel) == null;
         string purchase = selected != null ? $"PURCHASE   {PriceLabel(selected)}" : "NO SHIPS AVAILABLE";
-        if (GUI.Button(new Rect(12f, y, windowRect.width - 24f, 38f), new GUIContent(purchase, "Shift+click queues 5."), CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(new Rect(12f, y, windowRect.width - 24f, 38f), new GUIContent(purchase, "Shift+click queues 5."), CommanderUiTheme.PrimaryButton))
         {
             for (int n = Event.current.shift ? 5 : 1; n > 0; n--)
             {
@@ -246,7 +248,7 @@ internal sealed class CommanderNavalPurchaseUi
         GUI.Label(new Rect(rect.x + 10f, rect.y + 2f, 120f, 18f), "BUILD QUEUE", CommanderUiTheme.Caption);
         IReadOnlyList<ShipDefinition> queue = service.BuildQueue;
         const float clearWidth = 80f;
-        if (GUI.Button(new Rect(rect.xMax - clearWidth - 8f, rect.y + 6f, clearWidth, 24f), new GUIContent("CLEAR", "Empties the build queue and refunds every hull in it."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(rect.xMax - clearWidth - 8f, rect.y + 6f, clearWidth, 24f), new GUIContent("CLEAR", "Empties the build queue and refunds every hull in it."), CommanderUiTheme.Button))
         {
             service.ClearBuildQueue();
         }
@@ -380,7 +382,7 @@ internal sealed class CommanderNavalPurchaseUi
         GUI.EndScrollView();
     }
 
-    /// <summary>The hovered ship, or the selected one: its turning model, what it costs, and what it is.</summary>
+    /// <summary>The hovered ship, or the selected one: its icon, what it costs, and what it is.</summary>
     private void DrawDetail(Rect rect, int dockLevel)
     {
         GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
@@ -390,9 +392,9 @@ internal sealed class CommanderNavalPurchaseUi
             return;
         }
 
-        Rect model = new(rect.x + 1f, rect.y + 1f, rect.width - 2f, Mathf.Min(rect.width * 0.8f, rect.height - 60f));
-        CommanderUnitPreview.DrawLive(model, definition, 1);
-        float y = model.yMax + 4f;
+        Rect glyph = new(rect.x + 1f, rect.y + 1f, rect.width - 2f, Mathf.Min(84f, rect.height - 60f));
+        CommanderUnitGlyph.Draw(glyph, definition);
+        float y = glyph.yMax + 4f;
         float x = rect.x + 10f;
         float width = rect.width - 20f;
         CommanderUiTheme.FitLabel(new Rect(x, y, width, 22f), definition.unitName, CommanderUiTheme.Header);
@@ -421,7 +423,7 @@ internal sealed class CommanderNavalPurchaseUi
         }
 
         Vector2 size = CommanderWindowScale.Size(WindowId, DefaultSize, MinSize);
-        windowRect = new Rect(74f, Mathf.Max(12f, (CommanderUiScale.Height - size.y) * 0.5f), size.x, size.y);
+        windowRect = CommanderPanelLayout.Left(size);
         positionInitialized = true;
     }
 }

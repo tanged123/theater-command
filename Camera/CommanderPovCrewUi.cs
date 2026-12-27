@@ -63,7 +63,7 @@ internal sealed class CommanderPovCrewUi
             GUIStyle style = cameraFollowService.PovCrewIndex == i
                 ? CommanderUiTheme.SelectedButton
                 : CommanderUiTheme.Button;
-            if (GUI.Button(buttonRect, seat.Label, style))
+            if (CommanderUiTheme.Press(buttonRect, seat.Label, style))
             {
                 cameraFollowService.TryMoveToCrewPosition(i);
             }

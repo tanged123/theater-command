@@ -1,0 +1,173 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace GroundControlRts;
+
+/// <summary>
+/// The parts of the overlay that hold the panels together: one side panel at a time, the span left for
+/// the selection between that panel and the map, and the strip of keys along the bottom.
+/// </summary>
+internal sealed partial class CommanderOverlayUi
+{
+    private const float SelectionWidth = 860f;
+    private const float SelectionMinWidth = 680f;
+    private const float LeaveButtonWidth = 190f;
+
+    private static GUIStyle? keyCapStyle;
+
+    private readonly List<SidePanel> sidePanels = new();
+    private readonly Action leaveCommander;
+    private SidePanel? openSidePanel;
+    private Rect footerRect;
+
+    /// <summary>The key hints along the bottom, read live so a rebound key shows its new name.</summary>
+    private static IEnumerable<(string Key, string Action)> FooterHints()
+    {
+        yield return (CommanderSettings.OpenBuild.MainKey.ToString(), "BUILD");
+        yield return (CommanderSettings.OpenGroundUnits.MainKey.ToString(), "GROUND");
+        yield return (CommanderSettings.OpenAirCommand.MainKey.ToString(), "AIR");
+        yield return (CommanderSettings.StopOrder.MainKey.ToString(), "STOP");
+        yield return (CommanderSettings.CameraCenterFollow.MainKey.ToString(), "FOLLOW");
+        yield return (CommanderSettings.ToggleUi.MainKey.ToString(), "HIDE PANELS");
+    }
+
+    /// <summary>One key hint: the key in an outlined cap, what it does after it. Returns where the next one starts.</summary>
+    private static float DrawKeyHint(float x, Rect strip, string key, string action)
+    {
+        keyCapStyle ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } };
+        string cap = key.ToUpperInvariant();
+        float capWidth = Mathf.Max(22f, keyCapStyle.CalcSize(new GUIContent(cap)).x + 12f);
+        Rect box = new(x, strip.center.y - 10f, capWidth, 20f);
+        CommanderUiTheme.DrawOutline(box);
+        GUI.Label(box, cap, keyCapStyle);
+        float textWidth = CommanderUiTheme.Caption.CalcSize(new GUIContent(action)).x + 2f;
+        GUI.Label(new Rect(box.xMax + 7f, strip.y, textWidth, strip.height), action, CommanderUiTheme.Caption);
+        return box.xMax + 7f + textWidth + 20f;
+    }
+
+    private void RegisterSidePanels()
+    {
+        sidePanels.Add(new SidePanel(() => economyUi.Visible, economyUi.Close, () => economyUi.Area));
+        sidePanels.Add(new SidePanel(() => researchUi.Visible, researchUi.Hide, () => researchUi.Area));
+        sidePanels.Add(new SidePanel(() => depotUi.Visible, CloseDepot, () => depotUi.Area));
+        sidePanels.Add(new SidePanel(() => navalPurchaseUi.Visible, navalPurchaseUi.Hide, () => navalPurchaseUi.Area));
+        sidePanels.Add(new SidePanel(() => airCommandUi.Visible, airCommandUi.Hide, () => airCommandUi.Area));
+        sidePanels.Add(new SidePanel(() => supplyHeliUi.Visible, supplyHeliUi.Hide, () => supplyHeliUi.Area));
+        sidePanels.Add(new SidePanel(() => unitListUi.Visible, unitListUi.Hide, () => unitListUi.Area));
+        sidePanels.Add(new SidePanel(
+            () => baseSupplyWindowVisible,
+            () => baseSupplyWindowVisible = false,
+            () => CommanderWindowScale.Visual(BaseSupplyWindowId, baseSupplyWindowRect)));
+    }
+
+    /// <summary>The depot's window follows the selection, so closing it lets go of the depot too.</summary>
+    private void CloseDepot()
+    {
+        selectionService.DeselectAll();
+        depotUi.Reset();
+    }
+
+    /// <summary>The side panels share one place: opening one closes the one that was open.</summary>
+    private void KeepOneSidePanel()
+    {
+        SidePanel? opened = null;
+        for (int i = 0; i < sidePanels.Count; i++)
+        {
+            if (sidePanels[i].IsOpen() && sidePanels[i] != openSidePanel)
+            {
+                opened = sidePanels[i];
+            }
+        }
+
+        if (opened != null)
+        {
+            openSidePanel = opened;
+            for (int i = 0; i < sidePanels.Count; i++)
+            {
+                if (sidePanels[i] != opened && sidePanels[i].IsOpen())
+                {
+                    sidePanels[i].Close();
+                }
+            }
+        }
+        else if (openSidePanel?.IsOpen() == false)
+        {
+            openSidePanel = null;
+        }
+    }
+
+    /// <summary>The selection stands between the open side panel and the map, as wide as they leave it.</summary>
+    private Rect PlaceSelection(float height)
+    {
+        float left = 0f;
+        if (openSidePanel != null)
+        {
+            Rect panel = openSidePanel.Area();
+            if (panel.center.x < CommanderUiScale.Width * 0.5f)
+            {
+                left = panel.xMax;
+            }
+        }
+
+        float right = CommanderUiScale.Width;
+        if (CommanderTacticalMapService.Instance != null
+            && CommanderTacticalMapService.Instance.TryGetOpenMapRect(out Rect map)
+            && map.center.x > CommanderUiScale.Width * 0.5f
+            && map.yMax > CommanderPanelLayout.Bottom - height)
+        {
+            right = map.x;
+        }
+
+        float minimum = Mathf.Min(SelectionMinWidth, CommanderUiScale.Width - (CommanderPanelLayout.Margin * 2f));
+        (float x, float width) = CommanderPanelLayout.Between(left, right, SelectionWidth, minimum);
+        return new Rect(x, CommanderPanelLayout.Bottom - height, width, height);
+    }
+
+    private void DrawFooter()
+    {
+        footerRect = new Rect(
+            0f,
+            CommanderUiScale.Height - CommanderPanelLayout.BottomStripHeight,
+            CommanderUiScale.Width,
+            CommanderPanelLayout.BottomStripHeight);
+        CommanderUiTheme.DrawStrip(footerRect, lineOnTop: true);
+        Rect leave = new(CommanderPanelLayout.Margin, footerRect.y + 6f, LeaveButtonWidth, footerRect.height - 12f);
+        if (CommanderUiTheme.Press(
+            leave,
+            new GUIContent("‹ BACK TO BASE", $"Leaves the command view ({CommanderSettings.ToggleCommander})."),
+            CommanderUiTheme.Button))
+        {
+            leaveCommander();
+            return;
+        }
+
+        if (Event.current.type != EventType.Repaint)
+        {
+            return;
+        }
+
+        float x = leave.xMax + 28f;
+        foreach ((string key, string action) in FooterHints())
+        {
+            x = DrawKeyHint(x, footerRect, key, action);
+        }
+    }
+
+    /// <summary>A panel that opens down the left side of the screen.</summary>
+    private sealed class SidePanel
+    {
+        internal SidePanel(Func<bool> isOpen, Action close, Func<Rect> area)
+        {
+            IsOpen = isOpen;
+            Close = close;
+            Area = area;
+        }
+
+        internal Func<bool> IsOpen { get; }
+
+        internal Action Close { get; }
+
+        internal Func<Rect> Area { get; }
+    }
+}

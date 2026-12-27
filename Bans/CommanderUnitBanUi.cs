@@ -160,7 +160,7 @@ internal sealed class CommanderUnitBanUi
             service.Mine.Ready ? "Your bans are locked in. Waiting for the others." : "Vote your bans. Nothing spawns until they lock.",
             CommanderUiTheme.MutedLabel);
         EventType activation = Event.current.type;
-        if (GUI.Button(new Rect(plate.xMax - 158f, plate.y + 14f, 144f, 42f), "OPEN BANS", CommanderUiTheme.PrimaryButton)
+        if (CommanderUiTheme.Press(new Rect(plate.xMax - 158f, plate.y + 14f, 144f, 42f), "OPEN BANS", CommanderUiTheme.PrimaryButton)
             && activation == EventType.MouseUp)
         {
             GUI.FocusControl(null);
@@ -263,7 +263,7 @@ internal sealed class CommanderUnitBanUi
 
             DrawSwatch(new Rect(x, y + 5f, 3f, 16f), KindColors[CommanderUnitBanService.KindOf(definition)]);
             CommanderUiTheme.FitLabel(new Rect(x + 8f, y + 2f, width - 44f, 22f), CommanderUnitBanService.GetLabel(definition), CommanderUiTheme.Label);
-            if (GUI.Button(new Rect(x + width - 28f, y + 1f, 26f, 24f), new GUIContent("-", "Take this vote back."), CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(x + width - 28f, y + 1f, 26f, 24f), new GUIContent("-", "Take this vote back."), CommanderUiTheme.Button))
             {
                 service.Toggle(definition);
             }
@@ -306,7 +306,7 @@ internal sealed class CommanderUnitBanUi
         bool enabled = GUI.enabled;
         bool ready = service.Mine.Ready;
         GUI.enabled = enabled && service.Mine.Keys.Count > 0;
-        if (GUI.Button(new Rect(12f, y, 130f, 40f), new GUIContent("CLEAR", "Take back every vote."), CommanderUiTheme.DangerButton))
+        if (CommanderUiTheme.Press(new Rect(12f, y, 130f, 40f), new GUIContent("CLEAR", "Take back every vote."), CommanderUiTheme.DangerButton))
         {
             service.Clear();
         }
@@ -319,7 +319,7 @@ internal sealed class CommanderUnitBanUi
             : ready
                 ? "Unlock your votes to change them."
                 : "Lock in your votes. The bans lock when every player is ready, or when the clock runs out.";
-        if (GUI.Button(new Rect(width - 232f, y, 220f, 40f), new GUIContent(label, tip), ready ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(new Rect(width - 232f, y, 220f, 40f), new GUIContent(label, tip), ready ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
         {
             service.ToggleReady();
         }
@@ -330,7 +330,7 @@ internal sealed class CommanderUnitBanUi
         float width = 360f;
         pillRect = new Rect((CommanderUiScale.Width - width) * 0.5f, 48f, width, 34f);
         string clock = service.SecondsLeft >= 0f ? $"  |  {FormatClock(service.SecondsLeft)}" : string.Empty;
-        if (GUI.Button(pillRect, $"UNIT BANS  {service.Mine.Keys.Count} / {service.MaxBans}{clock}   OPEN", service.Mine.Ready ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(pillRect, $"UNIT BANS  {service.Mine.Keys.Count} / {service.MaxBans}{clock}   OPEN", service.Mine.Ready ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
         {
             Show();
         }
@@ -346,7 +346,7 @@ internal sealed class CommanderUnitBanUi
             y += CommanderUiTheme.DrawHelpOverlay(new Rect(12f, 36f, width - 24f, 90f), HelpText) + 8f;
         }
 
-        if (GUI.Button(new Rect(width - 34f, 3f, 26f, 22f), new GUIContent("X", "Hide the vote. It stays open: bring it back from the pill at the top of the screen."), CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(width - 34f, 3f, 26f, 22f), new GUIContent("X", "Hide the vote. It stays open: bring it back from the pill at the top of the screen."), CommanderUiTheme.ChromeButton))
         {
             Hide();
             return;
@@ -373,7 +373,7 @@ internal sealed class CommanderUnitBanUi
         for (int i = 0; i < TabLabels.Length; i++)
         {
             Rect rect = new(12f, y + (i * 34f), TabWidth, 30f);
-            if (GUI.Button(rect, TabLabels[i], tab == i ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(rect, TabLabels[i], tab == i ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
                 tab = i;
                 rosterScroll = Vector2.zero;

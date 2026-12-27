@@ -360,7 +360,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
             if (!DynamicMap.mapMaximized)
             {
                 Rect launcher = new(CommanderUiScale.Width - 86f, TacticalMapMargin, 74f, 38f);
-                if (GUI.Button(launcher, "MAP", CommanderUiTheme.Button))
+                if (CommanderUiTheme.Press(launcher, "MAP", CommanderUiTheme.Button))
                 {
                     Open();
                 }
@@ -371,7 +371,6 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
 
         Rect header = new(mapWindowRect.x, mapWindowRect.y, mapWindowRect.width, HeaderHeight);
         GUI.Box(header, string.Empty, CommanderUiTheme.Panel);
-        CommanderUiTheme.DrawAccentLine(new Rect(header.x, header.y, header.width, 2f));
         GUI.Label(new Rect(header.x + 12f, header.y + 3f, 60f, 24f), "MAP", CommanderUiTheme.Header);
         bool oldEnabled = GUI.enabled;
         float buttonWidth = mapWidth >= WideHeaderWidth ? 80f : 66f;
@@ -425,12 +424,12 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         }
 
         GUI.enabled = oldEnabled;
-        if (GUI.Button(new Rect(header.xMax - 60f, header.y + 3f, 26f, 24f), "?", CommanderUiTheme.HelpButton))
+        if (CommanderUiTheme.Press(new Rect(header.xMax - 60f, header.y + 3f, 26f, 24f), "?", CommanderUiTheme.HelpButton))
         {
             helpVisible = !helpVisible;
         }
 
-        if (GUI.Button(new Rect(header.xMax - 30f, header.y + 3f, 26f, 24f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(header.xMax - 30f, header.y + 3f, 26f, 24f), "X", CommanderUiTheme.ChromeButton))
         {
             Close();
             return;

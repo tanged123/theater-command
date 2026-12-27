@@ -44,7 +44,7 @@ internal sealed partial class CommanderAirCommandUi
 
     private void DrawMissionWindow(int windowId)
     {
-        if (GUI.Button(new Rect(missionWindowRect.width - 30f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(missionWindowRect.width - 30f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
         {
             MissionsVisible = false;
             return;
@@ -93,7 +93,7 @@ internal sealed partial class CommanderAirCommandUi
         {
             Aircraft aircraft = missionAircraft[i];
             float rowY = 2f + (i * 58f);
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(2f, rowY, inner.width - 204f, 52f),
                 service.GetMissionAircraftLabel(aircraft),
                 service.IsMissionAircraftSelected(aircraft) ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -102,7 +102,7 @@ internal sealed partial class CommanderAirCommandUi
             }
 
             GUI.enabled = oldEnabled && !service.AwaitingAreaSelection;
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(inner.width - 198f, rowY, 50f, 52f),
                 new GUIContent("AREA", "Click a new centre for this aircraft's mission area."),
                 CommanderUiTheme.Button))
@@ -111,7 +111,7 @@ internal sealed partial class CommanderAirCommandUi
             }
 
             // Same name as the selection bar's button for the same order: land, refuel, rearm, go back out.
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(inner.width - 144f, rowY, 72f, 52f),
                 new GUIContent("RESUPPLY", "Lands at the nearest field you hold, refuels and rearms from its depots, then flies back to this mission."),
                 CommanderUiTheme.Button))
@@ -119,7 +119,7 @@ internal sealed partial class CommanderAirCommandUi
                 service.RequestReturnToBase(aircraft);
             }
 
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(inner.width - 68f, rowY, 66f, 52f),
                 new GUIContent("RESERVE", "Lands at the nearest field you hold, where the crew ejects and the aircraft goes back into reserve, ready to launch again."),
                 CommanderUiTheme.Button))
@@ -136,7 +136,7 @@ internal sealed partial class CommanderAirCommandUi
         {
             Aircraft aircraft = idleAircraft[i];
             float rowY = idleTop + (i * 42f);
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(2f, rowY, inner.width - 70f, 36f),
                 CommanderGameAccess.GetUnitLabel(aircraft),
                 CommanderUiTheme.Button))
@@ -146,7 +146,7 @@ internal sealed partial class CommanderAirCommandUi
             }
 
             GUI.enabled = oldEnabled && !service.AwaitingAreaSelection;
-            if (GUI.Button(new Rect(inner.width - 66f, rowY, 64f, 36f), "TASK", CommanderUiTheme.PrimaryButton))
+            if (CommanderUiTheme.Press(new Rect(inner.width - 66f, rowY, 64f, 36f), "TASK", CommanderUiTheme.PrimaryButton))
             {
                 service.BeginAdoption(aircraft);
             }
@@ -200,7 +200,7 @@ internal sealed partial class CommanderAirCommandUi
         {
             CommanderAirCommandService.AirCommandMode mode = TaskModes[i];
             Rect cell = new(20f + ((i % columns) * (cellWidth + 4f)), y + ((i / columns) * 30f), cellWidth, 26f);
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 cell,
                 CommanderAirCommandService.GetModeShortLabel(mode),
                 mode == current ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button)
@@ -243,7 +243,7 @@ internal sealed partial class CommanderAirCommandUi
             CommanderUiTheme.Header);
         y += 36f;
 
-        if (GUI.Button(new Rect(20f, y, width - 40f, 32f), "MOVE AREA CENTER", CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(new Rect(20f, y, width - 40f, 32f), "MOVE AREA CENTER", CommanderUiTheme.PrimaryButton))
         {
             service.BeginMissionAreaEdit(aircraft);
         }
@@ -262,7 +262,7 @@ internal sealed partial class CommanderAirCommandUi
         int current = System.Array.IndexOf(TaskModes, mode);
         const string taskTooltip = "Click to change what TASK gives an aircraft. AREA and RADAR then ask you to place a circle; "
             + "AUTOPILOT hands it to the game's AI; STANDBY lands it at its nearest field.";
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(10f, y, missionWindowRect.width - 20f, 32f),
             new GUIContent($"TASK AS:  {CommanderAirCommandService.GetModeShortLabel(mode)}   >", taskTooltip),
             CommanderUiTheme.Button))

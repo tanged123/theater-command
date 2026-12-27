@@ -73,6 +73,8 @@ internal sealed partial class CommanderAirCommandUi
 
     internal bool Visible { get; private set; }
 
+    internal Rect Area => CommanderWindowScale.Visual(WindowId, windowRect);
+
     /// <summary>The TRANSPORT button's handoff: cargo runs have their own planner (SUPPLY RUN), and
     /// the overlay that owns both windows supplies how to open it on an airframe.</summary>
     internal System.Action<AircraftDefinition?>? OpenTransport { get; set; }
@@ -196,11 +198,11 @@ internal sealed partial class CommanderAirCommandUi
             WindowId,
             new Vector2(
                 Mathf.Min(760f, CommanderUiScale.Width - 390f),
-                Mathf.Min(IsStretched ? 900f : Mathf.Max(760f, requiredHeight), (CommanderUiScale.Height - 60f) / CommanderWindowScale.Get(WindowId))),
+                Mathf.Min(IsStretched ? 900f : Mathf.Max(760f, requiredHeight), CommanderPanelLayout.Height / CommanderWindowScale.Get(WindowId))),
             MinSize);
         if (!positionInitialized)
         {
-            windowRect = new Rect(12f, 52f, size.x, size.y);
+            windowRect = CommanderPanelLayout.Left(size);
             positionInitialized = true;
         }
         else
@@ -299,7 +301,7 @@ internal sealed partial class CommanderAirCommandUi
     {
         hoverTooltip = string.Empty;
         CommanderUiTheme.DrawHelpButton(windowRect.width, ref helpVisible);
-        if (GUI.Button(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
         {
             if (service.AwaitingAreaSelection)
             {
@@ -350,7 +352,7 @@ internal sealed partial class CommanderAirCommandUi
                 $"ARMING {service.GetHangarFilterLabel()}",
                 CommanderUiTheme.Header);
             GUI.enabled = oldEnabled && interactive;
-            if (GUI.Button(new Rect(innerWidth - 142f, y + 3f, 122f, 24f), "ALL AIRBASES", CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(innerWidth - 142f, y + 3f, 122f, 24f), "ALL AIRBASES", CommanderUiTheme.Button))
             {
                 service.SetHangarFilter(null);
             }
@@ -410,7 +412,7 @@ internal sealed partial class CommanderAirCommandUi
         GUI.enabled = oldEnabled;
 
         // The number the player is actually deciding on, right above the button that spends it.
-        GUI.Label(new Rect(12f, y, contentWidth, 22f), service.GetLaunchCostLabel(), CommanderUiTheme.Header);
+        GUI.Label(new Rect(12f, y, contentWidth, 22f), service.GetLaunchCostLabel(), CommanderUiTheme.Figure);
         y += 24f;
 
         // Loadout versus mission, and whether the depots can pay for the launch. A warning, not a
@@ -422,7 +424,7 @@ internal sealed partial class CommanderAirCommandUi
         }
 
         GUI.enabled = oldEnabled && (service.AwaitingAreaSelection || (interactive && service.CanLaunchSelected));
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(12f, y, contentWidth, 38f),
             GetLaunchButtonLabel(),
             service.AwaitingAreaSelection ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
@@ -481,7 +483,7 @@ internal sealed partial class CommanderAirCommandUi
 
     /// <summary>
     /// Step one. Everything else in the window depends on what is picked here, so the pick is shown
-    /// large beside the list as a turning model.
+    /// with its icon beside the list.
     /// </summary>
     private float DrawAircraftSection(float y, float width, float height)
     {
@@ -507,7 +509,7 @@ internal sealed partial class CommanderAirCommandUi
             }
 
             Rect picture = new(row.x + 2f, row.y + 2f, (row.height - 4f) * 1.5f, row.height - 4f);
-            CommanderUnitPreview.DrawStill(picture, option.Definition);
+            CommanderUnitGlyph.Draw(picture, option.Definition);
             string[] lines = CommanderAirCommandService.GetOptionLabel(option).Split('\n');
             float textX = picture.xMax + 10f;
             GUI.Label(new Rect(textX, row.y + 6f, row.xMax - textX - 8f, 22f), lines[0], CommanderUiTheme.Label);
@@ -532,11 +534,11 @@ internal sealed partial class CommanderAirCommandUi
         if (service.SelectedOptionIndex >= 0 && service.SelectedOptionIndex < service.Options.Count)
         {
             CommanderAirCommandService.AirMissionOption picked = service.Options[service.SelectedOptionIndex];
-            CommanderUnitPreview.DrawLive(new Rect(preview.x + 1f, preview.y + 1f, preview.width - 2f, preview.height - 30f), picked.Definition, 2);
+            CommanderUnitGlyph.Draw(new Rect(preview.x + 1f, preview.y + 1f, preview.width - 2f, preview.height - 30f), picked.Definition);
             CommanderUiTheme.FitLabel(
                 new Rect(preview.x + 10f, preview.yMax - 28f, preview.width - 20f, 22f),
                 CommanderAirCommandService.GetOptionLabel(picked).Split('\n')[0],
-                CommanderUiTheme.Header);
+                CommanderUiTheme.Figure);
         }
 
         return y + height + 8f;
@@ -589,7 +591,7 @@ internal sealed partial class CommanderAirCommandUi
 
         // Not a mode: cargo runs and pilot rescue have their own planner, and this is the door to it.
         Rect transportRect = new(24f + (quarter * 3f), y, quarter - 4f, 36f);
-        if (GUI.Button(transportRect, "TRANSPORT", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(transportRect, "TRANSPORT", CommanderUiTheme.Button))
         {
             OpenTransport?.Invoke(service.SelectedOption?.Definition);
         }
@@ -634,7 +636,7 @@ internal sealed partial class CommanderAirCommandUi
             CommanderUiTheme.FitLabel(
                 new Rect(altitudePanel.x + 210f + sliderWidth, altitudePanel.y + 8f, 100f, 24f),
                 CommanderAirCommandService.FormatTargetAltitude(service.SelectedTargetAltitude),
-                CommanderUiTheme.Header);
+                CommanderUiTheme.Figure);
             GUI.enabled = oldEnabled;
             y += 46f;
         }
@@ -649,7 +651,7 @@ internal sealed partial class CommanderAirCommandUi
             service.StepMissionRadius(radiusDelta);
         }
 
-        CommanderUiTheme.FitLabel(new Rect(radiusPanel.x + 210f + sliderWidth, radiusPanel.y + 8f, 100f, 24f), $"{service.SelectedMissionRadiusKm:0} km", CommanderUiTheme.Header);
+        CommanderUiTheme.FitLabel(new Rect(radiusPanel.x + 210f + sliderWidth, radiusPanel.y + 8f, 100f, 24f), $"{service.SelectedMissionRadiusKm:0} km", CommanderUiTheme.Figure);
         GUI.enabled = oldEnabled;
         y += 46f;
 
@@ -688,19 +690,19 @@ internal sealed partial class CommanderAirCommandUi
 
         float half = (width - 6f) / 2f;
         bool presets = !service.AdvancedLoadout;
-        if (GUI.Button(
+        if (CommanderUiTheme.PressTab(
             new Rect(12f, y, half, 26f),
             new GUIContent($"PRESETS ({service.Presets.Count})", "One click. The mission picks the best one until you choose."),
-            presets ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            presets))
         {
             service.SetAdvancedLoadout(false);
             presetScroll = Vector2.zero;
         }
 
-        if (GUI.Button(
+        if (CommanderUiTheme.PressTab(
             new Rect(18f + half, y, half, 26f),
             new GUIContent("PYLONS", "Choose stores and cargo for each bay. Start from a TRANSPORT preset, then pick payloads by name."),
-            !presets ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            !presets))
         {
             service.SetAdvancedLoadout(true);
             pylonScroll = Vector2.zero;
@@ -740,7 +742,7 @@ internal sealed partial class CommanderAirCommandUi
         for (int i = 0; i < service.Airbases.Count; i++)
         {
             CommanderAirCommandService.AirbaseOption airbase = service.Airbases[i];
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(2f, 2f + (i * 40f), view.width - 24f, 34f),
                 CommanderAirCommandService.GetAirbaseLabel(airbase),
                 i == service.SelectedAirbaseIndex ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -773,7 +775,7 @@ internal sealed partial class CommanderAirCommandUi
         string description)
     {
         Rect rect = new(x, y, width - 4f, 36f);
-        if (GUI.Button(rect, label, selected ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(rect, label, selected ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             service.SelectMode(selected ? CommanderAirCommandService.AirCommandMode.Standby : mode);
             openHardpointGroup = -1;
@@ -830,7 +832,7 @@ internal sealed partial class CommanderAirCommandUi
         string description)
     {
         Rect rect = new(x, y, width - 4f, 36f);
-        if (GUI.Button(rect, label, service.SelectedMode == mode ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(rect, label, service.SelectedMode == mode ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             service.SelectMode(mode);
             openHardpointGroup = -1;

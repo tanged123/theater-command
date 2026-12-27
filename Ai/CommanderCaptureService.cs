@@ -2278,7 +2278,8 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
             else if (grip < LosingWarnGrip && warnedLosing.Add(airbase))
             {
                 CommanderAlertService.Instance?.NotifyCapture(
-                    $"{GetAirbaseLabel(airbase).ToUpperInvariant()} IS BEING CAPTURED");
+                    $"{GetAirbaseLabel(airbase).ToUpperInvariant()} IS BEING CAPTURED",
+                    CommanderAlertService.LogKind.Setback);
             }
         }
     }

@@ -30,7 +30,6 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
 
     /// <summary>What the altitude row adds to the bar: its 20 px less the gap above the order row.</summary>
     private const float AltitudeRowHeight = 12f;
-    private const float PortraitSize = 176f;
 
     private readonly CommanderSelectionService selectionService;
     private readonly CommanderMoveService moveService;
@@ -116,7 +115,6 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
     private Rect panelRect;
     private Rect baseSupplyWindowRect;
     private Rect selectionBarRect;
-    private Rect selectionPortraitRect;
     private int chipRevision = -1;
     private int chipCount = -1;
     private Vector2 shortcutScroll;
@@ -157,7 +155,8 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         CommanderSamSiteAnalyzerService samSiteAnalyzerService,
         CommanderSamSiteService samSiteService,
         CommanderEconomyService economyService,
-        Action unlockAdvancedFeatures)
+        Action unlockAdvancedFeatures,
+        Action leaveCommander)
     {
         Instance = this;
         this.selectionService = selectionService;
@@ -173,6 +172,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         this.samSiteService = samSiteService;
         this.economyService = economyService;
         this.unlockAdvancedFeatures = unlockAdvancedFeatures;
+        this.leaveCommander = leaveCommander;
         supplyHeliUi = new CommanderSupplyHeliUi(supplyHeliService);
         airCommandUi = new CommanderAirCommandUi(airCommandService);
         airCommandUi.OpenTransport = definition =>
@@ -201,6 +201,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
             supplyHeliService,
             samSiteAnalyzerService,
             samSiteService);
+        RegisterSidePanels();
     }
 
     internal static CommanderOverlayUi? Instance { get; private set; }
@@ -295,11 +296,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         if (!positionsInitialized)
         {
             panelRect = new Rect(12f, TopBarHeight + 12f, 420f, panelContentHeight);
-            baseSupplyWindowRect = new Rect(
-                Mathf.Max(12f, (CommanderUiScale.Width * 0.5f) - 230f),
-                Mathf.Max(58f, CommanderUiScale.Height * 0.28f),
-                460f,
-                Mathf.Min(420f, CommanderUiScale.Height - 24f));
+            baseSupplyWindowRect = CommanderPanelLayout.Left(CommanderPanelLayout.SideSize(460f));
             pinnedWindowRect = new Rect(
                 Mathf.Max(12f, CommanderUiScale.Width - 354f),
                 Mathf.Clamp((CommanderUiScale.Height * 0.66f) - 170f, 58f, CommanderUiScale.Height - 352f),
@@ -329,7 +326,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         }
 
         panelRect.size = CommanderWindowScale.Size(WindowId, new Vector2(420f, panelRect.height), new Vector2(320f, 200f));
-        baseSupplyWindowRect.size = CommanderWindowScale.Size(BaseSupplyWindowId, new Vector2(460f, Mathf.Min(420f, CommanderUiScale.Height - 24f)), new Vector2(340f, 220f));
+        baseSupplyWindowRect.size = CommanderWindowScale.Size(BaseSupplyWindowId, CommanderPanelLayout.SideSize(460f), new Vector2(340f, 220f));
         pinnedWindowRect.size = CommanderWindowScale.Size(PinnedWindowId, new Vector2(342f, 340f), new Vector2(240f, 160f));
         settingsWindowRect.size = CommanderWindowScale.Size(SettingsWindowId, settingsWindowRect.size, new Vector2(480f, 360f));
         panelRect = CommanderWindowScale.Clamp(WindowId, panelRect);
@@ -369,19 +366,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
                 : 74f + LoadoutHeight + supplyHeight + structureHeight + hangarHeight + depotHeight + cargoRunHeight + slingHeight)
             + (HasAltitudeRow ? AltitudeRowHeight : 0f)
             + 44f;
-        selectionBarRect = new Rect(
-            Mathf.Max(12f, (CommanderUiScale.Width - 680f) * 0.5f),
-            CommanderUiScale.Height - 84f - selectionBarHeight,
-            Mathf.Min(680f, CommanderUiScale.Width - 24f),
-            selectionBarHeight);
-
-        // The portrait stands to the left of the bar, and the pair is centred together.
-        selectionBarRect.x += (PortraitSize + 6f) * 0.5f;
-        selectionPortraitRect = new Rect(
-            selectionBarRect.x - PortraitSize - 6f,
-            selectionBarRect.yMax - Mathf.Min(PortraitSize, selectionBarRect.height),
-            PortraitSize,
-            Mathf.Min(PortraitSize, selectionBarRect.height));
+        selectionBarRect = PlaceSelection(selectionBarHeight);
         selectionMoreRect = new Rect(selectionBarRect.x, selectionBarRect.y - 46f, selectionBarRect.width, 42f);
         if (showUnitListUi)
         {
@@ -400,6 +385,8 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
             navalPurchaseUi.TrackDock(economyService.IsBuiltNavalDock(focused)
                 && CommanderGameAccess.IsFriendlyUnit(focused, CommanderGameAccess.GetLocalHq()) ? focused : null);
         }
+
+        KeepOneSidePanel();
     }
 
     internal bool ContainsScreenPoint(Vector2 screenPoint)
@@ -421,19 +408,21 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         {
             return (advanced && showAirCommandUi && airCommandUi.ContainsScreenPoint(screenPoint))
                 || topBarRect.Contains(guiPoint)
+                || footerRect.Contains(guiPoint)
                 || (advanced && baseSupplyWindowVisible && CommanderWindowScale.Visual(BaseSupplyWindowId, baseSupplyWindowRect).Contains(guiPoint))
-                || (showSelectionBar && selectionService.SelectedUnits.Count > 0 && (selectionBarRect.Contains(selectionPoint) || selectionPortraitRect.Contains(selectionPoint)))
+                || (showSelectionBar && selectionService.SelectedUnits.Count > 0 && selectionBarRect.Contains(selectionPoint))
                 || (showSelectionBar && selectionMoreVisible && selectionService.SelectedUnits.Count > 0 && selectionMoreRect.Contains(selectionPoint))
                 || (settingsVisible && CommanderWindowScale.Visual(SettingsWindowId, settingsWindowRect).Contains(guiPoint));
         }
 
-        return CommanderAlertUi.Instance?.ContainsScreenPoint(screenPoint) == true
+        return footerRect.Contains(guiPoint)
+            || CommanderAlertUi.Instance?.ContainsScreenPoint(screenPoint) == true
             || CommanderTutorialUi.Instance?.ContainsScreenPoint(screenPoint) == true
             || topBarRect.Contains(guiPoint)
             || DiplomacyContains(guiPoint)
             || (panelVisible && CommanderWindowScale.Visual(WindowId, panelRect).Contains(guiPoint))
             || (advanced && baseSupplyWindowVisible && CommanderWindowScale.Visual(BaseSupplyWindowId, baseSupplyWindowRect).Contains(guiPoint))
-            || (showSelectionBar && selectionService.SelectedUnits.Count > 0 && (selectionBarRect.Contains(selectionPoint) || selectionPortraitRect.Contains(selectionPoint)))
+            || (showSelectionBar && selectionService.SelectedUnits.Count > 0 && selectionBarRect.Contains(selectionPoint))
             || (showSelectionBar && selectionHelpVisible && selectionService.SelectedUnits.Count > 0 && selectionHelpRect.Contains(selectionPoint))
             || (showSelectionBar && selectionMoreVisible && selectionService.SelectedUnits.Count > 0 && selectionMoreRect.Contains(selectionPoint))
             || (PinnedListEnabled && showPinnedUnits && HasPinEntries && (pinnedLauncherRect.Contains(guiPoint) || (pinnedWindowVisible && CommanderWindowScale.Visual(PinnedWindowId, pinnedWindowRect).Contains(guiPoint))))
@@ -456,7 +445,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         float centerY = CommanderUiScale.Height * 0.5f;
         launcherRect = new Rect(10f, centerY - 42f, 52f, 84f);
         EventType activationEvent = Event.current.type;
-        if (GUI.Button(launcherRect, "CMD", CommanderUiTheme.PrimaryButton)
+        if (CommanderUiTheme.Press(launcherRect, "CMD", CommanderUiTheme.PrimaryButton)
             && activationEvent == EventType.MouseUp)
         {
             GUI.FocusControl(null);
@@ -489,6 +478,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
 
         // Drawn before the Air Command early-out: the balance is what the player spends in that window.
         DrawTopBar();
+        DrawFooter();
 
         // Before the Air Command early-out, for the same reason the funds box is: the window a
         // refusal came from is usually the window that is covering the screen.
@@ -552,7 +542,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
 
         if (PinnedListEnabled && showPinnedUnits && HasPinEntries)
         {
-            if (GUI.Button(pinnedLauncherRect, pinnedWindowVisible ? "PINS <" : "PINS >", CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(pinnedLauncherRect, pinnedWindowVisible ? "PINS <" : "PINS >", CommanderUiTheme.Button))
             {
                 pinnedWindowVisible = !pinnedWindowVisible;
             }

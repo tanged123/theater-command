@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## Theater Command 0.9.0
+
+- The windows look like NOWT's: its two fonts, colours, buttons, tabs and cut corners.
+- Windows open on the left, one at a time. The map and the alerts stay on the right, and the selection box sits between them at the bottom.
+- A bar at the bottom names the keys that work right now and leads back to the base.
+- A unit is shown by its map symbol. The rendered 3D picture is gone: it painted some aircraft wrongly and cost frame time.
+- Good news, such as a captured base, is green. Only warnings and losses are red.
+
 ## Theater Command 0.8.1
 
 - A commander with $10b or more raises an army and attacks from its home base. Before, it bought no tanks until it held a base within 70 km of the enemy by road, and on a big map a side with $50b waited thirteen minutes for that.

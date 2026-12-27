@@ -4,31 +4,42 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// Central IMGUI look for every Commander surface, modelled on the base game's own menus rather
-/// than on a HUD overlay: solid slate plates with a 1px edge, a lighter header strip under a thin
-/// accent line, the game's own fonts (Brass Mono for titles and figures, Barlow for everything a
-/// player reads), and colour only where it means something: green to confirm, red to destroy,
-/// the accent for whatever is switched on.
+/// Central IMGUI look for every Commander surface, made to sit beside NOWT's menus: near-black boxes
+/// with a 1px grey line, wide-set Michroma titles, condensed text, and one gold accent. Gold is what
+/// is switched on (a line and gold text) or what goes ahead (solid gold, dark text); red destroys;
+/// everything else is grey and white. Without its own fonts it falls back to the game's (Brass Mono
+/// for titles, Barlow for text), at the sizes those need.
 /// </summary>
 internal static class CommanderUiTheme
 {
     internal const float CardGap = 6f;
     private const float MinCardWidth = 150f;
 
-    /// <summary>Fixed pixel rows at the top of the window texture: accent line, title band and its divider.</summary>
+    /// <summary>The smallest size the wide title font still reads at.</summary>
+    private const int SmallestTitle = 8;
+
+    /// <summary>Fixed pixel rows at the top of the window texture: title band and its divider.</summary>
     private const int TitleBand = 28;
+
+    /// <summary>How much of a main panel's bottom right corner is cut off, in texture pixels.</summary>
+    private const int Corner = 12;
 
     /// <summary>Every texture and the skin this theme made, destroyed on a rebuild.</summary>
     private static readonly List<Object> Owned = new();
 
     // Fixed text colours. The player picks the accent and the plate; text is not themable,
     // because coloured body text on a coloured plate is the first thing that stops reading.
-    private static readonly Color TextColor = new(0.91f, 0.93f, 0.94f, 1f);
-    private static readonly Color MutedText = new(0.60f, 0.65f, 0.69f, 1f);
+    // They are the colours of NOWT's menus: names and values, sentences, small labels, danger.
+    private static readonly Color TextColor = Color.white;
+    private static readonly Color SentenceText = new(0.706f, 0.722f, 0.741f, 1f);
+    private static readonly Color MutedText = new(0.549f, 0.565f, 0.588f, 1f);
+    private static readonly Color DangerText = new(0.878f, 0.416f, 0.227f, 1f);
+    private static readonly Color GoodText = new(0.561f, 1f, 0.643f, 1f);
+    private static readonly Color DarkText = new(0.07f, 0.06f, 0.03f, 1f);
     private static readonly Color GreenFill = new(0.15f, 0.40f, 0.29f, 1f);
     private static readonly Color GreenEdge = new(0.34f, 0.68f, 0.51f, 1f);
-    private static readonly Color RedFill = new(0.38f, 0.10f, 0.11f, 1f);
-    private static readonly Color RedEdge = new(0.80f, 0.33f, 0.33f, 1f);
+    private static readonly Color RedFill = new(0.20f, 0.09f, 0.06f, 1f);
+    private static readonly Color RedEdge = new(0.878f, 0.416f, 0.227f, 1f);
 
     private static Color neon;
     private static Color background;
@@ -42,16 +53,19 @@ internal static class CommanderUiTheme
     private static GUISkin? baseSkin;
     private static Font? titleFont;
     private static Font? bodyFont;
+    private static bool ownFonts;
     private static float nextFontProbe;
 
     private static Texture2D? windowTexture;
     private static Texture2D? panelTexture;
+    private static Texture2D? cutPanelTexture;
     private static Texture2D? insetTexture;
     private static Texture2D? buttonTexture;
     private static Texture2D? buttonHoverTexture;
     private static Texture2D? buttonActiveTexture;
     private static Texture2D? primaryTexture;
     private static Texture2D? primaryHoverTexture;
+    private static Texture2D? goodTexture;
     private static Texture2D? selectedTexture;
     private static Texture2D? dangerTexture;
     private static Texture2D? dangerHoverTexture;
@@ -65,6 +79,9 @@ internal static class CommanderUiTheme
     internal static GUIStyle Window { get; private set; } = null!;
 
     internal static GUIStyle Panel { get; private set; } = null!;
+
+    /// <summary>A free-standing panel: <see cref="Panel"/> with the bottom right corner cut, like every window.</summary>
+    internal static GUIStyle CutPanel { get; private set; } = null!;
 
     /// <summary>A recessed well: lists, readouts and previews sit in one of these.</summary>
     internal static GUIStyle Inset { get; private set; } = null!;
@@ -95,6 +112,11 @@ internal static class CommanderUiTheme
     internal static GUIStyle Figure { get; private set; } = null!;
 
     internal static GUIStyle Money { get; private set; } = null!;
+
+    /// <summary>A tab of the command bar: text alone, gold while its window is open.</summary>
+    internal static GUIStyle Tab { get; private set; } = null!;
+
+    internal static GUIStyle OpenTab { get; private set; } = null!;
 
     internal static GUIStyle HelpButton { get; private set; } = null!;
 
@@ -172,17 +194,19 @@ internal static class CommanderUiTheme
         plain = CommanderSettings.PlainUi;
         neon = Opaque(CommanderSettings.AccentColor);
         background = Opaque(CommanderSettings.BackgroundColor);
-        edge = plain ? Color.Lerp(TextColor, background, 0.35f) : Lift(background, 0.20f);
+        edge = plain ? Color.Lerp(TextColor, background, 0.35f) : Lift(background, 0.15f);
 
         windowTexture = MakeWindowSlice();
-        panelTexture = MakeSlice(Alpha(Lift(background, 0.035f), 0.96f), Lift(background, 0.13f));
-        insetTexture = MakeSlice(Alpha(Lift(background, -0.03f), 0.96f), Lift(background, 0.08f));
-        toastTexture = MakeSlice(Alpha(Lift(background, 0.03f), 0.96f), edge);
-        buttonTexture = MakeSlice(Lift(background, 0.09f), Lift(background, 0.19f));
-        buttonHoverTexture = MakeSlice(Lift(background, 0.16f), Lift(background, 0.34f));
-        buttonActiveTexture = MakeSlice(Lift(background, 0.05f), neon);
-        primaryTexture = MakeSlice(GreenFill, GreenEdge);
-        primaryHoverTexture = MakeSlice(Color.Lerp(GreenFill, GreenEdge, 0.35f), Color.Lerp(GreenEdge, Color.white, 0.3f));
+        panelTexture = MakeSlice(Alpha(background, 0.96f), edge);
+        cutPanelTexture = MakeCutSlice(Alpha(background, 0.96f));
+        insetTexture = MakeSlice(Alpha(Lift(background, -0.035f), 0.96f), Lift(background, 0.10f));
+        toastTexture = MakeSlice(Alpha(background, 0.96f), edge);
+        buttonTexture = MakeSlice(Lift(background, 0.02f), Lift(background, 0.20f));
+        buttonHoverTexture = MakeSlice(Lift(background, 0.07f), Lift(background, 0.55f));
+        buttonActiveTexture = MakeSlice(background, neon);
+        primaryTexture = MakeSlice(neon, neon);
+        primaryHoverTexture = MakeSlice(Color.Lerp(neon, Color.white, 0.3f), Color.Lerp(neon, Color.white, 0.6f));
+        goodTexture = MakeSlice(GreenFill, GreenEdge);
         selectedTexture = MakeSelectedSlice();
         dangerTexture = MakeSlice(RedFill, Color.Lerp(RedFill, RedEdge, 0.6f));
         dangerHoverTexture = MakeSlice(Color.Lerp(RedFill, RedEdge, 0.35f), RedEdge);
@@ -192,15 +216,20 @@ internal static class CommanderUiTheme
         toggleOnTexture = MakeSlice(Shade(0.45f), neon, 16);
         borderTexture = MakeSlice(neon, neon, 2);
 
-        // Plain text is one size up; more than that overflows the fixed-height rows.
+        // Plain text is one size up; more than that overflows the fixed-height rows. The mod's own
+        // fonts need other sizes for the same room: the text is narrow, the titles are wide.
         int bump = plain ? 1 : 0;
+        int text = (ownFonts ? 15 : 13) + bump;
+        int heading = (ownFonts ? 10 : 13) + bump;
+        int caption = (ownFonts ? 9 : 11) + bump;
         Color muted = plain ? Color.Lerp(MutedText, TextColor, 0.5f) : MutedText;
+        Color sentence = plain ? TextColor : SentenceText;
         Font? title = titleFont != null ? titleFont : bodyFont;
 
         Label = new GUIStyle(baseSkin.label)
         {
             font = bodyFont,
-            fontSize = 13 + bump,
+            fontSize = text,
             normal = { textColor = TextColor },
             wordWrap = true,
             alignment = TextAnchor.MiddleLeft,
@@ -209,41 +238,42 @@ internal static class CommanderUiTheme
         // Barlow drops its word spaces below 13 px ("Clickavehicle"), so nothing reads smaller.
         MutedLabel = new GUIStyle(Label)
         {
-            fontSize = 13 + bump,
-            normal = { textColor = muted },
+            fontSize = text,
+            normal = { textColor = sentence },
         };
         WarningLabel = new GUIStyle(Label)
         {
-            fontSize = 13 + bump,
+            fontSize = text,
             normal = { textColor = new Color(1f, 0.74f, 0.32f, 1f) },
         };
         Header = new GUIStyle(Label)
         {
             font = title,
-            fontSize = 13 + bump,
-            normal = { textColor = TextColor },
+            fontSize = heading,
+            normal = { textColor = Color.white },
             alignment = TextAnchor.MiddleLeft,
         };
         Caption = new GUIStyle(Header)
         {
-            fontSize = 11 + bump,
+            fontSize = caption,
             wordWrap = false,
             normal = { textColor = muted },
         };
         Figure = new GUIStyle(Header)
         {
-            fontSize = 17 + bump,
+            font = ownFonts ? bodyFont : title,
+            fontSize = (ownFonts ? 19 : 17) + bump,
             wordWrap = false,
         };
         Window = new GUIStyle(baseSkin.window)
         {
             font = title,
-            normal = { background = windowTexture, textColor = TextColor },
-            onNormal = { background = windowTexture, textColor = TextColor },
+            normal = { background = windowTexture, textColor = Color.white },
+            onNormal = { background = windowTexture, textColor = Color.white },
             contentOffset = Vector2.zero,
-            border = new RectOffset(Edge, Edge, TitleBand + 1, Edge),
+            border = new RectOffset(Edge, Corner + 1, TitleBand + 1, Corner + 1),
             padding = new RectOffset(12, 10, 8, 10),
-            fontSize = 13 + bump,
+            fontSize = heading,
             fontStyle = FontStyle.Normal,
             alignment = TextAnchor.UpperLeft,
         };
@@ -253,6 +283,11 @@ internal static class CommanderUiTheme
             normal = { background = panelTexture, textColor = TextColor },
             border = EdgeOffset(),
             padding = new RectOffset(8, 8, 8, 8),
+        };
+        CutPanel = new GUIStyle(Panel)
+        {
+            normal = { background = cutPanelTexture, textColor = TextColor },
+            border = new RectOffset(Edge, Corner + 1, Edge, Corner + 1),
         };
         Inset = new GUIStyle(Panel)
         {
@@ -267,29 +302,28 @@ internal static class CommanderUiTheme
             focused = { background = buttonTexture, textColor = TextColor },
             border = EdgeOffset(),
             padding = new RectOffset(8, 8, 4, 4),
-            fontSize = 13 + bump,
+            fontSize = text,
             alignment = TextAnchor.MiddleCenter,
             wordWrap = true,
         };
         PrimaryButton = new GUIStyle(Button)
         {
-            normal = { background = primaryTexture, textColor = Color.white },
-            hover = { background = primaryHoverTexture, textColor = Color.white },
-            focused = { background = primaryTexture, textColor = Color.white },
+            normal = { background = primaryTexture, textColor = DarkText },
+            hover = { background = primaryHoverTexture, textColor = DarkText },
+            focused = { background = primaryTexture, textColor = DarkText },
         };
         DangerButton = new GUIStyle(Button)
         {
-            normal = { background = dangerTexture, textColor = new Color(1f, 0.88f, 0.86f) },
+            normal = { background = dangerTexture, textColor = RedEdge },
             hover = { background = dangerHoverTexture, textColor = Color.white },
             active = { background = dangerHoverTexture, textColor = Color.white },
-            focused = { background = dangerTexture, textColor = new Color(1f, 0.88f, 0.86f) },
+            focused = { background = dangerTexture, textColor = RedEdge },
         };
         SelectedButton = new GUIStyle(Button)
         {
-            normal = { background = selectedTexture, textColor = Color.white },
-            hover = { background = selectedTexture, textColor = Color.white },
-            focused = { background = selectedTexture, textColor = Color.white },
-            border = new RectOffset(Edge, Edge, Edge, 2),
+            normal = { background = selectedTexture, textColor = neon },
+            hover = { background = selectedTexture, textColor = neon },
+            focused = { background = selectedTexture, textColor = neon },
         };
         ChromeButton = new GUIStyle(Button)
         {
@@ -298,6 +332,7 @@ internal static class CommanderUiTheme
             hover = { background = chromeHoverTexture, textColor = Color.white },
             active = { background = chromeHoverTexture, textColor = Color.white },
             focused = { background = null, textColor = muted },
+            fontSize = heading,
             padding = new RectOffset(0, 0, 0, 0),
         };
         Toast = new GUIStyle(Button)
@@ -307,6 +342,8 @@ internal static class CommanderUiTheme
             active = { background = toastTexture, textColor = Color.white },
             focused = { background = toastTexture, textColor = Color.white },
             border = EdgeOffset(),
+            padding = new RectOffset(10, 10, 4, 4),
+            alignment = TextAnchor.MiddleLeft,
         };
         Alert = new GUIStyle(Label)
         {
@@ -316,8 +353,20 @@ internal static class CommanderUiTheme
             fontSize = 17 + bump,
             alignment = TextAnchor.MiddleCenter,
         };
-        GoodAlert = new GUIStyle(Alert) { normal = { background = primaryTexture, textColor = Color.white } };
+        GoodAlert = new GUIStyle(Alert) { normal = { background = goodTexture, textColor = Color.white } };
         HelpButton = new GUIStyle(ChromeButton);
+        Tab = new GUIStyle(ChromeButton)
+        {
+            hover = { background = null, textColor = Color.white },
+            active = { background = null, textColor = neon },
+            wordWrap = false,
+        };
+        OpenTab = new GUIStyle(Tab)
+        {
+            normal = { background = null, textColor = neon },
+            hover = { background = null, textColor = neon },
+            focused = { background = null, textColor = neon },
+        };
 
         // No plate of its own: Check draws the box, centred on the row, and this is the label.
         Toggle = new GUIStyle(baseSkin.toggle)
@@ -334,13 +383,13 @@ internal static class CommanderUiTheme
             padding = new RectOffset(30, 6, 2, 2),
             contentOffset = Vector2.zero,
             alignment = TextAnchor.MiddleLeft,
-            fontSize = 13 + bump,
+            fontSize = text,
             wordWrap = true,
         };
         WorldLabel = new GUIStyle(baseSkin.label)
         {
-            font = title,
-            fontSize = 11 + bump,
+            font = ownFonts ? bodyFont : title,
+            fontSize = (ownFonts ? 14 : 11) + bump,
             alignment = TextAnchor.MiddleCenter,
             wordWrap = false,
             padding = new RectOffset(0, 0, 0, 0),
@@ -348,8 +397,8 @@ internal static class CommanderUiTheme
         };
         Money = new GUIStyle(Panel)
         {
-            font = title,
-            fontSize = 15 + bump,
+            font = ownFonts ? bodyFont : title,
+            fontSize = (ownFonts ? 17 : 15) + bump,
             alignment = TextAnchor.MiddleCenter,
 
             // Panel's 8-unit padding leaves no room for the digits in the 22-unit rows this sits in.
@@ -366,9 +415,9 @@ internal static class CommanderUiTheme
     {
         const float top = 48f;
         rect.width = Mathf.Min(rect.width, Mathf.Max(160f, CommanderUiScale.Width - (margin * 2f)));
-        rect.height = Mathf.Min(rect.height, Mathf.Max(120f, CommanderUiScale.Height - top - margin));
+        rect.height = Mathf.Min(rect.height, Mathf.Max(120f, CommanderPanelLayout.Bottom - top));
         rect.x = Mathf.Clamp(rect.x, margin, Mathf.Max(margin, CommanderUiScale.Width - rect.width - margin));
-        rect.y = Mathf.Clamp(rect.y, top, Mathf.Max(top, CommanderUiScale.Height - rect.height - margin));
+        rect.y = Mathf.Clamp(rect.y, top, Mathf.Max(top, CommanderPanelLayout.Bottom - rect.height));
         return rect;
     }
 
@@ -405,15 +454,15 @@ internal static class CommanderUiTheme
         return (width - (CardGap * (columns - 1))) / columns;
     }
 
-    /// <summary>A card's height follows its width, so a wider window gives bigger pictures and not
-    /// stretched cards. <see cref="DrawCard"/> keeps 42 of it for the name and price.</summary>
+    /// <summary>A card's height follows its width, so a wider window does not
+    /// stretch it. <see cref="DrawCard"/> keeps 42 of it for the name and price.</summary>
     internal static float CardHeight(float cardWidth)
     {
-        return Mathf.Clamp((cardWidth * 0.55f) + 42f, 124f, 200f);
+        return Mathf.Clamp((cardWidth * 0.32f) + 42f, 96f, 132f);
     }
 
     /// <summary>
-    /// A purchase card: the unit's picture, its name, a price line in the title font and a small
+    /// A purchase card: the unit's icon, its name, a price line in the title font and a small
     /// corner tag. <paramref name="lockText"/> dims the card and says why it cannot be had;
     /// <paramref name="selected"/> lights it. Returns true on a click anywhere on the card.
     /// </summary>
@@ -423,7 +472,7 @@ internal static class CommanderUiTheme
         bool hovered = rect.Contains(Event.current.mousePosition) && GUI.enabled;
         GUI.Box(rect, string.Empty, selected ? SelectedButton : Inset);
         Rect picture = new(rect.x + 1f, rect.y + 1f, rect.width - 2f, rect.height - 42f);
-        CommanderUnitPreview.DrawStill(picture, definition);
+        CommanderUnitGlyph.Draw(picture, definition);
         if (hovered && !selected)
         {
             Color previous = GUI.color;
@@ -446,7 +495,7 @@ internal static class CommanderUiTheme
         }
 
         FitLabel(new Rect(rect.x + 8f, rect.yMax - 40f, rect.width - 16f, 20f), title, Label);
-        GUI.Label(new Rect(rect.x + 8f, rect.yMax - 21f, rect.width - 16f, 18f), price, Header);
+        FitLineLabel(new Rect(rect.x + 8f, rect.yMax - 21f, rect.width - 16f, 18f), price, ownFonts ? Label : Header);
         if (!string.IsNullOrEmpty(lockText) || !GUI.enabled)
         {
             Color previous = GUI.color;
@@ -471,6 +520,18 @@ internal static class CommanderUiTheme
         return fraction > 0.6f ? new Color(0.36f, 0.76f, 0.52f, 1f)
             : fraction > 0.3f ? new Color(0.92f, 0.70f, 0.28f, 1f)
             : new Color(0.88f, 0.32f, 0.30f, 1f);
+    }
+
+    /// <summary>The colour of a line in the alerts and the battle log: red is bad, green is good, gold asks for something.</summary>
+    internal static Color EventColor(CommanderAlertService.LogKind kind)
+    {
+        return kind switch
+        {
+            CommanderAlertService.LogKind.Attack or CommanderAlertService.LogKind.Loss or CommanderAlertService.LogKind.Setback => DangerText,
+            CommanderAlertService.LogKind.Kill or CommanderAlertService.LogKind.Gain => GoodText,
+            CommanderAlertService.LogKind.Supply => neon,
+            _ => TextColor,
+        };
     }
 
     internal static void DrawFrame(Rect rect, float thickness = 2f)
@@ -533,14 +594,30 @@ internal static class CommanderUiTheme
         GUI.color = previous;
     }
 
-    /// <summary>The accent line that tops every window, for plates that are not windows.</summary>
+    /// <summary>A gold line, for what is on or being dragged.</summary>
     internal static void DrawAccentLine(Rect rect)
     {
+        DrawFlat(rect, neon);
+    }
+
+    /// <summary>A light grey line, for marks that must be found but say nothing.</summary>
+    internal static void DrawQuietLine(Rect rect)
+    {
+        DrawFlat(rect, Lift(background, 0.35f));
+    }
+
+    /// <summary>A black strip along the top or bottom of the screen, with a line on its inner side.</summary>
+    internal static void DrawStrip(Rect rect, bool lineOnTop = false)
+    {
+        DrawFlat(rect, plain ? background : Alpha(background, 0.96f));
+        DrawFlat(new Rect(rect.x, lineOnTop ? rect.y : rect.yMax - 1f, rect.width, 1f), edge);
+    }
+
+    /// <summary>A size meant for the game's title font, brought to the width the mod's own takes.</summary>
+    internal static int TitleSize(int size)
+    {
         Ensure();
-        Color previous = GUI.color;
-        GUI.color = neon;
-        GUI.DrawTexture(rect, Texture2D.whiteTexture);
-        GUI.color = previous;
+        return ownFonts ? Mathf.RoundToInt(size * 0.75f) : size;
     }
 
     /// <summary>Hairline separator.</summary>
@@ -746,6 +823,11 @@ internal static class CommanderUiTheme
     /// <summary>Button at the largest font size whose label still fits <paramref name="rect"/>.</summary>
     internal static bool FitButton(Rect rect, GUIContent content, GUIStyle style)
     {
+        if (IsAction(content.text, style))
+        {
+            return Press(rect, content, style);
+        }
+
         int restore = Shrink(style, rect, content);
         bool clicked = GUI.Button(rect, content, style);
         style.fontSize = restore;
@@ -759,6 +841,11 @@ internal static class CommanderUiTheme
     internal static bool FitWordButton(Rect rect, GUIContent content, GUIStyle style)
     {
         Ensure();
+        if (IsAction(content.text, style))
+        {
+            return Press(rect, content, style);
+        }
+
         int restore = style.fontSize;
         bool wrap = style.wordWrap;
         style.wordWrap = false;
@@ -771,6 +858,65 @@ internal static class CommanderUiTheme
         style.fontSize = restore;
         style.wordWrap = wrap;
         return clicked;
+    }
+
+    /// <summary>
+    /// A button that does something, its words in the title font like NOWT's. Words too long for the
+    /// button get smaller, and go back to the narrow text font before they get too small to read.
+    /// Buttons that carry a unit's name use <see cref="GUI"/>'s own, because names are text.
+    /// </summary>
+    internal static bool Press(Rect rect, GUIContent content, GUIStyle style)
+    {
+        Ensure();
+        if (Event.current.type != EventType.Repaint || !IsAction(content.text, style))
+        {
+            return GUI.Button(rect, content, style);
+        }
+
+        Font? font = style.font;
+        int size = style.fontSize;
+        bool wrap = style.wordWrap;
+        style.font = titleFont;
+        style.wordWrap = false;
+        style.fontSize = Header.fontSize;
+        while (style.fontSize > SmallestTitle && style.CalcSize(content).x > rect.width)
+        {
+            style.fontSize--;
+        }
+
+        if (style.CalcSize(content).x > rect.width)
+        {
+            style.font = font;
+            style.fontSize = size;
+            while (style.fontSize > 9 && style.CalcSize(content).x > rect.width)
+            {
+                style.fontSize--;
+            }
+        }
+
+        bool clicked = GUI.Button(rect, content, style);
+        style.font = font;
+        style.fontSize = size;
+        style.wordWrap = wrap;
+        return clicked;
+    }
+
+    /// <summary>A tab inside a panel: text alone, gold over a gold line while it is the open one.</summary>
+    internal static bool PressTab(Rect rect, GUIContent content, bool open)
+    {
+        bool clicked = Press(rect, content, open ? OpenTab : Tab);
+        DrawFlat(new Rect(rect.x, rect.yMax - (open ? 2f : 1f), rect.width, open ? 2f : 1f), open ? neon : edge);
+        return clicked;
+    }
+
+    internal static bool PressTab(Rect rect, string text, bool open)
+    {
+        return PressTab(rect, new GUIContent(text), open);
+    }
+
+    internal static bool Press(Rect rect, string text, GUIStyle style)
+    {
+        return Press(rect, new GUIContent(text), style);
     }
 
     /// <summary>
@@ -812,6 +958,15 @@ internal static class CommanderUiTheme
         GUI.Label(new Rect(rect.x + 10f, rect.y + 7f, rect.width - 20f, rect.height - 14f), text, Label);
     }
 
+    private static void DrawFlat(Rect rect, Color colour)
+    {
+        Ensure();
+        Color previous = GUI.color;
+        GUI.color = colour;
+        GUI.DrawTexture(rect, Texture2D.whiteTexture);
+        GUI.color = previous;
+    }
+
     /// <summary>A world label cut short with dots until it is at most <paramref name="width"/> wide.</summary>
     private static string ShortenLabel(string label, float width)
     {
@@ -822,6 +977,26 @@ internal static class CommanderUiTheme
         }
 
         return fitted;
+    }
+
+    /// <summary>One line of capitals on a plated button, while the mod's own fonts are loaded.</summary>
+    private static bool IsAction(string text, GUIStyle style)
+    {
+        if (!ownFonts || string.IsNullOrEmpty(text)
+            || (style != Button && style != PrimaryButton && style != DangerButton && style != SelectedButton))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (char.IsLower(text[i]) || text[i] == '\n')
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -909,6 +1084,19 @@ internal static class CommanderUiTheme
 
     private static bool FindFonts()
     {
+        if (!ownFonts && CommanderFonts.TryLoad(out Font? wide, out Font? text))
+        {
+            ownFonts = true;
+            titleFont = wide;
+            bodyFont = text;
+            return true;
+        }
+
+        if (ownFonts)
+        {
+            return false;
+        }
+
         Font[] fonts = Resources.FindObjectsOfTypeAll<Font>();
         for (int i = 0; i < fonts.Length; i++)
         {
@@ -992,40 +1180,23 @@ internal static class CommanderUiTheme
         return Finish(texture);
     }
 
-    /// <summary>On-state plate: the accent washed into the button, with a lit bottom rule.</summary>
+    /// <summary>On-state plate: a gold line round a faint wash of it. The text goes gold as well.</summary>
     private static Texture2D MakeSelectedSlice()
     {
-        const int width = 6;
-        const int height = 8;
-        Color fill = Color.Lerp(Lift(background, 0.10f), neon, 0.26f);
-        Color side = Color.Lerp(Lift(background, 0.20f), neon, 0.50f);
-        fill.a = 1f;
-        side.a = 1f;
-        Texture2D texture = NewTexture(width, height);
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                bool onEdge = EdgeDistance(x, width) < Edge || height - 1 - y < Edge;
-                texture.SetPixel(x, y, y < 2 ? neon : onEdge ? side : fill);
-            }
-        }
-
-        return Finish(texture);
+        return MakeSlice(Color.Lerp(background, neon, 0.10f), neon);
     }
 
     /// <summary>
-    /// Window plate: a 2px accent line, the lighter title band, a divider, then the body, all
-    /// inside an edge. The top slice is fixed, the rest stretches.
+    /// Window plate: the black title band, a divider, then the body, all inside an edge. The top slice is fixed, the rest stretches.
     /// </summary>
     private static Texture2D MakeWindowSlice()
     {
         const int bodyHeight = 4;
-        int width = (Edge * 2) + 4;
-        int height = TitleBand + 1 + bodyHeight + Edge;
-        Color band = Lift(background, 0.07f);
-        Color body = Alpha(background, 0.95f);
-        Color divider = Lift(background, 0.17f);
+        int width = Edge + 4 + Corner + 1;
+        int height = TitleBand + 1 + bodyHeight + Corner + 1;
+        Color band = Alpha(Lift(background, 0.035f), 0.97f);
+        Color body = Alpha(background, 0.96f);
+        Color divider = edge;
         Texture2D texture = NewTexture(width, height);
         for (int y = 0; y < height; y++)
         {
@@ -1033,16 +1204,39 @@ internal static class CommanderUiTheme
             int fromTop = height - 1 - y;
             for (int x = 0; x < width; x++)
             {
-                Color colour = fromTop < 2 ? neon
-                    : fromTop < TitleBand ? band
+                Color colour = fromTop < TitleBand ? band
                     : fromTop == TitleBand ? divider
                     : body;
-                bool onEdge = fromTop >= 2 && (EdgeDistance(x, width) < Edge || y < Edge);
-                texture.SetPixel(x, y, onEdge ? edge : colour);
+                bool onEdge = EdgeDistance(x, width) < Edge || EdgeDistance(y, height) < Edge;
+                texture.SetPixel(x, y, CutCorner(x, y, width, onEdge ? edge : colour));
             }
         }
 
         return Finish(texture);
+    }
+
+    /// <summary>A flat plate with the bottom right corner cut, for panels without a title band.</summary>
+    private static Texture2D MakeCutSlice(Color fill)
+    {
+        int size = Edge + 4 + Corner + 1;
+        Texture2D texture = NewTexture(size, size);
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                bool onEdge = EdgeDistance(x, size) < Edge || EdgeDistance(y, size) < Edge;
+                texture.SetPixel(x, y, CutCorner(x, y, size, onEdge ? edge : fill));
+            }
+        }
+
+        return Finish(texture);
+    }
+
+    /// <summary>What the pixel is once the bottom right corner is cut: nothing beyond the cut, a line along it.</summary>
+    private static Color CutCorner(int x, int y, int width, Color colour)
+    {
+        int inside = width - 1 - x + y - Corner;
+        return inside < 0 ? Color.clear : inside < Edge ? edge : colour;
     }
 
     /// <summary>Distance in pixels to the nearer edge on this axis.</summary>

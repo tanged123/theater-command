@@ -396,7 +396,7 @@ internal sealed partial class CommanderEconomyService
         CommanderPlugin.Log.LogInfo(
             $"Champions: {localHq.faction.factionName} was dealt {label} out of {pool.Count} bases; "
                 + $"{built}/{ChampionKitKeys.Length} opening buildings placed, {roadside} depots beside a road.");
-        CommanderAlertService.Instance?.NotifyCapture($"YOUR BASE: {label.ToUpperInvariant()}");
+        CommanderAlertService.Instance?.NotifyCapture($"YOUR BASE: {label.ToUpperInvariant()}", CommanderAlertService.LogKind.Gain);
 
         GiveEnemyBasesDepots(enemyHq);
     }
