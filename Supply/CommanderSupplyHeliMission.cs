@@ -965,12 +965,11 @@ internal sealed partial class CommanderSupplyHeliService
                 continue;
             }
 
-            CargoSlotOption slot = option.CargoSlots.Find(s => s.HardpointIndex == i);
-            var choice = slot?.Mounts.Find(m => m.jsonKey + ":" + MountCargo[m][0].jsonKey == mountKey);
-            if (choice != null && WeaponChecker.MountAllowedHQ(Bays[choice], hq)
-                && WeaponChecker.MountAllowedAirbase(Bays[choice], airbase))
+            WeaponMount? choice = ResolveAirStore(option.HardpointSets[i], mountKey);
+            if (IsPayloadChoice(choice) && WeaponChecker.MountAllowedHQ(Bays[choice!], hq)
+                && WeaponChecker.MountAllowedAirbase(Bays[choice!], airbase))
             {
-                loadout.mounts[i] = LoadedBay(choice);
+                loadout.mounts[i] = LoadedBay(choice!);
                 continue;
             }
 

@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## Theater Command 0.22.0
+
+- Transports fly full. A cargo bay takes as many vehicles and containers as the game lets a pilot load, mixed as you like: click a load to add one more, EMPTY to start again. Each row shows weight and price, and the header shows how full the bay is. Before, every bay carried a single vehicle, so a C-75 flew with one truck.
+- Aeroplanes with several loads start dropping before the zone, so the loads come down on both sides of it instead of all behind it.
+- The list only has what a transport can deliver, supplies first and then vehicles by kind. Missile pallets, boats and banned units are gone from it.
+- Supply flights for SAM sites fill their bays as far as the site has room.
+- An enemy builder flight no longer empties the bays you were loading.
+- The log has one line per cargo bay with its size instead of some 2,000 price lines.
+
 ## Theater Command 0.19.0
 
 - One price rule for every unit: its price in the game times a factor for its kind. The mod used to set about 38 prices by name and left units from other mods at the game's, so a modded launcher could cost a fortieth of its equal. UNITS.md has the factors.
