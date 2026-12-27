@@ -1,10 +1,14 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace GroundControlRts;
 
 internal sealed partial class CommanderOverlayUi
 {
+    private const string AltitudeTip = "Drag to set cruise altitude. Helicopters use metres above terrain (up to 3000 m). AUTO uses the mission default. Terrain clearance and landing approaches can override cruise height.";
+    private const string FireTip = "Fires this weapon now: at the unit's current target, or the nearest enemy it can reach. Hold it down to keep firing until this weapon is empty. An aircraft given several targets puts one round on each of them. A bomb drops on the target it was sent at, or on whatever is below. A scouting pod is sent wherever the unit is looking, in range or not.";
+
     private static readonly string[] RecoveryButtons =
     {
         "TRANSPORT",
@@ -18,10 +22,12 @@ internal sealed partial class CommanderOverlayUi
     /// <c>Rearmer</c>. Read from the layout pass, so it stays a component lookup and nothing more.
     /// </summary>
     internal bool IsSupplyDepotSelected => selectionService.SelectedUnits.Count == 1
+        && !IsContact(selectionService.FocusedSelection)
         && CommanderSupplyStoreService.IsSupplyStore(selectionService.FocusedSelection);
 
     /// <summary>True when the one selected unit is a building this commander put down.</summary>
     internal bool IsStructureSelected => selectionService.SelectedUnits.Count == 1
+        && !IsContact(selectionService.FocusedSelection)
         && CommanderEconomyService.IsCommanderBuilt(selectionService.FocusedSelection);
 
     /// <summary>
@@ -117,6 +123,17 @@ internal sealed partial class CommanderOverlayUi
         return status.Length < 2 ? status : status.Substring(0, 1).ToUpperInvariant() + System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToLower(status.Substring(1));
     }
 
+    private static int CountAircraftTypes(Hangar hangar)
+    {
+        int types = 0;
+        foreach (AircraftDefinition definition in CommanderHangarStock.Of(hangar))
+        {
+            types += definition != null ? 1 : 0;
+        }
+
+        return types;
+    }
+
     private static string GetWeaponName(WeaponInfo info)
     {
         if (!string.IsNullOrWhiteSpace(info.weaponName))
@@ -198,15 +215,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         float roomKg = shelfKg - haveKg;
-        float price = fuel
-            ? CommanderSupplyStoreService.FuelPurchaseCost(CommanderGameAccess.GetLocalHq())
-            : CommanderSupplyStoreService.AmmoPurchaseCost(CommanderGameAccess.GetLocalHq());
-
-        // Fuel is priced per kilogram of the standard shelf, so a bunker's bigger tank is not a discount.
-        float priceShelfKg = fuel ? CommanderSupplyStoreService.FuelCapacityKg : shelfKg;
-        float perKg = price / Mathf.Max(1f, priceShelfKg * CommanderSettings.SupplyPurchaseFraction);
-        float maxCost = perKg * roomKg;
-        float buyCost = perKg * shelfKg * CommanderSupplyStoreService.GetPurchaseFraction();
+        (float buyCost, float maxCost) = ShelfPrices(fuel, haveKg, shelfKg);
         string what = fuel ? "a tankful of fuel" : "a load of ammunition";
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && owned && roomKg > 1f;
@@ -227,11 +236,27 @@ internal sealed partial class CommanderOverlayUi
             CommanderUiTheme.Button);
         GUI.enabled = oldEnabled;
 
-        if (!buy && !max)
+        if (buy || max)
         {
-            return;
+            BuyShelf(stores, depot, fuel, max);
         }
+    }
 
+    /// <summary>What one BUY at the chosen size costs, and filling the shelf to the top.</summary>
+    private static (float Buy, float Max) ShelfPrices(bool fuel, float haveKg, float shelfKg)
+    {
+        float price = fuel
+            ? CommanderSupplyStoreService.FuelPurchaseCost(CommanderGameAccess.GetLocalHq())
+            : CommanderSupplyStoreService.AmmoPurchaseCost(CommanderGameAccess.GetLocalHq());
+
+        // Fuel is priced per kilogram of the standard shelf, so a bunker's bigger tank is not a discount.
+        float priceShelfKg = fuel ? CommanderSupplyStoreService.FuelCapacityKg : shelfKg;
+        float perKg = price / Mathf.Max(1f, priceShelfKg * CommanderSettings.SupplyPurchaseFraction);
+        return (perKg * shelfKg * CommanderSupplyStoreService.GetPurchaseFraction(), perKg * (shelfKg - haveKg));
+    }
+
+    private static void BuyShelf(CommanderSupplyStoreService stores, Unit depot, bool fuel, bool max)
+    {
         float percent = max ? 100f : 0f;
         _ = fuel
             ? stores.TryBuyFuel(depot, out string message, percent)
@@ -244,6 +269,15 @@ internal sealed partial class CommanderOverlayUi
         }
     }
 
+    private static void LoadFromDump(CommanderSupplyStoreService stores, Unit truck)
+    {
+        stores.TryLoadFromDump(truck, out string message);
+        if (message.Length > 0)
+        {
+            CommanderAlertService.Instance?.NotifySupply(message, truck);
+        }
+    }
+
     private Vector2 ToSelectionSpace(Vector2 guiPoint)
     {
         Vector2 pivot = SelectionPivot;
@@ -253,7 +287,7 @@ internal sealed partial class CommanderOverlayUi
     private void DrawSelectionBar()
     {
         int count = selectionService.SelectedUnits.Count;
-        if (count == 0)
+        if (count == 0 || barDrawn)
         {
             return;
         }
@@ -286,16 +320,7 @@ internal sealed partial class CommanderOverlayUi
             return;
         }
 
-        IReadOnlyList<Unit> selected = selectionService.SelectedUnits;
-        Aircraft? lead = null;
-        for (int i = 0; lead == null && i < selected.Count; i++)
-        {
-            if (selected[i] is Aircraft aircraft && CommanderAirCommandService.IsTaskableAircraft(aircraft))
-            {
-                lead = aircraft;
-            }
-        }
-
+        Aircraft? lead = FirstTaskableAircraft();
         if (lead == null)
         {
             return;
@@ -309,7 +334,7 @@ internal sealed partial class CommanderOverlayUi
         float altitude = air.GetMissionAltitude(lead);
         GUI.Label(
             new Rect(x, y, labelWidth, 20f),
-            new GUIContent("ALTITUDE", "Drag to set cruise altitude. Helicopters use metres above terrain (up to 3000 m). AUTO uses the mission default. Terrain clearance and landing approaches can override cruise height."),
+            new GUIContent("ALTITUDE", AltitudeTip),
             CommanderUiTheme.MutedLabel);
         float delta = CommanderAirCommandUi.AltitudeSlider(
             new Rect(x + labelWidth, y + 4f, width - labelWidth - valueWidth - 6f, 12f),
@@ -324,15 +349,31 @@ internal sealed partial class CommanderOverlayUi
             return;
         }
 
-        float picked = CommanderAirCommandService.StepAltitude(altitude, delta);
+        OrderAltitude(air, CommanderAirCommandService.StepAltitude(altitude, delta));
+    }
+
+    private Aircraft? FirstTaskableAircraft()
+    {
+        IReadOnlyList<Unit> selected = selectionService.SelectedUnits;
         for (int i = 0; i < selected.Count; i++)
         {
             if (selected[i] is Aircraft aircraft && CommanderAirCommandService.IsTaskableAircraft(aircraft))
             {
-                if (air.GetMissionAltitude(aircraft) != picked)
-                {
-                    air.SetMissionAltitude(aircraft, picked);
-                }
+                return aircraft;
+            }
+        }
+
+        return null;
+    }
+
+    private void OrderAltitude(CommanderAirCommandService air, float altitude)
+    {
+        IReadOnlyList<Unit> selected = selectionService.SelectedUnits;
+        for (int i = 0; i < selected.Count; i++)
+        {
+            if (selected[i] is Aircraft aircraft && CommanderAirCommandService.IsTaskableAircraft(aircraft) && air.GetMissionAltitude(aircraft) != altitude)
+            {
+                air.SetMissionAltitude(aircraft, altitude);
             }
         }
     }
@@ -352,6 +393,7 @@ internal sealed partial class CommanderOverlayUi
         if (count == 0)
         {
             selectionCardText = string.Empty;
+            selectionStatus = string.Empty;
             return selectionCardText;
         }
 
@@ -359,6 +401,7 @@ internal sealed partial class CommanderOverlayUi
         {
             selectionCardWarning = false;
             selectionCardText = DescribeContact(selectionService.FocusedSelection!);
+            selectionStatus = selectionCardText;
             return selectionCardText;
         }
 
@@ -418,6 +461,7 @@ internal sealed partial class CommanderOverlayUi
 
         // Refuelling, grounded or low on fuel leads the card, in the warning colour.
         selectionCardWarning = serviceText.Length > 0;
+        selectionStatus = selectionCardWarning ? Sentence(serviceText) : orderText.TrimEnd();
         selectionCardText = (selectionCardWarning ? Sentence(serviceText) + "    " : string.Empty)
             + $"{orderText}Condition {condition / count * 100f:0}%{ammoText}{fuelText}";
         return selectionCardText;
@@ -540,11 +584,7 @@ internal sealed partial class CommanderOverlayUi
                 new GUIContent("LOAD FROM DUMP", "Takes stock back out of the nearest friendly ammo dump within 300 m."),
                 CommanderUiTheme.Button))
             {
-                stores.TryLoadFromDump(depot, out string message);
-                if (message.Length > 0)
-                {
-                    CommanderAlertService.Instance?.NotifySupply(message, depot);
-                }
+                LoadFromDump(stores, depot);
             }
 
             GUI.enabled = oldEnabled;
@@ -607,25 +647,31 @@ internal sealed partial class CommanderOverlayUi
             if (hasFire
                 && GUI.RepeatButton(
                     new Rect(x + columnWidth - fireWidth, rowY + 1f, fireWidth, LoadoutRowHeight - 2f),
-                    new GUIContent("FIRE", "Fires this weapon now: at the unit's current target, or the nearest enemy it can reach. Hold it down to keep firing until this weapon is empty. An aircraft given several targets puts one round on each of them. A bomb drops on the target it was sent at, or on whatever is below. A scouting pod is sent wherever the unit is looking, in range or not."),
+                    new GUIContent("FIRE", FireTip),
                     CommanderUiTheme.Button))
             {
-                float now = Time.realtimeSinceStartup;
-                bool held = now < fireHeldUntil;
-                fireHeldUntil = now + 0.2f;
-                if (!held)
-                {
-                    nextHeldFireAt = now + 0.4f;
-                    CommanderFireNow.Request(loadoutUnit, loadoutFireKeys[i]);
-                }
-                else if (now >= nextHeldFireAt)
-                {
-                    nextHeldFireAt = now + 0.25f;
-                    CommanderFireNow.Request(loadoutUnit, loadoutFireKeys[i], quiet: true);
-                }
+                FireWhileHeld(loadoutFireKeys[i]);
             }
 
             GUI.enabled = oldEnabled;
+        }
+    }
+
+    /// <summary>Called while the button is down, any number of times a frame.</summary>
+    private void FireWhileHeld(string fireKey)
+    {
+        float now = Time.realtimeSinceStartup;
+        bool held = now < fireHeldUntil;
+        fireHeldUntil = now + 0.2f;
+        if (!held)
+        {
+            nextHeldFireAt = now + 0.4f;
+            CommanderFireNow.Request(loadoutUnit, fireKey);
+        }
+        else if (now >= nextHeldFireAt)
+        {
+            nextHeldFireAt = now + 0.25f;
+            CommanderFireNow.Request(loadoutUnit, fireKey, quiet: true);
         }
     }
 
@@ -654,47 +700,9 @@ internal sealed partial class CommanderOverlayUi
         GUI.Label(new Rect(x, y, width, 22f), GetStructureSummary(building), CommanderUiTheme.MutedLabel);
         y += 24f;
 
-        if (economyService.IsIncomeBuilding(building))
+        if (TryGetUpgrade(building, out BuildingUpgrade offer))
         {
-            DrawUpgradeButton(
-                x,
-                half,
-                y,
-                economyService.GetIncomeLevel(building),
-                economyService.GetIncomeUpgradeCost(building),
-                funds,
-                friendly,
-                oldEnabled,
-                () => economyService.UpgradeIncome(building));
-        }
-        else if (economyService.IsBuiltNavalDock(building))
-        {
-            int level = economyService.GetNavalDockLevel(building);
-            DrawUpgradeButton(
-                x,
-                half,
-                y,
-                level,
-                CommanderEconomyService.GetNavalDockUpgradeCost(level),
-                funds,
-                friendly,
-                oldEnabled,
-                () => economyService.UpgradeNavalDock(building));
-        }
-        else if (building.TryGetComponent(out Factory factory) && factory.ProductionUnit != null)
-        {
-            int level = economyService.GetFactoryLevel(factory);
-            DrawUpgradeButton(
-                x,
-                half,
-                y,
-                level,
-                CommanderEconomyService.GetFactoryUpgradeCost(factory, level),
-                funds,
-                friendly,
-                oldEnabled,
-                () => economyService.UpgradeFactory(factory),
-                CommanderEconomyService.GetFactoryMaxLevel(factory));
+            DrawUpgradeButton(x, half, y, offer.Level, offer.Cost, funds, friendly, oldEnabled, offer.Buy, offer.MaxLevel);
         }
         else
         {
@@ -708,17 +716,63 @@ internal sealed partial class CommanderOverlayUi
         }
     }
 
+    /// <summary>The next level of a building this commander put down. False for one that has no levels.</summary>
+    private bool TryGetUpgrade(Unit building, out BuildingUpgrade offer)
+    {
+        if (economyService.IsIncomeBuilding(building))
+        {
+            offer = new BuildingUpgrade(
+                economyService.GetIncomeLevel(building),
+                CommanderEconomyService.MaxLevel,
+                economyService.GetIncomeUpgradeCost(building),
+                () => economyService.UpgradeIncome(building));
+            return true;
+        }
+
+        if (economyService.IsBuiltNavalDock(building))
+        {
+            int level = economyService.GetNavalDockLevel(building);
+            offer = new BuildingUpgrade(
+                level,
+                CommanderEconomyService.MaxLevel,
+                CommanderEconomyService.GetNavalDockUpgradeCost(level),
+                () => economyService.UpgradeNavalDock(building));
+            return true;
+        }
+
+        if (building.TryGetComponent(out Factory factory) && factory.ProductionUnit != null)
+        {
+            int level = economyService.GetFactoryLevel(factory);
+            offer = new BuildingUpgrade(
+                level,
+                CommanderEconomyService.GetFactoryMaxLevel(factory),
+                CommanderEconomyService.GetFactoryUpgradeCost(factory, level),
+                () => economyService.UpgradeFactory(factory));
+            return true;
+        }
+
+        offer = default;
+        return false;
+    }
+
+    private bool WantsRepairCrew(Unit building)
+    {
+        IReadOnlyList<Unit> damaged = repairService.DamagedBuildings;
+        for (int i = 0; i < damaged.Count; i++)
+        {
+            if (ReferenceEquals(damaged[i], building))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Hires a repair crew for the selected building while it is damaged.</summary>
     private void DrawRepairButton(Rect rect, Unit building, float funds)
     {
-        IReadOnlyList<Unit> damaged = repairService.DamagedBuildings;
-        bool wanted = false;
-        for (int i = 0; i < damaged.Count && !wanted; i++)
-        {
-            wanted = ReferenceEquals(damaged[i], building);
-        }
-
-        if (!wanted)
+        if (!WantsRepairCrew(building))
         {
             return;
         }
@@ -758,16 +812,7 @@ internal sealed partial class CommanderOverlayUi
         float x = selectionBarRect.x + 14f;
         float width = selectionBarRect.width - 28f;
         bool disabled = hangar.Disabled;
-        int types = 0;
-        AircraftDefinition[] available = CommanderHangarStock.Of(hangar);
-        for (int i = 0; i < available.Length; i++)
-        {
-            if (available[i] != null)
-            {
-                types++;
-            }
-        }
-
+        int types = CountAircraftTypes(hangar);
         string state = disabled ? "WRECKED" : hangar.Available ? "READY" : "DOORS BUSY";
         GUI.Label(
             new Rect(x, y, width, 22f),
@@ -1058,5 +1103,25 @@ internal sealed partial class CommanderOverlayUi
         }
 
         return CommanderGameAccess.GetUnitLabel(building).ToUpperInvariant();
+    }
+
+    /// <summary>The next level of a building, and how to buy it.</summary>
+    private readonly struct BuildingUpgrade
+    {
+        internal BuildingUpgrade(int level, int maxLevel, float cost, Action buy)
+        {
+            Level = level;
+            MaxLevel = maxLevel;
+            Cost = cost;
+            Buy = buy;
+        }
+
+        internal int Level { get; }
+
+        internal int MaxLevel { get; }
+
+        internal float Cost { get; }
+
+        internal Action Buy { get; }
     }
 }

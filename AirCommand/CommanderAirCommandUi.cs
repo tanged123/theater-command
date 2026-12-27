@@ -82,7 +82,8 @@ internal sealed partial class CommanderAirCommandUi
             service.CancelAreaSelection();
         }
 
-        CloseCargoPanel();
+        CloseHangarPanel();
+        ownLoadouts = false;
         if (job == Job.Cargo)
         {
             Supply?.CancelTargetSelection();
@@ -124,6 +125,7 @@ internal sealed partial class CommanderAirCommandUi
 
         if (openHardpointGroup < 0 && !service.AwaitingAreaSelection)
         {
+            CloseHangarPanel();
             service.BeginAreaSelection();
         }
 
@@ -132,7 +134,7 @@ internal sealed partial class CommanderAirCommandUi
 
     internal void Tick()
     {
-        if (Visible && !cargoPanelOverMap && CommanderTacticalMapService.Instance?.IsOpen != true)
+        if (Visible && !hangarPanelOverMap && CommanderTacticalMapService.Instance?.IsOpen != true)
         {
             _ = CommanderTacticalMapService.Instance?.Open();
         }
@@ -149,13 +151,13 @@ internal sealed partial class CommanderAirCommandUi
             windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
         }
 
-        TickCargoPanel();
+        TickHangarPanel();
     }
 
     internal bool ContainsScreenPoint(Vector2 screenPoint)
     {
         Vector2 guiPoint = CommanderUiScale.ScreenToGui(screenPoint);
-        return Visible && (Area.Contains(guiPoint) || (cargoPanelOpen && CommanderCargoPanel.Area.Contains(guiPoint)));
+        return Visible && (Area.Contains(guiPoint) || IsOnHangarPanel(guiPoint));
     }
 
     internal void Draw()
@@ -395,6 +397,7 @@ internal sealed partial class CommanderAirCommandUi
             }
             else
             {
+                CloseHangarPanel();
                 service.BeginAreaSelection();
                 list.Refresh();
             }
@@ -476,11 +479,18 @@ internal sealed partial class CommanderAirCommandUi
     }
 
     /// <summary>
-    /// The ready-made loadouts, which are one click, or every set of hardpoints by hand. The second
+    /// What is loaded, with the way into NOWT's weapon picker. Without that picker: the ready-made
+    /// loadouts, which are one click, or every set of hardpoints by hand. The second
     /// starts from the loadout chosen in the first.
     /// </summary>
     private float DrawLoadoutSection(float x, float y, float width, float height, out Rect loadoutPanel)
     {
+        if (!ownLoadouts && CommanderLoadoutPanel.Panel.Works)
+        {
+            loadoutPanel = default;
+            return DrawLoadoutBox(new Rect(x, y, width, height));
+        }
+
         float half = width * 0.5f;
         bool presets = !service.AdvancedLoadout;
         if (CommanderUiTheme.PressTab(new Rect(x, y, half, 26f), "LOADOUTS", presets))

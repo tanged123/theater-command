@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Theater Command 0.25.0
+
+- With a NOWT that has it, the units you select stand in the same bar as a unit you spectate, with their orders in it. Without it, this mod's own panel stays.
+- Buildings and research have a symbol of their own each, one drawn set in Build, Research, Forces and on the marks. Units use the same symbol in every list.
+- Weapons are picked in NOWT's hangar list, opened with CHANGE beside the Buy window: its ready-made and saved loadouts, the weapon in 3D, and the reason when one is not to be had. Loadouts saved here before are taken over. Without that NOWT the old two tabs stay.
+- Other mods can ask which part of the command view is free. NOWT shows the radio with the last few calls there, and the ace squadrons that hunt your side.
+
 ## Theater Command 0.24.0
 
 - The separate transport window is gone. Pick a transport in Buy > Air and its task is CARGO; RESCUE is a task beside it. Aircraft, airfields, price and launch button are where they are for every other flight.

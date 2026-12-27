@@ -245,6 +245,15 @@ internal sealed class CommanderResearchUi
             : "NO POINTS";
     }
 
+    private static void DrawSymbol(Rect rect, CommanderTech tech)
+    {
+        Texture2D? symbol = CommanderSymbols.Research(tech);
+        if (symbol != null)
+        {
+            GUI.DrawTexture(rect, symbol);
+        }
+    }
+
     private static void Outline(Rect rect, Color color, float thickness)
     {
         Color previous = GUI.color;
@@ -711,7 +720,7 @@ internal sealed class CommanderResearchUi
             NodeState.Locked or NodeState.Barred => new Color(1f, 1f, 1f, 0.3f),
             _ => new Color(1f, 1f, 1f, 0.85f),
         };
-        GUI.DrawTexture(new Rect(rect.x + (6f * s), rect.y + (6f * s), 32f * s, 32f * s), CommanderResearchIcons.Get(tech));
+        DrawSymbol(new Rect(rect.x + (6f * s), rect.y + (6f * s), 32f * s, 32f * s), tech);
         GUI.color = previous;
 
         // Under the words, which stay readable.
@@ -846,7 +855,7 @@ internal sealed class CommanderResearchUi
             GUI.Box(row, string.Empty, selected == tech ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Inset);
             Color previous = GUI.color;
             GUI.color = owned ? CommanderUiTheme.Accent : new Color(1f, 1f, 1f, 0.3f);
-            GUI.DrawTexture(new Rect(row.x + 8f, row.y + 10f, 32f, 32f), CommanderResearchIcons.Get(tech));
+            DrawSymbol(new Rect(row.x + 8f, row.y + 10f, 32f, 32f), tech);
             GUI.color = previous;
 
             const float buttonWidth = 130f;

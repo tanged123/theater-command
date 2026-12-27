@@ -96,7 +96,7 @@ internal sealed class CommanderAlertUi
         float width = CommanderWindowScale.Size(WindowId, new Vector2(Mathf.Min(Width, CommanderUiScale.Width - 24f), 0f), new Vector2(280f, 80f)).x;
         windowRect = moved ? new Rect(windowRect.x, windowRect.y, width, height) : Docked(width, height);
         windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
-        if (CommanderCargoPanel.Area.Overlaps(windowRect))
+        if (CommanderCargoPanel.Panel.Area.Overlaps(windowRect) || CommanderLoadoutPanel.Panel.Area.Overlaps(windowRect))
         {
             // This window would lie over NOWT's panel, which is drawn under it.
             IsHeld = false;

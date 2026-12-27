@@ -32,7 +32,7 @@ internal sealed partial class CommanderOverlayUi
     }
 
     /// <summary>The height of the selection panel, 0 while nothing is selected.</summary>
-    internal float SelectionHeight => selectionService.SelectedUnits.Count > 0 ? selectionBarRect.height : 0f;
+    internal float SelectionHeight => selectionService.SelectedUnits.Count == 0 ? 0f : barDrawn ? barRect.height : selectionBarRect.height;
 
     private bool BuyVisible => depotUi.Visible || navalPurchaseUi.Visible || airCommandUi.Visible;
 

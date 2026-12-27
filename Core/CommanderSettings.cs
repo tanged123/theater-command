@@ -443,6 +443,9 @@ internal static class CommanderSettings
     /// no list type and a preset list is not worth a save file of its own.</summary>
     internal static string AirLoadoutPresets { get => Get("Air Command", "SavedLoadoutPresets", string.Empty); set => Set("Air Command", "SavedLoadoutPresets", value); }
 
+    /// <summary>The saved presets above are in NOWT's list too. Set once, so one deleted there stays deleted.</summary>
+    internal static bool AirLoadoutPresetsHandedOver { get => Get("Air Command", "SavedLoadoutPresetsHandedOver", false); set => Set("Air Command", "SavedLoadoutPresetsHandedOver", value); }
+
     /// <summary>The player's own order of the PRESETS list, one aircraft per line: prefab name,
     /// then preset names top to bottom, tab separated.</summary>
     internal static string AirLoadoutPresetOrder { get => Get("Air Command", "LoadoutPresetOrder", string.Empty); set => Set("Air Command", "LoadoutPresetOrder", value); }
@@ -583,6 +586,7 @@ internal static class CommanderSettings
         _ = StrikeRadiusKm;
         _ = HybridRadiusKm;
         _ = AirLoadoutPresets;
+        _ = AirLoadoutPresetsHandedOver;
         _ = AirLoadoutPresetOrder;
         _ = AirHideBuiltInPresets;
         _ = DraftLastPicks;

@@ -6,10 +6,10 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>TheaterCommand</AssemblyName>
     <RootNamespace>GroundControlRts</RootNamespace>
-    <Version>0.24.0.0</Version>
-    <AssemblyVersion>0.24.0.0</AssemblyVersion>
-    <FileVersion>0.24.0.0</FileVersion>
-    <InformationalVersion>0.24.0.0</InformationalVersion>
+    <Version>0.25.0.0</Version>
+    <AssemblyVersion>0.25.0.0</AssemblyVersion>
+    <FileVersion>0.25.0.0</FileVersion>
+    <InformationalVersion>0.25.0.0</InformationalVersion>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <!-- The SDK would otherwise stamp the git remote into the .pdb as a source link. -->
     <EnableSourceLink>false</EnableSourceLink>
@@ -50,6 +50,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="UI\Fonts\fonts.bundle" LogicalName="TheaterCommand.Fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="UI\Symbols\Building\*.png" LogicalName="TheaterCommand.Symbols.Building.%(Filename)" />
+    <EmbeddedResource Include="UI\Symbols\Research\*.png" LogicalName="TheaterCommand.Symbols.Research.%(Filename)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -83,6 +85,10 @@
     </Reference>
     <Reference Include="UnityEngine.AssetBundleModule">
       <HintPath>$(GameDir)\NuclearOption_Data\Managed\UnityEngine.AssetBundleModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>$(GameDir)\NuclearOption_Data\Managed\UnityEngine.ImageConversionModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Assembly-CSharp">

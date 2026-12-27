@@ -74,6 +74,7 @@ public sealed class CommanderPlugin : BaseUnityPlugin
         }
 
         RaiseAudioVoiceLimit();
+        CommanderSymbols.LoadAll();
         harmony = new Harmony(PluginInfo.Guid);
         harmony.PatchAll();
 

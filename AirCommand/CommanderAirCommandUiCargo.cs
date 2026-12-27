@@ -23,12 +23,6 @@ internal sealed partial class CommanderAirCommandUi
     private bool rescueEnemy;
     private Vector2 cargoScroll;
 
-    /// <summary>NOWT's cargo panel is open beside this one.</summary>
-    private bool cargoPanelOpen;
-
-    /// <summary>The panel needs the map's place, so the map stays closed until the panel is.</summary>
-    private bool cargoPanelOverMap;
-
     /// <summary>The bay whose plain list is open, or -1. Only when NOWT's panel can't be shown.</summary>
     private int cargoListSlot = -1;
 
@@ -135,24 +129,6 @@ internal sealed partial class CommanderAirCommandUi
         return !aircraft.Rotary && !supply.SelectedCargoSupportsAirdrop ? "Part of this cargo has no parachute." : string.Empty;
     }
 
-    /// <summary>The free part of the screen beside the BUY panel, down to the selection.</summary>
-    private Rect RoomBeside(bool overMap)
-    {
-        const float margin = CommanderPanelLayout.Margin;
-        float left = Area.xMax + margin;
-        float right = CommanderUiScale.Width - margin;
-        if (!overMap
-            && CommanderTacticalMapService.Instance?.TryGetOpenMapRect(out Rect map) == true
-            && map.xMax > left)
-        {
-            right = Mathf.Min(right, map.x - margin);
-        }
-
-        float selection = CommanderOverlayUi.Instance?.SelectionHeight ?? 0f;
-        float bottom = CommanderPanelLayout.Bottom - (selection > 0f ? selection + margin : 0f);
-        return new Rect(left, CommanderPanelLayout.Top, Mathf.Max(0f, right - left), Mathf.Max(0f, bottom - CommanderPanelLayout.Top));
-    }
-
     private void OpenCargoPanel()
     {
         CommanderSupplyHeliService.CargoAircraftOption? aircraft = Supply?.SelectedAircraft;
@@ -162,72 +138,22 @@ internal sealed partial class CommanderAirCommandUi
             return;
         }
 
-        CloseCargoPanel();
-        cargoPanelOpen = TryOpenCargoPanel(aircraft, hq, overMap: false);
-        if (!cargoPanelOpen && CommanderTacticalMapService.Instance?.IsOpen == true && TryOpenCargoPanel(aircraft, hq, overMap: true))
-        {
-            cargoPanelOpen = true;
-            cargoPanelOverMap = true;
-            CommanderTacticalMapService.Instance?.Close();
-        }
-
-        if (!cargoPanelOpen)
+        bool opened = OpenHangarPanel(
+            CommanderCargoPanel.Panel,
+            room => CommanderCargoPanel.Open(
+                aircraft.Definition,
+                hq,
+                Supply!.SelectedAirbase,
+                CommanderSupplyHeliService.GetLoads(aircraft),
+                room,
+                (_, unit) => CommanderSupplyHeliService.RefuseCargo(aircraft, unit),
+                CommanderSupplyHeliService.GetCargoUnitCost,
+                loads => Supply?.TakeLoads(aircraft, loads),
+                ForgetHangarPanel));
+        if (!opened)
         {
             cargoListSlot = 0;
             cargoScroll = Vector2.zero;
-        }
-    }
-
-    private bool TryOpenCargoPanel(CommanderSupplyHeliService.CargoAircraftOption aircraft, FactionHQ hq, bool overMap)
-    {
-        return CommanderCargoPanel.Open(
-            aircraft.Definition,
-            hq,
-            Supply!.SelectedAirbase,
-            CommanderSupplyHeliService.GetLoads(aircraft),
-            RoomBeside(overMap),
-            (_, unit) => CommanderSupplyHeliService.RefuseCargo(aircraft, unit),
-            CommanderSupplyHeliService.GetCargoUnitCost,
-            loads => Supply?.TakeLoads(aircraft, loads),
-            ForgetCargoPanel);
-    }
-
-    private void ForgetCargoPanel()
-    {
-        cargoPanelOpen = false;
-        cargoPanelOverMap = false;
-    }
-
-    private void CloseCargoPanel()
-    {
-        cargoListSlot = -1;
-        if (cargoPanelOpen)
-        {
-            CommanderCargoPanel.Close();
-        }
-
-        ForgetCargoPanel();
-    }
-
-    /// <summary>Keeps NOWT's panel beside this one, and forgets it once it has closed itself.</summary>
-    private void TickCargoPanel()
-    {
-        if (!cargoPanelOpen)
-        {
-            return;
-        }
-
-        if (cargoPanelOverMap && CommanderTacticalMapService.Instance?.IsOpen == true)
-        {
-            // The player opened the map again, and it would cover the panel.
-            CloseCargoPanel();
-            return;
-        }
-
-        CommanderCargoPanel.Move(RoomBeside(cargoPanelOverMap));
-        if (!CommanderCargoPanel.IsOpen)
-        {
-            ForgetCargoPanel();
         }
     }
 
@@ -245,7 +171,7 @@ internal sealed partial class CommanderAirCommandUi
     /// <summary>Another aircraft was picked: a transport opens on its cargo, and a job it can't do is dropped.</summary>
     private void FitJobToAircraft()
     {
-        CloseCargoPanel();
+        CloseHangarPanel();
         AircraftDefinition? definition = service.SelectedOption?.Definition;
         bool cargo = definition != null && Supply?.SelectAircraft(definition) == true;
         if (cargo && GroupOf(definition!) == TransportGroup)
@@ -260,7 +186,7 @@ internal sealed partial class CommanderAirCommandUi
 
     private void SelectJob(Job picked)
     {
-        CloseCargoPanel();
+        CloseHangarPanel();
         job = picked;
         openHardpointGroup = -1;
         if (picked != Job.Flight && service.SelectedOption != null)
@@ -333,7 +259,7 @@ internal sealed partial class CommanderAirCommandUi
             }
             else
             {
-                CloseCargoPanel();
+                CloseHangarPanel();
                 supply.BeginSelectedCargoRun();
             }
         }
@@ -359,11 +285,11 @@ internal sealed partial class CommanderAirCommandUi
         string title = loads == 0 ? "Empty" : $"{loads} {(loads == 1 ? "load" : "loads")}, {UnitConverter.WeightReading(mass)}";
         CommanderUiTheme.FitLineLabel(new Rect(box.x + 12f, box.y + 8f, box.width - 136f, 28f), title, CommanderUiTheme.Figure);
         GUI.Label(new Rect(box.x + 12f, box.y + 40f, box.width - 24f, height - 44f), loads == 0 ? "Pick what it carries." : text, CommanderUiTheme.MutedLabel);
-        if (CommanderUiTheme.Press(new Rect(box.xMax - 116f, box.y + 8f, 106f, 30f), cargoPanelOpen ? "CLOSE" : loads == 0 ? "LOAD" : "CHANGE", CommanderUiTheme.SelectedButton))
+        if (CommanderUiTheme.Press(new Rect(box.xMax - 116f, box.y + 8f, 106f, 30f), hangarPanel != null ? "CLOSE" : loads == 0 ? "LOAD" : "CHANGE", CommanderUiTheme.SelectedButton))
         {
-            if (cargoPanelOpen)
+            if (hangarPanel != null)
             {
-                CloseCargoPanel();
+                CloseHangarPanel();
             }
             else
             {
