@@ -176,6 +176,7 @@ internal sealed partial class CommanderForcesUi
     {
         states.Clear();
         lineOf.Clear();
+        aces.Clear();
         Array.Clear(filterCounts, 0, filterCounts.Length);
         for (int i = 0; i < lines.Length; i++)
         {
@@ -188,11 +189,13 @@ internal sealed partial class CommanderForcesUi
             return;
         }
 
+        RefreshAces(hq);
         foreach (KeyValuePair<PersistentID, TrackingInfo> seen in hq.trackingDatabase)
         {
             if (seen.Key.TryGetUnit(out Unit unit)
                 && KindOf(unit) >= 0
                 && !CommanderGameAccess.IsFriendlyUnit(unit, hq)
+                && !IsAce(unit)
                 && CommanderGameAccess.ShouldAllowCommanderSelection(unit, hq))
             {
                 filterCounts[(int)Filter.Enemy]++;
@@ -207,7 +210,7 @@ internal sealed partial class CommanderForcesUi
         {
             foreach (PersistentID id in hq.factionUnits)
             {
-                if (id.TryGetUnit(out Unit unit) && KindOf(unit) >= 0 && CommanderGameAccess.ShouldAllowCommanderSelection(unit, hq))
+                if (id.TryGetUnit(out Unit unit) && KindOf(unit) >= 0 && !IsAce(unit) && CommanderGameAccess.ShouldAllowCommanderSelection(unit, hq))
                 {
                     AddOwn(unit);
                 }
@@ -337,7 +340,7 @@ internal sealed partial class CommanderForcesUi
 
     private void DrawLines(Rect rect)
     {
-        float height = 0f;
+        float height = AcesHeight;
         for (int kind = 0; kind < lines.Length; kind++)
         {
             height += lines[kind].Count == 0 ? 0f : HeaderHeight;
@@ -355,7 +358,7 @@ internal sealed partial class CommanderForcesUi
         }
 
         float width = BeginList(rect, height);
-        float y = 0f;
+        float y = DrawAces(width);
         for (int kind = 0; kind < lines.Length; kind++)
         {
             if (lines[kind].Count == 0)
@@ -468,7 +471,7 @@ internal sealed partial class CommanderForcesUi
             CommanderUiTheme.DrawFoldMark(new Rect(rect.x + 8f, rect.y, 10f, rect.height), IsUnfolded(line));
         }
 
-        CommanderUnitGlyph.Draw(new Rect(rect.x + FoldWidth, rect.y, 34f, rect.height), line.Definition);
+        CommanderUnitGlyph.Draw(new Rect(rect.x + FoldWidth, rect.y, 34f, rect.height), line.Definition, hostile: filter == Filter.Enemy);
         DrawName(rect, FoldWidth + 42f, several ? $"{line.Name}  x{line.States.Count}" : line.Name, picked);
         if (filter != Filter.Enemy)
         {
