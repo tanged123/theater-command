@@ -38,6 +38,13 @@ internal sealed partial class CommanderEconomyService
 
     /// <summary>What each commander costs a minute to keep, billed on the income tick.</summary>
     internal const float HiredWagePerMinute = 250f;
+
+    /// <summary>
+    /// The least a commander's share is taken of, in percent of the treasury a minute. A side that is rich but spends
+    /// more than it earns has a net income below zero, and its commanders stood idle beside a full treasury.
+    /// </summary>
+    internal const float HiredTreasuryPercentPerMinute = 2f;
+
     internal const int HiredShareStep = 5;
     internal const int HiredMaxShare = 50;
     internal const int HiredUnitCapStep = 5;
@@ -299,6 +306,16 @@ internal sealed partial class CommanderEconomyService
         }
     }
 
+    /// <summary>Lets a commander spend <paramref name="amount"/> more at once, as far as the treasury holds it.</summary>
+    internal void GiveHired(Airbase airbase, float amount)
+    {
+        CommanderNetwork.Forward("hired.give", CommanderNetwork.Key(airbase), CommanderNetwork.Num(amount));
+        if (amount > 0f && hiredCommanders.TryGetValue(airbase, out HiredCommander hired))
+        {
+            hired.Budget = Mathf.Max(hired.Budget, Mathf.Min(hired.Budget + amount, hired.Hq?.factionFunds ?? hired.Budget + amount));
+        }
+    }
+
     /// <summary>Changes how many units this commander may field; 0 is no cap.</summary>
     internal void AdjustHiredUnitCap(Airbase airbase, int delta)
     {
@@ -513,7 +530,7 @@ internal sealed partial class CommanderEconomyService
         return false;
     }
 
-    /// <summary>On the economy tick, with the treasury: each commander draws its wage, then gets its share of one tick's net income.</summary>
+    /// <summary>On the economy tick, with the treasury: each commander draws its wage, then gets its share of one tick's net income, or of a small part of the treasury where that is more.</summary>
     private void PayHiredCommanders()
     {
         FactionHQ? localHq = GameManager.GetLocalHQ(out FactionHQ found) ? found : null;
@@ -531,7 +548,9 @@ internal sealed partial class CommanderEconomyService
                 hq.AddFunds(-wage);
             }
 
-            float net = Mathf.Max(0f, ReferenceEquals(hq, localHq) ? FriendlyNetIncomePerMinute : GetEnemyNetIncomePerMinute(hq));
+            float net = Mathf.Max(
+                Mathf.Max(0f, hq.factionFunds) * HiredTreasuryPercentPerMinute / 100f,
+                ReferenceEquals(hq, localHq) ? FriendlyNetIncomePerMinute : GetEnemyNetIncomePerMinute(hq));
             CommanderNetwork.RunAs(hq, () =>
             {
                 int bonus = hired.Bonus(HiredTrait.Quartermaster) + ((hired.Rank - 1) * HiredRankPayPercent);
@@ -594,6 +613,7 @@ internal sealed partial class CommanderEconomyService
             }
         }));
         CommanderNetwork.OnHost("hired.pay", (hq, args) => HostHired(hq, args, airbase => AdjustHiredShare(airbase, CommanderNetwork.Int(args, 2))));
+        CommanderNetwork.OnHost("hired.give", (hq, args) => HostHired(hq, args, airbase => GiveHired(airbase, CommanderNetwork.Float(args, 2))));
         CommanderNetwork.OnHost("hired.cap", (hq, args) => HostHired(hq, args, airbase => AdjustHiredUnitCap(airbase, CommanderNetwork.Int(args, 2))));
         CommanderNetwork.OnHost("hired.focus", (hq, args) => HostHired(hq, args, airbase => SetHiredFocus(airbase, CommanderNetwork.Float(args, 2))));
         CommanderNetwork.OnHost("hired.dismiss", (hq, args) => HostHired(hq, args, DismissCommander));
@@ -713,6 +733,11 @@ internal sealed partial class CommanderEconomyService
         internal float Budget { get; set; }
 
         internal float AllowancePerMinute { get; set; }
+
+        /// <summary>The vehicle its last review rated best against the enemy, for its status line.</summary>
+        internal VehicleDefinition? Wanted { get; set; }
+
+        internal string LastBought { get; set; } = string.Empty;
 
         /// <summary>The share of the faction's net income it is paid, set by the player on its row.</summary>
         internal int IncomePercent { get; set; } = HiredDefaultShare;

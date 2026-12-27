@@ -97,8 +97,34 @@ internal sealed partial class CommanderEnemyCommanderService
 
         hired.Status = $"{GetPlanLabel(state.Plan)}{(state.Defending ? ", DEFENDING" : string.Empty)}"
             + $"{(hired.Focus <= CommanderEconomyService.HiredDefenceFocus ? ", holding its army home" : string.Empty)}. "
-            + $"{hired.Units.Count}{(hired.UnitCap > 0 ? $"/{hired.UnitCap}" : string.Empty)} units under command,{CountHiredReserve(hired)} waiting at the depot."
+            + $"{hired.Units.Count}{(hired.UnitCap > 0 ? $"/{hired.UnitCap}" : string.Empty)} units, {CountHiredReserve(hired)} waiting at the depot. "
+            + DescribeSpending(hired)
             + hired.FleetStatus;
+    }
+
+    /// <summary>Why a hired commander buys nothing, or what it bought and would like next.</summary>
+    private static string DescribeSpending(CommanderEconomyService.HiredCommander hired)
+    {
+        if (hired.UnitCap > 0 && hired.Units.Count >= hired.UnitCap)
+        {
+            return "At its cap, so it buys nothing.";
+        }
+
+        if (hired.Budget < 1f)
+        {
+            return hired.IncomePercent <= 0 ? "No budget: its pay is 0%." : "No budget: your treasury is empty.";
+        }
+
+        string bought = hired.LastBought.Length > 0 ? $"Last bought {hired.LastBought}. " : string.Empty;
+        if (hired.Wanted == null)
+        {
+            return bought;
+        }
+
+        float price = CommanderFactionVehicleService.GetPurchaseCost(hired.Wanted);
+        return price > hired.Budget
+            ? $"{bought}Saving for {CommanderGameAccess.GetVehicleLabel(hired.Wanted)}, {CommanderEconomyService.FundsLabel(price)}."
+            : $"{bought}Favours {CommanderGameAccess.GetVehicleLabel(hired.Wanted)}, {CommanderEconomyService.FundsLabel(price)}.";
     }
 
     private static int CountHiredReserve(CommanderEconomyService.HiredCommander hired)

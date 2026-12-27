@@ -127,11 +127,11 @@ internal sealed partial class CommanderEnemyCommanderService
         return false;
     }
 
-    private static void NoteAssistBought(UnitDefinition definition)
+    private static void NoteHiredPurchase(UnitDefinition definition)
     {
-        if (CommanderBaseScope.WholeSide)
+        if (CommanderBaseScope.Hired is { } commander)
         {
-            CommanderAssist.LastBought = definition.unitName;
+            commander.LastBought = definition.unitName;
         }
     }
 

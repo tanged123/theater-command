@@ -55,8 +55,6 @@ internal static class CommanderAssist
     /// <summary>The commander playing the side, with its own purse. Null until its first turn and once it is switched off.</summary>
     internal static CommanderEconomyService.HiredCommander? Commander { get; private set; }
 
-    internal static string LastBought { get; set; } = string.Empty;
-
     internal static string LastBuilt { get; set; } = string.Empty;
 
     internal static float LastRestock { get; set; }
@@ -143,7 +141,6 @@ internal static class CommanderAssist
         }
 
         Commander = null;
-        LastBought = string.Empty;
         LastBuilt = string.Empty;
         LastRestock = 0f;
         Yours.Clear();
@@ -237,7 +234,7 @@ internal static class CommanderAssist
 
         return area switch
         {
-            Area.Buying => LastBought.Length > 0 ? $"Last: {LastBought}" : "Nothing yet",
+            Area.Buying => Commander.LastBought.Length > 0 ? $"Last: {Commander.LastBought}" : "Nothing yet",
             Area.Building => LastBuilt.Length > 0 ? $"Last: {LastBuilt}" : "Nothing yet",
             Area.Research => CommanderEconomyService.GetResearchQueue(Commander.Hq) is { Count: > 0 } queue ? CommanderEconomyService.GetTechName(queue[0]) : "Nothing right now",
             Area.Ground => Count(Fielded[0], "vehicle"),

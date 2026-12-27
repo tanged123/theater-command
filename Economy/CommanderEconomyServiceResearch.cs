@@ -871,15 +871,6 @@ internal sealed partial class CommanderEconomyService
         return hq != null && Instance != null && Instance.research.TryGetValue(hq, out ResearchState state) ? state.Points : 0f;
     }
 
-    /// <summary>The assist fills the queue only once the player has left it empty, and never touches what is in it.</summary>
-    internal void ReviewAssistResearch(FactionHQ hq)
-    {
-        if (ResearchEnabled && CountResearchLabs(hq) > 0 && GetResearchState(hq).Projects.Count == 0)
-        {
-            PickAiResearch(hq);
-        }
-    }
-
     /// <summary>Points a second <paramref name="hq"/>'s labs make, and the most the pool pours into research.</summary>
     internal static void GetResearchRates(FactionHQ? hq, out float made, out float flow)
     {
@@ -963,6 +954,15 @@ internal sealed partial class CommanderEconomyService
         }
 
         return TryGetResearchProject(hq, tech, out _, out _, out _) ? "Queued." : GetDoctrineBlock(hq, tech);
+    }
+
+    /// <summary>The assist fills the queue only once the player has left it empty, and never touches what is in it.</summary>
+    internal void ReviewAssistResearch(FactionHQ hq)
+    {
+        if (ResearchEnabled && CountResearchLabs(hq) > 0 && GetResearchState(hq).Projects.Count == 0)
+        {
+            PickAiResearch(hq);
+        }
     }
 
     /// <summary>The RESEARCH button: queues it, and whatever it needs first, here or on the host.</summary>

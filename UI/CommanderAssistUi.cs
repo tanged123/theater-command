@@ -23,8 +23,6 @@ internal sealed class CommanderAssistUi
     private Rect windowRect;
     private float right;
 
-    internal bool Visible { get; private set; }
-
     internal static CommanderAssist.Area[] Areas { get; } =
     {
         CommanderAssist.Area.Buying,
@@ -35,6 +33,8 @@ internal sealed class CommanderAssistUi
         CommanderAssist.Area.Air,
         CommanderAssist.Area.Sea,
     };
+
+    internal bool Visible { get; private set; }
 
     internal void Hide()
     {
@@ -133,7 +133,7 @@ internal sealed class CommanderAssistUi
     {
         float width = windowRect.width - (Pad * 2f);
         float y = 28f + Pad;
-        GUI.Label(new Rect(Pad, y, width, 40f), "Your AI commander takes the areas you tick. What you order yourself stays yours.", CommanderUiTheme.Label);
+        GUI.Label(new Rect(Pad, y, width, 40f), "Your AI commander runs what you tick. Your own orders, and bases with their own commander, are left alone.", CommanderUiTheme.Label);
         y += 44f;
         DrawAreas(width, ref y);
         y += 10f;

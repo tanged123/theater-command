@@ -1326,10 +1326,15 @@ internal sealed partial class CommanderEconomyService
         }
     }
 
-    /// <summary>What <see cref="PayChampionsStipend"/> pays this faction a minute, 0 for a human side.</summary>
+    /// <summary>
+    /// What <see cref="PayChampionsStipend"/> pays this faction a minute, 0 for a human side. With an AI on every
+    /// side it is part of the map, so a player who takes one over keeps it: losing it left them with no income
+    /// against an enemy on the full amount.
+    /// </summary>
     private static float GetAiStipendPerMinute(FactionHQ hq, FactionHQ? localHq)
     {
-        if (!CommanderEnemyCommanderService.IsAiFaction(hq, localHq))
+        if (!CommanderEnemyCommanderService.IsAiFaction(hq, localHq)
+            && !(CommanderEnemyCommanderService.BothSides && CommanderEnemyCommanderService.IsTakenOver(hq)))
         {
             return 0f;
         }

@@ -651,7 +651,7 @@ internal sealed partial class CommanderEnemyCommanderService
             state.NavalFund -= spent;
             TotalPurchases++;
             NoteHullPurchase(hq, choice);
-            NoteAssistBought(choice);
+            NoteHiredPurchase(choice);
             if (choice == goal)
             {
                 state.NavalGoal = null;

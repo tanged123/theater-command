@@ -8,6 +8,8 @@ internal sealed partial class CommanderEconomyUi
 {
     private const float HireRowHeight = 44f;
 
+    private static readonly float[] GiveAmounts = { 100f, 500f, 2000f };
+
     /// <summary>The bases a commander can be hired for, refilled each draw.</summary>
     private readonly List<Airbase> hireableBases = new();
 
@@ -45,7 +47,7 @@ internal sealed partial class CommanderEconomyUi
         Rect viewRect = BeginList(body);
         GUI.Label(
             new Rect(8f, 0f, viewRect.width - 16f, 44f),
-            $"A commander runs one of your bases for you. Hiring costs {CommanderEconomyService.FundsLabel(CommanderEconomyService.HireCost)}, then {CommanderEconomyService.FundsLabel(CommanderEconomyService.HiredWagePerMinute)} a minute.",
+            $"A commander runs one of your bases for you. Hiring costs {CommanderEconomyService.FundsLabel(CommanderEconomyService.HireCost)}, then {CommanderEconomyService.FundsLabel(CommanderEconomyService.HiredWagePerMinute)} a minute. ASSIST in the top bar runs the rest of your side the same way.",
             CommanderUiTheme.MutedLabel);
         float rowY = DrawSection(viewRect, 46f, "CANDIDATES: PICK ONE, THEN A BASE", candidates.Count, string.Empty);
         for (int i = 0; i < candidates.Count; i++)
@@ -79,7 +81,7 @@ internal sealed partial class CommanderEconomyUi
     private float HiredHeight(Airbase airbase, CommanderEconomyService.HiredCommander hired)
     {
         float fleetRow = CommanderEconomyService.IsCarrierDeck(airbase, out _) ? 30f : 0f;
-        return (ReferenceEquals(rankUpBase, airbase) && hired.PendingRanks > 0 ? 172f : 138f) + fleetRow;
+        return (ReferenceEquals(rankUpBase, airbase) && hired.PendingRanks > 0 ? 202f : 168f) + fleetRow;
     }
 
     /// <summary>One candidate: name, trait and how big it is at rank 1 and at the top rank. Click to pick.</summary>
@@ -158,10 +160,7 @@ internal sealed partial class CommanderEconomyUi
             return;
         }
 
-        const string summaryTip = "A rank is earned with time served. RANK UP to claim it: each adds 10% to its pay and one upgrade. "
-            + "Its own trait grows by the full step, any other by a smaller one. "
-            + "The budget is what it has saved out of its share of your income. "
-            + "While its base is under attack it may be killed.";
+        const string summaryTip = "Time served earns ranks: 10% more pay and an upgrade each. Under attack it may be killed.";
         GUI.Label(
             new Rect(x, rect.y + 24f, width, 20f),
             new GUIContent(
@@ -170,7 +169,7 @@ internal sealed partial class CommanderEconomyUi
                 summaryTip),
             CommanderUiTheme.MutedLabel);
         GUI.Label(new Rect(x, rect.y + 44f, width, 20f), CommanderEconomyService.DescribeSkills(hired), CommanderUiTheme.MutedLabel);
-        GUI.Label(new Rect(x, rect.y + 64f, width, 20f), hired.Status, CommanderUiTheme.MutedLabel);
+        CommanderUiTheme.FitLineLabel(new Rect(x, rect.y + 64f, width, 20f), hired.Status, CommanderUiTheme.MutedLabel);
 
         float y = rect.y + 90f;
         if (picking)
@@ -185,6 +184,9 @@ internal sealed partial class CommanderEconomyUi
             y += 30f;
         }
 
+        DrawGiveRow(new Rect(x, y, width, 24f), airbase, hired);
+        y += 30f;
+
         // Its share of your net income: PAY - 10% +
         GUI.Label(new Rect(x, y + 2f, 40f, 20f), "PAY", CommanderUiTheme.Caption);
         if (CommanderUiTheme.Press(new Rect(x + 40f, y, 24f, 24f), "-", CommanderUiTheme.Button))
@@ -194,7 +196,7 @@ internal sealed partial class CommanderEconomyUi
 
         GUI.Label(
             new Rect(x + 66f, y + 2f, 44f, 20f),
-            new GUIContent($"{hired.IncomePercent}%", "The share of your net income this commander may spend."),
+            new GUIContent($"{hired.IncomePercent}%", "Its share of your net income, or of 2% of your treasury a minute where that is more."),
             CommanderUiTheme.Header);
         if (CommanderUiTheme.Press(new Rect(x + 110f, y, 24f, 24f), "+", CommanderUiTheme.Button))
         {
@@ -231,6 +233,28 @@ internal sealed partial class CommanderEconomyUi
         }
 
         service.SetHiredFocus(airbase, focus);
+    }
+
+    /// <summary>Money at once, out of the treasury: GIVE [$100m] [$500m] [$2b].</summary>
+    private void DrawGiveRow(Rect rect, Airbase airbase, CommanderEconomyService.HiredCommander hired)
+    {
+        float funds = CommanderGameAccess.GetLocalHq()?.factionFunds ?? 0f;
+        GUI.Label(new Rect(rect.x, rect.y + 2f, 40f, 20f), "GIVE", CommanderUiTheme.Caption);
+        bool oldEnabled = GUI.enabled;
+        for (int i = 0; i < GiveAmounts.Length; i++)
+        {
+            float amount = GiveAmounts[i];
+            GUI.enabled = oldEnabled && hired.Budget + amount <= funds;
+            if (CommanderUiTheme.Press(
+                new Rect(rect.x + 40f + (i * 84f), rect.y, 80f, rect.height),
+                new GUIContent(CommanderEconomyService.FundsLabel(amount), "It may spend this much more. Nothing leaves your treasury until it buys."),
+                CommanderUiTheme.Button))
+            {
+                service.GiveHired(airbase, amount);
+            }
+        }
+
+        GUI.enabled = oldEnabled;
     }
 
     /// <summary>A carrier commander's fleet: how many ships it has, ASSIGN SELECTED SHIPS and RELEASE.</summary>
