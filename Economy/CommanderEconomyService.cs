@@ -205,25 +205,6 @@ internal sealed partial class CommanderEconomyService
 
     internal bool AwaitingPlacement => PendingBuild != CommanderBuildKind.None;
 
-    /// <summary>
-    /// What the status line says while a placement is armed: the reason the site under the cursor
-    /// is blocked, or the go-ahead. Falls back to <see cref="StatusText"/> when nothing is armed.
-    /// </summary>
-    internal string PlacementStatus
-    {
-        get
-        {
-            if (!AwaitingPlacement)
-            {
-                return StatusText;
-            }
-
-            return preview.SiteValid
-                ? $"Click to site the {PendingBuildLabel()}."
-                : preview.BlockedReason;
-        }
-    }
-
     /// <summary>Naval docks the local faction owns, for the BUILD window list.</summary>
     internal IReadOnlyList<Unit> NavalDocks => friendlyDocks;
 
@@ -945,6 +926,7 @@ internal sealed partial class CommanderEconomyService
         {
             preview.DrawTowerRing(camera);
             preview.DrawExitArrow(camera);
+            DrawSiteLabel();
         }
     }
 
@@ -1403,6 +1385,24 @@ internal sealed partial class CommanderEconomyService
     private static float GetBaseIncomePerMinute()
     {
         return CommanderMapSettings.BaseIncomePerMinute * CommanderPriceProfile.IncomeMultiplier;
+    }
+
+    /// <summary>Beside the cursor: why the building can't stand there, or when a builder would come.</summary>
+    private void DrawSiteLabel()
+    {
+        if (preview.Site is not GlobalPosition target)
+        {
+            return;
+        }
+
+        string text = preview.BlockedReason;
+        Color color = CommanderUiTheme.Danger;
+        if (preview.SiteValid)
+        {
+            color = TryDescribeBuilder(target, out text) ? CommanderUiTheme.Done : CommanderUiTheme.Accent;
+        }
+
+        CommanderUiTheme.DrawCursorNote(text, color);
     }
 
     /// <summary>

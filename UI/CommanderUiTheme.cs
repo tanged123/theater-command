@@ -141,6 +141,12 @@ internal static class CommanderUiTheme
 
     internal static Color Accent => neon;
 
+    /// <summary>For what can't be done or is being lost.</summary>
+    internal static Color Danger => DangerText;
+
+    /// <summary>For what is done or can go ahead.</summary>
+    internal static Color Done => GoodText;
+
     internal static Color Friendly => GameAssets.i != null ? GameAssets.i.HUDFriendly : Accent;
 
     internal static Texture2D BorderTexture
@@ -761,6 +767,27 @@ internal static class CommanderUiTheme
         GUI.color = color;
         GUI.Label(rect, label, WorldLabel);
         GUI.color = previous;
+    }
+
+    /// <summary>A small plate with one line beside the mouse, for what is being placed.</summary>
+    internal static void DrawCursorNote(string text, Color color)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        Ensure();
+        Vector2 mouse = CommanderUiScale.ScreenToGui(Input.mousePosition);
+        Vector2 size = Label.CalcSize(new GUIContent(text));
+        Rect plate = new(mouse.x + 22f, mouse.y + 18f, size.x + 24f, 28f);
+        plate.x = Mathf.Min(plate.x, CommanderUiScale.Width - plate.width - 4f);
+        plate.y = Mathf.Min(plate.y, CommanderUiScale.Height - plate.height - 4f);
+        DrawFlat(plate, background);
+        Color previous = GUI.contentColor;
+        GUI.contentColor = color;
+        FitLineLabel(new Rect(plate.x + 12f, plate.y, plate.width - 20f, plate.height), text, Label);
+        GUI.contentColor = previous;
     }
 
     internal static bool DrawHelpButton(float windowWidth, ref bool visible)

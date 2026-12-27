@@ -677,6 +677,41 @@ internal sealed partial class CommanderOverlayUi
         }
 
         GUI.enabled = oldEnabled;
+        if (friendly)
+        {
+            DrawRepairButton(new Rect(x + half + 8f, y, half, 36f), building, funds);
+        }
+    }
+
+    /// <summary>Hires a repair crew for the selected building while it is damaged.</summary>
+    private void DrawRepairButton(Rect rect, Unit building, float funds)
+    {
+        IReadOnlyList<Unit> damaged = repairService.DamagedBuildings;
+        bool wanted = false;
+        for (int i = 0; i < damaged.Count && !wanted; i++)
+        {
+            wanted = ReferenceEquals(damaged[i], building);
+        }
+
+        if (!wanted)
+        {
+            return;
+        }
+
+        if (repairService.HasCrewAssigned(building))
+        {
+            GUI.Label(rect, "A repair crew is on its way.", CommanderUiTheme.MutedLabel);
+            return;
+        }
+
+        bool oldEnabled = GUI.enabled;
+        GUI.enabled = oldEnabled && funds >= CommanderRepairService.CrewCost;
+        if (CommanderUiTheme.Press(rect, $"REPAIR   {CommanderEconomyService.FundsLabel(CommanderRepairService.CrewCost)}", CommanderUiTheme.Button))
+        {
+            repairService.SendRepairCrew(building);
+        }
+
+        GUI.enabled = oldEnabled;
     }
 
     /// <summary>

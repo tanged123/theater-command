@@ -24,6 +24,7 @@ internal sealed class CommanderShopList
 
     private static GUIStyle? priceStyle;
     private static GUIStyle? reasonStyle;
+    private static GUIStyle? noteStyle;
     private static GUIStyle? nameStyle;
     private static GUIStyle? countStyle;
 
@@ -40,7 +41,8 @@ internal sealed class CommanderShopList
     private bool dropFocus;
     private bool stale = true;
     private float nextRefresh;
-    private UnitDefinition? lastClicked;
+    private object? lastClicked;
+    private object? revealed;
     private float lastClickedAt;
 
     /// <summary>Initializes a new instance of the <see cref="CommanderShopList"/> class.</summary>
@@ -61,6 +63,8 @@ internal sealed class CommanderShopList
     private static GUIStyle PriceStyle => priceStyle ??= new GUIStyle(NameStyle) { alignment = TextAnchor.MiddleRight };
 
     private static GUIStyle ReasonStyle => reasonStyle ??= new GUIStyle(CommanderUiTheme.WarningLabel) { alignment = TextAnchor.MiddleRight, wordWrap = false, clipping = TextClipping.Clip };
+
+    private static GUIStyle NoteStyle => noteStyle ??= new GUIStyle(CommanderUiTheme.MutedLabel) { alignment = TextAnchor.MiddleRight, wordWrap = false, clipping = TextClipping.Clip };
 
     private static GUIStyle CountStyle => countStyle ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight };
 
@@ -100,16 +104,27 @@ internal sealed class CommanderShopList
         }
     }
 
-    /// <summary>Unfolds the group <paramref name="definition"/> is in, so that what is picked can be seen.</summary>
-    internal void Reveal(UnitDefinition? definition)
+    /// <summary>Unfolds the group of the row with this key (its unit, unless it was given one), so that what is picked can be seen.</summary>
+    internal void Reveal(object? key)
     {
         for (int i = 0; i < rows.Count; i++)
         {
-            if (ReferenceEquals(rows[i].Definition, definition))
+            if (ReferenceEquals(rows[i].Key, key))
             {
                 openGroups.Add(rows[i].Group);
                 return;
             }
+        }
+    }
+
+    /// <summary><see cref="Reveal"/>, but only the first time for a key: a list that is filled again every
+    /// half second must not unfold what the player has folded.</summary>
+    internal void RevealOnce(object? key)
+    {
+        if (!ReferenceEquals(key, revealed))
+        {
+            revealed = key;
+            Reveal(key);
         }
     }
 
@@ -125,9 +140,9 @@ internal sealed class CommanderShopList
 
     /// <summary>Draws the search row and the list. Returns the row that was clicked, or null.</summary>
     /// <param name="rect">Where the list goes, in the panel's own coordinates.</param>
-    /// <param name="selected">The unit whose details the panel shows.</param>
+    /// <param name="selected">The key of the row whose details the panel shows.</param>
     /// <param name="emptyText">What to say when there is nothing to list at all.</param>
-    internal Row? Draw(Rect rect, UnitDefinition? selected, string emptyText)
+    internal Row? Draw(Rect rect, object? selected, string emptyText)
     {
         DoubleClicked = false;
         DrawSearch(new Rect(rect.x, rect.y, rect.width, SearchHeight));
@@ -150,7 +165,7 @@ internal sealed class CommanderShopList
         {
             GUI.Label(
                 new Rect(view.x + 4f, view.y + 4f, view.width - 8f, 44f),
-                onlyBuyable ? "Nothing here that you can buy now." : "No unit by that name.",
+                onlyBuyable ? "Nothing here that you can buy now." : "Nothing by that name.",
                 CommanderUiTheme.MutedLabel);
             return null;
         }
@@ -185,7 +200,7 @@ internal sealed class CommanderShopList
                     continue;
                 }
 
-                if (DrawRow(line, rows[i], ReferenceEquals(rows[i].Definition, selected)))
+                if (DrawRow(line, rows[i], ReferenceEquals(rows[i].Key, selected)))
                 {
                     clicked = rows[i];
                 }
@@ -195,8 +210,8 @@ internal sealed class CommanderShopList
         GUI.EndScrollView();
         if (clicked != null)
         {
-            DoubleClicked = ReferenceEquals(clicked.Definition, lastClicked) && Time.unscaledTime - lastClickedAt <= DoubleClickSeconds;
-            lastClicked = DoubleClicked ? null : clicked.Definition;
+            DoubleClicked = ReferenceEquals(clicked.Key, lastClicked) && Time.unscaledTime - lastClickedAt <= DoubleClickSeconds;
+            lastClicked = DoubleClicked ? null : clicked.Key;
             lastClickedAt = Time.unscaledTime;
         }
 
@@ -237,6 +252,12 @@ internal sealed class CommanderShopList
             float reasonWidth = Mathf.Min(ReasonStyle.CalcSize(new GUIContent(row.Reason)).x + 2f, (right - nameX) * 0.6f);
             right -= reasonWidth + 10f;
             GUI.Label(new Rect(right, rect.y, reasonWidth, rect.height), row.Reason, ReasonStyle);
+        }
+        else if (row.Note.Length > 0)
+        {
+            float noteWidth = Mathf.Min(NoteStyle.CalcSize(new GUIContent(row.Note)).x + 2f, (right - nameX) * 0.6f);
+            right -= noteWidth + 10f;
+            GUI.Label(new Rect(right, rect.y, noteWidth, rect.height), row.Note, NoteStyle);
         }
 
         GUI.color = new Color(previous.r, previous.g, previous.b, previous.a * (buyable ? 1f : 0.5f));
@@ -359,7 +380,7 @@ internal sealed class CommanderShopList
     /// <summary>One unit on the list.</summary>
     internal sealed class Row
     {
-        internal Row(UnitDefinition definition, string group, string name, string price, string? reason, string tooltip = "")
+        internal Row(UnitDefinition definition, string group, string name, string price, string? reason, string tooltip = "", string note = "", object? key = null)
         {
             Definition = definition;
             Group = group;
@@ -367,6 +388,8 @@ internal sealed class CommanderShopList
             Price = price;
             Reason = reason;
             Tooltip = tooltip;
+            Note = note;
+            Key = key ?? definition;
         }
 
         internal UnitDefinition Definition { get; }
@@ -381,5 +404,11 @@ internal sealed class CommanderShopList
         internal string? Reason { get; }
 
         internal string Tooltip { get; }
+
+        /// <summary>A few quiet words beside the price, shown while there is no <see cref="Reason"/>.</summary>
+        internal string Note { get; }
+
+        /// <summary>What tells this row from the others: its unit, unless two rows can share one.</summary>
+        internal object Key { get; }
     }
 }

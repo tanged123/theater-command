@@ -23,18 +23,6 @@ internal sealed partial class CommanderOverlayUi
 
     private bool BuyVisible => depotUi.Visible || navalPurchaseUi.Visible || airCommandUi.Visible;
 
-    /// <summary>The key hints along the bottom, read live so a rebound key shows its new name.</summary>
-    private static IEnumerable<(string Key, string Action)> FooterHints()
-    {
-        yield return (CommanderSettings.OpenBuild.MainKey.ToString(), "BUILD");
-        yield return (CommanderSettings.OpenGroundUnits.MainKey.ToString(), "BUY");
-        yield return ("RMB", "MOVE OR ATTACK");
-        yield return ("HOLD RMB", "MORE ORDERS");
-        yield return (CommanderSettings.StopOrder.MainKey.ToString(), "STOP");
-        yield return (CommanderSettings.CameraCenterFollow.MainKey.ToString(), "FOLLOW");
-        yield return (CommanderSettings.ToggleUi.MainKey.ToString(), "HIDE PANELS");
-    }
-
     /// <summary>One key hint: the key in an outlined cap, what it does after it. Returns where the next one starts.</summary>
     private static float DrawKeyHint(float x, Rect strip, string key, string action)
     {
@@ -47,6 +35,27 @@ internal sealed partial class CommanderOverlayUi
         float textWidth = CommanderUiTheme.Caption.CalcSize(new GUIContent(action)).x + 2f;
         GUI.Label(new Rect(box.xMax + 7f, strip.y, textWidth, strip.height), action, CommanderUiTheme.Caption);
         return box.xMax + 7f + textWidth + 20f;
+    }
+
+    /// <summary>The key hints along the bottom, read live so a rebound key shows its new name.</summary>
+    private IEnumerable<(string Key, string Action)> FooterHints()
+    {
+        if (economyService.AwaitingPlacement)
+        {
+            yield return ("LMB", "PLACE");
+            yield return (CommanderSettings.RotateBuilding.MainKey.ToString(), "TURN");
+            yield return ("SHIFT", "PLACE SEVERAL");
+            yield return ("RMB", "CANCEL");
+            yield break;
+        }
+
+        yield return (CommanderSettings.OpenBuild.MainKey.ToString(), "BUILD");
+        yield return (CommanderSettings.OpenGroundUnits.MainKey.ToString(), "BUY");
+        yield return ("RMB", "MOVE OR ATTACK");
+        yield return ("HOLD RMB", "MORE ORDERS");
+        yield return (CommanderSettings.StopOrder.MainKey.ToString(), "STOP");
+        yield return (CommanderSettings.CameraCenterFollow.MainKey.ToString(), "FOLLOW");
+        yield return (CommanderSettings.ToggleUi.MainKey.ToString(), "HIDE PANELS");
     }
 
     private void RegisterSidePanels()

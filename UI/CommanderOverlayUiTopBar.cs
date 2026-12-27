@@ -44,9 +44,7 @@ internal sealed partial class CommanderOverlayUi
     private static bool CanSetSpeed => !CommanderNetwork.IsGuest && !CommanderNetwork.HostHasGuests;
 
     /// <summary>The placement or map instruction under the bar, empty when nothing is armed.</summary>
-    private string PlacementHint => economyService.AwaitingPlacement
-        ? economyService.PlacementStatus
-        : supplyHeliService.AwaitingTargetSelection
+    private string PlacementHint => supplyHeliService.AwaitingTargetSelection
             ? "Click the cargo destination in the world or on the map. Right-click cancels."
         : airCommandService.AwaitingAreaSelection
             ? "Click the mission area on the tactical map or in the world. Right-click cancels."
