@@ -52,6 +52,9 @@ internal sealed partial class CommanderAirCommandService
 
         /// <summary>Land at a field the faction holds and eject: the airframe goes back into stock.</summary>
         Reserve,
+
+        /// <summary>Land at a field the faction holds and stand there until the cargo is out.</summary>
+        Unload,
     }
 
     /// <summary>One answer to where an aircraft without a target flies, and what it was worked out from.</summary>
@@ -327,6 +330,9 @@ internal sealed partial class CommanderAirCommandService
 
         /// <summary>The pilot has been switched into the landing state for <see cref="LandingBase"/>.</summary>
         internal bool LandingIssued { get; set; }
+
+        /// <summary>When the pilot left the landing state in the air, 0 while it is in it.</summary>
+        internal float ApproachLostAt { get; set; }
 
         /// <summary>Stopped on the deck and held there, rather than left to the Basegame taxi state.</summary>
         internal bool Parked { get; set; }

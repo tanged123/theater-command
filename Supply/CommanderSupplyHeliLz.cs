@@ -57,10 +57,13 @@ internal sealed partial class CommanderSupplyHeliService
             && CommanderSlingLiftService.Instance?.IsLifting(aircraft) != true;
     }
 
-    /// <summary>False for an airframe that has no way to land at an LZ, i.e. anything not rotary.</summary>
+    /// <summary>A helicopter lands near the LZ, an aeroplane only at a field of its side that fits it.</summary>
     internal static bool CargoRunCanLand(Unit? unit)
     {
-        return unit is Aircraft aircraft && CommanderAirCommandService.IsRotaryAirframe(aircraft.definition);
+        return unit is Aircraft aircraft
+            && (CommanderAirCommandService.IsRotaryAirframe(aircraft.definition)
+                || (aircraft.NetworkHQ != null
+                    && CommanderAirCommandService.FindUnloadField(aircraft.NetworkHQ, aircraft.definition, aircraft.GlobalPosition(), leaving: null) != null));
     }
 
     /// <summary>
@@ -106,15 +109,17 @@ internal sealed partial class CommanderSupplyHeliService
             return $"CARGO   {loads} load(s) aboard   |   SET LZ to deliver";
         }
 
-        string delivery = mission.Airdrop ? "FLY-BY DROP" : "LANDING";
+        string delivery = mission.Airdrop ? "FLY-BY DROP"
+            : mission.LandingField != null ? $"LANDS AT {GetAirbaseLabel(mission.LandingField).ToUpperInvariant()}"
+            : "LANDING";
         float distance = CommanderGameAccess.HorizontalDistance(
             aircraft.transform.position, mission.Target.ToLocalPosition());
         return $"CARGO RUN   {mission.CargoLabel}   |   {loads} load(s)   |   {delivery}   |   LZ {distance / 1000f:0.0} km";
     }
 
     /// <summary>
-    /// Land or fly by. A helicopter can do either; a fixed-wing transport has no way to put itself
-    /// down on open ground, so the toggle is refused rather than silently ignored.
+    /// Land or fly by. A fixed-wing transport can only land where its side has a runway for it, and
+    /// nothing is dropped that has no parachute.
     /// </summary>
     internal void ToggleCargoRunDelivery(Unit? unit)
     {
@@ -123,17 +128,32 @@ internal sealed partial class CommanderSupplyHeliService
             return;
         }
 
-        if (mission.FixedWing)
+        if (!mission.Airdrop && !CanDropCargoAboard(aircraft))
         {
-            SetStatus($"{CommanderGameAccess.GetUnitLabel(aircraft)} has no rotary pilot and can only drop from the air.");
+            CommanderNotice.Fail("Part of this cargo has no parachute.");
+            return;
+        }
+
+        if (mission.Airdrop
+            && mission.FixedWing
+            && CommanderAirCommandService.FindUnloadField(mission.Hq, aircraft.definition, mission.Target, GetFieldLeaving(aircraft, mission)) == null)
+        {
+            CommanderNotice.Fail($"No other runway of yours is long enough for {CommanderGameAccess.GetUnitLabel(aircraft)}.");
             return;
         }
 
         mission.Airdrop = !mission.Airdrop;
         RestartCargoApproach(aircraft, mission);
+        if (mission.FixedWing)
+        {
+            SteerFixedWingToLz(aircraft, mission);
+        }
+
         SetStatus(mission.Airdrop
             ? $"{CommanderGameAccess.GetUnitLabel(aircraft)} will drop its load over the LZ."
-            : $"{CommanderGameAccess.GetUnitLabel(aircraft)} will land at the LZ.");
+            : mission.LandingField != null
+                ? $"{CommanderGameAccess.GetUnitLabel(aircraft)} will land at {GetAirbaseLabel(mission.LandingField)}."
+                : $"{CommanderGameAccess.GetUnitLabel(aircraft)} will land at the LZ.");
     }
 
     /// <summary>Arms the next world click as this aircraft's new landing zone.</summary>
@@ -268,7 +288,8 @@ internal sealed partial class CommanderSupplyHeliService
             return true;
         }
 
-        bool waiting = !IsSamLogisticsMission(mission)
+        bool waiting = !mission.LandsOnRunway
+            && !IsSamLogisticsMission(mission)
             && mission.NavalTarget == null
             && HasDeployableCargo(aircraft)
             && CommanderGameAccess.HorizontalDistance(aircraft.transform.position, mission.Target.ToLocalPosition())
@@ -320,6 +341,7 @@ internal sealed partial class CommanderSupplyHeliService
         mission.DeliveryCompleted = false;
         mission.DropRunComplete = false;
         mission.LandingUnloadAt = 0f;
+        mission.LandingField = null;
         mission.OverLzSince = -1f;
         mission.VerticalDepartureActive = false;
         mission.LastLzDistance = float.PositiveInfinity;
@@ -338,6 +360,11 @@ internal sealed partial class CommanderSupplyHeliService
     /// </summary>
     private static void SteerFixedWingToLz(Aircraft aircraft, CargoMission mission)
     {
+        if (mission.LandsOnRunway)
+        {
+            PickLandingField(aircraft, mission);
+        }
+
         // A guest's transport is only taskable while the guest's faction is the one acting.
         if (!ReferenceEquals(mission.Hq, CommanderGameAccess.GetLocalHq()))
         {
@@ -359,8 +386,16 @@ internal sealed partial class CommanderSupplyHeliService
             airCommand.SetAircraftOrder(aircraft, mission.ApproachRoute[i], null, append: i > mission.ApproachRouteIndex);
         }
 
-        airCommand.SetAircraftOrder(
-            aircraft, mission.Target, null, append: mission.ApproachRouteIndex < mission.ApproachRoute.Count);
+        bool hasLegs = mission.ApproachRouteIndex < mission.ApproachRoute.Count;
+        if (mission.LandingField != null)
+        {
+            airCommand.SetAircraftLandingOrder(
+                aircraft, mission.LandingField, CommanderAirCommandService.LandingIntent.Unload, append: hasLegs, announce: false);
+        }
+        else
+        {
+            airCommand.SetAircraftOrder(aircraft, mission.Target, null, append: hasLegs);
+        }
     }
 
     /// <summary>
@@ -519,6 +554,16 @@ internal sealed partial class CommanderSupplyHeliService
                 continue;
             }
 
+            if (mission.LandsOnRunway)
+            {
+                if (TickPlaneLanding(aircraft, mission, stuckRuns))
+                {
+                    FinishPlaneRun(aircraft, mission);
+                }
+
+                continue;
+            }
+
             if (!TrySelectNextCargoWeapon(aircraft, out WeaponStation station, out Weapon cargoWeapon))
             {
                 // An empty rack this early is the loadout still being built, not a finished run:
@@ -537,16 +582,7 @@ internal sealed partial class CommanderSupplyHeliService
                     continue;
                 }
 
-                // The run is over, so the record goes with it: an aeroplane still listed here is one
-                // whose move orders this service keeps stealing.
-                mission.DropRunComplete = true;
-                mission.DeliveryCompleted = true;
-                CloseCargoDoors(mission);
-                completedFixedWingRuns.Add(aircraft);
-                runsGoingToReserve.Add(aircraft);
-                CommanderPlugin.Log.LogInfo(
-                    $"{CommanderGameAccess.GetUnitLabel(aircraft)} finished its cargo run with "
-                        + $"{mission.ReleasedCargoCount} load(s) dropped; it is an ordinary aircraft again.");
+                FinishPlaneRun(aircraft, mission);
                 continue;
             }
 
@@ -629,6 +665,22 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         runsGoingToReserve.Clear();
+    }
+
+    /// <summary>
+    /// The run is over, so the record goes with it: an aeroplane still listed is one whose move orders
+    /// this service keeps stealing.
+    /// </summary>
+    private void FinishPlaneRun(Aircraft aircraft, CargoMission mission)
+    {
+        mission.DropRunComplete = true;
+        mission.DeliveryCompleted = true;
+        CloseCargoDoors(mission);
+        completedFixedWingRuns.Add(aircraft);
+        runsGoingToReserve.Add(aircraft);
+        CommanderPlugin.Log.LogInfo(
+            $"{CommanderGameAccess.GetUnitLabel(aircraft)} finished its cargo run with "
+                + $"{mission.ReleasedCargoCount} load(s) {(mission.Airdrop ? "dropped" : "unloaded")}; it is an ordinary aircraft again.");
     }
 
     /// <summary>

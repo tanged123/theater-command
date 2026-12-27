@@ -10,6 +10,14 @@
 - A lost building or base takes its supply along. Your units stay, but what is over the limit costs double upkeep.
 - At most 20 aircraft per side for the frame rate, players included (`Performance / AircraftPerSide`, 0 for no limit). It replaces `AiAircraftPerSide`.
 
+## Theater Command 0.33.1
+
+- Cargo planes can land. **LAND** sends a plane to your runway nearest to the point you click, if it is long enough. Vehicles drive on to the point by themselves, containers stay at the airfield, and the plane goes back into stock there.
+- While you pick, the runway is outlined and the way the vehicles drive is shown. A click asks: land at that airfield, or airdrop here. Known enemy air defence at the airfield is named.
+- If the airfield is lost on the way, the plane goes to the next one that fits. With none left it brings the cargo home.
+- Planes may load cargo without a parachute; it can then only be landed.
+- **DROP IN FLIGHT** is refused when part of the cargo has no parachute.
+
 ## Theater Command 0.33.0
 
 - Orbital rockets, with the Star Front mod installed. Research the Orbital Programme (STRATEGIC, after the Superweapon Programme), build a Launch Site under Build > New and launch from Build > Yours.

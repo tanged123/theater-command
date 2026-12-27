@@ -1503,10 +1503,13 @@ internal sealed partial class CommanderEconomyService
                 built = SpawnResearchLab(hq, site.Site, site.Rotation);
                 StatusText = $"Research lab built. {CountResearchLabs(hq)} lab(s) now research at {CountResearchLabs(hq)}x speed.";
                 break;
+<<<<<<< HEAD
             case CommanderBuildKind.SupplyDepot:
                 built = SpawnSupplyDepot(hq, site.Site, site.Rotation);
                 StatusText = $"Supply Depot built. +{CommanderSupply.SupplyDepotGives} ground supply.";
                 break;
+=======
+>>>>>>> origin/main
             case CommanderBuildKind.LaunchSite:
                 built = SpawnLaunchSite(hq, site.Site, site.Rotation);
                 StatusText = "Launch site built. Rockets can be launched from it.";

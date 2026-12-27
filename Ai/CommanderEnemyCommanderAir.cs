@@ -27,9 +27,12 @@ internal sealed partial class CommanderEnemyCommanderService
     /// building costs, so a mine always comes first.</summary>
     private const float IncomeTargetBonus = 100000f;
 
+<<<<<<< HEAD
     /// <summary>The same for a Supply Depot or a naval dock: after income, before every other building.</summary>
     private const float SupplyTargetBonus = 50000f;
 
+=======
+>>>>>>> origin/main
     /// <summary>The same for a rocket on its pad, more than for income: it is only there for minutes.</summary>
     private const float RocketTargetBonus = 1000000f;
 
@@ -1898,7 +1901,11 @@ internal sealed partial class CommanderEnemyCommanderService
             }
 
             float score = unit.definition.value
+<<<<<<< HEAD
                 + (CommanderEconomyService.IsIncomeBuildingUnit(unit) ? IncomeTargetBonus : CommanderEconomyService.IsSupplyTarget(unit) ? SupplyTargetBonus : 0f)
+=======
+                + (CommanderEconomyService.IsIncomeBuildingUnit(unit) ? IncomeTargetBonus : 0f)
+>>>>>>> origin/main
                 + (CommanderStarFront.IsRocketOnPad(unit) ? RocketTargetBonus : 0f);
             if (score <= bestScore
                 || CommanderStarFront.IsPad(unit)

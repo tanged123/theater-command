@@ -27,9 +27,12 @@ internal enum CommanderBuildKind
     /// <summary>Runs its faction's research, on the vertical factory prefab with a radar dome on top.</summary>
     ResearchLab,
 
+<<<<<<< HEAD
     /// <summary>Raises its faction's ground supply, on the munitions bunker prefab with containers in front.</summary>
     SupplyDepot,
 
+=======
+>>>>>>> origin/main
     /// <summary>Where orbital rockets are launched, on the radar station prefab with a pad beside it. Needs Star Front.</summary>
     LaunchSite,
 }
@@ -687,7 +690,10 @@ internal sealed partial class CommanderEconomyService
             CommanderBuildKind.Factory => FactoryBuildCost,
             CommanderBuildKind.NavalDock => NavalDockBuildCost,
             CommanderBuildKind.ResearchLab => ResearchLabBuildCost,
+<<<<<<< HEAD
             CommanderBuildKind.SupplyDepot => SupplyDepotBuildCost,
+=======
+>>>>>>> origin/main
             CommanderBuildKind.LaunchSite => CommanderLaunchService.SitePrice,
             CommanderBuildKind.FuelExchange or CommanderBuildKind.GasTerminal => GetIncomeCost(kind, 0),
             _ => GetIncomeCost(CommanderBuildKind.Mine, 0),
@@ -1156,7 +1162,10 @@ internal sealed partial class CommanderEconomyService
             CommanderBuildKind.Factory => "factory",
             CommanderBuildKind.NavalDock => "naval dock",
             CommanderBuildKind.ResearchLab => "research lab",
+<<<<<<< HEAD
             CommanderBuildKind.SupplyDepot => "supply depot",
+=======
+>>>>>>> origin/main
             CommanderBuildKind.LaunchSite => "launch site",
             CommanderBuildKind.Structure => "structure",
             _ => GetIncomeName(kind),

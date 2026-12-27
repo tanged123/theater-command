@@ -958,7 +958,7 @@ internal sealed partial class CommanderOverlayUi
             }
         }
 
-        // A fixed-wing transport has no landing option at all, so the toggle says so rather than
+        // An aeroplane whose side has no runway for it can't land, so the toggle says so rather than
         // offering a choice that would be refused.
         bool canLand = CommanderSupplyHeliService.CargoRunCanLand(unit);
         bool airdrop = supplyHeliService.CargoRunIsAirdrop(unit);

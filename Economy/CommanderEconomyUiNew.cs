@@ -58,7 +58,26 @@ internal sealed partial class CommanderEconomyUi
 
         return choice.Kind == CommanderBuildKind.LaunchSite && hq != null && CommanderEconomyService.GetLaunchSiteBlock(hq) is { Length: > 0 } block
             ? block
+<<<<<<< HEAD
             : CommanderShopDetail.NoRoom(hq, choice.Definition) ?? CommanderShopDetail.Shortfall(hq, price);
+    }
+
+    /// <summary>
+    /// The research that still keeps the side from a building, or null. The enrichment plant waits on its STRATEGIC
+    /// research, a superweapon on its programme, the launch site on the Orbital Programme.
+    /// </summary>
+    private static CommanderTech? LockOf(Choice choice, FactionHQ? hq)
+    {
+        CommanderTech? tech = choice.Kind switch
+        {
+            CommanderBuildKind.LaunchSite => CommanderTech.OrbitalProgramme,
+            CommanderBuildKind.Structure => CommanderResearchNeed.LockOf(choice.Definition),
+            _ => null,
+        };
+        return tech is CommanderTech needed && CommanderResearchNeed.IsLocked(hq, needed) ? needed : null;
+=======
+            : CommanderShopDetail.Shortfall(hq, price);
+>>>>>>> origin/main
     }
 
     /// <summary>
@@ -140,8 +159,11 @@ internal sealed partial class CommanderEconomyUi
                 return $"Sells ships and has to stand at the water's edge. Level 1 has {CommanderNavalPurchaseService.GetLevelUnlockLabel(1)}.";
             case CommanderBuildKind.ResearchLab:
                 return "Research needs a lab, and runs faster with every further one.";
+<<<<<<< HEAD
             case CommanderBuildKind.SupplyDepot:
                 return $"Lets you field a larger army: +{CommanderSupply.SupplyDepotGives} ground supply, and as much again for each of two upgrades. If it is lost, so is its supply.";
+=======
+>>>>>>> origin/main
             case CommanderBuildKind.LaunchSite:
                 return "Launches satellites, bought under YOURS. The enemy sees every rocket on its pad and can destroy it there. One per side.";
         }
@@ -180,7 +202,10 @@ internal sealed partial class CommanderEconomyUi
             CommanderBuildKind.Factory => service.Factories.Count,
             CommanderBuildKind.NavalDock => service.NavalDocks.Count,
             CommanderBuildKind.ResearchLab => CommanderEconomyService.CountResearchLabs(CommanderGameAccess.GetLocalHq()),
+<<<<<<< HEAD
             CommanderBuildKind.SupplyDepot => service.SupplyDepots.Count,
+=======
+>>>>>>> origin/main
             CommanderBuildKind.LaunchSite => CommanderLaunchService.Instance?.GetStatus().Building != null ? 1 : 0,
             _ => CommanderShopDetail.CountOwned(choice.Definition),
         };
@@ -321,7 +346,11 @@ internal sealed partial class CommanderEconomyUi
         bool armed = IsArmed(choice);
         int free = service.FreeBuilders.Count;
         CommanderTech? research = LockOf(choice, hq);
+<<<<<<< HEAD
         string note = research is CommanderTech missing ? CommanderResearchNeed.Describe(hq, missing) : reason != null ? CommanderShopDetail.Explain(hq, choice.Definition, reason)
+=======
+        string note = research is CommanderTech missing ? CommanderResearchNeed.Describe(hq, missing) : reason != null ? CommanderShopDetail.Sentence(reason)
+>>>>>>> origin/main
             : armed ? "Click a clear spot on the ground."
             : hq != null && service.HasBlueprintWithoutBuilders(hq) ? "A blueprint waits for a builder. Buy an M12 Jackknife, or send one with a right click."
             : service.StatusText.Length > 0 ? service.StatusText
