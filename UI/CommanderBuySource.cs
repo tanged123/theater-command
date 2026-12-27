@@ -13,6 +13,7 @@ internal static class CommanderBuySource
     internal const float Height = 26f;
 
     private const float ArrowWidth = 26f;
+    private const float NearestWidth = 84f;
 
     private static GUIStyle? nameStyle;
 
@@ -21,7 +22,16 @@ internal static class CommanderBuySource
     /// <param name="current">The one that orders go to now.</param>
     /// <param name="level">What to say behind the name, such as "level 3".</param>
     /// <param name="pick">Called with the place the player chose instead.</param>
-    internal static void Draw(Rect rect, IReadOnlyList<Unit> places, Unit? current, string level, Action<Unit> pick)
+    /// <param name="nearer">A place nearer to where new units gather, or null when there is none.</param>
+    /// <param name="pickNearer">Called with that place when the player takes it.</param>
+    internal static void Draw(
+        Rect rect,
+        IReadOnlyList<Unit> places,
+        Unit? current,
+        string level,
+        Action<Unit> pick,
+        Unit? nearer = null,
+        Action<Unit>? pickNearer = null)
     {
         nameStyle ??= new GUIStyle(CommanderUiTheme.Button) { alignment = TextAnchor.MiddleLeft };
         const float captionWidth = 48f;
@@ -34,7 +44,9 @@ internal static class CommanderBuySource
 
         bool several = places.Count > 1;
         float arrows = several ? (ArrowWidth + 4f) * 2f : 0f;
-        Rect name = new(rect.x + captionWidth, rect.y, rect.width - captionWidth - arrows, rect.height);
+        bool offer = nearer != null && pickNearer != null;
+        float beside = arrows + (offer ? NearestWidth + 4f : 0f);
+        Rect name = new(rect.x + captionWidth, rect.y, rect.width - captionWidth - beside, rect.height);
         if (current == null)
         {
             GUI.Label(name, "nowhere yet", CommanderUiTheme.WarningLabel);
@@ -43,6 +55,15 @@ internal static class CommanderBuySource
         {
             CommanderCameraFollowService.Instance?.StopFollowing();
             CommanderTacticalMapService.Instance?.JumpCameraToPosition(current.GlobalPosition());
+        }
+
+        if (offer && CommanderUiTheme.FitButton(
+            new Rect(name.xMax + 4f, rect.y, NearestWidth, rect.height),
+            new GUIContent("NEAREST", $"{CommanderGameAccess.GetUnitLabel(nearer!)} is nearer to your rally point. Click to order there; the rally point comes along."),
+            CommanderUiTheme.Button))
+        {
+            pickNearer!(nearer!);
+            return;
         }
 
         if (!several)
