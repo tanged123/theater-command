@@ -13,7 +13,7 @@ namespace GroundControlRts;
 /// </summary>
 internal sealed partial class CommanderOverlayUi
 {
-    private const float TopBarHeight = 40f;
+    private const float TopBarHeight = CommanderPanelLayout.TopStripHeight;
     private const float TopBarTabWidth = 116f;
     private const float TopBarFundsWidth = 244f;
     private const float TopBarMargin = 20f;
@@ -125,8 +125,8 @@ internal sealed partial class CommanderOverlayUi
         CommanderUiTheme.DrawStrip(topBarRect);
 
         float x = topBarRect.x + TopBarMargin;
-        float y = topBarRect.y + 5f;
-        float height = TopBarHeight - 12f;
+        float y = topBarRect.y + 4f;
+        float height = TopBarHeight - 10f;
         bool draft = advanced && CommanderDraftService.IsDraftMission;
         if (draft)
         {
@@ -225,10 +225,10 @@ internal sealed partial class CommanderOverlayUi
         topBarHintRect = Rect.zero;
         if (hint.Length > 0)
         {
-            float hintWidth = Mathf.Min(640f, CommanderUiTheme.Label.CalcSize(new GUIContent(hint)).x + 40f);
-            topBarHintRect = new Rect(Mathf.Round((CommanderUiScale.Width - hintWidth) * 0.5f), topBarRect.yMax + 8f, hintWidth, 30f);
+            (float hintX, float hintWidth) = FreeSpan(Mathf.Min(640f, CommanderUiTheme.Label.CalcSize(new GUIContent(hint)).x + 40f));
+            topBarHintRect = new Rect(hintX, CommanderPanelLayout.Top + (FollowSignShown ? FollowSignHeight + 6f : 0f), hintWidth, 30f);
             GUI.Box(topBarHintRect, string.Empty, CommanderUiTheme.Toast);
-            GUI.Label(new Rect(topBarHintRect.x + 14f, topBarHintRect.y, topBarHintRect.width - 28f, topBarHintRect.height), hint, CommanderUiTheme.Label);
+            CommanderUiTheme.FitLineLabel(new Rect(topBarHintRect.x + 14f, topBarHintRect.y, topBarHintRect.width - 28f, topBarHintRect.height), hint, CommanderUiTheme.Label);
         }
 
         CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, CommanderUiScale.Width, CommanderUiScale.Height));

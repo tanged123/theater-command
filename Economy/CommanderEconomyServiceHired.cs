@@ -386,7 +386,6 @@ internal sealed partial class CommanderEconomyService
         }
         else
         {
-            CommanderNotice.Info(text);
             CommanderAlertService.Instance?.NotifyCommander(text);
         }
     }

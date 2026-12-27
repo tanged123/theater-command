@@ -8,11 +8,11 @@ namespace GroundControlRts;
 /// <summary>The UNITS page: one line per kind of unit, with how whole it is, its ammunition and what it is doing.</summary>
 internal sealed partial class CommanderForcesUi
 {
-    private const float RowHeight = 34f;
-    private const float HeaderHeight = 30f;
+    private const float RowHeight = 28f;
+    private const float HeaderHeight = 26f;
     private const float FoldWidth = 26f;
-    private const float GaugeWidth = 74f;
-    private const float DoingWidth = 236f;
+    private const float GaugeWidth = 46f;
+    private const float DoingWidth = 164f;
     private const float DamagedBelow = 0.7f;
     private const float LowAmmoBelow = 0.3f;
 
@@ -257,24 +257,24 @@ internal sealed partial class CommanderForcesUi
 
     private void DrawUnits(Rect rect)
     {
-        DrawFilters(new Rect(rect.x, rect.y, rect.width, 30f));
-        float y = rect.y + 38f;
+        DrawFilters(new Rect(rect.x, rect.y, rect.width, 26f));
+        float y = rect.y + 32f;
         if (filter != Filter.Enemy)
         {
             float right = rect.xMax - 24f - DoingWidth - 12f - GaugeWidth;
             GUI.Label(new Rect(right, y, GaugeWidth, 20f), "Ammo", CommanderUiTheme.MutedLabel);
-            GUI.Label(new Rect(right - 12f - GaugeWidth, y, GaugeWidth, 20f), "Condition", CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(right - 12f - GaugeWidth, y, GaugeWidth, 20f), "Health", CommanderUiTheme.MutedLabel);
             GUI.Label(new Rect(rect.xMax - 24f - DoingWidth, y, DoingWidth, 20f), "Doing", RightMuted);
-            y += 24f;
+            y += 21f;
         }
 
         CollectFlights();
-        float footer = 44f + (flights.Count > 0 ? FlightHeight() : 0f);
+        float footer = 34f + (flights.Count > 0 ? FlightHeight() : 0f);
         DrawLines(new Rect(rect.x, y, rect.width, rect.yMax - y - footer));
-        float bottom = rect.yMax - 34f;
+        float bottom = rect.yMax - 26f;
         if (flights.Count > 0)
         {
-            DrawFlights(new Rect(rect.x, rect.yMax - footer + 8f, rect.width, FlightHeight() - 6f));
+            DrawFlights(new Rect(rect.x, rect.yMax - footer + 6f, rect.width, FlightHeight() - 6f));
         }
 
         bool oldEnabled = GUI.enabled;
@@ -286,13 +286,13 @@ internal sealed partial class CommanderForcesUi
             Filter.LowAmmo => "SELECT ALL LOW",
             _ => "SELECT ALL",
         };
-        if (CommanderUiTheme.Press(new Rect(rect.xMax - 210f, bottom, 210f, 34f), all, CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(rect.xMax - 180f, bottom, 180f, 26f), all, CommanderUiTheme.Button))
         {
             SelectAll();
         }
 
         GUI.enabled = oldEnabled;
-        GUI.Label(new Rect(rect.x, bottom + 6f, rect.width - 220f, 24f), "Click selects, a double click goes there.", CommanderUiTheme.MutedLabel);
+        GUI.Label(new Rect(rect.x, bottom + 2f, rect.width - 190f, 22f), "Click selects, a double click goes there.", CommanderUiTheme.MutedLabel);
     }
 
     /// <summary>Buildings are left out unless they are what is listed: an order to all is meant for what moves.</summary>
@@ -349,6 +349,7 @@ internal sealed partial class CommanderForcesUi
 
         if (height <= 0f)
         {
+            WantRoom(rect, 26f);
             GUI.Label(new Rect(rect.x, rect.y, rect.width, 26f), filter == Filter.Enemy ? "Your side sees no enemy now." : "No unit to list here.", CommanderUiTheme.MutedLabel);
             return;
         }
@@ -534,7 +535,7 @@ internal sealed partial class CommanderForcesUi
 
     private float FlightHeight()
     {
-        return HasArea() ? 100f : 66f;
+        return HasArea() ? 118f : 90f;
     }
 
     private bool HasArea()
@@ -561,14 +562,15 @@ internal sealed partial class CommanderForcesUi
         }
 
         GUI.Label(new Rect(rect.x, rect.y, rect.width, 18f), flights.Count == 1 ? "TASK" : $"TASK FOR {flights.Count} AIRCRAFT", CommanderUiTheme.Caption);
-        float width = (rect.width - (6f * (CommanderAirTasks.All.Length - 1))) / CommanderAirTasks.All.Length;
+        const int perRow = 4;
+        float width = (rect.width - (6f * (perRow - 1))) / perRow;
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && !airService.AwaitingAreaSelection;
         for (int i = 0; i < CommanderAirTasks.All.Length; i++)
         {
             CommanderAirTasks.Task task = CommanderAirTasks.All[i];
             if (CommanderUiTheme.FitWordButton(
-                new Rect(rect.x + (i * (width + 6f)), rect.y + 22f, width, 30f),
+                new Rect(rect.x + ((i % perRow) * (width + 6f)), rect.y + 20f + (i / perRow * 30f), width, 26f),
                 new GUIContent(task.Label, task.Tooltip),
                 task.Mode == common ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
@@ -583,9 +585,9 @@ internal sealed partial class CommanderForcesUi
         }
 
         float radius = airService.GetMissionRadiusKm(flights[0]);
-        GUI.Label(new Rect(rect.x, rect.y + 60f, 90f, 24f), "Area", CommanderUiTheme.MutedLabel);
-        float change = CommanderAirCommandUi.RadiusSlider(new Rect(rect.x + 90f, rect.y + 68f, rect.width - 170f, 12f), radius);
-        GUI.Label(new Rect(rect.xMax - 74f, rect.y + 60f, 74f, 24f), $"{radius:0} km", RightStyle);
+        GUI.Label(new Rect(rect.x, rect.y + 80f, 90f, 24f), "Area", CommanderUiTheme.MutedLabel);
+        float change = CommanderAirCommandUi.RadiusSlider(new Rect(rect.x + 90f, rect.y + 88f, rect.width - 170f, 12f), radius);
+        GUI.Label(new Rect(rect.xMax - 74f, rect.y + 80f, 74f, 24f), $"{radius:0} km", RightStyle);
         for (int i = 0; change != 0f && i < flights.Count; i++)
         {
             airService.StepMissionRadius(flights[i], change);

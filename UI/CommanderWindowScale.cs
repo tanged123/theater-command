@@ -510,6 +510,14 @@ internal static class CommanderWindowScale
             Extents.Remove((CommanderAirCommandUi.WindowId, HeightSlot));
             Save();
         }
+
+        // Sizes dragged while the panels had two columns would keep them as large as they were.
+        if (!CommanderSettings.WideWindowsCleared)
+        {
+            CommanderSettings.WideWindowsCleared = true;
+            Extents.Clear();
+            Save();
+        }
     }
 
     private static void Save()

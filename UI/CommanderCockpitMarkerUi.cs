@@ -90,6 +90,7 @@ internal static class CommanderCockpitMarkerUi
             return;
         }
 
+        CommanderScreenCover.Clear();
         if (!CommanderSettings.CockpitMarkers)
         {
             return;
@@ -334,7 +335,7 @@ internal static class CommanderCockpitMarkerUi
         }
 
         Vector3 screen = camera.WorldToScreenPoint(position.ToLocalPosition());
-        if (screen.z <= 0f)
+        if (screen.z <= 0f || CommanderScreenCover.Hides(CommanderUiScale.ScreenToGui(screen)))
         {
             return;
         }
@@ -369,6 +370,11 @@ internal static class CommanderCockpitMarkerUi
         if (screen.z > 0f && screen.x >= 0f && screen.x <= Screen.width && screen.y >= 0f && screen.y <= Screen.height)
         {
             Vector2 onScreen = CommanderUiScale.ScreenToGui(screen);
+            if (CommanderScreenCover.Hides(onScreen))
+            {
+                return null;
+            }
+
             CommanderUiTheme.DrawWorldMarker(onScreen, label, color, size);
             return onScreen;
         }
@@ -396,6 +402,11 @@ internal static class CommanderCockpitMarkerUi
         // The label is centred over the bracket, so on a side edge half of it would be off screen.
         float halfLabel = (CommanderUiTheme.WorldLabel.CalcSize(new GUIContent(label)).x * 0.5f) + 8f;
         point.x = Mathf.Clamp(point.x, halfLabel, Mathf.Max(halfLabel, CommanderUiScale.Width - halfLabel));
+        if (CommanderScreenCover.Hides(point))
+        {
+            return null;
+        }
+
         float edgeSize = size * 0.6f;
         CommanderUiTheme.DrawWorldMarker(point, label, color, edgeSize);
         Vector2 tick = point + (direction * (edgeSize * 0.5f));

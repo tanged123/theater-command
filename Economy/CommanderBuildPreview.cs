@@ -713,7 +713,7 @@ internal sealed class CommanderBuildPreview
             Vector3 screenB = camera.WorldToScreenPoint(b.ToLocalPosition());
             if (screenA.z > 0f && screenB.z > 0f)
             {
-                CommanderUiTheme.DrawLine(CommanderUiScale.ScreenToGui(screenA), CommanderUiScale.ScreenToGui(screenB), color);
+                CommanderScreenCover.DrawLine(CommanderUiScale.ScreenToGui(screenA), CommanderUiScale.ScreenToGui(screenB), color);
             }
 
             if (map != null && map.TryWorldToMapScreen(a, out Vector2 mapA) && map.TryWorldToMapScreen(b, out Vector2 mapB))
@@ -825,7 +825,7 @@ internal sealed class CommanderBuildPreview
             Vector3 screenB = camera.WorldToScreenPoint(b.ToLocalPosition());
             if (screenA.z > 0f && screenB.z > 0f)
             {
-                CommanderUiTheme.DrawLine(CommanderUiScale.ScreenToGui(screenA), CommanderUiScale.ScreenToGui(screenB), color, 3f);
+                CommanderScreenCover.DrawLine(CommanderUiScale.ScreenToGui(screenA), CommanderUiScale.ScreenToGui(screenB), color, 3f);
             }
         }
     }

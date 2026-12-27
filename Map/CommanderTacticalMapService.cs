@@ -7,13 +7,12 @@ namespace GroundControlRts;
 
 internal sealed class CommanderTacticalMapService : ICommanderTickActive, ICommanderResetSession
 {
-    private const float MinimumMapSize = 260f;
+    private const float MinimumMapSize = 240f;
+    private const float PictureBrightness = 0.72f;
     private const float TacticalMapMargin = 12f;
 
-    /// <summary>The map opens under the command bar, not behind it.</summary>
-    private const float TacticalMapTop = 52f;
     private const float ResizeGripSize = 18f;
-    private const float HeaderHeight = 30f;
+    private const float HeaderHeight = 26f;
     private const float HeaderButtonStep = 2f;
 
     /// <summary>Height the large map leaves free for the selection, also while nothing is selected.</summary>
@@ -43,6 +42,8 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
     private bool large;
     private bool closeWithLarge;
     private Color? originalBackground;
+    private Color? originalPicture;
+    private Image? picture;
     private int suppressExtraUiFrame = -1;
     private float lastAppliedUiScale = -1f;
     private Rect lastAppliedRect;
@@ -312,10 +313,11 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
 
         Rect header = new(mapWindowRect.x, mapWindowRect.y, mapWindowRect.width, HeaderHeight);
         GUI.Box(header, string.Empty, CommanderUiTheme.Panel);
-        GUI.Label(new Rect(header.x + 12f, header.y + 3f, 48f, 24f), "MAP", CommanderUiTheme.Header);
-        float space = header.width - 60f - 34f;
+
+        // The free strip on the left moves the window.
+        float space = header.width - 26f - 32f;
         float buttonWidth = Mathf.Min(96f, (space - (HeaderButtonStep * 2f)) / 3f);
-        Rect button = new(header.xMax - 34f - (buttonWidth * 3f) - (HeaderButtonStep * 2f), header.y + 4f, buttonWidth, 22f);
+        Rect button = new(header.xMax - 32f - (buttonWidth * 3f) - (HeaderButtonStep * 2f), header.y + 2f, buttonWidth, 22f);
 
         // Radar warning rings round every aircraft you command, on this map (CommanderRadarExposure).
         bool radarRings = CommanderSettings.RadarExposureRings;
@@ -339,7 +341,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
             return;
         }
 
-        if (CommanderUiTheme.Press(new Rect(header.xMax - 30f, header.y + 3f, 26f, 24f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(header.xMax - 29f, header.y + 2f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
         {
             if (large)
             {
@@ -489,6 +491,13 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         }
 
         originalBackground = null;
+        if (originalPicture is Color bright && picture != null)
+        {
+            picture.color = bright;
+        }
+
+        originalPicture = null;
+        picture = null;
         if (DynamicMap.mapMaximized && dynamicMap.mapBackground != null)
         {
             // Back to the square Maximize() sets, for the fullscreen map.
@@ -513,7 +522,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         ClampMapSize();
         mapWindowRect = new Rect(
             CommanderUiScale.Width - TacticalMapMargin - mapWidth,
-            TacticalMapTop,
+            CommanderPanelLayout.Top,
             mapWidth,
             mapSize + HeaderHeight);
         dockedPosition = mapWindowRect.position;
@@ -644,6 +653,14 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
             originalBackground ??= color;
             activeMap.mapBackground.color = new Color(color.r, color.g, color.b, 1f);
             rectTransform.sizeDelta = measuredTransform.sizeDelta - new Vector2(20f, 20f);
+        }
+
+        if (picture == null && activeMap.mapImage != null && activeMap.mapImage.TryGetComponent(out picture))
+        {
+            // The land a little darker, so the marks on it stand out.
+            Color bright = picture.color;
+            originalPicture = bright;
+            picture.color = new Color(bright.r * PictureBrightness, bright.g * PictureBrightness, bright.b * PictureBrightness, bright.a);
         }
 
         measuredTransform.GetWorldCorners(mapCorners);

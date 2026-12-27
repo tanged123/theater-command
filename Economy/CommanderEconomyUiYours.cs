@@ -6,7 +6,7 @@ namespace GroundControlRts;
 /// <summary>YOURS: blueprints, damaged buildings and upgrades. A click on a name goes there.</summary>
 internal sealed partial class CommanderEconomyUi
 {
-    private const float RowButtonWidth = 206f;
+    private const float RowButtonWidth = 150f;
 
     /// <summary>The blueprint whose CANCEL is armed: two clicks, since it throws the progress away.</summary>
     private CommanderEconomyService.ConstructionSite? cancelArmedSite;
@@ -36,7 +36,7 @@ internal sealed partial class CommanderEconomyUi
             right -= RowButtonWidth;
             bool oldEnabled = GUI.enabled;
             GUI.enabled = oldEnabled && enabled;
-            pressed = CommanderUiTheme.Press(new Rect(right, rect.y + 3f, RowButtonWidth, rect.height - 6f), button, style);
+            pressed = CommanderUiTheme.Press(new Rect(right, rect.y + 2f, RowButtonWidth, rect.height - 4f), button, style);
             GUI.enabled = oldEnabled;
             right -= 10f;
         }
@@ -50,7 +50,9 @@ internal sealed partial class CommanderEconomyUi
         if (Event.current.type == EventType.Repaint)
         {
             CommanderUiTheme.DrawListRow(rect, picked: false, unit != null && text.Contains(Event.current.mousePosition));
-            float noteWidth = Mathf.Min(RightMuted.CalcSize(new GUIContent(note)).x + 2f, text.width * 0.6f);
+            float nameWidth = CommanderUiTheme.Label.CalcSize(new GUIContent(name)).x + 2f;
+            float room = Mathf.Max(text.width * 0.4f, text.width - nameWidth - 16f);
+            float noteWidth = Mathf.Min(RightMuted.CalcSize(new GUIContent(note)).x + 2f, room);
             CommanderUiTheme.FitLineLabel(new Rect(text.xMax - noteWidth, rect.y, noteWidth, rect.height), note, RightMuted);
             CommanderUiTheme.FitLineLabel(new Rect(rect.x + 8f, rect.y, text.width - noteWidth - 16f, rect.height), name, CommanderUiTheme.Label);
         }
@@ -82,7 +84,7 @@ internal sealed partial class CommanderEconomyUi
             GUI.Label(new Rect(8f, 6f, view.width - 16f, 44f), "Nothing here yet. Your blueprints, damaged buildings and upgrades show up on this page.", CommanderUiTheme.MutedLabel);
         }
 
-        EndList(y);
+        EndList(Mathf.Max(y, 56f));
     }
 
     private float DrawBlueprints(Rect view, float y, FactionHQ? hq)

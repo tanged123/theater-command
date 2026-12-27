@@ -90,7 +90,7 @@ internal sealed class CommanderConvoyUi
             MinSize);
         if (!positionInitialized)
         {
-            windowRect = new Rect(Mathf.Max(12f, CommanderUiScale.Width - size.x - 12f), 52f, size.x, size.y);
+            windowRect = new Rect(Mathf.Max(12f, CommanderUiScale.Width - size.x - 12f), CommanderPanelLayout.Top, size.x, size.y);
             positionInitialized = true;
         }
         else

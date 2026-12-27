@@ -491,11 +491,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         bool attacks = spawnService.IsAutoAttackOn();
-        bool armed = spawnService.AwaitingRallyPointSelection;
-        BarText(rows, "main", "rally", attacks ? "New units attack the nearest enemy base." : $"New units gather: {spawnService.GetRallyLabel()}");
         BarButton(rows, "main", "attack", "AUTO ATTACK", "On: every new unit from this depot drives straight at the nearest enemy base. Off: new units wait at the rally point.", spawnService.ToggleAutoAttack, attacks);
-        BarButton(rows, "main", "set rally", armed ? "CLICK THE SPOT" : "SET RALLY POINT", "Click this, then click where this depot's new units should drive to, in the world or on the map. Right click cancels.", armed ? spawnService.CancelRallyPointSelection : spawnService.BeginRallyPointSelection, armed);
-        BarButton(rows, "main", "reset rally", "RESET", "New units park on open ground beside the depot again.", spawnService.ClearRallyPoint);
 
         Unit? depot = spawnService.SelectedDepot == null ? null : CommanderGameAccess.GetDepotOwner(spawnService.SelectedDepot);
         int level = CommanderEconomyService.GetDepotLevel(depot);
