@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.34.5
+
+- The sign that names the followed unit is dark with a gold edge again. It was filled with gold, so FOLLOWING and LET GO could not be read.
+
 ## Theater Command 0.34.4
 
 - A ground vehicle that ends up more than 60 m in the air without a parachute, a hook or a transport is put back on the ground, near the place where it last stood. The log names it.
