@@ -75,6 +75,7 @@ internal sealed partial class CommanderForcesUi
             CommanderUnitGlyph.Draw(new Rect(rect.x + FoldWidth, rect.y, 34f, rect.height), squadron.Seen[0].definition, hostile: !squadron.Own);
         }
 
+        GUI.DrawTexture(new Rect(rect.x + 2f, rect.center.y - 8f, 16f, 16f), CommanderAceMark.Picture);
         float noteWidth = rect.width * 0.5f;
         Color previous = GUI.contentColor;
         GUI.contentColor = CommanderUiTheme.Ink(CommanderUiTheme.EventColor(squadron.Own ? CommanderAlertService.LogKind.Arrival : CommanderAlertService.LogKind.Attack));
