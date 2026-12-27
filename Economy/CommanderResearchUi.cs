@@ -297,7 +297,7 @@ internal sealed class CommanderResearchUi
         for (int i = 0; i < CommanderEconomyService.TechCount; i++)
         {
             CommanderTech tech = (CommanderTech)i;
-            if (CommanderEconomyService.GetTechBranch(tech) != b)
+            if (CommanderEconomyService.GetTechBranch(tech) != b || !CommanderEconomyService.IsTechOffered(tech))
             {
                 continue;
             }
@@ -535,7 +535,7 @@ internal sealed class CommanderResearchUi
             int total = 0;
             for (int i = 0; i < CommanderEconomyService.TechCount; i++)
             {
-                if (CommanderEconomyService.GetTechBranch((CommanderTech)i) == b)
+                if (CommanderEconomyService.GetTechBranch((CommanderTech)i) == b && CommanderEconomyService.IsTechOffered((CommanderTech)i))
                 {
                     total += CommanderEconomyService.GetTechMaxLevel((CommanderTech)i);
                     done += CommanderEconomyService.GetTechLevel(hq, (CommanderTech)i);
@@ -574,7 +574,7 @@ internal sealed class CommanderResearchUi
         for (int i = 0; i < count; i++)
         {
             CommanderTech tech = (CommanderTech)i;
-            if (CommanderEconomyService.GetTechBranch(tech) == branch && CommanderEconomyService.GetTechParent(tech) < 0)
+            if (CommanderEconomyService.GetTechBranch(tech) == branch && CommanderEconomyService.IsTechOffered(tech) && CommanderEconomyService.GetTechParent(tech) < 0)
             {
                 Place(i, 0);
             }
