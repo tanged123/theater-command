@@ -679,6 +679,9 @@ internal static class CommanderResearchIcons
 
         // Silent Running, Signature Reduction, Slipways, Naval Procurement, Modular Docks, Munition Efficiency.
         3, 61, 3, 3, 0, 6,
+
+        // Superweapon Programme (the capstone crown).
+        69,
     };
 
     internal static Texture2D Get(CommanderTech tech)

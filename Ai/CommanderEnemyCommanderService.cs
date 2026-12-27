@@ -419,6 +419,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         airCandidates.Clear();
         airRosterNow.Clear();
         recentLaunches.Clear();
+        nextSuperplaneAt.Clear();
         nextAirLaunchAt = 0f;
         CommanderPackRules.Reset();
         airframesOwned.Clear();

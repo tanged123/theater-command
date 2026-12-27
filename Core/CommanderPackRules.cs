@@ -43,6 +43,7 @@ internal static class CommanderPackRules
     private static Func<AircraftDefinition, bool>? isVanilla;
     private static Func<WeaponMount, bool>? isMega;
     private static Func<AircraftDefinition, FactionHQ, bool>? isSideAllowed;
+    private static Func<string, bool>? isSuperplane;
     private static Func<FactionHQ, bool>? knowsEnemySubmarines;
     private static Func<Hangar, AircraftDefinition, bool>? hangarAllows;
     private static Func<Airbase, bool>? directsTraffic;
@@ -188,10 +189,20 @@ internal static class CommanderPackRules
         return knowsEnemySubmarines?.Invoke(hq) == true;
     }
 
-    /// <summary>True when an AI commander of this side may fly the aircraft at all, now or later.</summary>
+    /// <summary>
+    /// True for a superplane that an AI pilot can fly. The pack keeps these for aces, and a commander has to
+    /// research them first. Never without an Equalizer that names them.
+    /// </summary>
+    internal static bool IsSuperplane(AircraftDefinition definition)
+    {
+        return UseOf(definition) == AirUse.AceOnly && isSuperplane?.Invoke(definition.jsonKey) == true;
+    }
+
+    /// <summary>True when an AI commander of this side may fly the aircraft at all, as far as its research goes.</summary>
     internal static bool MayFly(AircraftDefinition definition, FactionHQ hq)
     {
-        return UseOf(definition) != AirUse.AceOnly
+        return (UseOf(definition) != AirUse.AceOnly
+                || (IsSuperplane(definition) && CommanderEconomyService.HasTech(hq, CommanderTech.SuperweaponProgramme)))
             && (IsVanilla(definition) || isSideAllowed == null || isSideAllowed(definition, hq));
     }
 
@@ -201,7 +212,8 @@ internal static class CommanderPackRules
     /// </summary>
     internal static bool IsRankReached(AircraftDefinition definition, IReadOnlyList<AircraftDefinition> roster)
     {
-        if (IsVanilla(definition) || minutesPerRank == null || startRank == null || minutesPerRank.Value <= 0f)
+        // Superplanes wait for research instead.
+        if (IsVanilla(definition) || IsSuperplane(definition) || minutesPerRank == null || startRank == null || minutesPerRank.Value <= 0f)
         {
             return true;
         }
@@ -423,6 +435,7 @@ internal static class CommanderPackRules
 
         CommanderPlugin.Log.LogInfo(
             $"AI commanders follow Equalizer's aircraft rules: {(useOf != null ? "yes" : "not installed")}, "
+                + $"its superplanes: {(isSuperplane != null ? "yes" : "no")}, "
                 + $"its vehicle rules: {(vehicleShare != null ? "yes" : "no")}, its ship rules: {(shipShare != null ? "yes" : "no")}, its loadouts: {(chooseLoadout != null ? "yes" : "no")}, "
                 + $"Airfield Limits: {(hangarAllows != null ? "yes" : "not installed")}, "
                 + $"Ground Traffic: {(directsTraffic != null ? "yes" : "not installed")}.");
@@ -448,6 +461,7 @@ internal static class CommanderPackRules
         startRank = Setting<int>(deployment, "StartRank");
         minutesPerRank = Setting<float>(deployment, "MinutesPerRank");
         isVanilla = Bind<Func<AircraftDefinition, bool>>(assembly.GetType("EqualizerMod.EqualizerLogic"), "IsVanillaAircraft", aircraft);
+        isSuperplane = Bind<Func<string, bool>>(assembly.GetType("EqualizerMod.AiMix"), "IsSuperplane", new[] { typeof(string) });
         isMega = Bind<Func<WeaponMount, bool>>(assembly.GetType("EqualizerMod.AiWeapons"), "IsMega", new[] { typeof(WeaponMount) });
 
         Type[] vehicle = { typeof(VehicleDefinition) };
