@@ -202,6 +202,15 @@ internal static class CommanderSettings
 
     internal static bool CombatAlerts { get => Get("Gameplay", "CombatAlerts", true); set => Set("Gameplay", "CombatAlerts", value); }
 
+    /// <summary>Whether the player's own AI commander keeps working while the player commands.</summary>
+    internal static bool AssistOn { get => Get("Assist", "On", false); set => Set("Assist", "On", value); }
+
+    /// <summary>The areas the assist may run, as <c>CommanderAssist.Area</c> flags. All of them at first.</summary>
+    internal static int AssistAreas { get => Get("Assist", "Areas", 63) & 63; set => Set("Assist", "Areas", value); }
+
+    /// <summary>How much of the income the assist never spends, in percent.</summary>
+    internal static int AssistKeptPercent { get => Mathf.Clamp(Get("Assist", "KeptPercent", 25), 0, 100); set => Set("Assist", "KeptPercent", value); }
+
     internal static bool AlertWindow { get => Get("UI", "AlertWindow", true); set => Set("UI", "AlertWindow", value); }
 
     /// <summary>Which missions get AI commanders: 0 the Ground Control and the tagged missions
@@ -519,6 +528,9 @@ internal static class CommanderSettings
         _ = FormationCohesionMeters;
         _ = CombatAlerts;
         _ = AlertWindow;
+        _ = AssistOn;
+        _ = AssistAreas;
+        _ = AssistKeptPercent;
         _ = EnemyCommanderHumanTeams;
         _ = AiCommanders;
         _ = EnemyDifficulty;
