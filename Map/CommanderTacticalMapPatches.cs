@@ -389,10 +389,31 @@ internal static class CommanderTacticalMapPatches
         }
     }
 
+    /// <summary>Works out the grouped marks before the game places its icons, on every large map, but not on the minimap or in the mission editor.</summary>
+    [HarmonyPatch(typeof(DynamicMap), "UpdateIcons")]
+    internal static class CommanderMapStacksPatch
+    {
+        private static bool grouped;
+
+        private static void Prefix(DynamicMap __instance)
+        {
+            if (DynamicMap.mapMaximized && GameManager.gameState != GameState.Editor)
+            {
+                CommanderMapStacks.Tick(__instance);
+                grouped = true;
+            }
+            else if (grouped)
+            {
+                CommanderMapStacks.Clear();
+                grouped = false;
+            }
+        }
+    }
+
     [HarmonyPatch(typeof(UnitMapIcon), nameof(UnitMapIcon.UpdateIcon))]
     internal static class CommanderTacticalMapIconScalePatch
     {
-        private static void Postfix(UnitMapIcon __instance)
+        private static void Postfix(UnitMapIcon __instance, float mapInverseScale, bool mapMaximized)
         {
             if (__instance.unit is Aircraft aircraft)
             {
@@ -404,21 +425,22 @@ internal static class CommanderTacticalMapPatches
                 }
             }
 
+            if (__instance.iconImage == null)
+            {
+                return;
+            }
+
+            // A building's mark is already as large as the building; made larger, a base is one solid block.
             if (CommanderPlugin.Instance?.IsCommanderModeActive == true
                 && CommanderTacticalMapService.Instance?.IsOpen == true
-                && __instance.iconImage != null)
+                && __instance.unit is not Building)
             {
-                // A building's mark is already as large as the building; made larger, a base is one solid block.
-                if (__instance.unit is not Building)
-                {
-                    __instance.iconImage.transform.localScale *= CommanderMapStacks.MarkScale;
-                }
-
-                CommanderMapStacks.Apply(__instance, commandMap: true);
+                __instance.iconImage.transform.localScale *= CommanderMapStacks.MarkScale;
             }
-            else if (__instance.iconImage != null)
+
+            if (mapMaximized)
             {
-                CommanderMapStacks.Apply(__instance, commandMap: false);
+                CommanderMapStacks.Apply(__instance, 1f / mapInverseScale);
             }
         }
     }

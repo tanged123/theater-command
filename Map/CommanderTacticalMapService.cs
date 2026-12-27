@@ -95,7 +95,6 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
             dragging = false;
             SuppressMapFollow = false;
             activeMap = null;
-            CommanderMapStacks.Clear();
             return;
         }
 
@@ -119,7 +118,6 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
 
         HideFullMapPanels();
         SyncCoverageLayer();
-        CommanderMapStacks.Tick(activeMap);
     }
 
     public void ResetSession()
