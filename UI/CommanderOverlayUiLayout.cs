@@ -44,21 +44,20 @@ internal sealed partial class CommanderOverlayUi
         normal = { textColor = Color.white },
     };
 
+    /// <summary>The left edge of the small map window on the right, or of nothing: the screen's own edge.</summary>
+    private static float MapLeft => CommanderTacticalMapService.Instance is { IsLarge: false } map
+        && map.TryGetOpenMapRect(out Rect box)
+        && box.center.x > CommanderUiScale.Width * 0.5f
+            ? box.x
+            : CommanderUiScale.Width;
+
     private bool BuyVisible => depotUi.Visible || navalPurchaseUi.Visible || airCommandUi.Visible;
 
     /// <summary>A place for a line of news along the top: between the windows on the left and the map, never across them.</summary>
     internal (float X, float Width) FreeSpan(float wanted, float minimum = 260f)
     {
         float left = Mathf.Max(SidePanelRight, CommanderLoadoutPanel.Panel.Area.xMax, CommanderCargoPanel.Panel.Area.xMax);
-        float right = CommanderUiScale.Width;
-        if (CommanderTacticalMapService.Instance is { IsLarge: false } map
-            && map.TryGetOpenMapRect(out Rect box)
-            && box.center.x > CommanderUiScale.Width * 0.5f)
-        {
-            right = box.x;
-        }
-
-        return CommanderPanelLayout.Between(left, right, wanted, minimum);
+        return CommanderPanelLayout.Between(left, MapLeft, wanted, minimum);
     }
 
     /// <summary>How wide <see cref="DrawKeyHint"/> gets, without the gap to the next one.</summary>

@@ -78,6 +78,23 @@ internal static class CommanderAces
         return isAce?.Invoke(aircraft) == true || isLeaving?.Invoke(aircraft) == true;
     }
 
+    /// <summary>
+    /// How near <paramref name="hunted"/> is to having aces sent after it, 0 to 1. From 1 on NO Aces High rolls for a
+    /// squadron again and again. Null when none can come in this mission any more, or at all.
+    /// </summary>
+    internal static float? ThreatShare(FactionHQ hunted)
+    {
+        return !IsLinked || !enabled!.Value || !inMission!() || skipMission!.GetValue(null) is true || squadronsLeft!(hunted) <= 0
+            ? null
+            : Mathf.Clamp01(threatOf!(hunted) / Mathf.Max(1f, unlockThreat!.Value));
+    }
+
+    /// <summary>The side that aces against <paramref name="hunted"/> fly for.</summary>
+    internal static FactionHQ? OpponentOf(FactionHQ hunted)
+    {
+        return IsLinked ? opponentOf!(hunted) : null;
+    }
+
     /// <summary>Counts a kill by a commanded unit. A human pilot's own kills are counted by NO Aces High.</summary>
     internal static void NotifyKilled(Unit killed, Dictionary<PersistentID, float>? damageCredit)
     {

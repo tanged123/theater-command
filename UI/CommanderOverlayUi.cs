@@ -318,7 +318,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
             return true;
         }
 
-        if (supplyUi.ContainsScreenPoint(screenPoint) || (AssistWidth > 0f && assistUi.ContainsScreenPoint(screenPoint)))
+        if (supplyUi.ContainsScreenPoint(screenPoint) || aceUi.ContainsScreenPoint(screenPoint) || (AssistWidth > 0f && assistUi.ContainsScreenPoint(screenPoint)))
         {
             return true;
         }
@@ -394,6 +394,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         }
 
         supplyUi.Draw(topBarSupplyX, SidePanelRight);
+        aceUi.Draw(topBarAcesX, topBarAcesWidth, MapLeft);
 
         // Before the Air Command early-out, for the same reason the funds box is: the window a
         // refusal came from is usually the window that is covering the screen.
