@@ -7,11 +7,20 @@ namespace GroundControlRts;
 internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDeactivate, ICommanderTickActive
 {
     private const float RefreshIntervalSeconds = 1f;
+    private const float GroupingSeconds = 0.2f;
+
+    /// <summary>While units come into view the groups are worked out more often, but not in every frame.</summary>
+    private const float SoonestGroupingSeconds = 0.08f;
 
     private readonly CommanderSelectionService selectionService;
     private readonly Dictionary<Unit, CommanderMarkerView> markerViews = new();
     private readonly HashSet<Unit> currentUnits = new();
     private readonly List<Unit> unitsToRemove = new();
+    private readonly CommanderMarkLayout layout = new();
+    private readonly List<CommanderMarkLayout.Mark> marks = new();
+    private readonly Dictionary<CommanderMarkLayout.Mark, CommanderMarkerView> viewsByMark = new();
+    private float nextGrouping;
+    private float soonestGrouping;
     private FactionHQ? boundHq;
     private Transform? markerRoot;
     private float nextRefreshTime;
@@ -85,7 +94,92 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
 
     internal bool TryGetMarkerUnitAt(Vector2 screenPosition, out Unit unit)
     {
-        unit = null!;
+        bool hit = TryGetMarkerAt(screenPosition, out KeyValuePair<Unit, CommanderMarkerView> marker);
+        unit = hit ? CommanderSamSiteCoreRegistry.ResolveSelection(marker.Key) ?? marker.Key : null!;
+        return hit;
+    }
+
+    /// <summary>Every unit that the mark at a place stands for; empty when there is no mark.</summary>
+    internal void CollectUnitsAt(Vector2 screenPosition, List<Unit> units)
+    {
+        units.Clear();
+        if (!TryGetMarkerAt(screenPosition, out KeyValuePair<Unit, CommanderMarkerView> marker))
+        {
+            return;
+        }
+
+        foreach (KeyValuePair<Unit, CommanderMarkerView> pair in markerViews)
+        {
+            bool inside = ReferenceEquals(pair.Value, marker.Value)
+                || (marker.Value.Mark != null && pair.Value.Mark?.Lead == marker.Value.Mark && pair.Value.OnScreen);
+            Unit unit = inside ? CommanderSamSiteCoreRegistry.ResolveSelection(pair.Key) ?? pair.Key : pair.Key;
+            if (inside && !units.Contains(unit))
+            {
+                units.Add(unit);
+            }
+        }
+    }
+
+    /// <summary>Puts every mark on its unit. Runs once a frame, after the camera has moved.</summary>
+    internal void PlaceMarkers()
+    {
+        Camera? camera = SceneSingleton<CameraStateManager>.i?.mainCamera;
+        if (camera == null || markerRoot == null)
+        {
+            return;
+        }
+
+        bool newcomers = false;
+        unitsToRemove.Clear();
+        foreach (KeyValuePair<Unit, CommanderMarkerView> pair in markerViews)
+        {
+            if (!CommanderGameAccess.ShouldRetainCommanderMarker(pair.Key, boundHq))
+            {
+                unitsToRemove.Add(pair.Key);
+                continue;
+            }
+
+            Unit selectedUnit = CommanderSamSiteCoreRegistry.ResolveSelection(pair.Key) ?? pair.Key;
+            bool selected = selectionService.IsSelected(selectedUnit);
+            CommanderMarkerView view = pair.Value;
+            if (view.Mark == null)
+            {
+                view.Update(camera, selected);
+                continue;
+            }
+
+            view.Locate(camera, selected);
+            int kind = CommanderMapStacks.ClassOf(pair.Key, selected);
+            newcomers |= view.OnScreen && (view.Mark.Lead == null || view.Mark.Class != kind);
+            view.Mark.Class = kind;
+        }
+
+        for (int i = 0; i < unitsToRemove.Count; i++)
+        {
+            RemoveMarker(unitsToRemove[i]);
+        }
+
+        float now = Time.unscaledTime;
+        if (now >= nextGrouping || (now >= soonestGrouping && newcomers) || LostLead())
+        {
+            GroupMarks();
+            nextGrouping = now + GroupingSeconds;
+            soonestGrouping = now + SoonestGroupingSeconds;
+        }
+
+        DrawSymbols();
+    }
+
+    /// <summary>How wide a symbol is on this screen, in pixels.</summary>
+    private static float SymbolWidth()
+    {
+        float userScale = PlayerSettings.hmdIconSize > 0f ? PlayerSettings.hmdIconSize : 1f;
+        return CommanderMarkerView.SymbolPixels * userScale * Screen.height / 1080f;
+    }
+
+    private bool TryGetMarkerAt(Vector2 screenPosition, out KeyValuePair<Unit, CommanderMarkerView> marker)
+    {
+        marker = default;
         float nearestDistance = float.MaxValue;
 
         foreach (KeyValuePair<Unit, CommanderMarkerView> pair in markerViews)
@@ -98,39 +192,79 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
             if (hitDistance < nearestDistance)
             {
                 nearestDistance = hitDistance;
-                unit = CommanderSamSiteCoreRegistry.ResolveSelection(pair.Key) ?? pair.Key;
+                marker = pair;
             }
         }
 
         return nearestDistance < float.MaxValue;
     }
 
-    /// <summary>Puts every mark on its unit. Runs once a frame, after the camera has moved.</summary>
-    internal void PlaceMarkers()
+    /// <summary>A mark that stands for others left the screen, so they need another one now.</summary>
+    private bool LostLead()
     {
-        Camera? camera = SceneSingleton<CameraStateManager>.i?.mainCamera;
-        if (camera == null)
+        foreach (CommanderMarkerView view in markerViews.Values)
         {
-            return;
+            if (view.OnScreen && view.Mark?.Lead is CommanderMarkLayout.Mark lead && lead != view.Mark
+                && (!viewsByMark.TryGetValue(lead, out CommanderMarkerView standing) || !standing.OnScreen))
+            {
+                return true;
+            }
         }
 
-        unitsToRemove.Clear();
+        return false;
+    }
+
+    private void GroupMarks()
+    {
+        float width = SymbolWidth();
+        marks.Clear();
         foreach (KeyValuePair<Unit, CommanderMarkerView> pair in markerViews)
         {
-            if (!CommanderGameAccess.ShouldRetainCommanderMarker(pair.Key, boundHq))
+            if (pair.Value.Mark is not CommanderMarkLayout.Mark mark)
             {
-                unitsToRemove.Add(pair.Key);
                 continue;
             }
 
-            Unit selectedUnit = CommanderSamSiteCoreRegistry.ResolveSelection(pair.Key) ?? pair.Key;
-            pair.Value.Update(camera, selectionService.IsSelected(selectedUnit));
+            if (!pair.Value.OnScreen)
+            {
+                mark.Lead = null;
+                continue;
+            }
+
+            mark.Alone = CommanderMapStacks.FliesAlone(pair.Key);
+            mark.Position = pair.Value.Place / width;
+            marks.Add(mark);
         }
 
-        for (int i = 0; i < unitsToRemove.Count; i++)
+        layout.Arrange(marks);
+    }
+
+    private void DrawSymbols()
+    {
+        foreach (CommanderMarkerView view in markerViews.Values)
         {
-            RemoveMarker(unitsToRemove[i]);
+            if (view.OnScreen && view.Mark != null)
+            {
+                LeadOf(view).Add(view);
+            }
         }
+
+        float scale = SymbolWidth() / CommanderMarkerView.SymbolPixels / markerRoot!.lossyScale.x;
+        foreach (CommanderMarkerView view in markerViews.Values)
+        {
+            if (view.Mark != null)
+            {
+                view.Draw(LeadOf(view), scale);
+            }
+        }
+    }
+
+    /// <summary>A unit that came into view since the last look stands for itself.</summary>
+    private CommanderMarkerView LeadOf(CommanderMarkerView view)
+    {
+        return view.Mark!.Lead is CommanderMarkLayout.Mark lead && viewsByMark.TryGetValue(lead, out CommanderMarkerView standing)
+            ? standing
+            : view;
     }
 
     private void RefreshBindings()
@@ -258,7 +392,13 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
             return false;
         }
 
-        markerViews[unit] = new CommanderMarkerView(unit, image, boundHq!);
+        CommanderMarkerView view = new(unit, image, boundHq!);
+        markerViews[unit] = view;
+        if (view.Mark != null)
+        {
+            viewsByMark[view.Mark] = view;
+        }
+
         return true;
     }
 
@@ -271,6 +411,10 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
 
         view.Dispose();
         markerViews.Remove(unit);
+        if (view.Mark != null)
+        {
+            viewsByMark.Remove(view.Mark);
+        }
     }
 
     private void EnsureMarkerRoot()
@@ -316,5 +460,6 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
         }
 
         markerViews.Clear();
+        viewsByMark.Clear();
     }
 }

@@ -20,6 +20,7 @@ internal sealed class CommanderInputController
     private readonly CommanderEconomyService economyService;
     private readonly CommanderBoxSelectService boxSelectService;
     private readonly CommanderRightClick rightClick;
+    private readonly List<Unit> clickedUnits = new();
     private CommanderPovCrewUi? povCrewUi;
     private Unit? lastClickedUnit;
     private float lastClickAt;
@@ -523,7 +524,21 @@ internal sealed class CommanderInputController
 
         if (additive && selectionService.IsSelected(clicked))
         {
+            markerService.CollectUnitsAt(mousePosition, clickedUnits);
+            for (int i = 0; i < clickedUnits.Count; i++)
+            {
+                CommanderSelectionService.DeselectUnit(clickedUnits[i]);
+            }
+
             CommanderSelectionService.DeselectUnit(clicked);
+            return;
+        }
+
+        // A mark with a number stands for several units, and a click takes them all.
+        markerService.CollectUnitsAt(mousePosition, clickedUnits);
+        if (clickedUnits.Count > 1)
+        {
+            selectionService.SelectUnits(clickedUnits, additive);
             return;
         }
 

@@ -23,6 +23,7 @@ internal sealed class CommanderWorldMarkerRenderer
     /// <summary>Where this frame's markers already stand, in the 3D view and on the map.</summary>
     private static readonly List<Vector2> ScenePoints = new();
     private static readonly List<Vector2> MapPoints = new();
+    private static readonly CommanderBuildLines BuildLines = new();
 
     private readonly CommanderSelectionService selectionService;
     private readonly CommanderMoveService moveService;
@@ -254,7 +255,8 @@ internal sealed class CommanderWorldMarkerRenderer
 
     /// <summary>
     /// How long is left on each of the local side's blueprints at the builders it has on site now,
-    /// floated above it like a repair. One with no builder on site says so instead.
+    /// floated above it like a repair. One with no builder on site says whether one is on its way.
+    /// Sites whose lines would cover each other share one line that counts them.
     /// </summary>
     private static void DrawBuildCountdowns(Camera camera)
     {
@@ -265,20 +267,21 @@ internal sealed class CommanderWorldMarkerRenderer
             return;
         }
 
+        BuildLines.Clear();
         for (int i = 0; i < sites.Count; i++)
         {
             CommanderEconomyService.ConstructionSite site = sites[i];
-            if (!ReferenceEquals(site.Hq, hq))
-            {
-                continue;
-            }
-
-            float rate = CommanderEconomyService.GetBuildRate(site);
-            string label = rate > 0f
-                ? $"BUILDING  {CommanderBuildTimes.Format((1f - site.Progress) / rate)}"
-                : "WAITING FOR BUILDER";
             GlobalPosition above = site.Site + (Vector3.up * (site.Definition.height + 10f));
-            DrawWorldPoint(camera, above, label, RepairColor, 30f);
+            if (ReferenceEquals(site.Hq, hq) && TryGetScenePoint(camera, above, out Vector2 point))
+            {
+                float rate = CommanderEconomyService.GetBuildRate(site);
+                BuildLines.Add(point, rate > 0f ? (1f - site.Progress) / rate : null, site.Builders.Count > 0);
+            }
+        }
+
+        for (int i = 0; i < BuildLines.Count; i++)
+        {
+            CommanderUiTheme.DrawWorldMarker(BuildLines.PointOf(i), BuildLines.TextOf(i), RepairColor, 30f);
         }
     }
 
