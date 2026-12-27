@@ -477,7 +477,7 @@ internal sealed class CommanderDraftService : ICommanderTickPersistent, ICommand
         FactionDraft mine = Mine;
         if (!mine.Ready && mine.Picks.Count == 0)
         {
-            CommanderNotice.Fail("DRAFT SOMETHING FIRST, OR PRESS AUTO-FILL");
+            CommanderNotice.Fail("Draft something first, or press AUTO-FILL.");
             return;
         }
 
@@ -962,7 +962,7 @@ internal sealed class CommanderDraftService : ICommanderTickPersistent, ICommand
         {
             announcedLive = true;
             CommanderAlertService.Instance?.NotifyCapture(
-                "BATTLE STARTS: ROLL YOUR ARMY OUT FROM A DEPOT, THE AIR WING WAITS AT AIR COMMAND");
+                "The battle starts. Send your army out and launch your aircraft from BUY");
         }
     }
 

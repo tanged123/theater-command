@@ -175,7 +175,7 @@ internal sealed partial class CommanderOverlayUi
     {
         if (CommanderDraftService.IsDraftMission)
         {
-            CommanderNotice.Fail("DRAFT: NO MONEY AND NO CONSTRUCTION");
+            CommanderNotice.Fail("A draft match has no money and no building.");
             return;
         }
 
@@ -188,7 +188,7 @@ internal sealed partial class CommanderOverlayUi
     {
         if (!CommanderEconomyService.ResearchEnabled || CommanderDraftService.IsDraftMission)
         {
-            CommanderNotice.Fail(CommanderDraftService.IsDraftMission ? "DRAFT: NO RESEARCH" : "RESEARCH IS OFF FOR THIS MATCH");
+            CommanderNotice.Fail(CommanderDraftService.IsDraftMission ? "A draft match has no research." : "Research is off in this match.");
             return;
         }
 

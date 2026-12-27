@@ -85,7 +85,7 @@ internal sealed partial class CommanderEconomyService
         StatusText = "Enrichment plant built, but this faction has nowhere to keep a warhead: "
             + "build a structure that stores them, or take a base that has one.";
         CommanderAlertService.Instance?.NotifySupply(
-            "NO WARHEAD STORE - ENRICHED URANIUM WILL BE LOST", null);
+            "Nowhere to store warheads, so they are lost", null);
         CommanderPlugin.Log.LogWarning(
             $"{hq.faction.factionName} has an enrichment plant and no warhead storage, so every "
                 + "warhead it makes is discarded by AddWarheadStockpile.");

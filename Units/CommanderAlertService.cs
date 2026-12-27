@@ -13,6 +13,9 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
     private const float DamageThrottleSeconds = 0.5f;
     private const float AlertCooldownSeconds = 25f;
     private const float AlertLifetimeSeconds = 14f;
+
+    /// <summary>Attacks and losses this close together are one line with a count.</summary>
+    private const float JoinMeters = 5000f;
     private const float AttackerMemorySeconds = 20f;
     private const float HqRefreshSeconds = 2f;
     private const int MaxVisibleAlerts = 4;
@@ -164,8 +167,8 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         state.LastAlertAt = Time.unscaledTime;
         int group = CommanderGroupService.Instance?.GetGroupOf(unit) ?? 0;
         string label = group > 0
-            ? $"GROUP {group} UNDER ATTACK"
-            : $"{CommanderGameAccess.GetUnitLabel(unit).ToUpperInvariant()} UNDER ATTACK";
+            ? $"Group {group} is under attack"
+            : $"{CommanderGameAccess.GetUnitLabel(unit)} is under attack";
         Raise(LogKind.Attack, label, unit);
     }
 
@@ -188,19 +191,18 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         // Name the shooter when it was ours, which is what call signs are for.
         string by = CommanderGameAccess.GetTopDealer(credit).TryGetUnit(out Unit dealer)
             && ReferenceEquals(dealer.NetworkHQ, boundHq)
-                ? $" (BY {CommanderGameAccess.GetUnitLabel(dealer).ToUpperInvariant()})"
+                ? $", by {CommanderGameAccess.GetUnitLabel(dealer)}"
                 : string.Empty;
-        AddLog(LogKind.Kill, $"KILLED {CommanderGameAccess.GetUnitLabel(unit).ToUpperInvariant()}{by}", unit);
+        AddLog(LogKind.Kill, $"Destroyed {CommanderGameAccess.GetUnitLabel(unit)}{by}", unit);
     }
 
     /// <summary>
     /// A base changed hands. Raises a real toast regardless of
-    /// <see cref="CommanderSettings.CombatAlerts"/>, since it is the biggest event in a match. The toast
-    /// carries no unit (an airbase is not a <see cref="Unit"/>), so clicking it just dismisses it.
+    /// <see cref="CommanderSettings.CombatAlerts"/>, since it is the biggest event in a match.
     /// </summary>
-    internal void NotifyCapture(string text, LogKind kind = LogKind.Capture)
+    internal void NotifyCapture(string text, LogKind kind = LogKind.Capture, GlobalPosition? place = null)
     {
-        Raise(kind, text, null);
+        Raise(kind, text, null, place);
     }
 
     /// <summary>
@@ -259,6 +261,11 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         alerts.Remove(alert);
     }
 
+    internal void DismissAll()
+    {
+        alerts.Clear();
+    }
+
     /// <summary>
     /// Air missions and rearming run on the host whoever owns the unit, so without this a guest's
     /// aircraft reported to the host's screen and, on a dedicated server, to nobody. True when the
@@ -305,7 +312,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         }
 
         CommandFeed.Raise(CommandFeed.UnitReady, unit);
-        AddLog(LogKind.Arrival, $"{CommanderGameAccess.GetUnitLabel(unit).ToUpperInvariant()} READY", unit);
+        AddLog(LogKind.Arrival, $"{CommanderGameAccess.GetUnitLabel(unit)} is ready", unit);
     }
 
     private void OnUnitRemoved(Unit unit)
@@ -323,8 +330,8 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
 
         int group = CommanderGroupService.Instance?.GetGroupOf(unit) ?? 0;
         string label = group > 0
-            ? $"LOST {CommanderGameAccess.GetUnitLabel(unit).ToUpperInvariant()} (GROUP {group})"
-            : $"LOST {CommanderGameAccess.GetUnitLabel(unit).ToUpperInvariant()}";
+            ? $"Lost {CommanderGameAccess.GetUnitLabel(unit)} of group {group}"
+            : $"Lost {CommanderGameAccess.GetUnitLabel(unit)}";
         if (CommanderSettings.CombatAlerts)
         {
             Raise(LogKind.Loss, label, unit);
@@ -348,8 +355,19 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         }
     }
 
-    private void Raise(LogKind kind, string text, Unit? unit)
+    private void Raise(LogKind kind, string text, Unit? unit, GlobalPosition? place = null)
     {
+        if (place == null && unit != null)
+        {
+            place = unit.GlobalPosition();
+        }
+
+        if (TryJoin(kind, unit, place))
+        {
+            AddLog(kind, text, unit);
+            return;
+        }
+
         for (int i = 0; i < alerts.Count; i++)
         {
             if (string.Equals(alerts[i].Text, text, System.StringComparison.Ordinal))
@@ -360,13 +378,38 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
             }
         }
 
-        alerts.Add(new Alert(kind, text, unit));
+        alerts.Add(new Alert(kind, text, unit, place));
         while (alerts.Count > MaxVisibleAlerts)
         {
             alerts.RemoveAt(0);
         }
 
         AddLog(kind, text, unit);
+    }
+
+    /// <summary>
+    /// A column under fire is one event, not one line per vehicle: it pushed everything else out of a list
+    /// of four.
+    /// </summary>
+    private bool TryJoin(LogKind kind, Unit? unit, GlobalPosition? place)
+    {
+        if (unit == null || place is not GlobalPosition here || kind is not (LogKind.Attack or LogKind.Loss))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < alerts.Count; i++)
+        {
+            if (alerts[i].Kind == kind
+                && alerts[i].Place is GlobalPosition there
+                && FastMath.InRange(here, there, JoinMeters))
+            {
+                alerts[i].Join(unit, here);
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void AddLog(LogKind kind, string text, Unit? unit)
@@ -380,21 +423,50 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
 
     internal sealed class Alert
     {
-        internal Alert(LogKind kind, string text, Unit? unit)
+        private readonly HashSet<PersistentID> joined = new();
+        private readonly string label = string.Empty;
+        private bool mixed;
+
+        internal Alert(LogKind kind, string text, Unit? unit, GlobalPosition? place)
         {
             Kind = kind;
             Text = text;
             Unit = unit;
+            Place = place;
             RaisedAt = Time.unscaledTime;
+            if (unit != null)
+            {
+                joined.Add(unit.persistentID);
+                label = unit.definition != null ? unit.definition.unitName : string.Empty;
+            }
         }
 
         internal LogKind Kind { get; }
 
-        internal string Text { get; }
+        internal string Text { get; private set; }
 
-        internal Unit? Unit { get; }
+        internal Unit? Unit { get; private set; }
+
+        /// <summary>Where it happened last, for SHOW. Null for news without a place.</summary>
+        internal GlobalPosition? Place { get; private set; }
 
         internal float RaisedAt { get; set; }
+
+        /// <summary>Another unit in the same trouble at the same place.</summary>
+        internal void Join(Unit unit, GlobalPosition place)
+        {
+            RaisedAt = Time.unscaledTime;
+            Unit = unit;
+            Place = place;
+            if (!joined.Add(unit.persistentID))
+            {
+                return;
+            }
+
+            mixed |= unit.definition == null || unit.definition.unitName != label;
+            string what = mixed || label.Length == 0 ? $"{joined.Count} units" : $"{joined.Count} × {label}";
+            Text = Kind == LogKind.Loss ? $"Lost {what}" : $"{what} are under attack";
+        }
     }
 
     internal sealed class LogEntry

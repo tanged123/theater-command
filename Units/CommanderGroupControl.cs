@@ -150,7 +150,7 @@ internal static class CommanderGroupControl
 
         if (picked == null)
         {
-            CommanderNotice.Fail("GROUP TARGET: no known enemy there.");
+            CommanderNotice.Fail("No known enemy there.");
             return;
         }
 
@@ -233,7 +233,7 @@ internal static class CommanderGroupControl
 
         if (!quiet && carriers > 0 && inReach == 0)
         {
-            CommanderNotice.Fail("VOLLEY: the target is out of reach of every unit carrying that weapon.");
+            CommanderNotice.Fail("The target is out of reach of every unit carrying that weapon.");
         }
     }
 

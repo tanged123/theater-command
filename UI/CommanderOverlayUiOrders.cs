@@ -382,6 +382,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         CollectDepotItems();
+        CollectCameraItems();
         if (radarService.TryGetSelectionRadar(out bool radarOn))
         {
             AddMore(radarOn ? "RADAR ON" : "RADAR OFF", "Off, missiles that home on radars can't find them, but they see nothing on radar either.", !radarOn, radarService.ToggleSelectionRadar);
@@ -448,6 +449,19 @@ internal sealed partial class CommanderOverlayUi
         AddMore(queue.OffRoad ? "NEW: OFF ROAD" : "NEW: ON ROADS", "Whether the vehicles built here follow roads or drive straight across country.", queue.OffRoad, () => queue.OffRoad = !queue.OffRoad);
         AddMore(queue.RadarOff ? "NEW: RADAR OFF" : "NEW: RADAR ON", "Whether the vehicles built here roll out with their radar on.", queue.RadarOff, () => queue.RadarOff = !queue.RadarOff);
         AddMore("NEW: HOLD FIRE", "Whether the vehicles built here hold their fire until you say otherwise.", queue.HoldFire, () => queue.HoldFire = !queue.HoldFire);
+    }
+
+    /// <summary>The camera goes along with the unit, or looks out of it.</summary>
+    private void CollectCameraItems()
+    {
+        CommanderCameraFollowService? camera = CommanderCameraFollowService.Instance;
+        if (camera == null || !camera.CanFollow)
+        {
+            return;
+        }
+
+        AddMore("FOLLOW", "The camera goes along with the unit.", camera.Enabled && !camera.PovMode, camera.Toggle);
+        AddMore("VIEW FROM IT", "Look out from the unit itself.", camera.Enabled && camera.PovMode, camera.TogglePov);
     }
 
     private void AddMore(string label, string tip, bool picked, Action order)

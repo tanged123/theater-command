@@ -186,7 +186,7 @@ internal static class CommanderUnitCap
         {
             if (tellPlayer && Logged.Add(hq))
             {
-                CommanderNotice.Fail($"UNIT CAP REACHED: {count} / {Cap} UNITS");
+                CommanderNotice.Fail($"You are at the limit of {Cap} units.");
             }
         }
         else if (Logged.Add(hq))
@@ -277,7 +277,7 @@ internal static class CommanderUnitCap
         {
             if (tellPlayer && LoggedKind.Add((hq, kind)))
             {
-                CommanderNotice.Fail($"{kind} CAP REACHED: {count} / {cap}");
+                CommanderNotice.Fail($"{kind}: you have {count}, and the limit is {cap}.");
             }
         }
         else if (LoggedKind.Add((hq, kind)))

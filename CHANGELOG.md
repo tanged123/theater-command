@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## Theater Command 0.14.0
+
+- Base markers say less: the colour tells whose base it is, and a short name shows near the mouse, close to the camera and on the full map. A base that is changing hands shows a bar and what is happening.
+- Several units sent to one place share one marker.
+- The map has three buttons: RADAR, ROUTES and FULL MAP. FOLLOW and VIEW FROM IT moved to a unit's MORE panel.
+- Attacks and losses close together are one alert with a count. SHOW goes to the place, a click on the line puts it away, and X clears them all.
+- Alerts and refusals are written as sentences.
+- A helicopter that can't lift off counts as a failed launch, so AI commanders rest that type at that field like they do with aeroplanes.
+
 ## Theater Command 0.13.0
 
 - The BUILD window has one list of everything you can put up, in groups, with a search. Each line says what the building earns or makes, or why you can't have it yet.

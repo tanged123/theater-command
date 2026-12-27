@@ -594,10 +594,10 @@ internal sealed class CommanderUnitBanService : ICommanderTickPersistent, IComma
         foreach (string key in banned)
         {
             UnitDefinition? definition = CommanderNetwork.Definition<UnitDefinition>(key);
-            names.Add(definition != null ? GetLabel(definition).ToUpperInvariant() : key);
+            names.Add(definition != null ? GetLabel(definition) : key);
         }
 
-        string text = names.Count == 0 ? "UNIT BANS LOCKED: NOTHING BANNED" : "UNIT BANS LOCKED: " + string.Join(", ", names);
+        string text = names.Count == 0 ? "No unit is banned in this match" : "Banned in this match: " + string.Join(", ", names);
         CommanderPlugin.Log.LogInfo(text);
         CommanderAlertService.Instance?.NotifyCapture(text);
     }

@@ -108,8 +108,8 @@ internal static class CommanderQueuePayment
         float cost = definition != null ? CommanderEconomyService.ShipPriceOf(definition, hq) : 0f;
         if (definition == null || cost <= 0f || !CommanderGameAccess.TrySpend(hq, cost))
         {
-            string label = definition != null ? definition.unitName : "THAT UNIT";
-            CommanderNotice.Fail($"NOT ENOUGH FUNDS FOR {label}");
+            string label = definition != null ? definition.unitName : "that unit";
+            CommanderNotice.Fail($"Not enough money for {label}.");
             CommanderNetwork.Reply("pay.done", CommanderNetwork.Arg(args, 1), Text(0f));
             return;
         }

@@ -622,7 +622,7 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
         {
             ForgetSelectionAssignments();
             CommanderAlertService.Instance?.NotifyCaptureOrder(
-                $"LEAVING {GetAirbaseLabel(best).ToUpperInvariant()}", selectionService.SelectedUnits[0]);
+                $"Leaving {GetAirbaseLabel(best)}", selectionService.SelectedUnits[0]);
             return false;
         }
 
@@ -649,10 +649,9 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
 
         int capable = CountCapableSelected();
         int selected = selection.Count;
-        string label = target.Label.ToUpperInvariant();
         string text = capable > 0
-            ? $"CAPTURING {label} ({capable} OF {selected} CAN TAKE GROUND)"
-            : $"{label}: NOTHING SELECTED CARRIES TROOPS";
+            ? $"{capable} of {selected} selected units will take {target.Label}"
+            : $"Nothing selected can take {target.Label}: it needs troops";
         StatusText = capable > 0
             ? $"{capable} of {selected} selected unit(s) can capture {target.Label}."
             : $"Ordered to {target.Label}, but nothing selected has capture strength — "
@@ -1387,7 +1386,8 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
                 {
                     discovered.Add(airbase);
                     CommanderAlertService.Instance?.NotifyCapture(
-                        $"FOUND {GetAirbaseLabel(airbase).ToUpperInvariant()} — CAPTURABLE");
+                        $"Found {GetAirbaseLabel(airbase)}, which can be taken",
+                        place: airbase.center.GlobalPosition());
                     break;
                 }
             }
@@ -2286,8 +2286,9 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
             else if (grip < LosingWarnGrip && warnedLosing.Add(airbase))
             {
                 CommanderAlertService.Instance?.NotifyCapture(
-                    $"{GetAirbaseLabel(airbase).ToUpperInvariant()} IS BEING CAPTURED",
-                    CommanderAlertService.LogKind.Setback);
+                    $"{GetAirbaseLabel(airbase)} is being captured",
+                    CommanderAlertService.LogKind.Setback,
+                    airbase.center != null ? airbase.center.GlobalPosition() : null);
             }
         }
     }

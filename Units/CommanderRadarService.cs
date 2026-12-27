@@ -614,7 +614,7 @@ internal sealed class CommanderRadarService : ICommanderActivate, ICommanderDeac
 
             launcherWarnings[launcher] = shortfall;
             CommanderAlertService.Instance?.NotifySupply(
-                $"{CommanderGameAccess.GetUnitLabel(launcher).ToUpperInvariant()} CANNOT FIRE - {shortfall.ToUpperInvariant()}",
+                $"{CommanderGameAccess.GetUnitLabel(launcher)} can't fire: {shortfall}",
                 launcher);
         }
     }

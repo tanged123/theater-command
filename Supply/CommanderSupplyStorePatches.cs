@@ -101,8 +101,8 @@ internal static class CommanderSupplyStorePatches
         }
 
         CommanderAlertService.Instance?.NotifySupply(
-            $"{CommanderGameAccess.GetUnitLabel(__instance.attachedUnit).ToUpperInvariant()} OUT OF AMMUNITION - "
-                + $"{CommanderGameAccess.GetUnitLabel(unitToRearm).ToUpperInvariant()} HELD AT BASE",
+            $"{CommanderGameAccess.GetUnitLabel(__instance.attachedUnit)} is out of ammunition, "
+                + $"{CommanderGameAccess.GetUnitLabel(unitToRearm)} waits for it",
             unitToRearm);
     }
 }

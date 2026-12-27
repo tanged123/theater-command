@@ -1030,7 +1030,7 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
             || !TryFindEntry(definition, hq, dockAt, dockAt, out GlobalPosition spawnPosition, out Quaternion rotation))
         {
             SetStatus($"No open water {ShoreClearMeters:0} m from the shore near the naval dock right now.");
-            CommanderNotice.Fail($"{definition.unitName} CANNOT LAUNCH: NO OPEN WATER NEAR THE NAVAL DOCK");
+            CommanderNotice.Fail($"{definition.unitName} can't launch: no open water near the dock.");
             return false;
         }
 

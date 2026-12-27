@@ -4,8 +4,8 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// Movable window for combat alerts, under the tactical map until the player drags it away. Drawn whether or not RTS mode is active; clicking a toast
-/// selects the unit and jumps the RTS camera to it.
+/// Movable window for combat alerts, under the tactical map until the player drags it away. Drawn whether
+/// or not RTS mode is active. SHOW takes the RTS camera there; a click on the line itself puts it away.
 /// </summary>
 internal sealed class CommanderAlertUi
 {
@@ -13,6 +13,7 @@ internal sealed class CommanderAlertUi
     private const float WindowWidth = 380f;
     private const float TitleHeight = 28f;
     private const float ToastHeight = 30f;
+    private const float ShowWidth = 70f;
 
     /// <summary>Row height per alert, measured in <see cref="Draw"/> and drawn in <see cref="DrawWindow"/>.</summary>
     private readonly List<float> toastHeights = new();
@@ -82,6 +83,29 @@ internal sealed class CommanderAlertUi
         return new Rect(right - width, CommanderPanelLayout.Top, width, height);
     }
 
+    private bool CanShow(CommanderAlertService.Alert alert)
+    {
+        return alert.Place != null && commanderActive();
+    }
+
+    private float TextWidth(CommanderAlertService.Alert alert, float width)
+    {
+        return width - 12f - (CanShow(alert) ? ShowWidth + 4f : 0f);
+    }
+
+    private void Show(CommanderAlertService.Alert alert)
+    {
+        if (alert.Unit != null && !alert.Unit.disabled)
+        {
+            selectionService.SelectUnit(alert.Unit, false);
+            CommanderCameraFollowService.Instance?.FocusSelection();
+        }
+        else if (alert.Place is GlobalPosition place)
+        {
+            CommanderTacticalMapService.Instance?.JumpCameraToPosition(place);
+        }
+    }
+
     /// <summary>
     /// A toast is as tall as its own text. A supply or capture message is a sentence, and at a
     /// flat 30 px row the sentence wrapped and lost half of both its lines.
@@ -93,7 +117,7 @@ internal sealed class CommanderAlertUi
         float total = 0f;
         for (int i = 0; i < alerts.Count; i++)
         {
-            float height = CommanderUiTheme.RowHeight(CommanderUiTheme.Toast, width - 12f, alerts[i].Text, ToastHeight);
+            float height = CommanderUiTheme.RowHeight(CommanderUiTheme.Toast, TextWidth(alerts[i], width), alerts[i].Text, ToastHeight);
             toastHeights.Add(height);
             total += height + 4f;
         }
@@ -104,7 +128,6 @@ internal sealed class CommanderAlertUi
     private void DrawWindow(int windowId)
     {
         IReadOnlyList<CommanderAlertService.Alert> alerts = alertService.Alerts;
-        bool active = commanderActive();
         float y = TitleHeight + 2f;
         for (int i = alerts.Count - 1; i >= 0; i--)
         {
@@ -115,27 +138,26 @@ internal sealed class CommanderAlertUi
 
             Color previous = GUI.contentColor;
             GUI.contentColor = CommanderUiTheme.EventColor(alert.Kind);
-            bool clicked = GUI.Button(rect, alert.Text, CommanderUiTheme.Toast);
+            bool clicked = GUI.Button(new Rect(rect.x, rect.y, TextWidth(alert, windowRect.width), rect.height), alert.Text, CommanderUiTheme.Toast);
             GUI.contentColor = previous;
-            if (!clicked)
+            if (CanShow(alert)
+                && CommanderUiTheme.Press(new Rect(rect.xMax - ShowWidth, rect.y, ShowWidth, rect.height), "SHOW ›", CommanderUiTheme.Button))
             {
-                continue;
+                Show(alert);
+                clicked = true;
             }
 
-            if (active && alert.Unit != null && !alert.Unit.disabled)
+            if (clicked)
             {
-                selectionService.SelectUnit(alert.Unit, false);
-                CommanderCameraFollowService.Instance?.FocusSelection();
+                pendingDismiss = alert;
+                break;
             }
-
-            pendingDismiss = alert;
-            break;
         }
 
-        // Hides the window, not the alerts: they keep collecting, and the settings toggle brings it back.
+        // Puts these away. The next alert opens the box again; the settings can switch it off for good.
         if (GUI.Button(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
         {
-            CommanderSettings.AlertWindow = false;
+            alertService.DismissAll();
         }
 
         GUI.DragWindow(new Rect(0f, 0f, windowRect.width, TitleHeight));
