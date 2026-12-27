@@ -326,31 +326,6 @@ internal sealed partial class CommanderAirCommandService
     }
 
     /// <summary>
-    /// Whether this is an FQ-102 Hydra whose sled has yet to fire. The sled waits for its shelter's doors, but
-    /// the drone's pilot is already in the combat state, which gives up on any aircraft standing on the ground
-    /// at its first check, up to five seconds after the spawn. The wait has a limit, so that a sled that never
-    /// fires doesn't block its shelter for good.
-    /// </summary>
-    private static bool IsWaitingOnSled(Aircraft? aircraft)
-    {
-        if (aircraft == null
-            || aircraft.disabled
-            || aircraft.Player != null
-            || !CommanderPackRules.IsOnLaunchSled(aircraft))
-        {
-            return false;
-        }
-
-        if (!SledWaits.TryGetValue(aircraft, out float since))
-        {
-            since = Time.time;
-            SledWaits[aircraft] = since;
-        }
-
-        return Time.time < since + SledWaitSeconds;
-    }
-
-    /// <summary>
     /// Whether an airframe has come apart. Wings and other <c>AeroPart</c>s never detach however hard
     /// they are hit (<c>UnitPart.TakeDamage</c> skips them), so a crash that shreds the whole aircraft
     /// can leave <c>PartDamageTracker.GetDetachedRatio</c> near zero; a part at zero hit points counts
@@ -1020,6 +995,31 @@ internal sealed partial class CommanderAirCommandService
         airbase = null;
         intent = LandingIntent.None;
         return false;
+    }
+
+    /// <summary>
+    /// Whether this is an FQ-102 Hydra whose sled has yet to fire. The sled waits for its shelter's doors, but
+    /// the drone's pilot is already in the combat state, which gives up on any aircraft standing on the ground
+    /// at its first check, up to five seconds after the spawn. The wait has a limit, so that a sled that never
+    /// fires doesn't block its shelter for good.
+    /// </summary>
+    private static bool IsWaitingOnSled(Aircraft? aircraft)
+    {
+        if (aircraft == null
+            || aircraft.disabled
+            || aircraft.Player != null
+            || !CommanderPackRules.IsOnLaunchSled(aircraft))
+        {
+            return false;
+        }
+
+        if (!SledWaits.TryGetValue(aircraft, out float since))
+        {
+            since = Time.time;
+            SledWaits[aircraft] = since;
+        }
+
+        return Time.time < since + SledWaitSeconds;
     }
 
     /// <summary>
