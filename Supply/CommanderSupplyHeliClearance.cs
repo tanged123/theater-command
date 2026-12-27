@@ -118,6 +118,12 @@ internal sealed partial class CommanderSupplyHeliService
 
     internal static bool IsFootprintLevel(GlobalPosition center, float radius)
     {
+        return GetFootprintDrop(center, radius) <= Mathf.Max(radius * LevelTolerancePerMeter, 0.75f);
+    }
+
+    /// <summary>Metres between the lowest and the highest ground under a circle, or infinity where there is no ground.</summary>
+    internal static float GetFootprintDrop(GlobalPosition center, float radius)
+    {
         float low = float.MaxValue;
         float high = float.MinValue;
         Vector3 local = center.ToLocalPosition();
@@ -128,14 +134,14 @@ internal sealed partial class CommanderSupplyHeliService
             sample.y = Datum.LocalSeaY + 5000f;
             if (!Physics.Raycast(sample, Vector3.down, out RaycastHit hit, 10000f, PhysicsLayers.StaticsMask, QueryTriggerInteraction.Ignore))
             {
-                return false;
+                return float.PositiveInfinity;
             }
 
             low = Mathf.Min(low, hit.point.y);
             high = Mathf.Max(high, hit.point.y);
         }
 
-        return high - low <= Mathf.Max(radius * LevelTolerancePerMeter, 0.75f);
+        return high - low;
     }
 
     /// <summary>
