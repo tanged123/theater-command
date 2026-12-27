@@ -949,6 +949,7 @@ internal sealed partial class CommanderEconomyService
         Quaternion rotation = facing ?? Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
         cost = BuildPriceFor(hq, cost);
         if (definition == null
+            || CommanderUnitPoints.IsFull(hq, definition)
             || !HasBlueprintRoomAt(hq, position)
             || !preview.IsSiteAllowed(definition, position, hq, out _, kind == CommanderBuildKind.NavalDock, rotation)
             || !CommanderGameAccess.TrySpend(hq, cost))

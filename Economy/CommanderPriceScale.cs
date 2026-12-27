@@ -11,7 +11,7 @@ namespace GroundControlRts;
 /// A side earns hundreds of millions a minute here, so weapons that hold ground without a crew worth mentioning
 /// have to cost more than in an ordinary mission, but not more than what they shoot at: a radar SAM battery with
 /// its radars costs about one good fighter. What keeps launchers from covering the map is
-/// <see cref="CommanderUnitCap.RadarSamCap"/>, not the price. One factor per kind leaves the order within the kind alone: what a balance mod says about two launchers stays true, and a unit from another mod
+/// <see cref="CommanderUnitPoints"/>, not the price. One factor per kind leaves the order within the kind alone: what a balance mod says about two launchers stays true, and a unit from another mod
 /// costs what its nearest relative does without being listed anywhere.
 /// </para>
 /// <para>
@@ -20,7 +20,7 @@ namespace GroundControlRts;
 /// </remarks>
 internal static class CommanderPriceScale
 {
-    internal const float Ship = 1.75f;
+    internal const float Ship = 1.25f;
 
     /// <summary>For aircraft ordered from the command view. A pilot pays the plain price: they bring the time and the risk.</summary>
     private const float Aircraft = 3f;
@@ -30,7 +30,7 @@ internal static class CommanderPriceScale
     /// <summary>A launcher on a foundation cannot follow the front, so it costs half of what a mobile one does.</summary>
     private const float StandingLauncher = 4f;
     private const float StandingGun = 4f;
-    private const float Superweapon = 12f;
+    private const float Superweapon = 6f;
 
     /// <summary>A gun worth this much in the game is a superweapon: ordinary ones stay below half of it.</summary>
     private const float SuperweaponValue = 100f;
@@ -47,10 +47,10 @@ internal static class CommanderPriceScale
     private static readonly Dictionary<VehicleType, float> Factors = new()
     {
         [VehicleType.TRUCK] = 1f,
-        [VehicleType.UGV] = 1f,
-        [VehicleType.LCV] = 1.2f,
-        [VehicleType.AFV] = 1.2f,
-        [VehicleType.MBT] = 1.25f,
+        [VehicleType.UGV] = 2.5f,
+        [VehicleType.LCV] = 2.5f,
+        [VehicleType.AFV] = 2.5f,
+        [VehicleType.MBT] = 3f,
         [VehicleType.IR_SAM] = 3f,
         [VehicleType.RDR] = 3f,
         [VehicleType.AAA] = 4f,
@@ -112,8 +112,7 @@ internal static class CommanderPriceScale
             return definition.value * Superweapon;
         }
 
-        bool launcher = definition.unitPrefab != null && definition.unitPrefab.GetComponentInChildren<MissileLauncher>(true) != null;
-        return definition.value * (launcher ? StandingLauncher : StandingGun);
+        return definition.value * (IsLauncher(definition) ? StandingLauncher : StandingGun);
     }
 
     /// <summary>A gun that decides a match, which has to be researched first.</summary>
@@ -122,7 +121,13 @@ internal static class CommanderPriceScale
         return definition.buildingType == BuildingType.DEF && definition.value >= SuperweaponValue;
     }
 
-    private static bool IsNuclear(VehicleDefinition definition)
+    /// <summary>A standing weapon that fires missiles.</summary>
+    internal static bool IsLauncher(BuildingDefinition definition)
+    {
+        return definition.unitPrefab != null && definition.unitPrefab.GetComponentInChildren<MissileLauncher>(true) != null;
+    }
+
+    internal static bool IsNuclear(VehicleDefinition definition)
     {
         return definition.vehicleType == VehicleType.ART
             && definition.unitName?.IndexOf("Nuclear", StringComparison.OrdinalIgnoreCase) >= 0;

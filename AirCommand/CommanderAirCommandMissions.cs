@@ -85,7 +85,7 @@ internal sealed partial class CommanderAirCommandService
 
         if (CommanderUnitCap.IsKindFull(hq, definition))
         {
-            return RefuseAiLaunch(hq, airbase, definition, $"aircraft cap of {CommanderUnitCap.AircraftCap} reached");
+            return RefuseAiLaunch(hq, airbase, definition, CommanderUnitCap.DescribeKindLimit(hq, definition));
         }
 
         if (CommanderUnitCap.IsAiTypeFull(hq, definition))

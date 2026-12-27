@@ -1485,6 +1485,12 @@ internal sealed partial class CommanderEconomyService
             return false;
         }
 
+        if (CommanderUnitPoints.IsFull(hq, placed))
+        {
+            StatusText = CommanderUnitPoints.Refusal(hq, placed);
+            return false;
+        }
+
         // A blueprint is not spawned until it is finished, so nothing downstream checks the site
         // before the money is taken; a guest's forwarded click has had no ghost to check it either.
         if (!preview.IsSiteAllowed(placed, position, hq, out string blocked, kind == CommanderBuildKind.NavalDock, rotation))
