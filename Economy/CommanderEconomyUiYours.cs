@@ -76,6 +76,7 @@ internal sealed partial class CommanderEconomyUi
         float y = 0f;
         y = DrawBlueprints(view, y, hq);
         y = DrawDamaged(view, y, funds);
+        y = DrawLaunches(view, y, funds);
         y = DrawIncomeBuildings(view, y, funds);
         y = DrawFactories(view, y, funds);
         y = DrawDocks(view, y, funds);

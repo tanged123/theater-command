@@ -1797,6 +1797,12 @@ internal sealed class CommanderBuildPreview
         }
 
         Vector3 footprint = GetFootprint(candidate);
+        if (CommanderLaunchService.IsPadInTheWay(target, footprint))
+        {
+            reason = "A launch pad is in the way";
+            return false;
+        }
+
         Vector3 center = target.ToLocalPosition() + (Vector3.up * footprint.y);
         Vector3 extents = new(footprint.x, Mathf.Max(footprint.y, 5f), footprint.z);
 

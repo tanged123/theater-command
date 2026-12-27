@@ -214,6 +214,9 @@ internal enum CommanderTech
 
     // STRATEGIC: superplanes and the ships that carry superweapons.
     SuperweaponProgramme,
+
+    // STRATEGIC: orbital rockets. Only with Star Front installed.
+    OrbitalProgramme,
 }
 
 /// <summary>
@@ -234,7 +237,7 @@ internal sealed partial class CommanderEconomyService
     internal const float ResearchLabBuildCost = 600f;
 
     /// <summary>Follows the enum's last member: add new techs at its end.</summary>
-    internal const int TechCount = (int)CommanderTech.SuperweaponProgramme + 1;
+    internal const int TechCount = (int)CommanderTech.OrbitalProgramme + 1;
 
     internal static readonly string[] ResearchBranchNames = { "ARMY", "AIR DEFENCE", "AIR", "ECONOMY", "INTEL", "STRATEGIC", "NAVAL" };
 
@@ -513,6 +516,7 @@ internal sealed partial class CommanderEconomyService
 
         // STRATEGIC: superplanes and the ships that carry superweapons. Late in the branch, but without the bomb.
         new("Superweapon Programme", "Unlocks superplanes for your airfields, the ships that carry superweapons for your docks, and the biggest guns to build. The enemy is warned when it is finished.", 0f, 5, 3, 1, (int)CommanderTech.EnrichmentProgramme),
+        new("Orbital Programme", "Unlocks the launch site, which sends up radar satellites that find enemy aircraft and ships, and strike satellites that hit a whole base. The enemy is warned when it is finished.", 0f, 5, 4, 1, (int)CommanderTech.SuperweaponProgramme),
     };
 
     private static readonly AccessTools.FieldRef<TargetDetector, float> VisualRangeRef = AccessTools.FieldRefAccess<TargetDetector, float>("visualRange");
@@ -546,6 +550,7 @@ internal sealed partial class CommanderEconomyService
         CommanderTech.SignalsIntelligence,
         CommanderTech.EnrichmentProgramme,
         CommanderTech.SuperweaponProgramme,
+        CommanderTech.OrbitalProgramme,
         CommanderTech.LeanUpkeep,
         CommanderTech.ResearchEfficiency,
         CommanderTech.StratolanceProgramme,
@@ -1091,7 +1096,7 @@ internal sealed partial class CommanderEconomyService
         CommandFeed.Raise(CommandFeed.ResearchDone, null, Vector3.zero, hq, tech.ToString());
         if (CommanderGameAccess.GetLocalHq() is FactionHQ local)
         {
-            CommanderAlertService.Instance?.NotifyResearch(GetTechName(tech), ReferenceEquals(hq, local), tech == CommanderTech.SuperweaponProgramme);
+            CommanderAlertService.Instance?.NotifyResearch(tech, ReferenceEquals(hq, local));
         }
 
         if (tech == CommanderTech.TacticalClearance || tech == CommanderTech.StrategicClearance)
@@ -1101,17 +1106,22 @@ internal sealed partial class CommanderEconomyService
 
         if (tech == CommanderTech.SuperweaponProgramme)
         {
-            WarnOfSuperweapons(hq);
+            WarnOthers(hq, "Expect superplanes and superweapons.");
         }
-    }
 
-    private static void WarnOfSuperweapons(FactionHQ hq)
-    {
-        foreach (FactionHQ other in FactionRegistry.GetAllHQs())
+        if (tech == CommanderTech.OrbitalProgramme)
         {
-            if (other != hq)
+            WarnOthers(hq, "Expect satellites, and strikes from orbit.");
+        }
+
+        void WarnOthers(FactionHQ from, string expect)
+        {
+            foreach (FactionHQ other in FactionRegistry.GetAllHQs())
             {
-                TellFaction(other, $"Warning: {hq.faction?.factionName ?? "the enemy"} has finished its Superweapon Programme. Expect superplanes and superweapons.");
+                if (other != from)
+                {
+                    TellFaction(other, $"Warning: {from.faction?.factionName ?? "the enemy"} has finished its {GetTechName(tech)}. {expect}");
+                }
             }
         }
     }

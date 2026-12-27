@@ -1180,7 +1180,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         // nothing held, 45% of the balance went every review, the balance sat near one minute's
         // income, and a 400-600 upgrade or mine was out of reach for most of the match.
         bool armyShort = !holdArmy && CountArmy(hq) < ArmyBeforeSaving && CommanderEconomyService.HasEnemyHomeIncome(hq);
-        float reserve = GetSavedBuildReserve(hq, state, incomeOnly: armyShort);
+        float reserve = GetSavedBuildReserve(hq, state, incomeOnly: armyShort) + (armyShort ? 0f : CommanderLaunchService.GetAiSavings(hq));
 
         // The factory savings are held back whatever the army needs: they are a share of income,
         // not the whole price, so the convoys still get the rest.
