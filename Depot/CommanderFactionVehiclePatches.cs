@@ -71,6 +71,7 @@ internal static class CommanderFactionVehiclePatches
     private static void ReportKilledPostfix(Unit __instance, Dictionary<PersistentID, float>? ___damageCredit)
     {
         CommanderFreeAiPilots.NotifyKilled(__instance, ___damageCredit);
+        CommanderAces.NotifyKilled(__instance, ___damageCredit);
     }
 
     [HarmonyPatch(typeof(FactionHQ), "DistributeFunds")]

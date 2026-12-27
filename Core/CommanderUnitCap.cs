@@ -219,7 +219,7 @@ internal static class CommanderUnitCap
     }
 
     /// <summary>Every aircraft the side has in the world, whoever flies it: parked and taxiing ones cost
-    /// as much frame time as the ones in the air.</summary>
+    /// as much frame time as the ones in the air. Aces are extra: they come and go by themselves.</summary>
     internal static int CountAircraft(FactionHQ? hq)
     {
         if (hq == null || hq.factionUnits == null)
@@ -230,7 +230,7 @@ internal static class CommanderUnitCap
         int count = 0;
         foreach (PersistentID id in hq.factionUnits)
         {
-            if (id.TryGetUnit(out Unit unit) && !unit.disabled && unit is Aircraft)
+            if (id.TryGetUnit(out Unit unit) && !unit.disabled && unit is Aircraft aircraft && !CommanderAces.IsAce(aircraft))
             {
                 count++;
             }

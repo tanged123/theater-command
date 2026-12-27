@@ -383,6 +383,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
         // A dedicated server has no team of its own; the team with players stands in for it.
         CommanderNetwork.RunAsHostTeam(TickPersistentAsHost);
+        CommanderAces.Tick();
     }
 
     public void ResetSession()
