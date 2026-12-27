@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.33.3
+
+- An aircraft that is still far above its landing speed just before the runway goes around and tries again, at most three times. Su-25s came in up to 40 percent too fast, the likely cause of their damage on landing.
+- The log says how fast and how hard each aircraft touches down.
+
 ## Theater Command 0.33.1
 
 - Cargo planes can land. **LAND** sends a plane to your runway nearest to the point you click, if it is long enough. Vehicles drive on to the point by themselves, containers stay at the airfield, and the plane goes back into stock there.
