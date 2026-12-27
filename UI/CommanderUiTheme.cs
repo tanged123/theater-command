@@ -620,15 +620,6 @@ internal static class CommanderUiTheme
         return ownFonts ? Mathf.RoundToInt(size * 0.75f) : size;
     }
 
-    private static void DrawFlat(Rect rect, Color colour)
-    {
-        Ensure();
-        Color previous = GUI.color;
-        GUI.color = colour;
-        GUI.DrawTexture(rect, Texture2D.whiteTexture);
-        GUI.color = previous;
-    }
-
     /// <summary>Hairline separator.</summary>
     internal static void DrawRule(Rect rect, float alpha = 0.30f)
     {
@@ -965,6 +956,15 @@ internal static class CommanderUiTheme
             height);
         GUI.Box(rect, string.Empty, Toast);
         GUI.Label(new Rect(rect.x + 10f, rect.y + 7f, rect.width - 20f, rect.height - 14f), text, Label);
+    }
+
+    private static void DrawFlat(Rect rect, Color colour)
+    {
+        Ensure();
+        Color previous = GUI.color;
+        GUI.color = colour;
+        GUI.DrawTexture(rect, Texture2D.whiteTexture);
+        GUI.color = previous;
     }
 
     /// <summary>A world label cut short with dots until it is at most <paramref name="width"/> wide.</summary>
