@@ -16,17 +16,6 @@ internal sealed partial class CommanderAirCommandUi
         "SUPERPLANES",
     };
 
-    private static readonly (CommanderAirCommandService.AirCommandMode Mode, string Label, string Tooltip)[] Tasks =
-    {
-        (CommanderAirCommandService.AirCommandMode.Hybrid, "PATROL", "Flies to the area you pick and attacks whatever it can hit there."),
-        (CommanderAirCommandService.AirCommandMode.AirGuard, "FIGHT AIR", "Holds the area against aircraft, also those just outside it that are in range."),
-        (CommanderAirCommandService.AirCommandMode.Cas, "HELP ARMY", "Attacks vehicles, ships and buildings in the area with conventional weapons."),
-        (CommanderAirCommandService.AirCommandMode.StrategicStrike, "STRIKE", "Attacks only buildings and ships in the area, with cruise and ballistic missiles too."),
-        (CommanderAirCommandService.AirCommandMode.AwacsJammer, "RADAR", "Circles in the area with radar and jammers on, and fires at enemy radars if it can."),
-        (CommanderAirCommandService.AirCommandMode.Autopilot, "FREE HAND", "No area: the pilot picks targets alone, as any other computer pilot does."),
-        (CommanderAirCommandService.AirCommandMode.Standby, "STAY READY", "Rolls out and waits on the ground for your order."),
-    };
-
     /// <summary>
     /// The heading an aircraft stands under. Helicopters, transports and drones go by what they are; the
     /// rest by the heaviest job they have, and superplanes, which the pack keeps for aces, stand apart.

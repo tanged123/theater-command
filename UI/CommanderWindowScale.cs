@@ -69,7 +69,7 @@ internal static class CommanderWindowScale
 
     /// <summary>The +/- buttons beside a window's "?": one zoom step, saved like the grip.</summary>
     /// The window keeps its size on screen and only its contents zoom, so a window that fits its
-    /// own content (MISSIONS) does not grow with it.
+    /// own content does not grow with it.
     internal static void Step(int id, float delta)
     {
         float before = Get(id);

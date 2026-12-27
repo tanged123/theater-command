@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## Theater Command 0.11.0
+
+- One FORCES window takes the place of MISSIONS, FORCES and SUPPLY, so the bar at the top has four windows left: BUILD, RESEARCH, BUY and FORCES.
+- UNITS has one line per kind of unit with its condition, its ammunition and what it is doing. IDLE, DAMAGED and LOW AMMO show only those, and one button selects them all.
+- A click selects, a double click goes there. The mark before a name shows each unit on its own.
+- With aircraft selected, their task is right below the list. Several idle aircraft can be sent to one area together.
+- BASES shows the fuel and ammunition of every base and fills them. GROUPS makes and picks control groups with the mouse. LOG goes to where something happened.
+
 ## Theater Command 0.10.0
 
 - One BUY window with the pages GROUND, AIR and SEA takes the place of three. It remembers the page you used last.

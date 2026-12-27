@@ -197,9 +197,9 @@ internal sealed partial class CommanderOverlayUi
 
     private void ToggleOrderOfBattle()
     {
-        showUnitListUi = true;
+        showForcesUi = true;
         CommanderSettings.ShowUnitListUi = true;
-        unitListUi.Toggle();
+        forcesUi.Toggle();
     }
 
     /// <summary>BUY shuts what is open, or comes back to the tab it was left on.</summary>

@@ -2231,7 +2231,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
         }
     }
 
-    /// <summary>What one base has on the shelf, for the BASE SUPPLY readout.</summary>
+    /// <summary>What one base has on the shelf, for FORCES.</summary>
     internal readonly struct BaseSupply
     {
         internal BaseSupply(string name, float distanceKm, int stores, float fuelKg, float fuelMaxKg, float ammoKg, float ammoMaxKg, List<Unit>? units = null, float largestAmmoKg = 0f)

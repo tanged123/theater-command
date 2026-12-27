@@ -55,11 +55,7 @@ internal sealed partial class CommanderOverlayUi
         sidePanels.Add(new SidePanel(() => navalPurchaseUi.Visible, navalPurchaseUi.Hide, () => navalPurchaseUi.Area));
         sidePanels.Add(new SidePanel(() => airCommandUi.Visible, airCommandUi.Hide, () => airCommandUi.Area));
         sidePanels.Add(new SidePanel(() => supplyHeliUi.Visible, supplyHeliUi.Hide, () => supplyHeliUi.Area));
-        sidePanels.Add(new SidePanel(() => unitListUi.Visible, unitListUi.Hide, () => unitListUi.Area));
-        sidePanels.Add(new SidePanel(
-            () => baseSupplyWindowVisible,
-            () => baseSupplyWindowVisible = false,
-            () => CommanderWindowScale.Visual(BaseSupplyWindowId, baseSupplyWindowRect)));
+        sidePanels.Add(new SidePanel(() => forcesUi.Visible, forcesUi.Hide, () => forcesUi.Area));
     }
 
     /// <summary>The depot's window follows the selection, so closing it lets go of the depot too.</summary>

@@ -1,0 +1,635 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
+
+namespace GroundControlRts;
+
+/// <summary>The UNITS page: one line per kind of unit, with how whole it is, its ammunition and what it is doing.</summary>
+internal sealed partial class CommanderForcesUi
+{
+    private const float RowHeight = 34f;
+    private const float HeaderHeight = 30f;
+    private const float FoldWidth = 26f;
+    private const float GaugeWidth = 74f;
+    private const float DoingWidth = 236f;
+    private const float DamagedBelow = 0.7f;
+    private const float LowAmmoBelow = 0.3f;
+
+    /// <summary>An aircraft slower than this, in metres per second, and this close to the ground is parked.</summary>
+    private const float ParkedSpeed = 1f;
+    private const float ParkedHeight = 5f;
+
+    private static readonly string[] Kinds = { "GROUND", "AIR", "SEA", "BUILDINGS" };
+
+    private readonly List<State> states = new();
+    private readonly List<Line>[] lines = { new(), new(), new(), new() };
+    private readonly Dictionary<(int Kind, UnitDefinition Definition), Line> lineOf = new();
+    private readonly HashSet<UnitDefinition> unfolded = new();
+    private readonly bool[] kindOpen = { true, true, true, false };
+    private readonly int[] filterCounts = new int[5];
+    private readonly Dictionary<string, int> groupCounts = new();
+    private readonly List<string> parts = new();
+    private readonly List<Aircraft> flights = new();
+    private readonly List<Aircraft> untasked = new();
+
+    private Filter filter = Filter.All;
+
+    private enum Filter
+    {
+        All,
+        Idle,
+        Damaged,
+        LowAmmo,
+        Enemy,
+    }
+
+    /// <summary>
+    /// What the unit is busy with, and whether it only waits for an order. Air defence and radars do their
+    /// work by standing where they are, so they are never idle.
+    /// </summary>
+    private static string Describe(Unit unit, out bool idle)
+    {
+        idle = false;
+        if (CommanderUnitReport.TryDescribe(unit, out string order, out string work, out _) && order.Length > 0)
+        {
+            return work.Length > 0 ? $"{order} {work}" : order;
+        }
+
+        switch (unit)
+        {
+            case Aircraft aircraft:
+                if (aircraft.Player != null)
+                {
+                    return "Flown by a player";
+                }
+
+                idle = aircraft.speed < ParkedSpeed && aircraft.radarAlt < ParkedHeight;
+                return idle ? "Idle at base" : "Free hand";
+            case GroundVehicle vehicle:
+                idle = !IsGuard(vehicle.definition as VehicleDefinition);
+                return idle ? "Idle" : "On guard";
+            case Ship:
+                idle = true;
+                return "Idle";
+            default:
+                return string.Empty;
+        }
+    }
+
+    private static bool IsGuard(VehicleDefinition? definition)
+    {
+        return definition != null
+            && (CommanderGameAccess.IsTrailerVehicleDefinition(definition)
+                || definition.vehicleType is VehicleType.AAA or VehicleType.IR_SAM or VehicleType.R_SAM or VehicleType.RDR);
+    }
+
+    private static int KindOf(Unit unit)
+    {
+        return unit switch
+        {
+            GroundVehicle => 0,
+            Aircraft => 1,
+            Ship => 2,
+            Building => 3,
+            _ => -1,
+        };
+    }
+
+    /// <summary>One answer for a whole line: the common order, or how many wait for one.</summary>
+    private static string Summarize(List<State> units)
+    {
+        int idle = 0;
+        string common = units[0].Doing;
+        bool same = true;
+        for (int i = 0; i < units.Count; i++)
+        {
+            idle += units[i].Idle ? 1 : 0;
+            if (same && units[i].Doing != common)
+            {
+                // "Move, 6.2 km" and "Move, 5.9 km" are the same order.
+                int comma = common.IndexOf(',');
+                string start = comma > 0 ? common.Substring(0, comma) : common;
+                same = start.Length > 0 && units[i].Doing.StartsWith(start, StringComparison.Ordinal);
+                common = start;
+            }
+        }
+
+        return same ? common : idle > 0 ? $"{idle} idle" : "Different orders";
+    }
+
+    private static void DrawState(Rect rect, float condition, float ammo, string doing, bool idle)
+    {
+        float right = rect.xMax - 8f;
+        Color previous = GUI.contentColor;
+        if (idle)
+        {
+            GUI.contentColor = CommanderUiTheme.Accent;
+        }
+
+        CommanderUiTheme.FitLineLabel(new Rect(right - DoingWidth, rect.y, DoingWidth, rect.height), doing, RightStyle);
+        GUI.contentColor = previous;
+        right -= DoingWidth + 12f;
+        if (ammo >= 0f)
+        {
+            DrawGauge(new Rect(right - GaugeWidth, rect.center.y - 2f, GaugeWidth, 4f), ammo);
+        }
+
+        right -= GaugeWidth + 12f;
+        DrawGauge(new Rect(right - GaugeWidth, rect.center.y - 2f, GaugeWidth, 4f), condition);
+    }
+
+    private void RefreshUnits()
+    {
+        states.Clear();
+        lineOf.Clear();
+        Array.Clear(filterCounts, 0, filterCounts.Length);
+        for (int i = 0; i < lines.Length; i++)
+        {
+            lines[i].Clear();
+        }
+
+        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+        if (hq == null)
+        {
+            return;
+        }
+
+        foreach (KeyValuePair<PersistentID, TrackingInfo> seen in hq.trackingDatabase)
+        {
+            if (seen.Key.TryGetUnit(out Unit unit)
+                && KindOf(unit) >= 0
+                && !CommanderGameAccess.IsFriendlyUnit(unit, hq)
+                && CommanderGameAccess.ShouldAllowCommanderSelection(unit, hq))
+            {
+                filterCounts[(int)Filter.Enemy]++;
+                if (filter == Filter.Enemy)
+                {
+                    Add(new State(unit, 0f, -1f, string.Empty, false));
+                }
+            }
+        }
+
+        if (hq.factionUnits != null)
+        {
+            foreach (PersistentID id in hq.factionUnits)
+            {
+                if (id.TryGetUnit(out Unit unit) && KindOf(unit) >= 0 && CommanderGameAccess.ShouldAllowCommanderSelection(unit, hq))
+                {
+                    AddOwn(unit);
+                }
+            }
+        }
+
+        for (int i = 0; i < lines.Length; i++)
+        {
+            lines[i].Sort(static (left, right) => string.Compare(left.Name, right.Name, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    private void AddOwn(Unit unit)
+    {
+        string doing = Describe(unit, out bool idle);
+        State state = new(unit, CommanderGameAccess.GetUnitCondition(unit), CommanderGameAccess.GetUnitAmmo(unit), doing, idle);
+        bool damaged = state.Condition < DamagedBelow;
+        bool low = state.Ammo >= 0f && state.Ammo < LowAmmoBelow;
+        filterCounts[(int)Filter.All]++;
+        filterCounts[(int)Filter.Idle] += idle ? 1 : 0;
+        filterCounts[(int)Filter.Damaged] += damaged ? 1 : 0;
+        filterCounts[(int)Filter.LowAmmo] += low ? 1 : 0;
+        if (filter == Filter.All
+            || (filter == Filter.Idle && idle)
+            || (filter == Filter.Damaged && damaged)
+            || (filter == Filter.LowAmmo && low))
+        {
+            Add(state);
+        }
+    }
+
+    private void Add(State state)
+    {
+        int kind = KindOf(state.Unit);
+        (int Kind, UnitDefinition Definition) key = (kind, state.Unit.definition);
+        if (!lineOf.TryGetValue(key, out Line? line))
+        {
+            line = new Line(state.Unit.definition, CommanderGameAccess.GetUnitLabel(state.Unit));
+            lineOf[key] = line;
+            lines[kind].Add(line);
+        }
+
+        line.States.Add(state);
+        line.Units.Add(state.Unit);
+        states.Add(state);
+    }
+
+    private void DrawUnits(Rect rect)
+    {
+        DrawFilters(new Rect(rect.x, rect.y, rect.width, 30f));
+        float y = rect.y + 38f;
+        if (filter != Filter.Enemy)
+        {
+            float right = rect.xMax - 24f - DoingWidth - 12f - GaugeWidth;
+            GUI.Label(new Rect(right, y, GaugeWidth, 20f), "Ammo", CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(right - 12f - GaugeWidth, y, GaugeWidth, 20f), "Condition", CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(rect.xMax - 24f - DoingWidth, y, DoingWidth, 20f), "Doing", RightMuted);
+            y += 24f;
+        }
+
+        CollectFlights();
+        float footer = 44f + (flights.Count > 0 ? FlightHeight() : 0f);
+        DrawLines(new Rect(rect.x, y, rect.width, rect.yMax - y - footer));
+        float bottom = rect.yMax - 34f;
+        if (flights.Count > 0)
+        {
+            DrawFlights(new Rect(rect.x, rect.yMax - footer + 8f, rect.width, FlightHeight() - 6f));
+        }
+
+        bool oldEnabled = GUI.enabled;
+        GUI.enabled = oldEnabled && states.Count > 0;
+        string all = filter switch
+        {
+            Filter.Idle => "SELECT ALL IDLE",
+            Filter.Damaged => "SELECT ALL DAMAGED",
+            Filter.LowAmmo => "SELECT ALL LOW",
+            _ => "SELECT ALL",
+        };
+        if (CommanderUiTheme.Press(new Rect(rect.xMax - 210f, bottom, 210f, 34f), all, CommanderUiTheme.Button))
+        {
+            SelectAll();
+        }
+
+        GUI.enabled = oldEnabled;
+        GUI.Label(new Rect(rect.x, bottom + 6f, rect.width - 220f, 24f), "Click selects, a double click goes there.", CommanderUiTheme.MutedLabel);
+    }
+
+    /// <summary>Buildings are left out unless they are what is listed: an order to all is meant for what moves.</summary>
+    private void SelectAll()
+    {
+        scratch.Clear();
+        for (int i = 0; i < states.Count; i++)
+        {
+            Unit unit = states[i].Unit;
+            if (unit != null && !unit.disabled && (unit is not Building || filter is Filter.Damaged or Filter.LowAmmo))
+            {
+                scratch.Add(unit);
+            }
+        }
+
+        selectionService.SelectUnits(scratch, CommanderShortcutInput.IsPressed(CommanderSettings.AddToSelection));
+    }
+
+    private void DrawFilters(Rect rect)
+    {
+        float x = rect.x;
+        DrawFilter(ref x, rect, "ALL", Filter.All, "Everything you have.");
+        DrawFilter(ref x, rect, "IDLE", Filter.Idle, "Waits for an order.");
+        DrawFilter(ref x, rect, "DAMAGED", Filter.Damaged, "Less than 70% whole.");
+        DrawFilter(ref x, rect, "LOW AMMO", Filter.LowAmmo, "Less than 30% of its ammunition left.");
+        DrawFilter(ref x, rect, "ENEMY", Filter.Enemy, "What your side sees of the enemy now.");
+    }
+
+    private void DrawFilter(ref float x, Rect row, string label, Filter value, string tooltip)
+    {
+        string text = $"{label} {filterCounts[(int)value].ToString(CultureInfo.InvariantCulture)}";
+        float width = Mathf.Max(64f, CommanderUiTheme.Caption.CalcSize(new GUIContent(text)).x + 28f);
+        if (CommanderUiTheme.Press(new Rect(x, row.y, width, row.height), new GUIContent(text, tooltip), filter == value ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        {
+            filter = value;
+            scroll = Vector2.zero;
+            nextRefresh = 0f;
+        }
+
+        x += width + 8f;
+    }
+
+    private void DrawLines(Rect rect)
+    {
+        float height = 0f;
+        for (int kind = 0; kind < lines.Length; kind++)
+        {
+            height += lines[kind].Count == 0 ? 0f : HeaderHeight;
+            for (int i = 0; IsKindOpen(kind) && i < lines[kind].Count; i++)
+            {
+                height += RowHeight * (1 + (IsUnfolded(lines[kind][i]) ? lines[kind][i].States.Count : 0));
+            }
+        }
+
+        if (height <= 0f)
+        {
+            GUI.Label(new Rect(rect.x, rect.y, rect.width, 26f), filter == Filter.Enemy ? "Your side sees no enemy now." : "No unit to list here.", CommanderUiTheme.MutedLabel);
+            return;
+        }
+
+        float width = BeginList(rect, height);
+        float y = 0f;
+        for (int kind = 0; kind < lines.Length; kind++)
+        {
+            if (lines[kind].Count == 0)
+            {
+                continue;
+            }
+
+            DrawKind(new Rect(0f, y, width, HeaderHeight), kind);
+            y += HeaderHeight;
+            for (int i = 0; IsKindOpen(kind) && i < lines[kind].Count; i++)
+            {
+                Line line = lines[kind][i];
+                Rect row = new(0f, y, width, RowHeight);
+                y += RowHeight;
+                if (IsInView(row, rect.height))
+                {
+                    DrawLine(row, line);
+                }
+
+                for (int n = 0; IsUnfolded(line) && n < line.States.Count; n++)
+                {
+                    row = new Rect(0f, y, width, RowHeight);
+                    y += RowHeight;
+                    if (IsInView(row, rect.height))
+                    {
+                        DrawUnit(row, line, line.States[n], n);
+                    }
+                }
+            }
+        }
+
+        GUI.EndScrollView();
+    }
+
+    private bool IsInView(Rect row, float viewHeight)
+    {
+        return row.yMax >= scroll.y && row.y <= scroll.y + viewHeight;
+    }
+
+    /// <summary>A filter other than ALL shows what it found, whatever is folded.</summary>
+    private bool IsKindOpen(int kind)
+    {
+        return kindOpen[kind] || filter is Filter.Damaged or Filter.LowAmmo;
+    }
+
+    private bool IsUnfolded(Line line)
+    {
+        return line.States.Count > 1 && unfolded.Contains(line.Definition);
+    }
+
+    private void DrawKind(Rect rect, int kind)
+    {
+        if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
+        {
+            kindOpen[kind] = !kindOpen[kind];
+        }
+
+        int count = 0;
+        for (int i = 0; i < lines[kind].Count; i++)
+        {
+            count += lines[kind][i].States.Count;
+        }
+
+        CommanderUiTheme.DrawListRow(rect, picked: false, rect.Contains(Event.current.mousePosition));
+        CommanderUiTheme.DrawFoldMark(new Rect(rect.x + 8f, rect.y, 10f, rect.height), IsKindOpen(kind));
+        GUI.Label(new Rect(rect.x + FoldWidth, rect.y, 200f, rect.height), Kinds[kind], CommanderUiTheme.Caption);
+        GUI.Label(new Rect(rect.xMax - 68f, rect.y, 60f, rect.height), count.ToString(CultureInfo.InvariantCulture), RightCaption);
+    }
+
+    private void DrawLine(Rect rect, Line line)
+    {
+        bool several = line.States.Count > 1;
+        if (several && GUI.Button(new Rect(rect.x, rect.y, FoldWidth, rect.height), new GUIContent(string.Empty, "Shows each unit on its own."), GUIStyle.none)
+            && !unfolded.Remove(line.Definition))
+        {
+            unfolded.Add(line.Definition);
+        }
+
+        if (GUI.Button(new Rect(rect.x + FoldWidth, rect.y, rect.width - FoldWidth, rect.height), GUIContent.none, GUIStyle.none))
+        {
+            Pick(line.Units, line.Definition);
+        }
+
+        if (Event.current.type != EventType.Repaint)
+        {
+            return;
+        }
+
+        bool picked = true;
+        float condition = 0f;
+        float ammo = 0f;
+        int armed = 0;
+        int idle = 0;
+        for (int i = 0; i < line.States.Count; i++)
+        {
+            State state = line.States[i];
+            picked = picked && state.Unit != null && selectionService.IsSelected(state.Unit);
+            condition += state.Condition;
+            idle += state.Idle ? 1 : 0;
+            if (state.Ammo >= 0f)
+            {
+                ammo += state.Ammo;
+                armed++;
+            }
+        }
+
+        CommanderUiTheme.DrawListRow(rect, picked, rect.Contains(Event.current.mousePosition));
+        if (several)
+        {
+            CommanderUiTheme.DrawFoldMark(new Rect(rect.x + 8f, rect.y, 10f, rect.height), IsUnfolded(line));
+        }
+
+        CommanderUnitGlyph.Draw(new Rect(rect.x + FoldWidth, rect.y, 34f, rect.height), line.Definition);
+        DrawName(rect, FoldWidth + 42f, several ? $"{line.Name}  x{line.States.Count}" : line.Name, picked);
+        if (filter != Filter.Enemy)
+        {
+            DrawState(rect, condition / line.States.Count, armed > 0 ? ammo / armed : -1f, line.Doing, idle > 0);
+        }
+    }
+
+    private void DrawUnit(Rect rect, Line line, State state, int index)
+    {
+        if (state.Unit == null || state.Unit.disabled)
+        {
+            return;
+        }
+
+        if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
+        {
+            line.Single.Clear();
+            line.Single.Add(state.Unit);
+            Pick(line.Single, state.Unit);
+        }
+
+        if (Event.current.type != EventType.Repaint)
+        {
+            return;
+        }
+
+        bool picked = selectionService.IsSelected(state.Unit);
+        CommanderUiTheme.DrawListRow(rect, picked, rect.Contains(Event.current.mousePosition));
+        int group = groupService.GetGroupOf(state.Unit);
+        string name = group > 0 ? $"{line.Name}  {index + 1}, group {group}" : $"{line.Name}  {index + 1}";
+        DrawName(rect, FoldWidth + 60f, name, picked);
+        if (filter != Filter.Enemy)
+        {
+            DrawState(rect, state.Condition, state.Ammo, state.Doing, state.Idle);
+        }
+    }
+
+    private void DrawName(Rect rect, float left, string name, bool picked)
+    {
+        float right = filter == Filter.Enemy ? 8f : DoingWidth + (GaugeWidth * 2f) + 44f;
+        Color previous = GUI.contentColor;
+        GUI.contentColor = picked ? CommanderUiTheme.Accent : previous;
+        CommanderUiTheme.FitLineLabel(new Rect(rect.x + left, rect.y, rect.width - left - right, rect.height), name, NameStyle);
+        GUI.contentColor = previous;
+    }
+
+    /// <summary>The selected aircraft that take a task from here.</summary>
+    private void CollectFlights()
+    {
+        if (Event.current.type != EventType.Layout)
+        {
+            return;
+        }
+
+        flights.Clear();
+        for (int i = 0; i < selectionService.SelectedUnits.Count; i++)
+        {
+            if (selectionService.SelectedUnits[i] is Aircraft aircraft && CommanderAirCommandService.IsTaskableAircraft(aircraft))
+            {
+                flights.Add(aircraft);
+            }
+        }
+    }
+
+    private float FlightHeight()
+    {
+        return HasArea() ? 100f : 66f;
+    }
+
+    private bool HasArea()
+    {
+        for (int i = 0; i < flights.Count; i++)
+        {
+            CommanderAirCommandService.AirCommandMode? mode = airService.GetMissionMode(flights[i]);
+            if (mode == null || !CommanderAirCommandService.RequiresMissionArea(mode.Value))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>What the selected aircraft are for. Height, landing and the area's place are in the selection box.</summary>
+    private void DrawFlights(Rect rect)
+    {
+        CommanderAirCommandService.AirCommandMode? common = airService.GetMissionMode(flights[0]);
+        for (int i = 1; i < flights.Count; i++)
+        {
+            common = airService.GetMissionMode(flights[i]) == common ? common : null;
+        }
+
+        GUI.Label(new Rect(rect.x, rect.y, rect.width, 18f), flights.Count == 1 ? "TASK" : $"TASK FOR {flights.Count} AIRCRAFT", CommanderUiTheme.Caption);
+        float width = (rect.width - (6f * (CommanderAirTasks.All.Length - 1))) / CommanderAirTasks.All.Length;
+        bool oldEnabled = GUI.enabled;
+        GUI.enabled = oldEnabled && !airService.AwaitingAreaSelection;
+        for (int i = 0; i < CommanderAirTasks.All.Length; i++)
+        {
+            CommanderAirTasks.Task task = CommanderAirTasks.All[i];
+            if (CommanderUiTheme.FitWordButton(
+                new Rect(rect.x + (i * (width + 6f)), rect.y + 22f, width, 30f),
+                new GUIContent(task.Label, task.Tooltip),
+                task.Mode == common ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            {
+                GiveTask(task.Mode);
+            }
+        }
+
+        GUI.enabled = oldEnabled;
+        if (!HasArea())
+        {
+            return;
+        }
+
+        float radius = airService.GetMissionRadiusKm(flights[0]);
+        GUI.Label(new Rect(rect.x, rect.y + 60f, 90f, 24f), "Area", CommanderUiTheme.MutedLabel);
+        float change = CommanderAirCommandUi.RadiusSlider(new Rect(rect.x + 90f, rect.y + 68f, rect.width - 170f, 12f), radius);
+        GUI.Label(new Rect(rect.xMax - 74f, rect.y + 60f, 74f, 24f), $"{radius:0} km", RightStyle);
+        for (int i = 0; change != 0f && i < flights.Count; i++)
+        {
+            airService.StepMissionRadius(flights[i], change);
+        }
+    }
+
+    /// <summary>An aircraft that has an area keeps it. Those without one share the area you pick next.</summary>
+    private void GiveTask(CommanderAirCommandService.AirCommandMode mode)
+    {
+        untasked.Clear();
+        for (int i = 0; i < flights.Count; i++)
+        {
+            if (!CommanderAirCommandService.RequiresMissionArea(mode) || airService.IsCommandedAircraft(flights[i]))
+            {
+                airService.ChangeMissionMode(flights[i], mode);
+            }
+            else
+            {
+                untasked.Add(flights[i]);
+            }
+        }
+
+        if (untasked.Count > 0)
+        {
+            airService.SelectMode(mode);
+            airService.BeginAdoption(untasked);
+        }
+
+        nextRefresh = 0f;
+    }
+
+    /// <summary>One unit as it was at the last refresh.</summary>
+    private readonly struct State
+    {
+        internal State(Unit unit, float condition, float ammo, string doing, bool idle)
+        {
+            Unit = unit;
+            Condition = condition;
+            Ammo = ammo;
+            Doing = doing;
+            Idle = idle;
+        }
+
+        internal Unit Unit { get; }
+
+        internal float Condition { get; }
+
+        /// <summary>Gets the ammunition left, 0 to 1, or -1 for a unit without weapons.</summary>
+        internal float Ammo { get; }
+
+        internal string Doing { get; }
+
+        internal bool Idle { get; }
+    }
+
+    /// <summary>All units of one kind.</summary>
+    private sealed class Line
+    {
+        private string? doing;
+
+        internal Line(UnitDefinition definition, string name)
+        {
+            Definition = definition;
+            Name = name;
+        }
+
+        internal UnitDefinition Definition { get; }
+
+        internal string Name { get; }
+
+        internal List<State> States { get; } = new();
+
+        internal List<Unit> Units { get; } = new();
+
+        internal List<Unit> Single { get; } = new();
+
+        /// <summary>Gets what they do, worked out once: a line is made anew at every refresh.</summary>
+        internal string Doing => doing ??= Summarize(States);
+    }
+}

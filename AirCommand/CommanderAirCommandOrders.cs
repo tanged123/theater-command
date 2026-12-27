@@ -81,55 +81,33 @@ internal sealed partial class CommanderAirCommandService
     }
 
     /// <summary>Friendly AI aircraft that are airborne or parked and not already on a Commander mission.</summary>
-    internal void CollectIdleAircraft(List<Aircraft> aircraft)
-    {
-        aircraft.Clear();
-        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
-        if (hq?.factionUnits == null)
-        {
-            return;
-        }
-
-        foreach (PersistentID unitId in hq.factionUnits)
-        {
-            if (unitId.TryGetUnit(out Unit unit)
-                && unit is Aircraft candidate
-                && IsTaskableAircraft(candidate)
-                && !missions.ContainsKey(candidate))
-            {
-                aircraft.Add(candidate);
-            }
-        }
-
-        aircraft.Sort((left, right) => string.Compare(
-            CommanderGameAccess.GetUnitLabel(left), CommanderGameAccess.GetUnitLabel(right), StringComparison.OrdinalIgnoreCase));
-    }
-
     internal bool IsCommandedAircraft(Aircraft aircraft)
     {
         return missions.ContainsKey(aircraft);
     }
 
-    /// <summary>Starts placing a mission area for an aircraft that is already in the air.</summary>
-    internal void BeginAdoption(Aircraft aircraft)
+    /// <summary>Starts placing one area for aircraft that have none, with the task picked in <see cref="SelectedMode"/>.</summary>
+    internal void BeginAdoption(IReadOnlyList<Aircraft> aircraft)
     {
-        if (!IsTaskableAircraft(aircraft))
+        CancelAreaSelection(showStatus: false);
+        for (int i = 0; i < aircraft.Count; i++)
+        {
+            if (IsTaskableAircraft(aircraft[i]))
+            {
+                pendingAdoptions.Add(aircraft[i]);
+            }
+        }
+
+        if (pendingAdoptions.Count == 0)
         {
             SetStatus("That aircraft cannot be tasked.");
             return;
         }
 
-        if (TryAreaLessOrder(aircraft, SelectedMode))
-        {
-            return;
-        }
-
-        pendingAreaSelection = null;
-        pendingMissionRelocation = null;
-        pendingAdoption = aircraft;
         OpenOrderMap();
         UpdatePendingAreaPreview();
-        SetStatus($"Select the {GetModeLabel(SelectedMode)} mission area for {CommanderGameAccess.GetUnitLabel(aircraft)}.");
+        string who = pendingAdoptions.Count == 1 ? CommanderGameAccess.GetUnitLabel(pendingAdoptions[0]) : $"{pendingAdoptions.Count} aircraft";
+        SetStatus($"Select the {GetModeLabel(SelectedMode)} mission area for {who}.");
     }
 
     /// <summary>

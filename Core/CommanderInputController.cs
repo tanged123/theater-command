@@ -130,7 +130,7 @@ internal sealed class CommanderInputController
             && dynamicMap.IsCursorInMapRectangle();
 
         // RTS windows always win, even when they sit on top of the fullscreen map: without
-        // this, clicking a row in Order of Battle also panned the map underneath it.
+        // this, clicking a row in FORCES also panned the map underneath it.
         bool overUi = overlayUi.ContainsScreenPoint(mousePosition)
             || (!overMap
                 && (povCrewUi?.ContainsScreenPoint(mousePosition) == true

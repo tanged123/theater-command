@@ -53,7 +53,7 @@ internal static class CommanderShortcutReference
         buffer.Add(new Entry(
             "Select a unit",
             Key(CommanderSettings.PrimaryAction),
-            "Works in the 3D view, on the map and in the Order of Battle."));
+            "Works in the 3D view, on the map and in FORCES."));
         buffer.Add(new Entry(
             "Box select (3D view)",
             "Drag " + Key(CommanderSettings.PrimaryAction),
@@ -151,7 +151,7 @@ internal static class CommanderShortcutReference
         buffer.Add(new Entry("Buy", Key(CommanderSettings.OpenGroundUnits), "Opens or closes BUY, at the page you used last."));
         buffer.Add(new Entry("Buy aircraft", Key(CommanderSettings.OpenAirCommand), "Opens BUY at AIR."));
         buffer.Add(new Entry("Buy ships", Key(CommanderSettings.OpenNaval), "Opens BUY at SEA. Needs a naval dock."));
-        buffer.Add(new Entry("Order of Battle", Key(CommanderSettings.OpenOrderOfBattle), "Opens or closes the unit list."));
+        buffer.Add(new Entry("Forces", Key(CommanderSettings.OpenOrderOfBattle), "Opens or closes FORCES: units, bases, groups and the log."));
         buffer.Add(new Entry("Tactical map", Key(CommanderSettings.ToggleTacticalMap), "Opens or closes the map window."));
         buffer.Add(new Entry("Buy the picked unit", "Enter", "While BUY is open. Aircraft whose task needs an area ask for it first."));
 
@@ -169,6 +169,19 @@ internal static class CommanderShortcutReference
             "Enter / leave Commander",
             Key(CommanderSettings.ToggleCommander) + " or CMD button",
             "The key also works in the cockpit; the aircraft holds its course until you return."));
+    }
+
+    /// <summary>A key as it is printed on a keyboard, for a cap or a sentence.</summary>
+    internal static string KeyName(KeyCode key)
+    {
+        string name = key.ToString();
+        return key switch
+        {
+            KeyCode.LeftControl or KeyCode.RightControl => "Ctrl",
+            KeyCode.LeftShift or KeyCode.RightShift => "Shift",
+            KeyCode.LeftAlt or KeyCode.RightAlt => "Alt",
+            _ => name.StartsWith("Alpha", System.StringComparison.Ordinal) ? name.Substring(5) : name,
+        };
     }
 
     private static string Key(KeyboardShortcut shortcut)
@@ -189,7 +202,7 @@ internal static class CommanderShortcutReference
 
     private static string Modified(KeyboardShortcut modifier, string key)
     {
-        return modifier.MainKey == KeyCode.None ? key : $"{modifier.MainKey} + {key}";
+        return modifier.MainKey == KeyCode.None ? key : $"{KeyName(modifier.MainKey)} + {key}";
     }
 
     internal readonly struct Entry
