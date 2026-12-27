@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using HarmonyLib;
 using NuclearOption.UIStyleSystem;
@@ -19,6 +20,7 @@ internal static class CommanderMarkSymbol
     private static Func<Sprite, Sprite>? withDarkEdge;
 
     /// <summary>The unit's symbol, or null for one that keeps the game's frame: missiles, depots and buildings without a map symbol.</summary>
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Another mod's code; whatever it throws is logged once and the plain symbols are used from then on.")]
     internal static Sprite? Of(Unit unit)
     {
         Sprite? symbol = unit is Missile || unit.definition == null ? null : unit.definition.mapIcon;
