@@ -60,7 +60,8 @@ public sealed class CommanderPlugin : BaseUnityPlugin
         audio.numVirtualVoices = Mathf.Max(audio.numVirtualVoices, WantedVirtualVoices);
         bool reset = AudioSettings.Reset(audio);
         AudioConfiguration now = AudioSettings.GetConfiguration();
-        Log.LogInfo($"Audio voices: {now.numRealVoices} real (was {was}), {now.numVirtualVoices} virtual (was {wasVirtual}){(reset ? string.Empty : ", the audio reset failed")}.");
+        Log.LogInfo($"Audio voices: {now.numRealVoices} real (was {was}), {now.numVirtualVoices} virtual (was {wasVirtual}), "
+            + $"buffer {now.dspBufferSize} samples at {now.sampleRate} Hz{(reset ? string.Empty : ", the audio reset failed")}.");
     }
 
     private void Awake()
