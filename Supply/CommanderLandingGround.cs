@@ -37,11 +37,14 @@ internal static class CommanderLandingGround
 
     /// <summary>
     /// The first problem with landing here. <paramref name="spot"/> comes back at the height of the
-    /// ground. <paramref name="aircraft"/> itself never counts as being in the way.
+    /// ground.
     /// </summary>
-    internal static Problem Judge(Aircraft aircraft, ref GlobalPosition spot)
+    /// <param name="radius">Half the aircraft's largest dimension, <c>Unit.maxRadius</c>.</param>
+    /// <param name="self">The aircraft, if it flies already: it is never in its own way.</param>
+    /// <param name="spot">The place to look at.</param>
+    internal static Problem Judge(float radius, Aircraft? self, ref GlobalPosition spot)
     {
-        float clearance = Mathf.Max(aircraft.maxRadius + MarginMeters, MinClearMeters);
+        float clearance = ClearanceFor(radius);
         if (GetTrees().HasTreeWithin(spot.x, spot.z, clearance))
         {
             return Problem.Trees;
@@ -63,12 +66,39 @@ internal static class CommanderLandingGround
             return Problem.Water;
         }
 
-        if (!CommanderSupplyHeliService.IsFootprintLevel(spot, Mathf.Max(aircraft.maxRadius, 4f)))
+        if (!CommanderSupplyHeliService.IsFootprintLevel(spot, Mathf.Max(radius, 4f)))
         {
             return Problem.Uneven;
         }
 
-        return IsBlocked(aircraft, spot, clearance) ? Problem.Blocked : Problem.None;
+        return IsBlocked(self, spot, clearance) ? Problem.Blocked : Problem.None;
+    }
+
+    /// <summary>How far around the middle of the spot nothing may stand.</summary>
+    internal static float ClearanceFor(float radius)
+    {
+        return Mathf.Max(radius + MarginMeters, MinClearMeters);
+    }
+
+    /// <summary><c>Unit.maxRadius</c> of an aircraft that isn't built yet.</summary>
+    internal static float RadiusOf(AircraftDefinition definition)
+    {
+        return Mathf.Max(definition.length, definition.width, definition.height) * 0.5f;
+    }
+
+    /// <summary>The problem in the words the player reads.</summary>
+    internal static string Describe(Problem problem)
+    {
+        return problem switch
+        {
+            Problem.Trees => "Trees in the way",
+            Problem.Runway => "On a runway or taxiway",
+            Problem.Blueprint => "A building goes up here",
+            Problem.Water => "Water",
+            Problem.Uneven => "Not level enough",
+            Problem.Blocked => "Something stands here",
+            _ => "Good spot",
+        };
     }
 
     /// <summary>
@@ -76,7 +106,8 @@ internal static class CommanderLandingGround
     /// <paramref name="refuse"/> turns down spots for reasons of the caller's own.
     /// </summary>
     internal static bool TryFindNearest(
-        Aircraft aircraft,
+        float radius,
+        Aircraft? self,
         GlobalPosition target,
         float maxDistance,
         Predicate<GlobalPosition> refuse,
@@ -90,7 +121,7 @@ internal static class CommanderLandingGround
                 float angle = 2f * Mathf.PI * i / points;
                 spot = new GlobalPosition(
                     target.x + (Mathf.Sin(angle) * ring), target.y, target.z + (Mathf.Cos(angle) * ring));
-                if (Judge(aircraft, ref spot) == Problem.None && !refuse(spot))
+                if (Judge(radius, self, ref spot) == Problem.None && !refuse(spot))
                 {
                     return true;
                 }
@@ -105,7 +136,7 @@ internal static class CommanderLandingGround
     /// Anything solid that is not terrain: buildings, units, wrecks and debris. The probe sits a
     /// metre off the ground, so neither level terrain nor flat paving counts.
     /// </summary>
-    private static bool IsBlocked(Aircraft aircraft, GlobalPosition spot, float clearance)
+    private static bool IsBlocked(Aircraft? self, GlobalPosition spot, float clearance)
     {
         int hits = Physics.OverlapSphereNonAlloc(
             spot.ToLocalPosition() + (Vector3.up * (clearance + 1f)),
@@ -118,7 +149,7 @@ internal static class CommanderLandingGround
             Collider hit = Hits[i];
             if (hit != null
                 && (GameAssets.i == null || hit.sharedMaterial != GameAssets.i.terrainMaterial)
-                && hit.GetComponentInParent<Aircraft>() != aircraft)
+                && (self == null || hit.GetComponentInParent<Aircraft>() != self))
             {
                 return true;
             }
