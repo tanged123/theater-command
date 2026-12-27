@@ -33,9 +33,12 @@ internal static class CommanderRadarExposure
     private const float PruneIntervalSeconds = 10f;
 
     /// <summary>Just outside a map aircraft icon, in GUI pixels.</summary>
-    private const float MapRingRadius = 14f;
+    private const float MapRingRadius = 18f;
 
-    private static readonly Color HiddenRingColor = new(0.8f, 0.85f, 0.9f, 0.35f);
+    /// <summary>A radar that only sees the aircraft is drawn fainter than one that aims at it, so the marks stay easy to read.</summary>
+    private const float SeenAlpha = 0.6f;
+
+    private static readonly Color HiddenRingColor = new(0.8f, 0.85f, 0.9f, 0.18f);
     private static readonly Color SeenColor = new(1f, 0.88f, 0.2f, 1f);
     private static readonly Color LockColor = new(1f, 0.5f, 0.15f, 1f);
     private static readonly Color SeekerColor = new(1f, 0.22f, 0.2f, 1f);
@@ -326,7 +329,7 @@ internal static class CommanderRadarExposure
 
             Color color = contact.Seeker ? SeekerColor : contact.Locked ? LockColor : SeenColor;
             float halfWidth = contact.Seeker || contact.Locked ? 22f : Mathf.Lerp(16f, 48f, contact.Strength);
-            float thickness = contact.Seeker || contact.Locked ? 4f : 3f;
+            float thickness = contact.Seeker || contact.Locked ? 3f : 2f;
             if (!contact.Detected && !contact.Seeker)
             {
                 // Painted but not seen: a faint sliver, so the ring still says which way the radar is.
@@ -336,7 +339,7 @@ internal static class CommanderRadarExposure
                 fade *= 0.6f;
             }
 
-            color.a = Mathf.Clamp01((0.35f + (0.65f * fade)) + (0.4f * flash));
+            color.a = Mathf.Clamp01((0.35f + (0.65f * fade)) + (0.4f * flash)) * (contact.Seeker || contact.Locked ? 1f : SeenAlpha);
             Arcs.Add(new Arc
             {
                 Bearing = Mathf.Atan2(onScreen.y, onScreen.x) * Mathf.Rad2Deg,

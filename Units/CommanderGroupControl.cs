@@ -103,7 +103,7 @@ internal static class CommanderGroupControl
             }
 
             Vector3 screen = camera.WorldToScreenPoint(known.ToLocalPosition());
-            if (screen.z > 0f)
+            if (screen.z > 0f && !CommanderScreenCover.Hides(CommanderUiScale.ScreenToGui(screen)))
             {
                 string label = targets.Count > 1 ? $"GROUP TARGET {i + 1}" : "GROUP TARGET";
                 CommanderUiTheme.DrawWorldMarker(CommanderUiScale.ScreenToGui(screen), label, color, 44f);

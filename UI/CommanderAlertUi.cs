@@ -6,21 +6,20 @@ namespace GroundControlRts;
 
 /// <summary>
 /// The alerts panel, under the map on the right until the player drags it away. The important news stands on top in two
-/// lines with a bar at its side, the rest in one line each, the small losses in a count, and at the bottom how many
-/// units wait for an order or for ammunition. A click goes where the news is and puts it away. While the player only
+/// lines with a bar at its side, the rest in one line each and the small losses in a count. How many units wait for an
+/// order or for ammunition stands in the title bar. A click goes where the news is and puts it away. While the player only
 /// flies, it shows the important news alone.
 /// </summary>
 internal sealed class CommanderAlertUi
 {
     /// <summary>How wide the panel is; the large map leaves this much room.</summary>
-    internal const float Width = 380f;
+    internal const float Width = 320f;
 
     private const int WindowId = 0x434F4D41;
-    private const int MostLines = 8;
+    private const int MostLines = 5;
     private const float TitleHeight = 28f;
-    private const float MajorHeight = 46f;
-    private const float RowHeight = 26f;
-    private const float StripHeight = 32f;
+    private const float MajorHeight = 42f;
+    private const float RowHeight = 24f;
     private const float BarWidth = 3f;
     private const float CloseWidth = 22f;
     private const float CountSeconds = 3f;
@@ -47,9 +46,9 @@ internal sealed class CommanderAlertUi
     /// <summary>The mouse is on the panel: nothing may move or go away under it.</summary>
     internal bool IsHeld { get; private set; }
 
-    private bool Shown => CommanderSettings.AlertWindow && (lines.Count > 0 || HasStrip || small.Length > 0);
+    private bool Shown => CommanderSettings.AlertWindow && (lines.Count > 0 || IsAnyWaiting || small.Length > 0);
 
-    private bool HasStrip => idle > 0 || lowAmmo > 0;
+    private bool IsAnyWaiting => idle > 0 || lowAmmo > 0;
 
     internal static Color ToneColor(CommanderAlertBook.Tone tone)
     {
@@ -87,7 +86,7 @@ internal sealed class CommanderAlertUi
         }
 
         CommanderUiTheme.Ensure();
-        float height = TitleHeight + 6f + (small.Length > 0 ? RowHeight : 0f) + (HasStrip ? StripHeight : 0f);
+        float height = TitleHeight + 6f + (small.Length > 0 ? RowHeight : 0f);
         for (int i = 0; i < lines.Count; i++)
         {
             height += HeightOf(lines[i]);
@@ -157,10 +156,10 @@ internal sealed class CommanderAlertUi
         float x = row.x + BarWidth + 9f;
         float width = row.xMax - x;
         bool two = entry.Words.Length > 0;
-        Write(new Rect(x, row.y + (two ? 2f : 10f), width - CloseWidth, 22f), entry.Title, CommanderUiTheme.Ink(Color.white));
+        Write(new Rect(x, row.y + (two ? 1f : 10f), width - CloseWidth, 22f), entry.Title, CommanderUiTheme.Ink(Color.white));
         if (two)
         {
-            Write(new Rect(x, row.y + 22f, width - CloseWidth, 22f), entry.Words, CommanderUiTheme.Ink(tone));
+            Write(new Rect(x, row.y + 20f, width - CloseWidth, 22f), entry.Words, CommanderUiTheme.Ink(tone));
         }
     }
 
@@ -265,7 +264,7 @@ internal sealed class CommanderAlertUi
             }
 
             if (row.Contains(Event.current.mousePosition)
-                && GUI.Button(new Rect(row.xMax - CloseWidth, row.y + 2f, CloseWidth, 22f), new GUIContent("X", "Puts this away."), CommanderUiTheme.ChromeButton))
+                && GUI.Button(new Rect(row.xMax - CloseWidth, row.y + 1f, CloseWidth, 22f), new GUIContent("X", "Puts this away."), CommanderUiTheme.ChromeButton))
             {
                 Remove(entry);
                 return;
@@ -293,10 +292,7 @@ internal sealed class CommanderAlertUi
             y += RowHeight;
         }
 
-        if (HasStrip)
-        {
-            DrawStrip(new Rect(6f, y + 3f, windowRect.width - 12f, StripHeight - 6f));
-        }
+        DrawWaiting(windowRect.width - 38f);
 
         // The next alert opens the panel again; the settings can switch it off for good.
         if (GUI.Button(new Rect(windowRect.width - 34f, 3f, 26f, 22f), new GUIContent("X", "Puts all of these away."), CommanderUiTheme.ChromeButton))
@@ -310,19 +306,26 @@ internal sealed class CommanderAlertUi
         GUI.DragWindow(new Rect(0f, 0f, windowRect.width, TitleHeight));
     }
 
-    private void DrawStrip(Rect strip)
+    /// <summary>How many units wait, as small buttons in the title bar that end at <paramref name="right"/>.</summary>
+    private void DrawWaiting(float right)
     {
-        float half = (strip.width - 8f) * 0.5f;
-        if (idle > 0
-            && CommanderUiTheme.FitWordButton(new Rect(strip.x, strip.y, half, strip.height), new GUIContent($"{idle.ToString(CultureInfo.InvariantCulture)} IDLE", "Units that wait for an order. Click for the list."), CommanderUiTheme.Button))
+        const float lowWidth = 104f;
+        const float idleWidth = 72f;
+        if (lowAmmo > 0)
         {
-            CommanderOverlayUi.Instance?.ShowForces(lowOnAmmo: false);
+            right -= lowWidth;
+            if (CommanderUiTheme.FitWordButton(new Rect(right, 3f, lowWidth, 22f), new GUIContent($"{lowAmmo.ToString(CultureInfo.InvariantCulture)} LOW AMMO", "Units with less than 30% of their ammunition. Click for the list."), CommanderUiTheme.Button))
+            {
+                CommanderOverlayUi.Instance?.ShowForces(lowOnAmmo: true);
+            }
+
+            right -= 4f;
         }
 
-        if (lowAmmo > 0
-            && CommanderUiTheme.FitWordButton(new Rect(strip.x + half + 8f, strip.y, half, strip.height), new GUIContent($"{lowAmmo.ToString(CultureInfo.InvariantCulture)} LOW AMMO", "Units with less than 30% of their ammunition. Click for the list."), CommanderUiTheme.Button))
+        if (idle > 0
+            && CommanderUiTheme.FitWordButton(new Rect(right - idleWidth, 3f, idleWidth, 22f), new GUIContent($"{idle.ToString(CultureInfo.InvariantCulture)} IDLE", "Units that wait for an order. Click for the list."), CommanderUiTheme.Button))
         {
-            CommanderOverlayUi.Instance?.ShowForces(lowOnAmmo: true);
+            CommanderOverlayUi.Instance?.ShowForces(lowOnAmmo: false);
         }
     }
 }

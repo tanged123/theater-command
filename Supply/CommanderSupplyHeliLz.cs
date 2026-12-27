@@ -17,9 +17,6 @@ internal sealed partial class CommanderSupplyHeliService
     /// </summary>
     private const float RotaryAirdropLeadSeconds = 1.5f;
 
-    /// <summary>Spacing between loads, so a stack does not leave the aircraft as one lump.</summary>
-    private const float FixedWingDropIntervalSeconds = 1.5f;
-
     /// <summary>How long a transport may stay over its LZ without unloading before it goes home.</summary>
     private const float StuckOverLzSeconds = 180f;
 

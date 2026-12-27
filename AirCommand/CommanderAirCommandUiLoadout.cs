@@ -28,9 +28,9 @@ internal sealed partial class CommanderAirCommandUi
     private int openPylonIndex = -1;
     private Vector2 pylonScroll;
 
-    private static Rect GetPopupRect(Rect loadoutPanel)
+    private Rect GetPopupRect(Rect loadoutPanel)
     {
-        return new Rect(loadoutPanel.x, Mathf.Max(loadoutPanel.y - 120f, 40f), loadoutPanel.width, 360f);
+        return new Rect(loadoutPanel.x, Mathf.Clamp(windowRect.height - 370f, 34f, Mathf.Max(34f, loadoutPanel.y - 120f)), loadoutPanel.width, 360f);
     }
 
     private void DrawPresetList(Rect panel)

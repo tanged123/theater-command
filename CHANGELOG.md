@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-## Theater Command 0.29.2
+## Theater Command 0.30.1
 
 - Cargo planes no longer fly their run like a fighter. The game's own airdrop AI has them now: 200 m up, slow enough for the ramp to open, no steep turns, no dodging at treetop height. In a match two laden MC-260s arrived at 200 m/s, dropped nothing and hit the ground beside their zone.
 - They line up on the drop point and hold their heading until the last load is out. A plane that comes in too fast or crooked flies on and comes round again; one that can't drop within three minutes brings its cargo home instead of circling.
@@ -8,6 +8,17 @@
 - The log has a "Cargo flight:" line every five seconds near the drop point with height, speed and bank.
 - StarFront's launch pad and rocket are not in Build for now.
 
+## Theater Command 0.30.0
+
+- The windows take far less of the screen. Buy, Build and Forces are one narrow column, Research is smaller, and each is only as tall as what is in it. The top and bottom strips are slimmer, and the bottom one is only as wide as its key hints. Sizes dragged before are reset once.
+- The map starts at 320 pixels instead of 540 and shows no title. Drag its corner for a larger one, or press LARGE.
+- Alerts show at most five lines. How many units are idle or low on ammunition stands in the panel's title bar.
+- The rally point is set in Buy only. The buttons for it in the unit bar are gone; a right click with only the depot or dock selected still does the same.
+- Marks and lines of the world are no longer drawn across the map, the unit bar or NOWT's weapon and cargo panels, and a refusal shows between the open windows.
+- The green banner for a base commander's new rank is gone; the alert stays.
+- On the map, radar rings and the land are dimmer so that the units stand out, and the game's tiny speed and height texts are hidden.
+- A list drops the price of something locked rather than shrinking its name until it can't be read.
+- Build > Commanders is called BASE COMMANDERS and says where the assist for the whole side is.
 ## Theater Command 0.29.1
 
 - A drag with the right mouse button turns the view everywhere, not only while following a unit. A short right click is still the order and holding it still the list. The middle button keeps working.

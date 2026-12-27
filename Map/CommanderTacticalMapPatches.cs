@@ -397,6 +397,39 @@ internal static class CommanderTacticalMapPatches
         }
     }
 
+    /// <summary>
+    /// The game writes name, speed, height and heading beside a marked unit, far too small to read on this map, and the
+    /// bar says them already. Hidden through the renderer, because the game switches the texts themselves on and off.
+    /// </summary>
+    [HarmonyPatch(typeof(TargetMarker), "Update")]
+    internal static class CommanderTacticalMapTargetTextPatch
+    {
+        private static void Postfix(
+            UnityEngine.UI.Text? ___infoPlayer,
+            UnityEngine.UI.Text? ___infoName,
+            UnityEngine.UI.Text? ___infoRange,
+            UnityEngine.UI.Text? ___infoSpeed,
+            UnityEngine.UI.Text? ___infoAlt,
+            UnityEngine.UI.Text? ___infoHeading)
+        {
+            float alpha = CommanderPlugin.Instance?.IsCommanderModeActive == true && CommanderTacticalMapService.Instance?.IsOpen == true ? 0f : 1f;
+            SetAlpha(___infoPlayer, alpha);
+            SetAlpha(___infoName, alpha);
+            SetAlpha(___infoRange, alpha);
+            SetAlpha(___infoSpeed, alpha);
+            SetAlpha(___infoAlt, alpha);
+            SetAlpha(___infoHeading, alpha);
+        }
+
+        private static void SetAlpha(UnityEngine.UI.Text? text, float alpha)
+        {
+            if (text != null)
+            {
+                text.canvasRenderer.SetAlpha(alpha);
+            }
+        }
+    }
+
     [HarmonyPatch(typeof(AirbaseMapIcon), nameof(AirbaseMapIcon.ClickIcon))]
     internal static class CommanderAirbaseMapClickPatch
     {

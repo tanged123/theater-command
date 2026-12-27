@@ -30,18 +30,8 @@ internal sealed partial class CommanderOverlayUi
         float nameWidth = CommanderUiTheme.Label.CalcSize(new GUIContent(camera.TargetName)).x + 2f;
         float hintWidth = camera.Enabled ? KeyHintWidth(key, "LET GO") + 20f : 0f;
 
-        // Between the open side panel and the map, like the selection at the bottom.
-        float left = SidePanelRight;
-        float right = CommanderUiScale.Width;
-        if (CommanderTacticalMapService.Instance != null
-            && CommanderTacticalMapService.Instance.TryGetOpenMapRect(out Rect map)
-            && map.center.x > CommanderUiScale.Width * 0.5f)
-        {
-            right = map.x;
-        }
-
         float wanted = captionWidth + nameWidth + hintWidth + (FollowSignPadding * 2f);
-        (float x, float width) = CommanderPanelLayout.Between(left, right, wanted, Mathf.Min(wanted, 260f));
+        (float x, float width) = FreeSpan(wanted, Mathf.Min(wanted, 260f));
         Rect sign = new(x, CommanderPanelLayout.Top, width, FollowSignHeight);
         CommanderUiTheme.DrawStrip(sign);
         CommanderUiTheme.DrawAccentLine(sign);

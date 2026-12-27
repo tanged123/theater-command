@@ -6,7 +6,7 @@ namespace GroundControlRts;
 /// <summary>MONEY: every income line, every upkeep line, and what is left a minute, the figure the top bar shows.</summary>
 internal sealed partial class CommanderEconomyUi
 {
-    private const float LedgerLineHeight = 24f;
+    private const float LedgerLineHeight = 22f;
 
     private readonly List<GUIStyle> rightAlignedSources = new();
     private readonly List<GUIStyle> rightAligned = new();
@@ -19,8 +19,9 @@ internal sealed partial class CommanderEconomyUi
 
     private static void DrawLedgerNote(Rect viewRect, ref float rowY, string text, GUIStyle style)
     {
-        GUI.Label(new Rect(10f, rowY, viewRect.width - 20f, LedgerLineHeight), text, style);
-        rowY += LedgerLineHeight;
+        float height = Mathf.Max(LedgerLineHeight, style.CalcHeight(new GUIContent(text), viewRect.width - 20f));
+        GUI.Label(new Rect(10f, rowY, viewRect.width - 20f, height), text, style);
+        rowY += height;
     }
 
     private void DrawMoney(Rect body, FactionHQ? hq)
@@ -97,7 +98,7 @@ internal sealed partial class CommanderEconomyUi
 
         string share = gross > 0f
             ? $"Upkeep takes {upkeep / gross * 100f:0}% of what you earn."
-            : upkeep > 0f ? "No income: upkeep comes straight out of your funds." : "Build income buildings under NEW BUILDING.";
+            : upkeep > 0f ? "No income: upkeep comes straight out of your funds." : "Build income buildings under NEW.";
         DrawLedgerNote(viewRect, ref rowY, share, CommanderUiTheme.MutedLabel);
 
         string dearest = service.LedgerDearestLabel.Length > 0
@@ -119,11 +120,11 @@ internal sealed partial class CommanderEconomyUi
     /// <summary>One ledger line: what it is, a muted detail beside it, and the amount at the right edge.</summary>
     private void DrawLedgerRow(Rect viewRect, float rowY, string label, string detail, string amount, GUIStyle labelStyle, GUIStyle amountStyle)
     {
-        const float amountWidth = 120f;
-        const float labelWidth = 170f;
+        const float amountWidth = 84f;
+        const float labelWidth = 136f;
         float x = 14f;
         GUI.Label(new Rect(x, rowY, labelWidth, LedgerLineHeight), label, labelStyle);
-        GUI.Label(
+        CommanderUiTheme.FitLineLabel(
             new Rect(x + labelWidth, rowY, viewRect.width - labelWidth - amountWidth - 34f, LedgerLineHeight),
             detail,
             CommanderUiTheme.MutedLabel);

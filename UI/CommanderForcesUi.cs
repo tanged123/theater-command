@@ -12,15 +12,15 @@ namespace GroundControlRts;
 internal sealed partial class CommanderForcesUi
 {
     private const int WindowId = 0x434F4D4C;
-    private const float PanelWidth = 760f;
-    private const float Inset = 14f;
+    private const float PanelWidth = 580f;
+    private const float Inset = 12f;
     private const float RefreshSeconds = 1f;
     private const float DoubleClickSeconds = 0.35f;
-    private const float BaseRowHeight = 104f;
-    private const float GroupRowHeight = 44f;
-    private const float LogRowHeight = 28f;
+    private const float BaseRowHeight = 86f;
+    private const float GroupRowHeight = 32f;
+    private const float LogRowHeight = 24f;
 
-    private static readonly Vector2 MinSize = new(560f, 420f);
+    private static readonly Vector2 MinSize = new(480f, 200f);
     private static readonly string[] PageNames = { "UNITS", "BASES", "GROUPS", "LOG" };
 
     private static GUIStyle? nameStyle;
@@ -40,6 +40,9 @@ internal sealed partial class CommanderForcesUi
     private bool positionInitialized;
     private bool helpVisible;
     private float nextRefresh;
+
+    /// <summary>How tall the window has to be to show all of the open page.</summary>
+    private float wantedHeight = CommanderPanelLayout.MostSideHeight;
     private object? lastClicked;
     private float lastClickedAt;
 
@@ -113,7 +116,7 @@ internal sealed partial class CommanderForcesUi
             return;
         }
 
-        Vector2 size = CommanderWindowScale.Size(WindowId, CommanderPanelLayout.SideSize(PanelWidth), MinSize);
+        Vector2 size = CommanderWindowScale.Size(WindowId, CommanderPanelLayout.SideSize(PanelWidth, wantedHeight), MinSize);
         if (!positionInitialized)
         {
             windowRect = CommanderPanelLayout.Left(size);
@@ -161,12 +164,12 @@ internal sealed partial class CommanderForcesUi
     /// <returns>True when the button was pressed.</returns>
     private static bool DrawStore(Rect rect, string label, float held, float most, float price, bool canBuy)
     {
-        const float buttonWidth = 132f;
+        const float buttonWidth = 104f;
         float fraction = most > 0f ? held / most : 0f;
         GUI.Label(new Rect(rect.x, rect.y, 52f, rect.height), label, CommanderUiTheme.MutedLabel);
         float right = rect.xMax - buttonWidth;
-        GUI.Label(new Rect(right - 220f, rect.y, 206f, rect.height), $"{held:0} of {most:0} kg   {fraction * 100f:0}%", RightStyle);
-        DrawGauge(new Rect(rect.x + 56f, rect.center.y - 2f, Mathf.Max(20f, right - 226f - rect.x - 56f), 4f), fraction);
+        GUI.Label(new Rect(right - 176f, rect.y, 166f, rect.height), $"{held:0} of {most:0} kg   {fraction * 100f:0}%", RightStyle);
+        DrawGauge(new Rect(rect.x + 56f, rect.center.y - 2f, Mathf.Max(20f, right - 184f - rect.x - 56f), 4f), fraction);
         if (!canBuy)
         {
             return false;
@@ -193,15 +196,15 @@ internal sealed partial class CommanderForcesUi
             return;
         }
 
-        float y = 36f;
+        float y = 34f;
         if (helpVisible)
         {
             y += CommanderUiTheme.DrawHelpOverlay(
-                new Rect(Inset, y, windowRect.width - (Inset * 2f), 84f),
+                new Rect(Inset, y, windowRect.width - (Inset * 2f), 66f),
                 "Click a line to select those units, click it twice to go there. The mark before a name shows each unit on its own. With aircraft selected, their task is at the bottom. Hold the add key to add to what is selected.") + 10f;
         }
 
-        Rect tabs = new(Inset, y, windowRect.width - (Inset * 2f), 32f);
+        Rect tabs = new(Inset, y, windowRect.width - (Inset * 2f), 26f);
         for (int i = 0; i < PageNames.Length; i++)
         {
             if (CommanderUiTheme.PressTab(new Rect(tabs.x + (i * 104f), tabs.y, 96f, tabs.height), PageNames[i], (int)page == i) && (int)page != i)
@@ -212,7 +215,7 @@ internal sealed partial class CommanderForcesUi
             }
         }
 
-        y = tabs.yMax + 10f;
+        y = tabs.yMax + 8f;
         Rect body = new(Inset, y, windowRect.width - (Inset * 2f), windowRect.height - y - Inset);
         switch (page)
         {
@@ -234,10 +237,17 @@ internal sealed partial class CommanderForcesUi
         GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 72f, 28f));
     }
 
+    /// <summary>Makes the window as tall as it has to be for <paramref name="rect"/> to hold <paramref name="contentHeight"/>.</summary>
+    private void WantRoom(Rect rect, float contentHeight)
+    {
+        wantedHeight = windowRect.height - rect.height + contentHeight;
+    }
+
     /// <summary>Starts a scrolling list of <paramref name="contentHeight"/> and gives the width its lines may use.</summary>
     private float BeginList(Rect rect, float contentHeight)
     {
-        float width = rect.width - (contentHeight > rect.height ? 16f : 0f);
+        WantRoom(rect, contentHeight);
+        float width = rect.width - (contentHeight > rect.height + 0.5f ? 16f : 0f);
         scroll = GUI.BeginScrollView(rect, scroll, new Rect(0f, 0f, width, Mathf.Max(contentHeight, rect.height)));
         return width;
     }
@@ -270,6 +280,7 @@ internal sealed partial class CommanderForcesUi
         CommanderSupplyStoreService? stores = CommanderSupplyStoreService.Instance;
         if (stores == null || bases.Count == 0)
         {
+            WantRoom(rect, 44f);
             GUI.Label(new Rect(rect.x, rect.y, rect.width, 44f), "You hold no airfield with a supply depot. Until you do, fuel and ammunition are free.", CommanderUiTheme.MutedLabel);
             return;
         }
@@ -282,7 +293,7 @@ internal sealed partial class CommanderForcesUi
             CommanderSupplyStoreService.PurchasePercent = picked;
         }
 
-        Rect view = new(rect.x, rect.y + 36f, rect.width, rect.height - 36f);
+        Rect view = new(rect.x, rect.y + 30f, rect.width, rect.height - 30f);
         float width = BeginList(view, bases.Count * BaseRowHeight);
         for (int i = 0; i < bases.Count; i++)
         {
@@ -290,12 +301,12 @@ internal sealed partial class CommanderForcesUi
             Rect line = new(0f, i * BaseRowHeight, width, BaseRowHeight);
             CommanderUiTheme.DrawListRow(line, picked: false, hovered: false);
             string where = row.DistanceKm >= float.MaxValue * 0.5f ? string.Empty : $"{row.DistanceKm:0.0} km away, ";
-            GUI.Label(new Rect(line.x + 4f, line.y + 6f, width * 0.6f, 26f), row.Units == null ? "Depots in the field" : row.Name, NameStyle);
-            GUI.Label(new Rect(line.xMax - 260f, line.y + 6f, 256f, 26f), $"{where}{row.Stores} depot{(row.Stores == 1 ? string.Empty : "s")}", RightStyle);
+            GUI.Label(new Rect(line.x + 4f, line.y + 4f, width * 0.6f, 24f), row.Units == null ? "Depots in the field" : row.Name, NameStyle);
+            GUI.Label(new Rect(line.xMax - 260f, line.y + 4f, 256f, 24f), $"{where}{row.Stores} depot{(row.Stores == 1 ? string.Empty : "s")}", RightStyle);
 
             // Depots in the field are scattered over the map, so filling them as one would move supplies between fronts.
-            bool fuel = DrawStore(new Rect(line.x + 4f, line.y + 36f, width - 8f, 26f), "Fuel", row.FuelKg, row.FuelMaxKg, row.FuelPrice, row.Units != null);
-            bool ammo = DrawStore(new Rect(line.x + 4f, line.y + 68f, width - 8f, 26f), "Ammo", row.AmmoKg, row.AmmoMaxKg, row.AmmoPrice, row.Units != null);
+            bool fuel = DrawStore(new Rect(line.x + 4f, line.y + 30f, width - 8f, 24f), "Fuel", row.FuelKg, row.FuelMaxKg, row.FuelPrice, row.Units != null);
+            bool ammo = DrawStore(new Rect(line.x + 4f, line.y + 57f, width - 8f, 24f), "Ammo", row.AmmoKg, row.AmmoMaxKg, row.AmmoPrice, row.Units != null);
             if (row.Units != null && (fuel || ammo))
             {
                 string message;
@@ -327,14 +338,14 @@ internal sealed partial class CommanderForcesUi
             ? $"{CommanderKeys.Name(CommanderSettings.GroupModifier.MainKey)} and a number makes a group of what is selected. The number alone selects it again."
             : "SET makes a group of what is selected.";
         GUI.Label(new Rect(rect.x, rect.y, rect.width, 26f), keys, CommanderUiTheme.MutedLabel);
-        Rect view = new(rect.x, rect.y + 34f, rect.width, rect.height - 34f);
+        Rect view = new(rect.x, rect.y + 28f, rect.width, rect.height - 28f);
         float width = BeginList(view, CommanderGroupService.GroupCount * GroupRowHeight);
         bool oldEnabled = GUI.enabled;
         for (int id = 1; id <= CommanderGroupService.GroupCount; id++)
         {
             IReadOnlyList<Unit> units = groupService.GetGroup(id);
             Rect line = new(0f, (id - 1) * GroupRowHeight, width, GroupRowHeight);
-            Rect text = new(line.x, line.y, width - 176f, line.height);
+            Rect text = new(line.x, line.y, width - 150f, line.height);
             GUI.enabled = oldEnabled && units.Count > 0;
             if (GUI.Button(text, GUIContent.none, GUIStyle.none))
             {
@@ -346,7 +357,7 @@ internal sealed partial class CommanderForcesUi
             GUI.Label(new Rect(line.x + 10f, line.y, 30f, line.height), id.ToString(CultureInfo.InvariantCulture), CommanderUiTheme.Caption);
             if (units.Count == 0)
             {
-                GUI.Label(new Rect(line.x + 44f, line.y + 11f, text.width - 48f, 22f), "Empty", CommanderUiTheme.MutedLabel);
+                GUI.Label(new Rect(line.x + 44f, line.y, text.width - 48f, line.height), "Empty", CommanderUiTheme.MutedLabel);
             }
             else
             {
@@ -354,13 +365,13 @@ internal sealed partial class CommanderForcesUi
             }
 
             GUI.enabled = oldEnabled && selectionService.SelectedUnits.Count > 0;
-            if (CommanderUiTheme.Press(new Rect(line.xMax - 168f, line.y + 7f, 80f, 30f), new GUIContent("SET", "Makes this group out of the units selected now."), CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(line.xMax - 142f, line.y + 3f, 64f, 26f), new GUIContent("SET", "Makes this group out of the units selected now."), CommanderUiTheme.Button))
             {
                 groupService.AssignSelection(id);
             }
 
             GUI.enabled = oldEnabled && units.Count > 0;
-            if (CommanderUiTheme.Press(new Rect(line.xMax - 82f, line.y + 7f, 78f, 30f), new GUIContent("CLEAR", "Empties the group. The units stay where they are."), CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(line.xMax - 74f, line.y + 3f, 70f, 26f), new GUIContent("CLEAR", "Empties the group. The units stay where they are."), CommanderUiTheme.Button))
             {
                 groupService.ClearGroup(id);
             }
@@ -401,6 +412,7 @@ internal sealed partial class CommanderForcesUi
             ?? Array.Empty<CommanderAlertService.LogEntry>();
         if (log.Count == 0)
         {
+            WantRoom(rect, 26f);
             GUI.Label(new Rect(rect.x, rect.y, rect.width, 26f), "Nothing has happened yet.", CommanderUiTheme.MutedLabel);
             return;
         }
