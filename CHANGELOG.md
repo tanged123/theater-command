@@ -1,9 +1,15 @@
 ﻿# Changelog
 
-## Theater Command 0.31.2
+## Theater Command 0.32.1
 
 - Research that opens units names them, such as the superplanes and ships of the Superweapon Programme. The tooltip lists every one.
-- The hint about doctrines fits its line.
+
+## Theater Command 0.32.0
+
+- News in ALERTS is shown in full for 20 seconds. Then the important lines stay as one line each, and the rest becomes a number in the title bar until the mouse is on the panel.
+- The lists in BUY and BUILD unfold one group at a time, and the side windows stop growing earlier, so more of the battlefield stays free.
+- RESEARCH is narrower. Its queue is a row of cards under the tree and takes no room while it is empty.
+- FORCES is a little narrower, SETTINGS is only as tall as the open page, and the map and the alerts are narrower on screens that are not ultrawide.
 
 ## Theater Command 0.31.1
 

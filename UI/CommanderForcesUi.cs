@@ -12,7 +12,7 @@ namespace GroundControlRts;
 internal sealed partial class CommanderForcesUi
 {
     private const int WindowId = 0x434F4D4C;
-    private const float PanelWidth = 580f;
+    private const float PanelWidth = 540f;
     private const float Inset = 12f;
     private const float RefreshSeconds = 1f;
     private const float DoubleClickSeconds = 0.35f;
@@ -20,7 +20,7 @@ internal sealed partial class CommanderForcesUi
     private const float GroupRowHeight = 32f;
     private const float LogRowHeight = 24f;
 
-    private static readonly Vector2 MinSize = new(480f, 200f);
+    private static readonly Vector2 MinSize = new(440f, 200f);
     private static readonly string[] PageNames = { "UNITS", "BASES", "GROUPS", "LOG" };
 
     private static GUIStyle? nameStyle;
@@ -335,7 +335,7 @@ internal sealed partial class CommanderForcesUi
     private void DrawGroups(Rect rect)
     {
         string keys = CommanderSettings.GroupHotkeys
-            ? $"{CommanderKeys.Name(CommanderSettings.GroupModifier.MainKey)} and a number makes a group of what is selected. The number alone selects it again."
+            ? $"{CommanderKeys.Name(CommanderSettings.GroupModifier.MainKey)} and a number makes a group of what is selected, the number alone selects it."
             : "SET makes a group of what is selected.";
         GUI.Label(new Rect(rect.x, rect.y, rect.width, 26f), keys, CommanderUiTheme.MutedLabel);
         Rect view = new(rect.x, rect.y + 28f, rect.width, rect.height - 28f);
