@@ -154,12 +154,13 @@ internal sealed partial class CommanderAirCommandService
     /// <c>Pilot.SetStartingAiState</c> hands <c>PilotType.Plane</c> to <c>AIPilotCombatModes</c> and
     /// <c>Helo</c>/<c>Tiltwing</c> to <c>AIHeloCombatState</c>, and gives <c>PilotType.VTOL</c>
     /// **nothing at all** — a VTOL with an AI pilot has no state, no autopilot input and falls out
-    /// of the sky. Nothing the mod can do fixes that, so nothing may buy one.
+    /// of the sky. Nothing the mod can do fixes that, so nothing may buy one. The same goes for the aircraft the pack
+    /// leaves to human pilots.
     /// </summary>
     internal static bool CanAiFly(AircraftDefinition definition)
     {
         Aircraft? prefab = definition.unitPrefab != null ? definition.unitPrefab.GetComponent<Aircraft>() : null;
-        return HasAiPilot(prefab) && !CommanderPackRules.IsBoat(definition);
+        return HasAiPilot(prefab) && !CommanderPackRules.IsBoat(definition) && !CommanderPackRules.NeedsHumanPilot(definition);
     }
 
     /// <summary>The AIR window's own "can this field launch that airframe" rule. The enemy commander

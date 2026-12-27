@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.34.2
+
+- The map draws a gold line from the vehicle depot or naval dock picked in Buy to its rally point.
+- Buy > Air no longer offers aircraft that no autopilot can handle, such as the Ka-50 and the PW-Mk.I.
+
 ## Theater Command 0.34.1
 
 - The map no longer piles up marks. Units of one side that stand close together share a small block with one mark per kind and the number of units. Zooming in takes it apart. A click on a mark with a number selects all its units. Flying aircraft keep their own marks.
