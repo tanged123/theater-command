@@ -721,7 +721,9 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
 
         if (CommanderUnitCap.IsKindFull(CommanderGameAccess.GetLocalHq(), definition))
         {
-            SetStatus($"Artillery cap reached ({CommanderUnitCap.ArtilleryCap}).");
+            SetStatus(definition is VehicleDefinition { vehicleType: VehicleType.R_SAM }
+                ? $"Radar SAM limit reached ({CommanderUnitCap.RadarSamCap(CommanderGameAccess.GetLocalHq())}). More bases allow more launchers."
+                : $"Artillery cap reached ({CommanderUnitCap.ArtilleryCap}).");
             return false;
         }
 

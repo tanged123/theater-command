@@ -1982,6 +1982,13 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     /// a Boltstrike on a tie, since it is cheaper and comes a depot level earlier.</summary>
     private VehicleDefinition? ChooseRadarSam(FactionHQ hq, CommanderState state)
     {
+        // Past the limit a launcher would only wait in the reserve, so the money goes elsewhere.
+        int limit = CommanderUnitCap.RadarSamCap(hq);
+        if (limit > 0 && CountOwnedType(VehicleType.R_SAM) >= limit)
+        {
+            return null;
+        }
+
         VehicleDefinition? stratolance = state.WantsSamSite && CanAimSamLauncher() ? DrawSamLauncherUnit(hq) : null;
         VehicleDefinition? boltstrike = FindInCatalog(BoltstrikeName);
         int boltstrikes = boltstrike != null ? CountOwned(hq, boltstrike) : 0;
