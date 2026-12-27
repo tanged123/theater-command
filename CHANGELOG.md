@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.35.2
+
+- The aces of both sides are in one place only: the list behind ACES in the top strip. Forces no longer lists the squadrons a second time.
+- A click on a squadron's name there selects all of its aircraft in sight, ours or theirs, as the line in Forces did.
+
 ## Theater Command 0.35.1
 
 - Aces carry a small white spade at the corner of their mark instead of a gold ring, which looked like the ring round a jammed aircraft. It is the same on the map, over the world and in Forces.

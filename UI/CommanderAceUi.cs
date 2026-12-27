@@ -163,6 +163,18 @@ internal sealed class CommanderAceUi
         CommanderUiTheme.FitLineLabel(new Rect(rect.x + 160f, rect.y, rect.width - 164f, rect.height), state, stateStyle);
     }
 
+    /// <summary>The squadron over its pilots. A click selects those of them that the player's side sees.</summary>
+    private static void DrawHeading(Rect rect, CommanderAceRoster.Squadron squadron, string side)
+    {
+        if (squadron.Seen.Count > 0 && GUI.Button(rect, new GUIContent(string.Empty, "Selects all of them in sight."), GUIStyle.none))
+        {
+            CommanderSelectionService.Instance?.SelectUnits(squadron.Seen.Where(static unit => unit != null && !unit.disabled).ToList(), CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier));
+        }
+
+        GUI.DrawTexture(new Rect(rect.x + 7f, rect.center.y - 8f, 16f, 16f), CommanderAceMark.Picture);
+        CommanderUiTheme.FitLineLabel(new Rect(rect.x + 36f, rect.y, rect.width - 40f, rect.height), $"{side}: {squadron.Name.ToUpperInvariant()}, {squadron.Left} OF {squadron.Size} UP", CommanderUiTheme.Caption);
+    }
+
     private void Read()
     {
         if (!CommanderScheduler.IsDueRealtime(ref nextRead, RefreshSeconds))
@@ -251,7 +263,7 @@ internal sealed class CommanderAceUi
             }
 
             any = true;
-            CommanderUiTheme.FitLineLabel(new Rect(Pad, y, width, HeadingHeight), $"{side}: {squadron.Name.ToUpperInvariant()}, {squadron.Left} OF {squadron.Size} UP", CommanderUiTheme.Caption);
+            DrawHeading(new Rect(Pad, y, width, HeadingHeight), squadron, side);
             y += HeadingHeight;
             foreach (CommanderAceRoster.Ace ace in squadron.Aces)
             {
