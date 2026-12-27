@@ -6,6 +6,9 @@ namespace GroundControlRts;
 
 internal static class CommanderSettings
 {
+    /// <summary>The size the small map is saved with until the player resizes it.</summary>
+    internal const float FirstMapSize = 320f;
+
     // Visuals. Defaults are the theme's own colours, so an untouched config looks as it always did.
     internal static readonly Color DefaultAccentColor = new(0.949f, 0.757f, 0.306f, 1f);
     internal static readonly Color DefaultBackgroundColor = new(0.086f, 0.086f, 0.110f, 1f);
@@ -109,7 +112,7 @@ internal static class CommanderSettings
     internal static bool WideWindowsCleared { get => Get("UI", "WideWindowsCleared", false); set => Set("UI", "WideWindowsCleared", value); }
 
     // A new key since the map is small by default (was UI/TacticalMapPixels, 540).
-    internal static float TacticalMapSize { get => Get("UI", "MapHeightPixels", 320f); set => Set("UI", "MapHeightPixels", value); }
+    internal static float TacticalMapSize { get => Get("UI", "MapHeightPixels", FirstMapSize); set => Set("UI", "MapHeightPixels", value); }
 
     // The compact map is no longer square: this is its width, TacticalMapSize its height.
     internal static float TacticalMapWidth { get => Get("UI", "MapWidthPixels", TacticalMapSize); set => Set("UI", "MapWidthPixels", value); }

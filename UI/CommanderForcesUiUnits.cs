@@ -11,8 +11,8 @@ internal sealed partial class CommanderForcesUi
     private const float RowHeight = 28f;
     private const float HeaderHeight = 26f;
     private const float FoldWidth = 26f;
-    private const float GaugeWidth = 46f;
-    private const float DoingWidth = 164f;
+    private const float GaugeWidth = 42f;
+    private const float DoingWidth = 146f;
     private const float DamagedBelow = 0.7f;
     private const float LowAmmoBelow = 0.3f;
 

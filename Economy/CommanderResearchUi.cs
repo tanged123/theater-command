@@ -13,7 +13,7 @@ namespace GroundControlRts;
 internal sealed class CommanderResearchUi
 {
     private const int WindowId = 0x434F5245;
-    private const float PanelWidth = 880f;
+    private const float PanelWidth = 680f;
     private const float Margin = 12f;
     private const float StripHeight = 48f;
     private const float DetailHeight = 92f;
@@ -24,8 +24,8 @@ internal sealed class CommanderResearchUi
     private const float NodeRowGap = 8f;
     private const float GridStep = 32f;
     private const float ColumnGap = 8f;
-    private const float QueueWidth = 220f;
-    private const float QueueRowHeight = 46f;
+    private const float QueueCardWidth = 213f;
+    private const float QueueCardHeight = 52f;
     private const float AbilityRowHeight = 58f;
     private const float MinTreeHeight = 220f;
 
@@ -34,7 +34,7 @@ internal sealed class CommanderResearchUi
     /// <summary>The tab after the branches: the abilities.</summary>
     private static readonly int AbilitiesTab = CommanderEconomyService.ResearchBranchNames.Length;
 
-    private static readonly Vector2 MinSize = new(720f, 420f);
+    private static readonly Vector2 MinSize = new(600f, 380f);
 
     private static readonly Color LockedLink = new(1f, 1f, 1f, 0.14f);
 
@@ -315,7 +315,7 @@ internal sealed class CommanderResearchUi
 
         return chosen.Count > 0
             ? string.Join(",  ", chosen)
-            : $"No doctrine yet: each branch offers a choice of them (stars) once it holds {CommanderEconomyService.DoctrineDepth} levels.";
+            : "None chosen yet.";
     }
 
     /// <summary>Everything about the tech, for the hover card.</summary>
@@ -384,8 +384,9 @@ internal sealed class CommanderResearchUi
         y += TabHeight + 8f;
 
         float detailY = windowRect.height - DetailHeight - Margin;
-        float treeWidth = width - QueueWidth - ColumnGap;
-        Rect treeRect = new(Margin, y, treeWidth, detailY - y - 8f);
+        List<CommanderTech> queue = CommanderEconomyService.GetResearchQueue(hq);
+        float queueRoom = queue.Count == 0 ? 0f : QueueCardHeight + ((queue.Count * (QueueCardWidth + ColumnGap)) - ColumnGap > width ? 16f : 0f) + 8f;
+        Rect treeRect = new(Margin, y, width, detailY - y - 8f - queueRoom);
         if (branch == AbilitiesTab)
         {
             DrawAbilities(treeRect, hq);
@@ -395,7 +396,11 @@ internal sealed class CommanderResearchUi
             DrawTree(treeRect, hq);
         }
 
-        DrawQueue(new Rect(Margin + treeWidth + ColumnGap, y, QueueWidth, treeRect.height), hq);
+        if (queue.Count > 0)
+        {
+            DrawQueue(new Rect(Margin, treeRect.yMax + 8f, width, queueRoom - 8f), hq, queue);
+        }
+
         DrawDetail(new Rect(Margin, detailY, width, DetailHeight), hq);
 
         CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
@@ -408,15 +413,15 @@ internal sealed class CommanderResearchUi
         GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
         CommanderEconomyService.GetResearchRates(hq, out float made, out float flow);
         float x = rect.x + 12f;
-        GUI.Label(new Rect(x, rect.y + 4f, 150f, 18f), "RESEARCH POINTS", CommanderUiTheme.Caption);
-        GUI.Label(new Rect(x, rect.y + 20f, 140f, 24f), CommanderEconomyService.PointsLabel(CommanderEconomyService.GetResearchPoints(hq)), CommanderUiTheme.Figure);
-        x += 160f;
+        GUI.Label(new Rect(x, rect.y + 4f, 120f, 18f), "POINTS", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(x, rect.y + 20f, 120f, 24f), CommanderEconomyService.PointsLabel(CommanderEconomyService.GetResearchPoints(hq)), CommanderUiTheme.Figure);
+        x += 116f;
         GUI.Label(new Rect(x, rect.y + 4f, 120f, 18f), "LABS", CommanderUiTheme.Caption);
-        GUI.Label(new Rect(x, rect.y + 20f, 140f, 24f), labs > 0 ? $"{labs}   +{made:0.#}/s" : "NONE", labs > 0 ? CommanderUiTheme.Figure : CommanderUiTheme.WarningLabel);
-        x += 150f;
+        GUI.Label(new Rect(x, rect.y + 20f, 140f, 24f), labs > 0 ? $"{labs}  +{made:0.#}/s" : "NONE", labs > 0 ? CommanderUiTheme.Figure : CommanderUiTheme.WarningLabel);
+        x += 104f;
         GUI.Label(new Rect(x, rect.y + 4f, 120f, 18f), "FLOW", CommanderUiTheme.Caption);
         GUI.Label(new Rect(x, rect.y + 20f, 120f, 24f), $"{flow:0.#}/s", CommanderUiTheme.Figure);
-        x += 110f;
+        x += 76f;
         Fill(new Rect(x, rect.y + 10f, 1f, rect.height - 20f), LockedLink);
         x += 14f;
 
@@ -426,11 +431,14 @@ internal sealed class CommanderResearchUi
         if (labs > 0)
         {
             GUI.Label(new Rect(x, rect.y + 4f, 160f, 18f), $"DOCTRINES {CommanderEconomyService.CountDoctrines(hq)}/{CommanderEconomyService.DoctrineSlots}", CommanderUiTheme.Caption);
-            GUI.Label(new Rect(x, rect.y + 20f, button.xMax - x, 24f), DoctrineSummary(hq), CommanderUiTheme.MutedLabel);
+            string doctrines = DoctrineSummary(hq);
+            Rect line = new(x, rect.y + 20f, button.xMax - x, 24f);
+            CommanderUiTheme.ClipLineLabel(line, doctrines, CommanderUiTheme.MutedLabel);
+            GUI.Label(line, new GUIContent(string.Empty, $"{doctrines} Each branch offers a choice of doctrines (stars) once it holds {CommanderEconomyService.DoctrineDepth} levels."));
             return;
         }
 
-        const string noLab = "No research lab: nothing can be researched. Build one here.";
+        const string noLab = "Research needs a lab.";
         GUI.Label(new Rect(x, rect.y + 6f, textWidth, rect.height - 12f), noLab, CommanderUiTheme.WarningLabel);
         bool pending = service.PendingBuild == CommanderBuildKind.ResearchLab;
         bool oldEnabled = GUI.enabled;
@@ -453,49 +461,40 @@ internal sealed class CommanderResearchUi
         GUI.enabled = oldEnabled;
     }
 
-    /// <summary>The queue: each tech with its bar, its priority button and a cancel.</summary>
-    private void DrawQueue(Rect rect, FactionHQ? hq)
+    /// <summary>The queue, a row of cards under the tree: each tech with its bar, its priority button and a cancel.</summary>
+    private void DrawQueue(Rect rect, FactionHQ? hq, List<CommanderTech> queue)
     {
-        GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
-        GUI.Label(new Rect(rect.x + 10f, rect.y + 6f, rect.width - 20f, 18f), "QUEUE", CommanderUiTheme.Caption);
-        List<CommanderTech> queue = CommanderEconomyService.GetResearchQueue(hq);
-        Rect view = new(rect.x, rect.y + 28f, rect.width, rect.height - 30f);
-        if (queue.Count == 0)
-        {
-            GUI.Label(new Rect(view.x + 10f, view.y, view.width - 20f, 60f), "Nothing queued. Pick a tech and press RESEARCH.", CommanderUiTheme.MutedLabel);
-            return;
-        }
-
-        Rect content = new(0f, 0f, view.width - 16f, queue.Count * QueueRowHeight);
-        queueScroll = GUI.BeginScrollView(view, queueScroll, content);
+        Rect content = new(0f, 0f, (queue.Count * (QueueCardWidth + ColumnGap)) - ColumnGap, QueueCardHeight);
+        queueScroll = GUI.BeginScrollView(rect, queueScroll, content);
         for (int i = 0; i < queue.Count; i++)
         {
             CommanderTech tech = queue[i];
             CommanderEconomyService.TryGetResearchProject(hq, tech, out float progress, out float rate, out int priority);
-            Rect row = new(6f, i * QueueRowHeight, content.width - 6f, QueueRowHeight - 4f);
+            Rect row = new(i * (QueueCardWidth + ColumnGap), 0f, QueueCardWidth, QueueCardHeight);
+            GUI.Box(row, string.Empty, CommanderUiTheme.Inset);
             if (selected == tech)
             {
                 Outline(row, CommanderUiTheme.Accent, 1f);
             }
 
-            const float priorityWidth = 82f;
+            const float priorityWidth = 66f;
             const float cancelWidth = 24f;
-            float textWidth = row.width - priorityWidth - cancelWidth - 16f;
-            if (CommanderUiTheme.Press(new Rect(row.x, row.y, textWidth, 24f), new GUIContent(string.Empty, "Show it in the tree."), GUIStyle.none))
+            float textWidth = row.width - cancelWidth - 12f;
+            if (CommanderUiTheme.Press(new Rect(row.x, row.y, textWidth, 24f), new GUIContent(string.Empty, $"{progress * 100f:0}%, {TimeLeftLabel(hq, tech, progress, rate).ToLowerInvariant()}. Click to show it in the tree."), GUIStyle.none))
             {
                 selected = tech;
                 branch = CommanderEconomyService.GetTechBranch(tech);
             }
 
             CommanderUiTheme.FitLineLabel(new Rect(row.x + 4f, row.y + 2f, textWidth, 20f), CommanderEconomyService.GetTechName(tech), CommanderUiTheme.Label);
-            GUI.Label(new Rect(row.x + 4f, row.y + 22f, textWidth, 16f), $"{progress * 100f:0}%   {TimeLeftLabel(hq, tech, progress, rate)}", CommanderUiTheme.Caption);
+            CommanderUiTheme.ClipLineLabel(new Rect(row.x + 4f, row.y + 25f, row.width - priorityWidth - 12f, 18f), $"{progress * 100f:0}%   {TimeLeftLabel(hq, tech, progress, rate)}", CommanderUiTheme.Caption);
             CommanderUiTheme.DrawBar(new Rect(row.x + 4f, row.yMax - 6f, row.width - 8f, 4f), progress, CommanderEconomyService.IsTechUnlocked(hq, tech) ? CommanderUiTheme.Accent : CommanderUiTheme.StatusColor(0.4f));
-            if (CommanderUiTheme.FitWordButton(new Rect(row.xMax - priorityWidth - cancelWidth - 8f, row.y + 4f, priorityWidth, 24f), new GUIContent(CommanderEconomyService.PriorityNames[priority], "Priority: its share of the flow. Click to change."), priority == 2 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            if (CommanderUiTheme.FitWordButton(new Rect(row.xMax - priorityWidth - 4f, row.y + 25f, priorityWidth, 19f), new GUIContent(CommanderEconomyService.PriorityNames[priority], "Priority: its share of the flow. Click to change."), priority == 2 ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
                 service.CycleResearchPriority(tech);
             }
 
-            if (CommanderUiTheme.Press(new Rect(row.xMax - cancelWidth - 4f, row.y + 4f, cancelWidth, 24f), new GUIContent("X", "Cancel: its points, and those of anything queued that needs it, go back to the pool."), CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(row.xMax - cancelWidth - 4f, row.y + 2f, cancelWidth, 21f), new GUIContent("X", "Cancel: its points, and those of anything queued that needs it, go back to the pool."), CommanderUiTheme.Button))
             {
                 service.CancelResearch(tech);
             }

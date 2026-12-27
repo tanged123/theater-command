@@ -122,7 +122,7 @@ internal sealed class CommanderShopList
         {
             if (ReferenceEquals(rows[i].Key, key))
             {
-                openGroups.Add(rows[i].Group);
+                Unfold(rows[i].Group);
                 return;
             }
         }
@@ -318,13 +318,27 @@ internal sealed class CommanderShopList
         return search.Length > 0 || openGroups.Contains(group);
     }
 
+    /// <summary>One group at a time, so that the list stays short and the panel leaves the battlefield free.</summary>
+    private void Unfold(string group)
+    {
+        openGroups.Clear();
+        openGroups.Add(group);
+
+        // Everything above it is folded now, so its heading goes to the top of the list.
+        scroll = Vector2.zero;
+        for (int g = 0; g < groups.Count && groups[g] != group; g++)
+        {
+            scroll.y += groupCounts[groups[g]] > 0 ? HeaderHeight : 0f;
+        }
+    }
+
     private void DrawGroup(Rect rect, string group, bool open)
     {
         if (GUI.Button(rect, GUIContent.none, GUIStyle.none) && search.Length == 0)
         {
             if (!openGroups.Remove(group))
             {
-                openGroups.Add(group);
+                Unfold(group);
             }
         }
 
