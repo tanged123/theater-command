@@ -54,7 +54,7 @@ internal static class CommanderAirTerrainGuard
 
     private static readonly Dictionary<Aircraft, (float NextCheckAt, float PullUntil)> States = new();
 
-    /// <summary>Prefix on <c>AutopilotPlane.AutoAim</c>; a no-op outside the combat state.</summary>
+    /// <summary>Prefix on <c>AutopilotPlane.AutoAim</c>; a no-op outside the combat and airdrop states.</summary>
     internal static void Apply(
         AutopilotPlane autopilot,
         ref GlobalPosition destination,
@@ -71,7 +71,7 @@ internal static class CommanderAirTerrainGuard
             || aircraft.radarAlt > Mathf.Max(CheckBelowRadarAltMeters, -aircraft.rb.velocity.y * DiveCheckSeconds)
             || aircraft.pilots == null
             || aircraft.pilots.Length == 0
-            || aircraft.pilots[0].currentState is not AIPilotCombatModes)
+            || aircraft.pilots[0].currentState is not (AIPilotCombatModes or AIPilotTransportState))
         {
             return;
         }
