@@ -11,8 +11,8 @@ internal sealed class CommanderBuildLines
     /// <summary>Sites closer than this across the screen share a line: about the width of a line that counts them.</summary>
     internal const float JoinAcross = 260f;
 
-    /// <summary>The same up and down: about two lines and the bracket below them.</summary>
-    internal const float JoinDown = 60f;
+    /// <summary>The same up and down: about what one base covers when it is seen from far away.</summary>
+    internal const float JoinDown = 90f;
 
     private readonly List<Group> groups = new();
 
