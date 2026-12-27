@@ -379,6 +379,12 @@ internal sealed partial class CommanderEconomyService
             return enrichment;
         }
 
+        float launchSite = service.GetEnemyLaunchSiteCost(hq, out _, out _);
+        if (launchSite > 0f)
+        {
+            return launchSite;
+        }
+
         // Income after every base can field and arm what it buys: seven mines ahead of these left
         // six Champions bases with nothing and the whole army rolling out of the capital.
         if (service.IsBelowEnemyIncomeTarget(hq))
@@ -1272,7 +1278,7 @@ internal sealed partial class CommanderEconomyService
             return true;
         }
 
-        if (TryBuildEnemyEnrichment(hq))
+        if (TryBuildEnemyEnrichment(hq) || TryBuildEnemyLaunchSite(hq))
         {
             return true;
         }

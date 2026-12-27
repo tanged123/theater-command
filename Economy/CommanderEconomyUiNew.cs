@@ -51,12 +51,29 @@ internal sealed partial class CommanderEconomyUi
 
     private static string? GetReason(Choice choice, FactionHQ? hq, float price)
     {
-        // The enrichment plant waits on its STRATEGIC research, a superweapon on its programme.
-        return choice.Kind == CommanderBuildKind.Structure
-            && ((CommanderEconomyService.IsEnrichmentPlant(choice.Definition) && !CommanderEconomyService.EnrichmentUnlocked(hq))
-                || CommanderEconomyService.IsResearchLocked(hq, choice.Definition))
-            ? CommanderResearchNeed.Reason(hq, choice.Definition!)
+        if (LockOf(choice, hq) is CommanderTech tech)
+        {
+            return CommanderResearchNeed.Reason(hq, tech);
+        }
+
+        return choice.Kind == CommanderBuildKind.LaunchSite && hq != null && CommanderEconomyService.GetLaunchSiteBlock(hq) is { Length: > 0 } block
+            ? block
             : CommanderShopDetail.NoRoom(hq, choice.Definition) ?? CommanderShopDetail.Shortfall(hq, price);
+    }
+
+    /// <summary>
+    /// The research that still keeps the side from a building, or null. The enrichment plant waits on its STRATEGIC
+    /// research, a superweapon on its programme, the launch site on the Orbital Programme.
+    /// </summary>
+    private static CommanderTech? LockOf(Choice choice, FactionHQ? hq)
+    {
+        CommanderTech? tech = choice.Kind switch
+        {
+            CommanderBuildKind.LaunchSite => CommanderTech.OrbitalProgramme,
+            CommanderBuildKind.Structure => CommanderResearchNeed.LockOf(choice.Definition),
+            _ => null,
+        };
+        return tech is CommanderTech needed && CommanderResearchNeed.IsLocked(hq, needed) ? needed : null;
     }
 
     private float PriceOf(Choice choice, FactionHQ? hq)
@@ -125,6 +142,8 @@ internal sealed partial class CommanderEconomyUi
                 return "Research needs a lab, and runs faster with every further one.";
             case CommanderBuildKind.SupplyDepot:
                 return $"Lets you field a larger army: +{CommanderSupply.SupplyDepotGives} ground supply, and as much again for each of two upgrades. If it is lost, so is its supply.";
+            case CommanderBuildKind.LaunchSite:
+                return "Launches satellites, bought under YOURS. The enemy sees every rocket on its pad and can destroy it there. One per side.";
         }
 
         BuildingDefinition definition = choice.Definition;
@@ -162,6 +181,7 @@ internal sealed partial class CommanderEconomyUi
             CommanderBuildKind.NavalDock => service.NavalDocks.Count,
             CommanderBuildKind.ResearchLab => CommanderEconomyService.CountResearchLabs(CommanderGameAccess.GetLocalHq()),
             CommanderBuildKind.SupplyDepot => service.SupplyDepots.Count,
+            CommanderBuildKind.LaunchSite => CommanderLaunchService.Instance?.GetStatus().Building != null ? 1 : 0,
             _ => CommanderShopDetail.CountOwned(choice.Definition),
         };
     }
@@ -191,6 +211,11 @@ internal sealed partial class CommanderEconomyUi
         if (CommanderEconomyService.ResearchEnabled)
         {
             AddChoice(CommanderBuildKind.ResearchLab, "Research Lab", Groups[1]);
+        }
+
+        if (CommanderStarFront.IsLinked)
+        {
+            AddChoice(CommanderBuildKind.LaunchSite, "Launch Site", Groups[1]);
         }
 
         for (int i = 0; i < catalog.Count; i++)
@@ -295,8 +320,8 @@ internal sealed partial class CommanderEconomyUi
         string? reason = GetReason(choice, hq, price);
         bool armed = IsArmed(choice);
         int free = service.FreeBuilders.Count;
-        bool research = choice.Kind == CommanderBuildKind.Structure && reason != null && CommanderResearchNeed.IsLocked(hq, choice.Definition);
-        string note = research ? CommanderResearchNeed.Describe(hq, choice.Definition!) : reason != null ? CommanderShopDetail.Sentence(reason)
+        CommanderTech? research = LockOf(choice, hq);
+        string note = research is CommanderTech missing ? CommanderResearchNeed.Describe(hq, missing) : reason != null ? CommanderShopDetail.Sentence(reason)
             : armed ? "Click a clear spot on the ground."
             : hq != null && service.HasBlueprintWithoutBuilders(hq) ? "A blueprint waits for a builder. Buy an M12 Jackknife, or send one with a right click."
             : service.StatusText.Length > 0 ? service.StatusText
@@ -312,9 +337,9 @@ internal sealed partial class CommanderEconomyUi
             detailHeight = button.yMax - rect.y;
         }
 
-        if (research && !armed)
+        if (research is CommanderTech tech && !armed)
         {
-            CommanderResearchNeed.DrawButton(button, hq, choice.Definition!);
+            CommanderResearchNeed.DrawButton(button, hq, tech);
             return;
         }
 

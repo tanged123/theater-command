@@ -180,6 +180,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         services.Register(new CommanderTeamQueueService(spawnService), CommanderTier.Advanced);
         CommanderEconomyService economyService =
             services.Register(new CommanderEconomyService(), CommanderTier.Advanced);
+        services.Register(new CommanderLaunchService(), CommanderTier.Advanced);
 
         // After the economy (it puts the draft's bunker down) and before the enemy commander, so
         // the enemy's first review after the battle starts already sees its drafted air wing.

@@ -47,6 +47,17 @@ Settings > Keys lists every key and changes it.
 
 The commander panel shows the stockpile even when empty. If it shows no storage, build a bunker near your airbase. Each active enrichment plant produces one warhead every 120 seconds at default settings. Research and escalation requirements still apply.
 
+## Orbital rockets
+
+With the Star Front mod installed, the **Orbital Programme** (Research > STRATEGIC) opens the **Launch Site** under **Build > New**. Launches are bought under **Build > Yours**.
+
+| Launch | Price | What it does |
+| --- | --- | --- |
+| Radar satellite | $600m | Shows enemy aircraft and ships below it for 20 minutes. One at a time. |
+| Strike satellite | $2.5b | Hits one enemy base, once. |
+
+A rocket stands on its pad for 7 minutes, climbs for 5 and deploys for 5. Both sides see it on the pad, and a rocket destroyed there is lost. A side can launch once every 30 minutes and have one launch site ($2.5b).
+
 ## Islands and Inland
 
 On Islands, Boscali starts at Cliffline in the northeast and Primeva at Broken Atoll in the southwest. Each side starts with a vehicle depot. Seven neutral airfields offer staging points for transports. Capture the enemy home base to win.

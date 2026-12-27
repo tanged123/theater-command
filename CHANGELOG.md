@@ -6,6 +6,22 @@
 - A lost building or base takes its supply along. Your units stay, but what is over the limit costs double upkeep.
 - At most 20 aircraft per side for the frame rate, players included (`Performance / AircraftPerSide`, 0 for no limit). It replaces `AiAircraftPerSide`.
 
+## Theater Command 0.33.0
+
+- Orbital rockets, with the Star Front mod installed. Research the Orbital Programme (STRATEGIC, after the Superweapon Programme), build a Launch Site under Build > New and launch from Build > Yours.
+- A radar satellite shows the enemy's aircraft and ships it passes over, for 20 minutes and one at a time. A strike satellite hits one enemy base once. A side can launch every 30 minutes.
+- Both sides are told of a rocket on its pad, its liftoff and the base a strike is aimed at. The rocket stands on the pad for 7 minutes and can be destroyed there. The price is not paid back.
+- AI commanders research it, buy launches and attack the enemy's rocket on its pad.
+- Star Front's own free launches are off for these pads only. Without the mod, or after an update that changes it, the launch site and its research are left out and the log says so once.
+- Research that opens units names them, such as the superplanes and ships of the Superweapon Programme. The tooltip lists every one.
+
+## Theater Command 0.32.1
+
+- A helicopter or tiltrotor told to land takes the nearest good spot to its LZ, up to 300 m away, instead of the game's random points. The ground has to be level under the whole aircraft and free of trees, runways, blueprints, water, buildings, units and wrecks.
+- It looks at the spot again on the way in and takes another one if something stands there by then.
+- Troop landings at an airbase use the same check, so they no longer set down among trees.
+- The log says how far from its LZ it lands, and why it gave a spot up.
+
 ## Theater Command 0.32.0
 
 - News in ALERTS is shown in full for 20 seconds. Then the important lines stay as one line each, and the rest becomes a number in the title bar until the mouse is on the panel.
@@ -218,7 +234,6 @@ What the first commanded match on 0.19.0 showed.
 - A unit is shown by its map symbol. The rendered 3D picture is gone: it painted some aircraft wrongly and cost frame time.
 - Good news, such as a captured base, is green. Only warnings and losses are red.
 
-
 ## Theater Command 0.8.1
 
 - A commander with $10b or more raises an army and attacks from its home base. Before, it bought no tanks until it held a base within 70 km of the enemy by road, and on a big map a side with $50b waited thirteen minutes for that.
@@ -392,7 +407,6 @@ First version under this name, from legally-distinct-control 1.0.0.9. Not played
 - Helicopters following a road no longer crawl along it at low speed.
 - A launcher given an attack order no longer draws an area fire ring on the map.
 - Capturing a base with damaged buildings no longer leaves the hand-over half done.
-
 
 ## 1.0.0.3
 

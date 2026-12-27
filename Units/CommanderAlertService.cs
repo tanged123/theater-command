@@ -238,12 +238,19 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
     /// Research finished. The player's own is one line that lists what came together; the enemy's is a warning, and
     /// says nothing about where it was done.
     /// </summary>
-    internal void NotifyResearch(string tech, bool own, bool superweapons)
+    internal void NotifyResearch(CommanderTech item, bool own)
     {
+        string tech = CommanderEconomyService.GetTechName(item);
         AddLog(own ? LogKind.Gain : LogKind.Setback, own ? $"Research done: {tech}" : $"The enemy has researched {tech}", null);
-        if (superweapons && !own)
+        (string title, string detail) = item switch
         {
-            Post(new CommanderAlertBook.Entry("enemy superweapons", CommanderAlertBook.Rank.Major, CommanderAlertBook.Tone.Bad, "The enemy can build superweapons", "Expect superplanes and superweapon ships")
+            CommanderTech.SuperweaponProgramme => ("The enemy can build superweapons", "Expect superplanes and superweapon ships"),
+            CommanderTech.OrbitalProgramme => ("The enemy can launch rockets", "Expect satellites, and strikes from orbit"),
+            _ => (string.Empty, string.Empty),
+        };
+        if (title.Length > 0 && !own)
+        {
+            Post(new CommanderAlertBook.Entry($"enemy {item}", CommanderAlertBook.Rank.Major, CommanderAlertBook.Tone.Bad, title, detail)
             {
                 Life = SuperweaponSeconds,
                 Opens = CommanderAlertBook.Opens.Research,
@@ -263,6 +270,49 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
             },
             tech,
             Time.unscaledTime);
+    }
+
+    /// <summary>
+    /// One step of a rocket's launch, for the side that launched it or the one that has to stop it. All steps of a
+    /// launch share one line, so it always tells the latest.
+    /// </summary>
+    internal void NotifyLaunch(CommanderLaunchService.News news, bool own)
+    {
+        string whose = own ? "Your" : "Enemy";
+        string load = CommanderLaunchService.NameOf(news.Load);
+        string clock = CommanderLaunchService.Clock(news.Seconds);
+        bool strike = news.Load == CommanderStarFront.Load.Strike;
+        bool setback = false;
+        (string title, string detail) = news.What switch
+        {
+            CommanderStarFront.Happening.RolledOut => ($"{whose} rocket is on the pad", own ? $"{load}, liftoff in {clock}" : $"{load}. Destroy it within {clock}"),
+            CommanderStarFront.Happening.LiftedOff => ($"{whose} rocket is climbing", own ? $"{load}, in orbit in {clock}" : $"{load}. It can still be shot down for {clock}"),
+            CommanderStarFront.Happening.ReachedOrbit when strike => ($"{whose} strike satellite is in orbit", $"It hits {news.Target} in {clock}"),
+            CommanderStarFront.Happening.ReachedOrbit => ($"{whose} radar satellite is in orbit", own ? "It finds enemy aircraft and ships" : "It finds your aircraft and ships"),
+            CommanderStarFront.Happening.StrikeReleased => ($"{whose} strike is falling", news.Target),
+            CommanderStarFront.Happening.None => ($"{whose} radar satellite has burned up", "Its time in orbit was over"),
+            _ => (string.Empty, string.Empty),
+        };
+        if (title.Length == 0)
+        {
+            setback = true;
+            (title, detail) = news.What switch
+            {
+                CommanderStarFront.Happening.LostOnPad => ($"{whose} rocket was destroyed", "On its pad"),
+                CommanderStarFront.Happening.ShotDown => ($"{whose} rocket was shot down", load),
+                _ => ($"{whose} satellite was destroyed", load),
+            };
+        }
+
+        CommanderAlertBook.Tone tone = own != (setback || news.What == CommanderStarFront.Happening.None)
+            ? CommanderAlertBook.Tone.Good
+            : CommanderAlertBook.Tone.Bad;
+        AddLog(tone == CommanderAlertBook.Tone.Good ? LogKind.Gain : LogKind.Setback, detail.Length > 0 ? $"{title}: {detail}" : title, null);
+        Post(new CommanderAlertBook.Entry(own ? "own launch" : "enemy launch", CommanderAlertBook.Rank.Major, tone, title, detail)
+        {
+            Place = news.Place,
+            Life = Mathf.Max(CommanderAlertBook.MajorSeconds, news.Seconds),
+        });
     }
 
     /// <summary>
@@ -437,7 +487,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
 
     private void OnUnitRegistered(Unit unit)
     {
-        if (unit == null || unit is Missile || Time.timeSinceLevelLoad < 10f)
+        if (unit == null || unit is Missile || CommanderStarFront.IsHardware(unit) || Time.timeSinceLevelLoad < 10f)
         {
             return;
         }
@@ -448,7 +498,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
 
     private void OnUnitRemoved(Unit unit)
     {
-        if (unit == null || unit is Missile)
+        if (unit == null || unit is Missile || CommanderStarFront.IsHardware(unit))
         {
             return;
         }

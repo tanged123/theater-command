@@ -1507,6 +1507,10 @@ internal sealed partial class CommanderEconomyService
                 built = SpawnSupplyDepot(hq, site.Site, site.Rotation);
                 StatusText = $"Supply Depot built. +{CommanderSupply.SupplyDepotGives} ground supply.";
                 break;
+            case CommanderBuildKind.LaunchSite:
+                built = SpawnLaunchSite(hq, site.Site, site.Rotation);
+                StatusText = "Launch site built. Rockets can be launched from it.";
+                break;
             case CommanderBuildKind.Factory:
                 // Checked non-null at the click, which is also where the product was chosen.
                 built = SpawnFactory(hq, site.Site, site.Production!, facing: site.Rotation);

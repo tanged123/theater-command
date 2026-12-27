@@ -29,6 +29,9 @@ internal enum CommanderBuildKind
 
     /// <summary>Raises its faction's ground supply, on the munitions bunker prefab with containers in front.</summary>
     SupplyDepot,
+
+    /// <summary>Where orbital rockets are launched, on the radar station prefab with a pad beside it. Needs Star Front.</summary>
+    LaunchSite,
 }
 
 /// <summary>
@@ -685,6 +688,7 @@ internal sealed partial class CommanderEconomyService
             CommanderBuildKind.NavalDock => NavalDockBuildCost,
             CommanderBuildKind.ResearchLab => ResearchLabBuildCost,
             CommanderBuildKind.SupplyDepot => SupplyDepotBuildCost,
+            CommanderBuildKind.LaunchSite => CommanderLaunchService.SitePrice,
             CommanderBuildKind.FuelExchange or CommanderBuildKind.GasTerminal => GetIncomeCost(kind, 0),
             _ => GetIncomeCost(CommanderBuildKind.Mine, 0),
         };
@@ -1153,6 +1157,7 @@ internal sealed partial class CommanderEconomyService
             CommanderBuildKind.NavalDock => "naval dock",
             CommanderBuildKind.ResearchLab => "research lab",
             CommanderBuildKind.SupplyDepot => "supply depot",
+            CommanderBuildKind.LaunchSite => "launch site",
             CommanderBuildKind.Structure => "structure",
             _ => GetIncomeName(kind),
         };
@@ -1482,6 +1487,12 @@ internal sealed partial class CommanderEconomyService
             return false;
         }
 
+        if (kind == CommanderBuildKind.LaunchSite && GetLaunchSiteBlock(hq) is { Length: > 0 } launchBlock)
+        {
+            StatusText = launchBlock;
+            return false;
+        }
+
         if (IsEnrichmentPlant(placed) && !EnrichmentUnlocked(hq))
         {
             StatusText = $"Research {GetTechName(CommanderTech.TacticalClearance)} before building an enrichment plant.";
@@ -1505,6 +1516,12 @@ internal sealed partial class CommanderEconomyService
         if (!preview.IsSiteAllowed(placed, position, hq, out string blocked, kind == CommanderBuildKind.NavalDock, rotation))
         {
             StatusText = blocked;
+            return false;
+        }
+
+        if (kind == CommanderBuildKind.LaunchSite && !CommanderLaunchService.TryFindPadGround(preview, hq, position, out _))
+        {
+            StatusText = "No room beside it for the rocket";
             return false;
         }
 
@@ -1962,6 +1979,11 @@ internal sealed partial class CommanderEconomyService
         if (kind == CommanderBuildKind.ResearchLab)
         {
             return ResolveLightFactoryDefinition();
+        }
+
+        if (kind == CommanderBuildKind.LaunchSite)
+        {
+            return Encyclopedia.i is Encyclopedia known && known.buildings != null ? FindBuilding(known, LaunchSitePrefabKeys) : null;
         }
 
         if (kind == CommanderBuildKind.NavalDock)

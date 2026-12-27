@@ -259,6 +259,18 @@ internal sealed class CommanderResearchUi
         }
     }
 
+    /// <summary>What the tech does. One that opens units names them, and the tooltip has the full text and every name.</summary>
+    private static void DrawEffect(Rect rect, CommanderTech tech)
+    {
+        string effect = CommanderEconomyService.GetTechEffect(tech);
+        string unlocks = CommanderResearchUnlocks.Describe(tech);
+        CommanderUiTheme.FitLabel(rect, unlocks.Length > 0 ? unlocks : effect, CommanderUiTheme.Label);
+        if (unlocks.Length > 0)
+        {
+            GUI.Label(rect, new GUIContent(string.Empty, $"{effect}\n{CommanderResearchUnlocks.All(tech)}"), GUIStyle.none);
+        }
+    }
+
     private static void Outline(Rect rect, Color color, float thickness)
     {
         Color previous = GUI.color;
@@ -285,7 +297,7 @@ internal sealed class CommanderResearchUi
         for (int i = 0; i < CommanderEconomyService.TechCount; i++)
         {
             CommanderTech tech = (CommanderTech)i;
-            if (CommanderEconomyService.GetTechBranch(tech) != b)
+            if (CommanderEconomyService.GetTechBranch(tech) != b || !CommanderEconomyService.IsTechOffered(tech))
             {
                 continue;
             }
@@ -522,7 +534,7 @@ internal sealed class CommanderResearchUi
             int total = 0;
             for (int i = 0; i < CommanderEconomyService.TechCount; i++)
             {
-                if (CommanderEconomyService.GetTechBranch((CommanderTech)i) == b)
+                if (CommanderEconomyService.GetTechBranch((CommanderTech)i) == b && CommanderEconomyService.IsTechOffered((CommanderTech)i))
                 {
                     total += CommanderEconomyService.GetTechMaxLevel((CommanderTech)i);
                     done += CommanderEconomyService.GetTechLevel(hq, (CommanderTech)i);
@@ -561,7 +573,7 @@ internal sealed class CommanderResearchUi
         for (int i = 0; i < count; i++)
         {
             CommanderTech tech = (CommanderTech)i;
-            if (CommanderEconomyService.GetTechBranch(tech) == branch && CommanderEconomyService.GetTechParent(tech) < 0)
+            if (CommanderEconomyService.GetTechBranch(tech) == branch && CommanderEconomyService.IsTechOffered(tech) && CommanderEconomyService.GetTechParent(tech) < 0)
             {
                 Place(i, 0);
             }
@@ -801,7 +813,7 @@ internal sealed class CommanderResearchUi
         float x = rect.x + 14f;
         GUI.Label(new Rect(x, rect.y + 10f, textWidth, 18f), $"{CommanderEconomyService.ResearchBranchNames[CommanderEconomyService.GetTechBranch(tech)]}   {TierLabel(tech)}", CommanderUiTheme.Caption);
         CommanderUiTheme.FitLineLabel(new Rect(x, rect.y + 26f, textWidth, 24f), CommanderEconomyService.GetTechName(tech).ToUpperInvariant() + CommanderEconomyService.LevelSuffix(tech, level), CommanderUiTheme.Figure);
-        CommanderUiTheme.FitLabel(new Rect(x, rect.y + 50f, textWidth, 20f), CommanderEconomyService.GetTechEffect(tech), CommanderUiTheme.Label);
+        DrawEffect(new Rect(x, rect.y + 50f, textWidth, 20f), tech);
         string needs = NeedsText(hq, tech);
         string facts = (IsFree(hq, tech) ? "FREE" : CommanderEconomyService.PointsLabel(cost))
             + (needs.Length > 0 ? $"   {needs.ToUpperInvariant()}" : string.Empty);

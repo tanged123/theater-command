@@ -30,6 +30,9 @@ internal sealed partial class CommanderEnemyCommanderService
     /// <summary>The same for a Supply Depot or a naval dock: after income, before every other building.</summary>
     private const float SupplyTargetBonus = 50000f;
 
+    /// <summary>The same for a rocket on its pad, more than for income: it is only there for minutes.</summary>
+    private const float RocketTargetBonus = 1000000f;
+
     /// <summary>A glide-bomb carrier aims at the densest knot of the player's known ground targets
     /// within this of itself or of the strike box, convoys included, and its pass spreads over every
     /// one within <see cref="SalvoClusterMeters"/>, so a swarm is not spent on one target.</summary>
@@ -1895,8 +1898,10 @@ internal sealed partial class CommanderEnemyCommanderService
             }
 
             float score = unit.definition.value
-                + (CommanderEconomyService.IsIncomeBuildingUnit(unit) ? IncomeTargetBonus : CommanderEconomyService.IsSupplyTarget(unit) ? SupplyTargetBonus : 0f);
+                + (CommanderEconomyService.IsIncomeBuildingUnit(unit) ? IncomeTargetBonus : CommanderEconomyService.IsSupplyTarget(unit) ? SupplyTargetBonus : 0f)
+                + (CommanderStarFront.IsRocketOnPad(unit) ? RocketTargetBonus : 0f);
             if (score <= bestScore
+                || CommanderStarFront.IsPad(unit)
                 || !CanAnyStoreDefeat(aircraft, unit)
                 || !FastMath.InRange(entry.Value.lastKnownPosition, playerBase, StrikeRadiusMeters))
             {
@@ -1933,6 +1938,7 @@ internal sealed partial class CommanderEnemyCommanderService
                 || unit is not (Building or GroundVehicle)
                 || !ReferenceEquals(unit.NetworkHQ, localHq)
                 || unit.definition == null
+                || CommanderStarFront.IsPad(unit)
                 || !(FastMath.InRange(at, from, SalvoSearchMeters) || FastMath.InRange(at, playerBase, StrikeRadiusMeters))
                 || !CanAnyStoreDefeat(aircraft, unit))
             {
