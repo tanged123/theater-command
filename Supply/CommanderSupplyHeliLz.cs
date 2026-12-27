@@ -431,6 +431,15 @@ internal sealed partial class CommanderSupplyHeliService
     }
 
     /// <summary>
+    /// How far short of the zone the first of several loads leaves the aircraft, so that the middle one
+    /// comes down on it. Never outside the ring the drop happens in.
+    /// </summary>
+    private static float FixedWingStickLead(int loads, float speed, float dropRadius)
+    {
+        return Mathf.Min((loads - 1) * 0.5f * FixedWingDropIntervalSeconds * speed, dropRadius * 0.9f);
+    }
+
+    /// <summary>
     /// The LZ for an aircraft with cargo aboard, whatever it was doing. A run cancelled by a capture
     /// order resumes, and an aircraft that never had a run (launched from AIR COMMAND) gets one.
     /// Cancelled is cleared first: <c>ShouldRefuseTransportState</c> reads it the moment the Air
@@ -571,6 +580,7 @@ internal sealed partial class CommanderSupplyHeliService
             }
 
             float dropRadius = Mathf.Max(FixedWingDropRadiusMeters, aircraft.speed * 3f);
+            float stickLead = FixedWingStickLead(CountDeployableCargo(aircraft), aircraft.speed, dropRadius);
             float distance = CommanderGameAccess.HorizontalDistance(
                 aircraft.transform.position, mission.Target.ToLocalPosition());
             float previousDistance = mission.LastLzDistance;
@@ -586,10 +596,11 @@ internal sealed partial class CommanderSupplyHeliService
             }
 
             // Release over the zone, not on the way to it: the outer ring is half a kilometre wide on a fast
-            // transport. Release at closest approach (the tick where distance stops falling); the small ring is
-            // the backstop for a run already on top of the zone, and a started stick keeps dropping on its own
-            // interval so the loads stay together.
-            if (distance > FixedWingDropOverheadMeters
+            // transport. A single load goes at closest approach (the tick where distance stops falling), several
+            // start early enough to land on both sides of the zone; the small ring is the backstop for a run
+            // already on top of the zone. A started stick keeps dropping on its own interval while it is inside
+            // the outer ring, and what is left goes on the next pass.
+            if (distance > Mathf.Max(FixedWingDropOverheadMeters, stickLead)
                 && mission.ReleasedCargoCount == 0
                 && distance < previousDistance)
             {

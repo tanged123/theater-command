@@ -243,30 +243,34 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         SamSupplyLoadoutChoice choice = suitable[0];
+
+        // Every bay as full as the site has room for: one flight does what took several.
+        int loads = Mathf.Max(1, Mathf.FloorToInt((requestedSupply + 0.01f) / choice.TotalCapacity));
+        WeaponMount firstMount = FillBay(choice.Aircraft.HardpointSets[choice.FirstSlot.HardpointIndex], choice.FirstMount, loads);
         Loadout loadout = CreateEmptyLoadout(choice.Aircraft.HardpointSets.Length);
         PlaceCargoAndClearNonCargo(
             loadout,
             choice.Aircraft.HardpointSets,
             choice.FirstSlot.HardpointIndex,
-            choice.FirstMount);
+            firstMount);
         if (choice.SecondSlot != null && choice.SecondMount != null)
         {
             PlaceCargoAndClearNonCargo(
                 loadout,
                 choice.Aircraft.HardpointSets,
                 choice.SecondSlot.HardpointIndex,
-                choice.SecondMount);
+                FillBay(choice.Aircraft.HardpointSets[choice.SecondSlot.HardpointIndex], choice.SecondMount, loads));
         }
 
-        string cargoLabel = GetCargoLabel(choice.FirstMount, string.Empty);
+        string cargoLabel = GetCargoLabel(firstMount, string.Empty);
         CommanderPlugin.Log.LogInfo(
             $"SAM supply loadout selected: aircraft={choice.Aircraft.Label}, cargo={choice.CargoCount}, "
-            + $"capacity={choice.TotalCapacity:0}, freeAtRequest={requestedSupply:0}, "
+            + $"capacity={choice.TotalCapacity:0} up to {loads} times, freeAtRequest={requestedSupply:0}, "
             + $"singleSlotAircraft={choice.SupportedSlotCount == 1}.");
         SpawnCargoRun(
             choice.Aircraft,
             loadout,
-            choice.CargoCount > 1 ? $"{choice.CargoCount}x {cargoLabel}" : cargoLabel,
+            choice.CargoCount > 1 ? $"{cargoLabel} in {choice.CargoCount} bays" : cargoLabel,
             choice.Airbase,
             useHighTerrainClearance: true,
             terrainClearanceMeters: 100f,
