@@ -337,6 +337,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
             && PilotField?.GetValue(state) is Pilot pilot)
         {
             CloseCargoDoors(mission);
+            LogRotaryFinish(aircraft, mission);
             pilot.SwitchState(mission.Airdrop ? pilot.AIHeloCombatState : pilot.AIHeloTakeoffState);
         }
 

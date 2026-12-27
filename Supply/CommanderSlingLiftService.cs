@@ -169,9 +169,12 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
     /// <summary>Inside this it holds position over the point instead of holding a speed.</summary>
     private const float PositionHoldMeters = 40f;
 
-    /// <summary>A drop needs this much level ground round it, free of anything up to
-    /// <see cref="DropClearHeight"/>.</summary>
-    private const float DropClearRadius = 6f;
+    /// <summary>A drop needs this much level ground round it.</summary>
+    private const float DropLevelRadius = 6f;
+
+    /// <summary>And this much free of anything up to <see cref="DropClearHeight"/>: half a truck's length
+    /// plus a few metres of swing.</summary>
+    private const float DropClearRadius = 9f;
 
     private const float DropClearHeight = 30f;
 
@@ -988,6 +991,30 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
     }
 
     /// <summary>
+    /// The spot was picked when the lift was ordered, minutes ago, and a blueprint or a parked vehicle
+    /// may stand on it by now. Moves the LZ to the next free one then; true when it moved.
+    /// </summary>
+    private static bool MoveBlockedDrop(SlingJob job)
+    {
+        if (IsFreeOfObstacles(job.Drop, job.Load, job.Helo))
+        {
+            return false;
+        }
+
+        GlobalPosition free = FindClearDrop(job.Drop, job.Load);
+        if (HorizontalDistance(free, job.Drop) < 1f)
+        {
+            return false;
+        }
+
+        CommanderPlugin.Log.LogInfo($"Sling lift: {CommanderGameAccess.GetUnitLabel(job.Helo)}'s LZ is taken by now; "
+            + $"it sets the load down {HorizontalDistance(free, job.Drop):0} m beside it.");
+        job.Drop = free;
+        ResetProgress(job);
+        return true;
+    }
+
+    /// <summary>
     /// <c>GroundVehicle.CheckAirdrop</c> opens a cargo parachute half a second after any vehicle spawns
     /// with nothing 10 m under it, which includes every load spawned on a hook; the canopy locks its
     /// wheels. Destroying the system is the game's own landing path (its OnDestroy unlocks them).
@@ -1086,13 +1113,13 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
                     centre.x + (Mathf.Cos(angle) * radius),
                     centre.y,
                     centre.z + (Mathf.Sin(angle) * radius)));
-                float drop = CommanderSupplyHeliService.GetFootprintDrop(spot, DropClearRadius);
-                if (drop >= leastDrop || CommanderGameAccess.IsBelowSeaLevel(spot) || !IsFreeOfObstacles(spot, load))
+                float drop = CommanderSupplyHeliService.GetFootprintDrop(spot, DropLevelRadius);
+                if (drop >= leastDrop || CommanderGameAccess.IsBelowSeaLevel(spot) || !IsFreeOfObstacles(spot, load, helo: null))
                 {
                     continue;
                 }
 
-                if (CommanderSupplyHeliService.IsFootprintLevel(spot, DropClearRadius))
+                if (CommanderSupplyHeliService.IsFootprintLevel(spot, DropLevelRadius))
                 {
                     return spot;
                 }
@@ -1105,7 +1132,7 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
         return flattest;
     }
 
-    private static bool IsFreeOfObstacles(GlobalPosition spot, Unit? load)
+    private static bool IsFreeOfObstacles(GlobalPosition spot, Unit? load, Aircraft? helo)
     {
         // From just above the ground up, so the ground itself does not count.
         Vector3 ground = spot.ToLocalPosition();
@@ -1118,7 +1145,8 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
             QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
-            if (load == null || !DropHits[i].transform.IsChildOf(load.transform))
+            Transform hit = DropHits[i].transform;
+            if ((load == null || !hit.IsChildOf(load.transform)) && (helo == null || !hit.IsChildOf(helo.transform)))
             {
                 return false;
             }
@@ -1547,7 +1575,7 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
             job.RaisingSince = -1f;
         }
 
-        if (IsLowering(job))
+        if (IsLowering(job) && (job.Lowering || !MoveBlockedDrop(job)))
         {
             // Straight down from wherever it arrived, which the obstacle scan may have made high.
             if (!job.Lowering)

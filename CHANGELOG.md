@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Theater Command 0.35.8
+
+- A helicopter with a slung load looks at its spot again when it gets there. If a building site or a vehicle has taken it by then, it sets the load down on the next free ground instead of hanging over it and letting go.
+- Slung loads keep 9 m clear of buildings and vehicles instead of 6 m, so a swinging truck no longer comes down on a roof.
+- A helicopter that lands with cargo settles over its spot first and then sinks at 2 m/s. It used to start down while still moving, at the speed where rotors lose their lift.
+- The log now says when a helicopter finished its cargo run and how fast it touched down.
+
 ## Theater Command 0.35.7
 
 - AI commanders and the assist stop adding gold mines and other income once they hold five minutes of income and at least $5b. That money goes into supply, factories, the dock and stronger units. A lost income building is still replaced.
