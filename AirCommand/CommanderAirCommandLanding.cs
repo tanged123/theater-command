@@ -1007,7 +1007,7 @@ internal sealed partial class CommanderAirCommandService
             Vector2 offset = UnityEngine.Random.insideUnitCircle * reach;
             spot = new GlobalPosition(center.x + offset.x, center.y, center.z + offset.y);
             if (!IsNearOtherCapturePad(spot)
-                && CommanderLandingGround.Judge(aircraft, ref spot) == CommanderLandingGround.Problem.None)
+                && CommanderLandingGround.Judge(aircraft.maxRadius, aircraft, ref spot) == CommanderLandingGround.Problem.None)
             {
                 return true;
             }
