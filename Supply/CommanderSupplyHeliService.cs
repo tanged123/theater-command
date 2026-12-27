@@ -682,7 +682,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
         for (int i = 0; i < definitions.Length; i++)
         {
             AircraftDefinition definition = definitions[i];
-            if (!seenDefinitions.Add(definition))
+            if (!seenDefinitions.Add(definition) || definition.NotAllowed(false))
             {
                 continue;
             }

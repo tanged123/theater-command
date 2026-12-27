@@ -206,7 +206,7 @@ internal static class CommanderSettings
     internal static bool AssistOn { get => Get("Assist", "On", false); set => Set("Assist", "On", value); }
 
     /// <summary>The areas the assist may run, as <c>CommanderAssist.Area</c> flags. All of them at first.</summary>
-    internal static int AssistAreas { get => Get("Assist", "Areas", 63) & 63; set => Set("Assist", "Areas", value); }
+    internal static int AssistAreas { get => Get("Assist", "Areas", 127) & 127; set => Set("Assist", "Areas", value); }
 
     /// <summary>How much of the income the assist never spends, in percent.</summary>
     internal static int AssistKeptPercent { get => Mathf.Clamp(Get("Assist", "KeptPercent", 25), 0, 100); set => Set("Assist", "KeptPercent", value); }

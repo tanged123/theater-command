@@ -322,6 +322,19 @@ internal sealed partial class CommanderEconomyService
         CommanderNetwork.Forward("hired.focus", CommanderNetwork.Key(airbase), CommanderNetwork.Num(hired.Focus));
     }
 
+    internal bool IsHiredUnit(PersistentID id)
+    {
+        foreach (HiredCommander other in hiredCommanders.Values)
+        {
+            if (other.Units.Contains(id))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>A hired commander's economy review: the AI faction's own, run inside its turn.</summary>
     internal void ReviewHiredEconomy(FactionHQ hq)
     {
@@ -558,19 +571,6 @@ internal sealed partial class CommanderEconomyService
         {
             CommanderPlugin.Log.LogInfo($"Base commander at {CommanderCaptureService.GetAirbaseLabel(airbase)} takes over {hired.Units.Count} vehicles.");
         }
-    }
-
-    private bool IsHiredUnit(PersistentID id)
-    {
-        foreach (HiredCommander other in hiredCommanders.Values)
-        {
-            if (other.Units.Contains(id))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /// <summary>A guest's BASE COMMANDERS window: its clicks are carried out here, its rows copied back.</summary>

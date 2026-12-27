@@ -375,8 +375,12 @@ internal sealed partial class CommanderAirCommandUi
     private void DrawLaunch(Rect rect, bool oldEnabled)
     {
         // The number being decided on stands beside the button that spends it.
-        float cost = service.SelectedLaunchCost * service.LaunchCount;
-        GUI.Label(new Rect(rect.x, rect.y, rect.width - 196f, rect.height), new GUIContent(cost <= 0f ? "Free" : CommanderEconomyService.FundsLabel(cost), service.GetLaunchCostLabel()), CommanderUiTheme.Figure);
+        float supply = service.GetMissingSupplyCost();
+        float cost = (service.SelectedLaunchCost * service.LaunchCount) + supply;
+        string breakdown = supply > 0f
+            ? $"{service.GetLaunchCostLabel()}  |  plus {CommanderEconomyService.FundsLabel(supply)} for fuel and ammo the depots here lack"
+            : service.GetLaunchCostLabel();
+        GUI.Label(new Rect(rect.x, rect.y, rect.width - 196f, rect.height), new GUIContent(cost <= 0f ? "Free" : CommanderEconomyService.FundsLabel(cost), breakdown), CommanderUiTheme.Figure);
         bool choosing = service.AwaitingAreaSelection;
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
         if (!choosing && service.SelectedOption is { } locked && CommanderEconomyService.IsResearchLocked(hq, locked.Definition))

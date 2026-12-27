@@ -871,6 +871,15 @@ internal sealed partial class CommanderEconomyService
         return hq != null && Instance != null && Instance.research.TryGetValue(hq, out ResearchState state) ? state.Points : 0f;
     }
 
+    /// <summary>The assist fills the queue only once the player has left it empty, and never touches what is in it.</summary>
+    internal void ReviewAssistResearch(FactionHQ hq)
+    {
+        if (ResearchEnabled && CountResearchLabs(hq) > 0 && GetResearchState(hq).Projects.Count == 0)
+        {
+            PickAiResearch(hq);
+        }
+    }
+
     /// <summary>Points a second <paramref name="hq"/>'s labs make, and the most the pool pours into research.</summary>
     internal static void GetResearchRates(FactionHQ? hq, out float made, out float flow)
     {
@@ -1626,7 +1635,7 @@ internal sealed partial class CommanderEconomyService
         anchor = default;
 
         // A hired base commander does no research: research is the player's call.
-        if (!ResearchEnabled || CommanderBaseScope.Active)
+        if (!ResearchEnabled || (CommanderBaseScope.Active && !CommanderBaseScope.WholeSide))
         {
             return 0f;
         }

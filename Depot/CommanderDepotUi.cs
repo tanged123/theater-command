@@ -374,13 +374,17 @@ internal sealed class CommanderDepotUi
         y = CommanderShopDetail.DrawFact(rect, y, "Needs", CommanderShopDetail.NeedsOf(definition));
         y = CommanderShopDetail.DrawFact(rect, y, "You have", DescribeOwned(definition, held));
         y = CommanderShopDetail.DrawFact(rect, y, "Build time", CommanderBuildTimes.Format(held > 0 ? 0f : CommanderBuildTimes.For(definition, hq)));
+        float supply = 0f;
         if (CommanderFeatureGate.AdvancedFeaturesEnabled)
         {
-            y = CommanderShopDetail.DrawFact(
-                rect,
-                y,
-                "Takes",
-                $"{CommanderSupplyStoreService.GetSpawnFuelKg(definition, hq):0} kg fuel, {CommanderSupplyStoreService.GetSpawnAmmoKg(definition, hq):0} kg ammo");
+            // What the depots around lack comes with the unit, at its price.
+            if (spawnService.SelectedDepot?.attachedUnit is Unit depot && CommanderSupplyStoreService.Instance is { } stores)
+            {
+                stores.TryGetMissingCost(hq, depot.GlobalPosition(), definition, howMany, out supply, out _);
+            }
+
+            string takes = $"{CommanderSupplyStoreService.GetSpawnFuelKg(definition, hq):0} kg fuel, {CommanderSupplyStoreService.GetSpawnAmmoKg(definition, hq):0} kg ammo";
+            y = CommanderShopDetail.DrawFact(rect, y, "Takes", supply > 0f ? $"{takes}. The depots are short: {CommanderEconomyService.FundsLabel(supply)} more" : takes);
         }
 
         int warheads = CommanderFactionVehicleService.GetWarheadCost(definition);
@@ -403,7 +407,7 @@ internal sealed class CommanderDepotUi
         CommanderUiTheme.FitLineLabel(new Rect(rect.x, y + 40f, rect.width, 22f), note, reason != null ? CommanderUiTheme.WarningLabel : CommanderUiTheme.MutedLabel);
         y += 68f;
         string price = draft ? $"{held} left"
-            : CommanderEconomyService.FundsLabel(CommanderFactionVehicleService.GetPurchaseCost(definition) * Mathf.Max(0, howMany - held));
+            : CommanderEconomyService.FundsLabel((CommanderFactionVehicleService.GetPurchaseCost(definition) * Mathf.Max(0, howMany - held)) + supply);
         GUI.Label(new Rect(rect.x, y, rect.width * 0.5f, 40f), price, CommanderUiTheme.Figure);
         if (research)
         {

@@ -1249,9 +1249,9 @@ internal sealed partial class CommanderAirCommandService
         if (airbase != null && hq != null && stores != null)
         {
             Transform field = airbase.Airbase.center != null ? airbase.Airbase.center : airbase.Airbase.transform;
-            if (!stores.CanCoverSpawnSupply(hq, field.GlobalPosition(), option.Definition, out string why))
+            if (!stores.TryGetMissingCost(hq, field.GlobalPosition(), option.Definition, 1, out _, out string why))
             {
-                return $"The launch will be refused: {why}. Select a supply depot near {airbase.Label} and BUY fuel and ammo.";
+                return $"The launch will be refused: {why}. It needs a supply depot near {airbase.Label} with room for more.";
             }
         }
 

@@ -229,6 +229,7 @@ internal sealed partial class CommanderEnemyCommanderService
     private void NoteVehiclePurchase(FactionHQ hq, VehicleDefinition definition)
     {
         NoteOwned(definition);
+        NoteAssistBought(definition);
         if (!recentVehicles.TryGetValue(hq, out Queue<VehicleDefinition> bought))
         {
             bought = new Queue<VehicleDefinition>();

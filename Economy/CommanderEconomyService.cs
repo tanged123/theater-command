@@ -1993,6 +1993,7 @@ internal sealed partial class CommanderEconomyService
             {
                 PayIncome();
                 PayHiredCommanders();
+                CommanderAssist.Pay(Mathf.Max(0f, FriendlyNetIncomePerMinute) * IncomeIntervalSeconds / 60f);
             }
 
             PayDefenceUpkeep();
@@ -2020,6 +2021,7 @@ internal sealed partial class CommanderEconomyService
         }
 
         TickHiredCommanders();
+        CommanderEnemyCommanderService.Instance?.TickAssist();
         TickConstruction();
     }
 }

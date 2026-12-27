@@ -1039,6 +1039,36 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         return orders.TryGetValue(unit, out UnitOrder order) ? order : null;
     }
 
+    /// <summary>The player decided where this unit is: it has an order, was stopped, or holds its position.</summary>
+    internal bool IsPlayerHeld(Unit unit)
+    {
+        return orders.ContainsKey(unit) || stoppedUnits.Contains(unit) || GetStance(unit) == CommanderStance.HoldPosition;
+    }
+
+    internal bool IsSelected(Unit unit)
+    {
+        return selectionService.IsSelected(unit);
+    }
+
+    /// <summary>Ends the player's order for a unit, a stop and a hold included, and leaves it where it is.</summary>
+    internal void Release(Unit unit)
+    {
+        orders.Remove(unit);
+        stoppedUnits.Remove(unit);
+        playerDestinations.Remove(unit);
+        if (GetStance(unit) == CommanderStance.HoldPosition)
+        {
+            stances.Remove(unit);
+        }
+
+        if (unit is not Aircraft)
+        {
+            CommanderGameAccess.SetUnitHoldPosition(unit, false);
+        }
+
+        RefreshOrderFlags();
+    }
+
     internal void ClearOrder(Unit unit)
     {
         if (orders.Remove(unit))
@@ -1493,6 +1523,8 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         {
             return;
         }
+
+        CommanderAssist.Claim(aircraft);
 
         // A rescue helicopter sent at a downed pilot, any side, goes for that one and stays on duty.
         // Any other order is the end of the duty.

@@ -653,7 +653,7 @@ internal sealed partial class CommanderEconomyService
     /// its reach: something other than the player (a rally point) re-routed it.</summary>
     private static bool IsSteeredOffSite(ConstructionSite site, Unit builder, float reach)
     {
-        return !CommanderEnemyCommanderService.IsAiFaction(site.Hq, CommanderGameAccess.GetLocalHq())
+        return !IsRunByAi(site.Hq)
             && CommanderSlingLiftService.Instance?.IsLoadOfAnyLift(builder) != true
             && CommanderGameAccess.TryGetCurrentCommandPosition(builder, out GlobalPosition going)
             && FastMath.OutOfRange(going, site.Site, reach);
@@ -734,6 +734,19 @@ internal sealed partial class CommanderEconomyService
         return false;
     }
 
+    /// <summary>An AI commander sends this side's builders: the other side's, or the player's own with the assist.</summary>
+    private static bool IsRunByAi(FactionHQ hq)
+    {
+        return CommanderEnemyCommanderService.IsAiFaction(hq, CommanderGameAccess.GetLocalHq())
+            || (CommanderAssist.May(CommanderAssist.Area.Building) && CommanderAssist.Runs(hq));
+    }
+
+    /// <summary>An AI commander placed and paid for this blueprint, so it may add a builder or give it up.</summary>
+    private static bool IsAiSite(ConstructionSite site)
+    {
+        return site.ByAssist || CommanderEnemyCommanderService.IsAiFaction(site.Hq, CommanderGameAccess.GetLocalHq());
+    }
+
     private static void SendBuilder(ConstructionSite site, Unit builder)
     {
         Vector3 from = builder.GlobalPosition() - site.Site;
@@ -748,7 +761,7 @@ internal sealed partial class CommanderEconomyService
         if (builder is GroundVehicle vehicle)
         {
             CommanderRepairService.KeepAtCommandedDestination(vehicle);
-            if (CommanderEnemyCommanderService.IsAiFaction(site.Hq, CommanderGameAccess.GetLocalHq()))
+            if (IsRunByAi(site.Hq))
             {
                 if (from.sqrMagnitude <= AiBuilderOffRoadMeters * AiBuilderOffRoadMeters)
                 {
@@ -956,9 +969,15 @@ internal sealed partial class CommanderEconomyService
             Rotation = rotation,
             QueuedAt = Time.time,
             BuildSeconds = GetBuildSeconds(definition),
+            ByAssist = CommanderBaseScope.WholeSide,
         };
         constructionSites.Add(site);
         AddBlocker(site);
+        if (site.ByAssist)
+        {
+            CommanderAssist.LastBuilt = label;
+        }
+
         CommanderPlugin.Log.LogInfo(
             $"Enemy commander ({hq.faction.name}) placed a blueprint for a {label}; its builders put it up.");
         return true;
@@ -1013,11 +1032,16 @@ internal sealed partial class CommanderEconomyService
             if (site.Progress < 1f)
             {
                 if (Time.time - site.QueuedAt > (IsBuilderInTheAir(site) ? 2f : 1f) * (EnemyBlueprintTimeoutSeconds + site.BuildSeconds)
-                    && CommanderEnemyCommanderService.IsAiFaction(site.Hq, CommanderGameAccess.GetLocalHq()))
+                    && IsAiSite(site))
                 {
                     constructionSites.RemoveAt(i);
                     RemoveBlocker(site);
                     site.Hq.AddFunds(site.Cost);
+                    if (site.ByAssist && CommanderAssist.Commander != null)
+                    {
+                        CommanderAssist.Commander.Budget += site.Cost;
+                    }
+
                     CommanderPlugin.Log.LogInfo(
                         $"Enemy commander ({site.Hq.faction.name}) gave up on its {site.Label} blueprint after "
                             + $"{Time.time - site.QueuedAt:0} s at {site.Progress:P0}: {DescribeStall(site)}. Refunded.");
@@ -1165,7 +1189,7 @@ internal sealed partial class CommanderEconomyService
 
             // One builder per blueprint; each unmanned blueprint (oldest first) takes the nearest free
             // builder. AI builders have no range limit; the player's only take sites near their standby post.
-            bool ai = CommanderEnemyCommanderService.IsAiFaction(hq, CommanderGameAccess.GetLocalHq());
+            bool ai = IsRunByAi(hq);
             CollectIdleBuilders(hq, idleBuilderScratch);
             if (ai)
             {
@@ -1240,7 +1264,11 @@ internal sealed partial class CommanderEconomyService
 
                 if (local && nearest < 0)
                 {
-                    TrySpawnLocalBuilder(site);
+                    if (IsAiSite(site))
+                    {
+                        TrySpawnLocalBuilder(site);
+                    }
+
                     continue;
                 }
 
@@ -1319,6 +1347,11 @@ internal sealed partial class CommanderEconomyService
         }
 
         site.NextBuilderSpawnAt = Time.time + LocalBuilderSpawnSeconds;
+        if (site.ByAssist && CommanderAssist.Commander != null)
+        {
+            CommanderAssist.Commander.Budget -= cost;
+        }
+
         CommanderPlugin.Log.LogInfo(
             $"Enemy commander ({hq.faction.name}) rolled out a builder at {depot.name} for its {site.Label} blueprint for {cost:0}.");
         return true;
@@ -1330,7 +1363,7 @@ internal sealed partial class CommanderEconomyService
     /// </summary>
     private bool IsStuckAiBuilder(ConstructionSite site, Unit builder)
     {
-        if (!CommanderEnemyCommanderService.IsAiFaction(site.Hq, CommanderGameAccess.GetLocalHq()))
+        if (!IsRunByAi(site.Hq))
         {
             return false;
         }
@@ -1616,6 +1649,9 @@ internal sealed partial class CommanderEconomyService
 
         /// <summary><c>Time.time</c> when it was paid for.</summary>
         internal float QueuedAt { get; set; }
+
+        /// <summary>Placed by the assist, not by the player whose side it is on.</summary>
+        internal bool ByAssist { get; set; }
 
         internal List<Unit> Builders { get; } = new();
 

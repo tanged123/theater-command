@@ -2246,7 +2246,8 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
                 || (entry.Value.Owner != null && !ReferenceEquals(airbase.CurrentHQ, entry.Value.Owner))
                 || (!CommanderEnemyCommanderService.LocalSideRotates
                     && ReferenceEquals(airbase.CurrentHQ, localHq)
-                    && !CommanderBaseScope.IsHiredBase(airbase)))
+                    && !CommanderBaseScope.IsHiredBase(airbase)
+                    && !(CommanderAssist.Runs(localHq) && CommanderAssist.May(CommanderAssist.Area.Ground))))
             {
                 staleDrives.Add(entry.Key);
             }

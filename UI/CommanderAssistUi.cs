@@ -28,6 +28,7 @@ internal sealed class CommanderAssistUi
     internal static CommanderAssist.Area[] Areas { get; } =
     {
         CommanderAssist.Area.Buying,
+        CommanderAssist.Area.Supplies,
         CommanderAssist.Area.Building,
         CommanderAssist.Area.Research,
         CommanderAssist.Area.Ground,

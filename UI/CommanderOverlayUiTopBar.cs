@@ -39,7 +39,7 @@ internal sealed partial class CommanderOverlayUi
     private static bool CanSetSpeed => !CommanderNetwork.IsGuest && !CommanderNetwork.HostHasGuests;
 
     /// <summary>The room the assist's switch takes: none where nothing is bought or built, nor in a draft.</summary>
-    private static float AssistWidth => CommanderFeatureGate.AdvancedFeaturesEnabled && !CommanderDraftService.IsDraftMission ? CommanderAssistUi.BarWidth + 12f : 0f;
+    private static float AssistWidth => CommanderFeatureGate.AdvancedFeaturesEnabled && !CommanderDraftService.IsDraftMission && !CommanderNetwork.IsGuest ? CommanderAssistUi.BarWidth + 12f : 0f;
 
     /// <summary>The placement or map instruction under the bar, empty when nothing is armed.</summary>
     private string PlacementHint => supplyHeliService.AwaitingTargetSelection

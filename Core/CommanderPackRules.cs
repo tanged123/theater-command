@@ -230,7 +230,9 @@ internal static class CommanderPackRules
     /// <summary>True when an AI commander of this side may fly the aircraft at all, as far as its research goes.</summary>
     internal static bool MayFly(AircraftDefinition definition, FactionHQ hq)
     {
-        return (UseOf(definition) != AirUse.AceOnly
+        // Aircraft the pack hides from the hangar stay out of a commander's roster too.
+        return !definition.NotAllowed(false)
+            && (UseOf(definition) != AirUse.AceOnly
                 || (IsSuperplane(definition) && CommanderEconomyService.HasTech(hq, CommanderTech.SuperweaponProgramme)))
             && (IsVanilla(definition) || isSideAllowed == null || isSideAllowed(definition, hq));
     }

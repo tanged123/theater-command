@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Theater Command 0.26.0
+
+- New: ASSIST in the top bar. Your own side's AI commander works beside you: it buys, restocks depots, builds, researches, and leads ground, air and sea units. Each of these can be switched off with the + beside it. It starts off.
+- The assist leaves alone what you do: units you order, stop, launch or buy are yours until their order has been done for two minutes or you press GIVE TO ASSIST. It doesn't scrap or move your buildings, adds research only while your queue is empty, never uses nuclear weapons, and spends only its share of the income (you keep 25%, or what you set).
+- An empty depot no longer stops a purchase. A vehicle or aircraft buys the fuel and ammo the depots around it lack, for exactly the missing amount, and Buy shows it in the price.
+- Aircraft and vehicles the pack hides from the hangar are not for sale and stay out of the AI's roster.
+
 ## Theater Command 0.25.0
 
 - With a NOWT that has it, the units you select stand in the same bar as a unit you spectate, with their orders in it. Without it, this mod's own panel stays.
