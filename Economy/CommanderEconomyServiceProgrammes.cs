@@ -21,6 +21,9 @@ internal sealed partial class CommanderEconomyService
     /// <summary>How long an AI commander that found nothing worth researching waits before it looks again.</summary>
     private const float AiPickSeconds = 15f;
 
+    /// <summary>How long the assist leaves the choice to a player who has just taken something off the queue.</summary>
+    private const float PlayerPickSeconds = 60f;
+
     /// <summary>A standing launcher worth less than this in the game is a light one that needs no programme.</summary>
     private const float StandingSamPrice = 5f;
     private const float StandingLongRangeSamPrice = 14f;
@@ -501,6 +504,7 @@ internal sealed partial class CommanderEconomyService
 
         state.Queue.Clear();
         state.Queue.AddRange(kept);
+        state.NextPickAt = Time.time + PlayerPickSeconds;
         StatusText = $"{CommanderProgrammes.Of(programme).Name} cancelled. What is done of it stays done.";
     }
 

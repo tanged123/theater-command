@@ -938,7 +938,8 @@ internal sealed partial class CommanderEconomyService
         return null;
     }
 
-    /// <summary>The assist fills the queue only once the player has left it empty, and never touches what is in it.</summary>
+    /// <summary>The assist fills the queue of upgrades only once the player has left it empty, and never touches what is in it.
+    /// Its next programme it picks in <see cref="TickResearch"/>, like an AI commander.</summary>
     internal void ReviewAssistResearch(FactionHQ hq)
     {
         if (!ResearchEnabled)
@@ -950,8 +951,6 @@ internal sealed partial class CommanderEconomyService
         {
             PickAiResearch(hq);
         }
-
-        PickAiProgramme(hq);
     }
 
     /// <summary>The RESEARCH button: queues it, and whatever it needs first, here or on the host.</summary>
@@ -1325,7 +1324,7 @@ internal sealed partial class CommanderEconomyService
 
             int labs = CountResearchLabs(hq);
             bool ai = aiResearch && CommanderEnemyCommanderService.IsAiFaction(hq, localHq);
-            if (ai)
+            if (ai || (aiResearch && CommanderAssist.Runs(hq) && CommanderAssist.May(CommanderAssist.Area.Research)))
             {
                 PickAiProgramme(hq);
             }
