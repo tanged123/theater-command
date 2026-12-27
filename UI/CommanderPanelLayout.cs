@@ -9,9 +9,6 @@ namespace GroundControlRts;
 /// </summary>
 internal static class CommanderPanelLayout
 {
-    /// <summary>From this width on (at a height of 1080) a screen counts as ultrawide.</summary>
-    private const float WideScreen = 2200f;
-
     /// <summary>The gap between a panel and the screen's edge, a strip or another panel.</summary>
     internal const float Margin = 12f;
 
@@ -21,11 +18,14 @@ internal static class CommanderPanelLayout
     /// <summary>A side panel grows with its content up to here, and its list scrolls from there on.</summary>
     internal const float MostSideHeight = 560f;
 
-    /// <summary>How wide the map and the alerts under it are: less where the screen isn't an ultrawide one.</summary>
-    internal static float RightColumnWidth => CommanderUiScale.Width >= WideScreen ? 320f : 288f;
-
     /// <summary>The first row a panel may use, under the top strip.</summary>
     internal const float Top = TopStripHeight + Margin;
+
+    /// <summary>From this width on (at a height of 1080) a screen counts as ultrawide.</summary>
+    private const float WideScreen = 2200f;
+
+    /// <summary>How wide the map and the alerts under it are: less where the screen isn't an ultrawide one.</summary>
+    internal static float RightColumnWidth => CommanderUiScale.Width >= WideScreen ? 320f : 288f;
 
     /// <summary>The last row a panel may use, above the bottom strip.</summary>
     internal static float Bottom => CommanderUiScale.Height - BottomStripHeight - Margin;

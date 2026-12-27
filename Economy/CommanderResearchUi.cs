@@ -480,7 +480,7 @@ internal sealed class CommanderResearchUi
             const float priorityWidth = 66f;
             const float cancelWidth = 24f;
             float textWidth = row.width - cancelWidth - 12f;
-            if (CommanderUiTheme.Press(new Rect(row.x, row.y, textWidth, 24f), new GUIContent(string.Empty, $"{progress * 100f:0}%, {TimeLeftLabel(hq, tech, progress, rate).ToLowerInvariant()}. Click to show it in the tree."), GUIStyle.none))
+            if (CommanderUiTheme.Press(new Rect(row.x, row.y, textWidth, 24f), new GUIContent(string.Empty, $"{progress * 100f:0}%   {TimeLeftLabel(hq, tech, progress, rate)}. Click to show it in the tree."), GUIStyle.none))
             {
                 selected = tech;
                 branch = CommanderEconomyService.GetTechBranch(tech);

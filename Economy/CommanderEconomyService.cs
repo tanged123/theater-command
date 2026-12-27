@@ -2001,7 +2001,7 @@ internal sealed partial class CommanderEconomyService
                 CommanderAssist.Pay(Mathf.Max(0f, FriendlyNetIncomePerMinute) * IncomeIntervalSeconds / 60f);
             }
 
-            PayDefenceUpkeep();
+            PayUpkeep();
         }
 
         TickResearch();

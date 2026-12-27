@@ -261,9 +261,9 @@ internal static class CommanderSettings
     // KillFundsBonus (new key so existing configs pick up the new default).
     internal static float KillValueShare { get => Get("Economy", "KillValueShare", 0.25f); set => Set("Economy", "KillValueShare", value); }
 
-    // Share of an armed building's or air-defence vehicle's price its owner pays every minute to
-    // hold it, on the mod's own missions. Defence costs money to hold, attack does not.
-    internal static float DefenceUpkeepPercentPerMinute { get => Get("Economy", "DefenceUpkeepPercentPerMinute", 1f); set => Set("Economy", "DefenceUpkeepPercentPerMinute", value); }
+    // Share of the price of everything armed that its owner pays every minute to hold it, on the
+    // mod's own missions. New key: the old one charged only air defence and artillery, at 1%.
+    internal static float UpkeepPercentPerMinute { get => Get("Economy", "UpkeepPercentPerMinute", 0.5f); set => Set("Economy", "UpkeepPercentPerMinute", value); }
 
     internal static float RepairCrewCost { get => Get("Economy", "RepairCrewCost", 150f); set => Set("Economy", "RepairCrewCost", value); }
 
@@ -552,7 +552,7 @@ internal static class CommanderSettings
         _ = FactoryProductionSeconds;
         _ = WarheadProductionSeconds;
         _ = BuildingCostMultiplier;
-        _ = DefenceUpkeepPercentPerMinute;
+        _ = UpkeepPercentPerMinute;
         _ = RepairCrewCost;
         _ = RepairSeconds;
         _ = ConstructionSeconds;

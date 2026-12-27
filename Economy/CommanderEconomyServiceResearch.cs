@@ -314,7 +314,7 @@ internal sealed partial class CommanderEconomyService
         new("Gun Camera Bounties", "Kills made by your aircraft pay {0}% more kill reward per level.", 0.33f, 2, 3, 3, (int)CommanderTech.AirframeContracts),
         new("Refinery Optimisation", "Income buildings pay {0}% more per level.", 0.05f, 3, 1, 3, (int)CommanderTech.QuartermasterLedgers),
         new("Fuel Efficiency", "Fuel bought for your bases costs {0}% less per level.", -0.13f, 3, 2, 3, (int)CommanderTech.RefineryOptimisation),
-        new("Lean Upkeep", "Defence upkeep is {0}% lower per level.", -0.13f, 3, 3, 3, (int)CommanderTech.FuelEfficiency),
+        new("Lean Upkeep", "Upkeep is {0}% lower per level.", -0.13f, 3, 3, 3, (int)CommanderTech.FuelEfficiency),
         new("Enrichment Programme", "Starts the nuclear programme. The enrichment plant follows with Tactical Clearance.", 0f, 5, 1, 1, (int)CommanderTech.CivilDefence),
         new("Tactical Clearance", "Clears your side for tactical nuclear weapons and unlocks the nuclear enrichment plant.", 0f, 5, 2, 1, (int)CommanderTech.EnrichmentProgramme),
         new("Strategic Clearance", "Clears your side for strategic nuclear weapons.", 0f, 5, 3, 1, (int)CommanderTech.TacticalClearance),
@@ -419,13 +419,13 @@ internal sealed partial class CommanderEconomyService
 
         // ECONOMY doctrines.
         new("War Economy", "Income buildings pay 10% more and new buildings cost 10% less.", 0f, 3, 4, 1, (int)CommanderTech.RefineryOptimisation, TechKind.Doctrine),
-        new("Logistics", "Defence upkeep is 15% lower and fuel 15% cheaper.", 0f, 3, 4, 1, (int)CommanderTech.FuelEfficiency, TechKind.Doctrine),
+        new("Logistics", "Upkeep is 15% lower and fuel 15% cheaper.", 0f, 3, 4, 1, (int)CommanderTech.FuelEfficiency, TechKind.Doctrine),
         new("Industrial Science", "Research flows 25% faster into the queue and every tech takes 10% fewer points.", 0f, 3, 4, 1, (int)CommanderTech.LabAutomation, TechKind.Doctrine),
         new("War Profiteering", "Every kill pays {0}% more kill reward per level.", 0.1f, 3, 4, 3, (int)CommanderTech.WarEconomy),
         new("Supply Chains", "Builders and repair crews work {0}% faster per level.", 0.1f, 3, 4, 3, (int)CommanderTech.Logistics),
         new("Research Grants", "Research flows {0}% faster into the queue per level.", 0.15f, 3, 4, 3, (int)CommanderTech.IndustrialScience),
         new("War Bonds Drive", "Ability: pays three minutes of your income at once. Ready every 8 minutes.", 0f, 3, 5, 1, (int)CommanderTech.WarProfiteering, TechKind.Ability),
-        new("Strategic Reserves", "Defence upkeep is a further 30% lower, and every 5 minutes your funds earn 5% interest, at most 1,000.", 0f, 3, 5, 1, (int)CommanderTech.SupplyChains, TechKind.Capstone),
+        new("Strategic Reserves", "Upkeep is a further 30% lower, and every 5 minutes your funds earn 5% interest, at most 1,000.", 0f, 3, 5, 1, (int)CommanderTech.SupplyChains, TechKind.Capstone),
         new("Breakthrough Research", "Every 8 minutes the queued tech furthest along finishes its level at once.", 0f, 3, 5, 1, (int)CommanderTech.ResearchGrants, TechKind.Capstone),
 
         // INTEL doctrines.

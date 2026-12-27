@@ -14,20 +14,22 @@ game's own prices are the base.
 
 | Kind | Factor |
 | --- | --- |
-| Light vehicles and AFVs | 1.2 |
-| Tanks | 1.25 |
+| Light vehicles and AFVs | 2.5 |
+| Tanks | 3 |
 | Infrared SAMs | 3 |
 | Radars | 3 |
 | Guns and lasers against aircraft | 4 |
 | Artillery and missile launchers | 5, nuclear ones 12 |
 | Radar-guided SAMs | 8 |
-| Ships and submarines | 1.75 |
+| Ships and submarines | 1.25 |
 | Aircraft sent from the command view | 3 |
 | Standing guns | 4 |
 | Standing missile launchers | 4 |
-| Superweapons on the ground | 12, after the Superweapon Programme |
+| Superweapons on the ground | 6, after the Superweapon Programme |
 
 Supply trucks and the M12 Jackknife cost 20 and fire control trucks 15.
+
+Everything armed costs its side 0.5% of its price a minute to hold.
 
 A side can field 12 radar-guided SAM launchers for each base it holds, and 40 at most. The rule is the same for
 players and AI commanders.
@@ -44,8 +46,8 @@ players and AI commanders.
 | `AeroSentry SPAAG` | 32 | 3 | Gun air defence. |
 | `T9K41 Boltstrike` | 100 | 2 | Radar SAM. |
 | `MSV R9 Stratolance Launcher` | 107 | 3 | Longest-range ground missile. Needs radar trucks. |
-| `Type-12 MBT` | 14 | 2 | Main battle tank, anti-ground only. |
-| `Spearhead MBT` | 19.1 | 2 | Main battle tank. |
+| `Type-12 MBT` | 33.6 | 2 | Main battle tank, anti-ground only. |
+| `Spearhead MBT` | 45.8 | 2 | Main battle tank. |
 | `HLT Mobile Artillery` | 70 | 2 | Artillery. |
 | `MSV MLRS` | 55 | 3 | Rocket artillery. |
 | `MSV Ballistic Missile Launcher` | 79 | 2 | Fires Piledrivers, two before reloading. |
@@ -92,13 +94,13 @@ Bought in the NAVAL window. The naval dock's level decides which ships you can b
 
 | Ship | Price |
 | --- | --- |
-| `Surf Class Patrol Boat` | 45.5 |
-| `Shard Class Corvette` | 332 |
-| `Argus Class Frigate` | 1312 |
-| `Cursor Class LFD` | 1400 |
-| `Dynamo Class Destroyer` | 2362 |
-| `Annex Class Carrier` | 6125 |
-| `Hyperion Class Carrier` | 6125 |
+| `Surf Class Patrol Boat` | 32.5 |
+| `Shard Class Corvette` | 237 |
+| `Argus Class Frigate` | 937 |
+| `Cursor Class LFD` | 1000 |
+| `Dynamo Class Destroyer` | 1687 |
+| `Annex Class Carrier` | 4375 |
+| `Hyperion Class Carrier` | 4375 |
 
 ## Buildings
 
