@@ -19,6 +19,7 @@ internal static class CommanderShopDetail
     private const float GoodFrom = 0.3f;
 
     private const int MostWeapons = 4;
+    private const string NoSupply = "no supply";
     private const float CountRefreshSeconds = 0.5f;
 
     private static readonly Dictionary<UnitDefinition, int> Owned = new();
@@ -248,10 +249,33 @@ internal static class CommanderShopDetail
             : $"room for {room} more, {CommanderSupply.PointsOf(definition!)} each";
     }
 
+    /// <summary>The Supply line, on a green band, or a red one when the unit doesn't fit. Nothing where no supply limits it.</summary>
+    internal static float DrawSupply(Rect rect, float y, FactionHQ? hq, UnitDefinition? definition)
+    {
+        string room = RoomFor(hq, definition);
+        if (room.Length == 0)
+        {
+            return y;
+        }
+
+        Color band = NoRoom(hq, definition) == null ? CommanderUiTheme.Done : CommanderUiTheme.Danger;
+        Color previous = GUI.color;
+        GUI.color = new Color(band.r, band.g, band.b, 0.12f);
+        GUI.DrawTexture(new Rect(rect.x - 6f, y, rect.width + 12f, 21f), Texture2D.whiteTexture);
+        GUI.color = previous;
+        return DrawFact(rect, y, "Supply", room);
+    }
+
+    /// <summary>The note for a unit that can't be bought: what raises the supply when that is what is missing.</summary>
+    internal static string Explain(FactionHQ? hq, UnitDefinition? definition, string reason)
+    {
+        return hq != null && definition != null && reason == NoSupply ? CommanderSupplyRaise.Advice(hq, definition) : Sentence(reason);
+    }
+
     /// <summary>"no supply" when the side can't support one more of the unit, else null.</summary>
     internal static string? NoRoom(FactionHQ? hq, UnitDefinition? definition)
     {
-        return CommanderSupply.RoomFor(hq, definition) == 0 ? "no supply" : null;
+        return CommanderSupply.RoomFor(hq, definition) == 0 ? NoSupply : null;
     }
 
     /// <summary>"needs $10.5m more" when <paramref name="price"/> is over what the side has, else null.</summary>

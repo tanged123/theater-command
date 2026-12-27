@@ -314,14 +314,14 @@ internal sealed partial class CommanderEconomyUi
         }
 
         y = CommanderShopDetail.DrawFact(rect, y, "You have", CountStanding(choice) == 0 ? "none" : CountStanding(choice).ToString(System.Globalization.CultureInfo.InvariantCulture));
-        y = CommanderShopDetail.DrawFact(rect, y, "Supply", CommanderShopDetail.RoomFor(hq, choice.Definition));
+        y = CommanderShopDetail.DrawSupply(rect, y, hq, choice.Definition);
         y = CommanderShopDetail.DrawFact(rect, y, "Building it", $"{CommanderBuildTimes.Format(service.GetBuildSeconds(choice.Definition))} with one builder");
 
         string? reason = GetReason(choice, hq, price);
         bool armed = IsArmed(choice);
         int free = service.FreeBuilders.Count;
         CommanderTech? research = LockOf(choice, hq);
-        string note = research is CommanderTech missing ? CommanderResearchNeed.Describe(hq, missing) : reason != null ? CommanderShopDetail.Sentence(reason)
+        string note = research is CommanderTech missing ? CommanderResearchNeed.Describe(hq, missing) : reason != null ? CommanderShopDetail.Explain(hq, choice.Definition, reason)
             : armed ? "Click a clear spot on the ground."
             : hq != null && service.HasBlueprintWithoutBuilders(hq) ? "A blueprint waits for a builder. Buy an M12 Jackknife, or send one with a right click."
             : service.StatusText.Length > 0 ? service.StatusText
@@ -331,7 +331,11 @@ internal sealed partial class CommanderEconomyUi
         y = CommanderShopDetail.DrawNote(rect, y, note, reason != null) + 3f;
         const float buttonWidth = 160f;
         Rect button = new(rect.xMax - buttonWidth, y, buttonWidth, CommanderShopDetail.BuyRowHeight);
-        GUI.Label(new Rect(rect.x, y, button.x - rect.x - 8f, button.height), CommanderEconomyService.FundsLabel(price), CommanderUiTheme.Figure);
+        if (armed || !CommanderSupplyRaise.DrawButton(new Rect(rect.x, y, button.x - rect.x - 8f, button.height), hq, choice.Definition))
+        {
+            GUI.Label(new Rect(rect.x, y, button.x - rect.x - 8f, button.height), CommanderEconomyService.FundsLabel(price), CommanderUiTheme.Figure);
+        }
+
         if (Event.current.type == EventType.Repaint)
         {
             detailHeight = button.yMax - rect.y;
