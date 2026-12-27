@@ -9,6 +9,11 @@
 - When the unit is destroyed, goes back into its hangar or, for an enemy, gets out of sight, the sign says so and the camera stays where it was.
 - The settings FollowSmoothing and FollowLeadSeconds are gone.
 
+## Theater Command 0.26.1
+
+- Buy > Air starts with one of the hangar's ready-made loadouts, the same that NOWT's weapon picker lists, under the same name and written the same way. The task chooses which: Fight air takes Air to air, Strike takes Strike, and so on, until you pick one yourself. The mod's own role presets are left only for an aircraft without a ready-made list.
+- AI commanders take their anti-ship and radar-hunting loadouts from that list too, and build one only where it has nothing for the job.
+
 ## Theater Command 0.26.0
 
 - New: ASSIST in the top bar. Your own side's AI commander works beside you: it buys, restocks depots, builds, researches, and leads ground, air and sea units. Each of these can be switched off with the + beside it. It starts off.
