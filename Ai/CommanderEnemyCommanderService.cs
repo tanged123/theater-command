@@ -1158,12 +1158,12 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         // this the balance never reaches a factory or dock. Except while the army is short and the home
         // income stands, otherwise a small income stalls the army entirely. Never before the income, or a
         // commander with none never builds any.
-        // No attack force until a base stands near enough to use one: the money saves for buildings
+        // No attack force until a base stands near enough to use one, or money is no object: it saves for buildings
         // and flies. Only what takes neutral bases and the air defence are still bought.
         // GOD DIFFICULTY's opening holds the convoys too, and the plants it still has to build: aircraft
         // and air defence fly meanwhile, the attack column comes once the plants stand.
         bool godOpening = CommanderEconomyService.IsGodOpening(hq);
-        bool holdArmy = (duel && !CommanderCaptureService.HasForwardBase(hq)) || godOpening || CommanderBaseScope.HoldsArmy;
+        bool holdArmy = (duel && !CommanderCaptureService.CanAttack(hq)) || godOpening || CommanderBaseScope.HoldsArmy;
 
         // A short army still saves for income (a mine out of its fund, an upgrade at its price): with
         // nothing held, 45% of the balance went every review, the balance sat near one minute's
@@ -1814,7 +1814,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     private float TryBuySamLauncher(FactionHQ hq, CommanderState state, float spendable)
     {
         // The army comes before the umbrella over it.
-        if (ownedCombat < SamSiteAfterCombatVehicles && CommanderCaptureService.HasForwardBase(hq))
+        if (ownedCombat < SamSiteAfterCombatVehicles && CommanderCaptureService.CanAttack(hq))
         {
             return 0f;
         }

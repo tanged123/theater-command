@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.8.1
+
+- A commander with $10b or more raises an army and attacks from its home base. Before, it bought no tanks until it held a base within 70 km of the enemy by road, and on a big map a side with $50b waited thirteen minutes for that.
+- A factory can make every ground vehicle the depots sell, modded ones included. Before, only the vehicles in the game's own convoys.
+
 ## Theater Command 0.8.0
 
 - Helicopters carrying a vehicle on the hook set it down on level, clear ground beside a planned building. Before, they aimed for the middle of the site, where the load came to rest on the invisible box that keeps vehicles off it. It never counted as down, and the helicopter sank onto it and hung there for good.

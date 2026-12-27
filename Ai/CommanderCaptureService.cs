@@ -154,6 +154,10 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
     /// forward bases are 40-61 km from the enemy home and the two homes 99 km apart.</summary>
     private const float AttackRoadMeters = 70000f;
 
+    /// <summary>With this much in the bank a commander attacks from its home base too: ten times what the
+    /// mod's own missions start on, so there is nothing left to save for.</summary>
+    private const float AttackFromHomeFunds = 10000f;
+
     /// <summary>Road distance over straight line, about right on Team Duel's map, for a pair not searched yet.</summary>
     private const float RoadWindingEstimate = 1.4f;
 
@@ -435,6 +439,16 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
     {
         string? name = airbase?.SavedAirbase?.DisplayName;
         return string.IsNullOrEmpty(name) ? airbase?.name ?? "airbase" : name!;
+    }
+
+    /// <summary>
+    /// Whether this commander may raise an army and send it at the enemy's bases: from a forward base, or
+    /// from wherever it stands once it is rich. On a big map a side with billions waited thirteen minutes
+    /// for a forward base without buying a tank.
+    /// </summary>
+    internal static bool CanAttack(FactionHQ hq)
+    {
+        return hq.factionFunds >= AttackFromHomeFunds || HasForwardBase(hq);
     }
 
     /// <summary>
@@ -1527,7 +1541,7 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
         // held one is left to the single massed push (objective != null), so the army is never
         // spent six vehicles at a time against a guarded ring.
         bool mainEffort = objective != null;
-        bool neutralOnly = !mainEffort && (CommanderEnemyCommanderService.IsChallenging(hq) || !HasForwardBase(hq));
+        bool neutralOnly = !mainEffort && (CommanderEnemyCommanderService.IsChallenging(hq) || !CanAttack(hq));
         if (mainEffort)
         {
             if (!ReferenceEquals(drive.Target, objective))
@@ -1866,7 +1880,7 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
         bool underWay = existing != null && (existing.Launched.Count > 0 || existing.Marching.Count > 0);
         Airbase? objective = underWay && IsTakeable(existing!.Target, hq)
             ? existing.Target
-            : HasForwardBase(hq) ? FindNearestHeldBase(hq) : null;
+            : CanAttack(hq) ? FindNearestHeldBase(hq) : null;
 
         // Staged from the held base nearest the objective, so the form-up point is on the shortest road.
         Airbase? staging = null;

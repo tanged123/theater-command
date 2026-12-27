@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace GroundControlRts;
@@ -10,7 +11,8 @@ internal sealed partial class CommanderEconomyService
     private static readonly Comparer<UnitDefinition> AircraftProductOrder = Comparer<UnitDefinition>.Create(CompareAircraftProducts);
 
     /// <summary>
-    /// What a factory may make: the faction's ground roster, or with LimitToFactoryVehicles on the depot's faction list, then every aircraft the
+    /// What a factory may make: every ground vehicle the depots sell, modded ones included, except trailers,
+    /// which nothing would tow away. Then every aircraft the
     /// encyclopedia holds, modded ones included, helicopters before aeroplanes and cheapest first,
     /// then every ship the NAVAL window sells. Aircraft and ships are not filtered by faction, the
     /// same as the AIR window with no hangar picked and the NAVAL window.
@@ -26,16 +28,8 @@ internal sealed partial class CommanderEconomyService
             return;
         }
 
-        // Option on: the depot's own faction list. Off: the faction's convoy roster, as before.
-        if (CommanderSettings.LimitToFactoryVehicles)
-        {
-            CommanderGameAccess.TryGetLocalVehicleDefinitions(FactoryVehicleScratch);
-        }
-        else
-        {
-            CommanderGameAccess.CollectFactionVehicleDefinitions(FactoryVehicleScratch, hq);
-        }
-
+        CommanderGameAccess.TryGetLocalVehicleDefinitions(FactoryVehicleScratch);
+        FactoryVehicleScratch.Sort(CompareVehicleProducts);
         for (int i = 0; i < FactoryVehicleScratch.Count; i++)
         {
             VehicleDefinition definition = FactoryVehicleScratch[i];
@@ -43,6 +37,7 @@ internal sealed partial class CommanderEconomyService
                 && Encyclopedia.Lookup.TryGetValue(definition.jsonKey, out UnitDefinition listed)
                 && ReferenceEquals(listed, definition)
                 && !CommanderUnitBanService.IsBanned(definition)
+                && !CommanderGameAccess.IsTrailerVehicleDefinition(definition)
                 && CommanderFactionVehicleService.CanPurchase(definition, hq))
             {
                 into.Add(definition);
@@ -100,6 +95,21 @@ internal sealed partial class CommanderEconomyService
             ShipDefinition => "NAVAL",
             _ => "GROUND VEHICLES",
         };
+    }
+
+    /// <summary>The depot window's order: by category, then by name.</summary>
+    private static int CompareVehicleProducts(VehicleDefinition a, VehicleDefinition b)
+    {
+        int category = string.Compare(
+            CommanderGameAccess.GetVehicleCategoryLabel(a),
+            CommanderGameAccess.GetVehicleCategoryLabel(b),
+            StringComparison.OrdinalIgnoreCase);
+        return category != 0
+            ? category
+            : string.Compare(
+                CommanderGameAccess.GetVehicleLabel(a),
+                CommanderGameAccess.GetVehicleLabel(b),
+                StringComparison.OrdinalIgnoreCase);
     }
 
     private static int CompareAircraftProducts(UnitDefinition a, UnitDefinition b)
