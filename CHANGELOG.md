@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Theater Command 0.31.1
+
+- A helicopter or tiltrotor told to land takes the nearest good spot to its LZ, up to 300 m away, instead of the game's random points. The ground has to be level under the whole aircraft and free of trees, runways, blueprints, water, buildings, units and wrecks.
+- It looks at the spot again on the way in and takes another one if something stands there by then.
+- Troop landings at an airbase use the same check, so they no longer set down among trees.
+- The log says how far from its LZ it lands, and why it gave a spot up.
+
 ## Theater Command 0.31.0
 
 - Tanks, troop carriers and light vehicles cost about twice as much as before, ships and submarines about 30% less and superguns half.
