@@ -22,6 +22,12 @@ internal sealed partial class CommanderEnemyCommanderService
     /// <summary>What is left of a programme's weight while the side can't pay for a single unit of it.</summary>
     private const float TooDearFactor = 0.2f;
 
+    /// <summary>
+    /// What a programme counts in an area the side has done nothing in yet. Each share of all its programmes that lies in the area
+    /// takes as much off, so that a side with nothing but fighters turns to its tanks.
+    /// </summary>
+    private const float NewAreaFactor = 1.5f;
+
     /// <summary>How far a commander's own taste moves a weight, either way.</summary>
     private const float Taste = 0.2f;
 
@@ -102,7 +108,7 @@ internal sealed partial class CommanderEnemyCommanderService
             }
 
             float minutes = CommanderEconomyService.GetSecondsLeft(hq, new[] { programme }) / 60f;
-            float score = Worth(programme) / Mathf.Sqrt(Mathf.Max(0.5f, minutes));
+            float score = Worth(programme) * (NewAreaFactor - ShareOfArea(programme)) / Mathf.Sqrt(Mathf.Max(0.5f, minutes));
             if (score > bestScore)
             {
                 best = programme;
@@ -134,6 +140,24 @@ internal sealed partial class CommanderEnemyCommanderService
 
             float taste = Mathf.Lerp(1f - Taste, 1f + Taste, CommanderEconomyService.GetProgrammeTaste(hq, programme));
             return (WeighProgramme(programme, enemy, plan) * UseOf(programme) * taste) + (LeadsToShare * further);
+        }
+
+        // How much of what the side has researched lies in the same area.
+        float ShareOfArea(CommanderProgramme programme)
+        {
+            int all = 0;
+            int same = 0;
+            for (int i = 0; i < CommanderProgrammes.Count; i++)
+            {
+                CommanderProgrammes.Info info = CommanderProgrammes.Of((CommanderProgramme)i);
+                if (info.Tier > 1 && CommanderEconomyService.HasProgramme(hq, (CommanderProgramme)i))
+                {
+                    all++;
+                    same += info.Area == CommanderProgrammes.Of(programme).Area ? 1 : 0;
+                }
+            }
+
+            return all == 0 ? 0f : (float)same / all;
         }
 
         float UseOf(CommanderProgramme programme)

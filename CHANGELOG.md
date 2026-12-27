@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Theater Command 0.36.2
+
+- Extra research labs help less, so that a rich side can't rush through the tech tree: x1.25 with two, x1.38 with three and never more than x1.5. It was x1.5, x1.75 and up to x2. One lab works as fast as before.
+- The same now goes for the upgrades. Every lab used to make as many research points as the first one, so three labs got three times as much done.
+- AI commanders and the assist spread their research. In the first match both sides did nothing but aircraft and fought on with their oldest tanks.
+- The assist picks its next programme at once instead of up to a minute later. If you take one off the queue, it leaves the next choice to you for a minute.
+
 ## Theater Command 0.36.1
 
 - The units' symbols over the world have their proper size again. They were about 30 times too big, so that one symbol covered the screen: the game's "Unit icon size" is a width in pixels, and it was used as a factor.

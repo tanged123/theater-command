@@ -173,7 +173,7 @@ internal sealed partial class CommanderResearchUi
         Rect speed = new(x, rect.y + 4f, 80f, 40f);
         GUI.Label(new Rect(x, speed.y, 80f, 18f), "SPEED", CommanderUiTheme.Caption);
         GUI.Label(new Rect(x, rect.y + 20f, 80f, 24f), $"x{CommanderEconomyService.GetProgrammeSpeed(hq):0.##}", CommanderUiTheme.Figure);
-        GUI.Label(speed, new GUIContent(string.Empty, "Half speed without a lab, x1 with one, x1.5 with two, x1.75 with three, and never more than x2."), GUIStyle.none);
+        GUI.Label(speed, new GUIContent(string.Empty, "Half speed without a lab, x1 with one, x1.25 with two, x1.38 with three, and never more than x1.5."), GUIStyle.none);
         x += 84f;
         Fill(new Rect(x, rect.y + 10f, 1f, rect.height - 20f), LockedLink);
         x += 14f;
