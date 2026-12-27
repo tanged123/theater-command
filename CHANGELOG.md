@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.32.3
+
+- The command view and BUY > Air open without a pause. What took a third of a second at the first opening is now done in small pieces in the menu and while a mission loads, and the list of aircraft is worked out once instead of twice, without going through every cargo load again. The log says "Command view prepared" with the time it took.
+
 ## Theater Command 0.32.2
 
 - While you pick where a helicopter lands, a ring on the ground shows whether it can: green for a good spot, red with the reason for a bad one. Rest the mouse on a bad place and the nearest good spot within 300 m shows too.
