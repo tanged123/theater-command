@@ -1065,22 +1065,20 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
     }
 
     /// <summary>
-    /// The nearest dry, level spot to <paramref name="wanted"/> with nothing standing on it, or
-    /// <paramref name="wanted"/> itself when there is none. A blueprint counts as standing there: its
-    /// blocker is a solid box that <c>radarAlt</c> does not see, so a load set down on one never read
-    /// as grounded and the helicopter hung over it for the rest of the match.
+    /// The nearest dry, level spot to <paramref name="wanted"/> with nothing standing on it. In hills
+    /// with no level ground in reach it is the flattest free spot instead, and <paramref name="wanted"/>
+    /// itself only when nothing in reach is free. A blueprint counts as standing there: its blocker is a
+    /// solid box that <c>radarAlt</c> does not see, so a load set down on one never read as grounded and
+    /// was let go on top of it, many metres up.
     /// </summary>
     private static GlobalPosition FindClearDrop(GlobalPosition wanted, Unit? load)
     {
         GlobalPosition centre = CommanderGameAccess.SnapToTerrain(wanted);
-        if (IsClearDrop(centre, load))
+        GlobalPosition flattest = centre;
+        float leastDrop = float.PositiveInfinity;
+        for (float radius = 0f; radius <= DropSearchRadius; radius += DropSearchStep)
         {
-            return centre;
-        }
-
-        for (float radius = DropSearchStep; radius <= DropSearchRadius; radius += DropSearchStep)
-        {
-            int spots = Mathf.CeilToInt(2f * Mathf.PI * radius / DropSearchStep);
+            int spots = Mathf.Max(1, Mathf.CeilToInt(2f * Mathf.PI * radius / DropSearchStep));
             for (int i = 0; i < spots; i++)
             {
                 float angle = 2f * Mathf.PI * i / spots;
@@ -1088,23 +1086,27 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
                     centre.x + (Mathf.Cos(angle) * radius),
                     centre.y,
                     centre.z + (Mathf.Sin(angle) * radius)));
-                if (IsClearDrop(spot, load))
+                float drop = CommanderSupplyHeliService.GetFootprintDrop(spot, DropClearRadius);
+                if (drop >= leastDrop || CommanderGameAccess.IsBelowSeaLevel(spot) || !IsFreeOfObstacles(spot, load))
+                {
+                    continue;
+                }
+
+                if (CommanderSupplyHeliService.IsFootprintLevel(spot, DropClearRadius))
                 {
                     return spot;
                 }
+
+                flattest = spot;
+                leastDrop = drop;
             }
         }
 
-        return centre;
+        return flattest;
     }
 
-    private static bool IsClearDrop(GlobalPosition spot, Unit? load)
+    private static bool IsFreeOfObstacles(GlobalPosition spot, Unit? load)
     {
-        if (CommanderGameAccess.IsBelowSeaLevel(spot) || !CommanderSupplyHeliService.IsFootprintLevel(spot, DropClearRadius))
-        {
-            return false;
-        }
-
         // From just above the ground up, so the ground itself does not count.
         Vector3 ground = spot.ToLocalPosition();
         int count = Physics.OverlapCapsuleNonAlloc(

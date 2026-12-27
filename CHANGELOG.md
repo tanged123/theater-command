@@ -1,12 +1,17 @@
 ﻿# Changelog
 
-## Theater Command 0.35.2
+## Theater Command 0.35.4
 
 - AI commanders and the assist stop adding gold mines and other income once they hold five minutes of income and at least $5b. That money goes into supply, factories, the dock and stronger units. A lost income building is still replaced.
 - While it is that rich, a side raises a supply as soon as less than 30% of it is free, instead of 15%.
 - AI commanders only choose aircraft that their free air supply has room for. They used to pick one, have the launch refused and lose the turn.
 - A supply building raised a level counts at once, so the next decision in the same review sees it.
 - The log no longer ends a refused launch with two full stops.
+
+## Theater Command 0.35.3
+
+- A helicopter carrying a vehicle on its hook to a building site in the hills no longer puts it on top of the blueprint and lets it fall. Without level ground nearby it takes the flattest free spot.
+- An AI commander's new gunship that is already on its way back to its pad when it gets its first task breaks the landing off and flies out.
 
 ## Theater Command 0.35.1
 

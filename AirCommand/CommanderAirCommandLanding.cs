@@ -573,6 +573,23 @@ internal sealed partial class CommanderAirCommandService
             && (hq == localHq || CommanderEnemyCommanderService.HasHumanPlayers(hq));
     }
 
+    /// <summary>
+    /// Calls back a helicopter that is on its way down to a pad when it gets its first task. The base
+    /// game lands one that has had no target for 15 s near its field, and the commander's review comes
+    /// up to a minute after the launch, so a new gunship was often landing already, and ended in stock
+    /// again with its task. One that is short of fuel goes back to landing by itself.
+    /// </summary>
+    internal static void BreakOffHeloLanding(Aircraft aircraft)
+    {
+        if (aircraft.radarAlt > ParkedRadarAltMeters
+            && aircraft.pilots is { Length: > 0 }
+            && aircraft.pilots[0] != null
+            && aircraft.pilots[0].currentState is AIHeloLandingState)
+        {
+            ReturnToCombatState(aircraft);
+        }
+    }
+
     internal static void ReturnToCombatState(Aircraft aircraft)
     {
         if (aircraft.pilots == null)
