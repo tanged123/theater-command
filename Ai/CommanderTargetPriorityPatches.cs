@@ -26,6 +26,9 @@ internal static class CommanderTargetPriorityPatches
     /// <summary>How much an income building outbids a unit the same weapon could hit.</summary>
     internal const float IncomePriority = 8f;
 
+    /// <summary>The same for a Supply Depot or a naval dock: above every unit, below income.</summary>
+    internal const float SupplyPriority = 4f;
+
     /// <summary>The value lean: x1 at price 0, about x2.3 at 1000, the dearest on the roster.</summary>
     private const float ValueDivisor = 25f;
     private const float ValueCap = 1000f;
@@ -48,7 +51,9 @@ internal static class CommanderTargetPriorityPatches
             return;
         }
 
-        float priority = GetPriority(CommanderEconomyService.IsIncomeBuildingUnit(target), target.definition.value);
+        float priority = CommanderEconomyService.IsSupplyTarget(target)
+            ? SupplyPriority
+            : GetPriority(CommanderEconomyService.IsIncomeBuildingUnit(target), target.definition.value);
         __result = new OpportunityThreat(__result.opportunity * priority, __result.threat);
     }
 
@@ -67,7 +72,9 @@ internal static class CommanderTargetPriorityPatches
     {
         if (GetPriority(true, 0f) <= GetPriority(false, ValueCap * 10f)
             || GetPriority(false, 500f) <= GetPriority(false, 50f)
-            || GetPriority(false, 0f) < 1f)
+            || GetPriority(false, 0f) < 1f
+            || SupplyPriority <= GetPriority(false, ValueCap * 10f)
+            || SupplyPriority >= IncomePriority)
         {
             CommanderPlugin.Log.LogError(
                 "Target priority self-check FAILED: an AI weapon no longer prefers an income building over "

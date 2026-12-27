@@ -3,6 +3,8 @@
 ## Theater Command 0.34.0
 
 - Supply. Ground, air and sea each have one, every unit takes some, and Buy and Build show how many more of a unit you can support. Bases, vehicle depots, naval docks, hangars, shelters and helipads raise it, without an upper end. It replaces the limit for radar-guided SAM launchers, and AI commanders play by the same rule.
+- The Supply Depot is new under Build > New ($150m): 20 ground supply, and as much again for each of two upgrades ($250m, $350m). The containers beside its door show its level.
+- AI commanders and your assist raise a supply before it runs out: they level up what they have first, then build. They strike the enemy's Supply Depots and docks right after its income.
 - A lost building or base takes its supply along. Your units stay, but what is over the limit costs double upkeep.
 - At most 20 aircraft per side for the frame rate, players included (`Performance / AircraftPerSide`, 0 for no limit). It replaces `AiAircraftPerSide`.
 

@@ -38,8 +38,8 @@ internal sealed partial class CommanderEconomyService
     /// <summary>Handed to <see cref="CommanderSupply.DepotLevels"/>, and good until its next call.</summary>
     private readonly List<int> supplyLevelScratch = new();
 
-    /// <summary>When a side may look for the site of a supply building again.</summary>
-    private readonly Dictionary<FactionHQ, float> supplySiteRetryAt = new();
+    /// <summary>When a side may look for a site for this kind of supply again. Per kind, or one without a site would block the rest.</summary>
+    private readonly Dictionary<(FactionHQ Hq, CommanderSupply.Kind Kind), float> supplySiteRetryAt = new();
 
     private readonly List<Unit> friendlySupplyDepots = new();
 
@@ -274,7 +274,7 @@ internal sealed partial class CommanderEconomyService
     private bool TryPlanSupplyBuilding(FactionHQ hq, CommanderSupply.Kind kind, out SupplyPlan plan)
     {
         plan = default;
-        if (!HasAnyBlueprintRoom(hq) || (supplySiteRetryAt.TryGetValue(hq, out float retryAt) && Time.time < retryAt))
+        if (!HasAnyBlueprintRoom(hq) || (supplySiteRetryAt.TryGetValue((hq, kind), out float retryAt) && Time.time < retryAt))
         {
             return false;
         }
@@ -347,7 +347,7 @@ internal sealed partial class CommanderEconomyService
             }
 
             CommanderPlugin.Log.LogInfo(
-                $"Enemy commander ({hq.faction.name}) upgraded {CommanderGameAccess.GetUnitLabel(plan.Upgrade)} for more supply: {CommanderSupply.Describe(hq, plan.Kind)} in use before.");
+                $"Enemy commander ({hq.faction.name}) upgraded {CommanderGameAccess.GetUnitLabel(plan.Upgrade)} for more supply, with {CommanderSupply.Describe(hq, plan.Kind)} in use.");
             return true;
         }
 
@@ -360,11 +360,11 @@ internal sealed partial class CommanderEconomyService
         bool queued = plan.Building == CommanderBuildKind.NavalDock ? TryBuildEnemyNavalDock(hq) : TryQueueSupplyBuilding(hq, plan);
         if (queued)
         {
-            CommanderPlugin.Log.LogInfo($"Enemy commander ({hq.faction.name}) builds for more supply: {CommanderSupply.Describe(hq, plan.Kind)} in use.");
+            CommanderPlugin.Log.LogInfo($"Enemy commander ({hq.faction.name}) builds for more supply, with {CommanderSupply.Describe(hq, plan.Kind)} in use.");
         }
         else
         {
-            supplySiteRetryAt[hq] = Time.time + SupplySiteRetrySeconds;
+            supplySiteRetryAt[(hq, plan.Kind)] = Time.time + SupplySiteRetrySeconds;
         }
 
         return queued;
