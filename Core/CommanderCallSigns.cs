@@ -13,6 +13,7 @@ namespace GroundControlRts;
 /// sends the list to the guests, so a commander and their pilots mean the same aircraft by Tango. A
 /// guest shows the plain type name until the list reaches it; with an unmodded host it deals its own.
 /// Where Overwatch has a name for a unit of the player's side, that one is used instead.
+/// Aces keep the name of their squadron.
 /// </summary>
 internal static class CommanderCallSigns
 {
@@ -61,6 +62,12 @@ internal static class CommanderCallSigns
     /// <summary>The unit's call sign, empty on a guest the host has not named it to yet.</summary>
     internal static string Get(Unit unit)
     {
+        // An ace flies under the name NO Aces High gave it, also on the radio, so nobody else names it.
+        if (unit is Aircraft aircraft && !string.IsNullOrEmpty(aircraft.UniqueName) && CommanderAces.IsAce(aircraft))
+        {
+            return aircraft.UniqueName;
+        }
+
         if (CommanderOverwatch.GetCallSign(unit) is string spoken)
         {
             return spoken;

@@ -3,6 +3,7 @@
 ## Theater Command 0.35.1
 
 - Aces carry a small white spade at the corner of their mark instead of a gold ring, which looked like the ring round a jammed aircraft. It is the same on the map, over the world and in Forces.
+- An ace has one name everywhere, that of its squadron, such as Ochre II. The unit bar, alerts and radio captions could show a call sign from Overwatch instead.
 
 ## Theater Command 0.35.0
 
