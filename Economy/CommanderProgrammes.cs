@@ -63,6 +63,9 @@ internal static class CommanderProgrammes
     /// <summary>How much of the time is left to do for a programme that an enemy has finished already.</summary>
     internal const float CatchUpFactor = 0.7f;
 
+    /// <summary>No number of labs is ever this much faster than one.</summary>
+    internal const float TopSpeed = 1.5f;
+
     internal static readonly string[] AreaNames = { "GROUND", "AIR", "SEA", "STRATEGIC" };
 
     /// <summary>What an aircraft that is worth its place among the superplanes costs at least.</summary>
@@ -147,12 +150,12 @@ internal static class CommanderProgrammes
     }
 
     /// <summary>
-    /// Lab minutes a side gets done in a minute: half of one without a lab, and each further lab adds half of what
-    /// the one before it added, so that four labs are never as good as twice two.
+    /// What <paramref name="labs"/> labs get done compared with one: half without any, and each further lab adds half of
+    /// what the one before it added. A side with money to burn therefore stays under <see cref="TopSpeed"/>.
     /// </summary>
     internal static float SpeedOf(int labs)
     {
-        return labs <= 0 ? 0.5f : 2f - Mathf.Pow(0.5f, labs - 1);
+        return labs <= 0 ? 0.5f : TopSpeed - Mathf.Pow(0.5f, labs);
     }
 
     /// <summary>

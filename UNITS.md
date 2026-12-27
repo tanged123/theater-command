@@ -41,7 +41,7 @@ AI commanders and the assist follow the same rules. Units a map starts with, ace
 | Strategic | | Recon Satellites | Tactical Nuclear, Launch Site | Strategic Nuclear | Strike Satellites |
 
 - A side works on one programme at a time. It costs no money. The minutes are for one lab.
-- Speed is x0.5 without a lab, x1 with one, x1.5 with two, x1.75 with three, and never more than x2.
+- Speed is x0.5 without a lab, x1 with one, x1.25 with two, x1.38 with three, and never more than x1.5. Labs make research points for the upgrades at the same rate, but none without a lab.
 - A programme that an enemy has already takes 30% less time.
 - Superplanes need Air Dominance or Heavy Bombers. The Superfleet needs Carriers, the Battle Line or Missile Submarines.
 - The other side is warned when a tier V programme begins.
