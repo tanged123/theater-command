@@ -217,7 +217,9 @@ internal sealed class CommanderModeController : MonoBehaviour
         services.Register(new CommanderMapRouteRenderer(selectionService, moveService));
 
         // The overlay reads every service's state, so it ticks after all of them.
+        CommanderOrderMenu orderMenu = new();
         overlayUi = services.Register(new CommanderOverlayUi(
+            orderMenu,
             selectionService,
             moveService,
             groupService,
@@ -248,7 +250,8 @@ internal sealed class CommanderModeController : MonoBehaviour
             supplyHeliService,
             airCommandService,
             economyService,
-            boxSelectService);
+            boxSelectService,
+            new CommanderRightClick(selectionService, moveService, orderMenu));
         inputController.SetPovCrewUi(povCrewUi);
         SceneManager.activeSceneChanged += OnActiveSceneChanged;
     }
@@ -463,6 +466,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         }
 
         IsActive = false;
+        inputController?.Cancel();
         services.Deactivate();
         tacticalMapService?.Close();
         cursorController?.Deactivate();

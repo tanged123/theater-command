@@ -547,6 +547,40 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
         return point;
     }
 
+    /// <summary>The known base this faction could take whose capture ring the point lies in, or null. Changes nothing.</summary>
+    internal Airbase? FindTakeableBase(GlobalPosition point, out float bestDistance)
+    {
+        bestDistance = float.MaxValue;
+        FactionHQ? localHq = CommanderGameAccess.GetLocalHq();
+        if (localHq == null || CommanderSettings.DisableCapture)
+        {
+            return null;
+        }
+
+        Airbase? best = null;
+        foreach (KeyValuePair<string, Airbase> entry in FactionRegistry.airbaseLookup)
+        {
+            Airbase airbase = entry.Value;
+            if (!IsTakeable(airbase, localHq) || !discovered.Contains(airbase))
+            {
+                continue;
+            }
+
+            // Horizontal only: a map coordinate carries no useful height.
+            GlobalPosition center = airbase.center.GlobalPosition();
+            float dx = point.x - center.x;
+            float dz = point.z - center.z;
+            float distance = Mathf.Sqrt((dx * dx) + (dz * dz));
+            if (distance <= airbase.SavedAirbase.CaptureRange + OrderSlackMeters && distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = airbase;
+            }
+        }
+
+        return best;
+    }
+
     /// <summary>
     /// True when an order point lands on a base this faction could take, rewriting the point to the
     /// middle of its capture ring. This is what makes a capture order just an order: right-click a
@@ -563,33 +597,7 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
             return false;
         }
 
-        float bestDistance = float.MaxValue;
-        Airbase? best = null;
-        foreach (KeyValuePair<string, Airbase> entry in FactionRegistry.airbaseLookup)
-        {
-            Airbase airbase = entry.Value;
-            if (!IsTakeable(airbase, localHq))
-            {
-                continue;
-            }
-
-            // Horizontal only: a map coordinate carries no useful height.
-            GlobalPosition center = airbase.center.GlobalPosition();
-            float dx = point.x - center.x;
-            float dz = point.z - center.z;
-            float distance = Mathf.Sqrt((dx * dx) + (dz * dz));
-            if (!discovered.Contains(airbase))
-            {
-                continue;
-            }
-
-            if (distance <= airbase.SavedAirbase.CaptureRange + OrderSlackMeters && distance < bestDistance)
-            {
-                bestDistance = distance;
-                best = airbase;
-            }
-        }
-
+        Airbase? best = FindTakeableBase(point, out float bestDistance);
         if (best == null)
         {
             ForgetSelectionAssignments();

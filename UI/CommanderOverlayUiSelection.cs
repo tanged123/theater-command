@@ -75,27 +75,6 @@ internal sealed partial class CommanderOverlayUi
     /// <summary>Top of the per-unit detail block: below the header, below the loadout rows.</summary>
     private float ContentY => selectionBarRect.y + 68f + LoadoutHeight;
 
-    private static string GetStanceLabel(CommanderStance stance)
-    {
-        return stance switch
-        {
-            CommanderStance.HoldFire => "HOLD FIRE",
-            CommanderStance.HoldPosition => "HOLD POS",
-            _ => "FREE FIRE",
-        };
-    }
-
-    private static string GetWaypointActionLabel(CommanderWaypointAction action)
-    {
-        return action switch
-        {
-            CommanderWaypointAction.Hold => $"NEXT WP: HOLD {CommanderSettings.WaypointHoldSeconds:0}s",
-            CommanderWaypointAction.RadarOff => "NEXT WP: RADAR OFF",
-            CommanderWaypointAction.RadarOn => "NEXT WP: RADAR ON",
-            _ => "NEXT WP: NO ACTION",
-        };
-    }
-
     /// <summary>
     /// A ballistic missile launcher holds rearmed rounds outside its magazine until its 300 s reload
     /// ends, so a just-rearmed one read 0 / 2 as if nothing arrived. Only those: a vehicle depot
@@ -116,6 +95,12 @@ internal sealed partial class CommanderOverlayUi
         }
 
         return false;
+    }
+
+    /// <summary>A status the services write in capitals, as the sentence the box shows.</summary>
+    private static string Sentence(string status)
+    {
+        return status.Length < 2 ? status : status.Substring(0, 1).ToUpperInvariant() + status.Substring(1).ToLower(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private static string GetWeaponName(WeaponInfo info)
@@ -245,83 +230,6 @@ internal sealed partial class CommanderOverlayUi
         }
     }
 
-    /// <summary>
-    /// One chip per unit type in the selection. Clicking a chip narrows the selection to that
-    /// type; holding the add-selection key drops it, so a box that caught the wrong thing does
-    /// not have to be redrawn from scratch.
-    /// </summary>
-    private void DrawSelectionChips()
-    {
-        RefreshSelectionChips();
-
-        float x = selectionBarRect.x + 14f;
-        float maxX = selectionBarRect.xMax - 14f;
-        float y = selectionBarRect.y + 70f;
-        GUIStyle style = CommanderUiTheme.Button;
-        for (int i = 0; i < chipLabels.Count; i++)
-        {
-            float width = Mathf.Min(190f, style.CalcSize(new GUIContent(chipLabels[i])).x + 18f);
-            if (x + width > maxX)
-            {
-                GUI.Label(new Rect(x, y, maxX - x, 30f), $"+{chipLabels.Count - i}", CommanderUiTheme.MutedLabel);
-                return;
-            }
-
-            if (GUI.Button(new Rect(x, y, width, 30f), chipLabels[i], style))
-            {
-                if (CommanderShortcutInput.IsPressed(CommanderSettings.AddToSelection))
-                {
-                    selectionService.RemoveType(chipTypes[i]);
-                }
-                else
-                {
-                    selectionService.KeepOnlyType(chipTypes[i]);
-                }
-
-                return;
-            }
-
-            x += width + 6f;
-        }
-    }
-
-    private void RefreshSelectionChips()
-    {
-        // Units that die out of the selection are pruned without bumping the revision, so the
-        // count is checked too or the chips would keep advertising a destroyed vehicle.
-        if (chipRevision == selectionService.SelectionRevision
-            && chipCount == selectionService.SelectedUnits.Count)
-        {
-            return;
-        }
-
-        chipRevision = selectionService.SelectionRevision;
-        chipCount = selectionService.SelectedUnits.Count;
-        chipTypes.Clear();
-        chipCounts.Clear();
-        chipLabels.Clear();
-        IReadOnlyList<Unit> units = selectionService.SelectedUnits;
-        for (int i = 0; i < units.Count; i++)
-        {
-            string typeKey = CommanderSelectionService.GetTypeKey(units[i]);
-            int index = chipTypes.IndexOf(typeKey);
-            if (index < 0)
-            {
-                chipTypes.Add(typeKey);
-                chipCounts.Add(1);
-            }
-            else
-            {
-                chipCounts[index]++;
-            }
-        }
-
-        for (int i = 0; i < chipTypes.Count; i++)
-        {
-            chipLabels.Add(chipCounts[i] > 1 ? $"{chipTypes[i]} x{chipCounts[i]}" : chipTypes[i]);
-        }
-    }
-
     private Vector2 ToSelectionSpace(Vector2 guiPoint)
     {
         Vector2 pivot = SelectionPivot;
@@ -350,271 +258,6 @@ internal sealed partial class CommanderOverlayUi
         {
             GUI.matrix = previous;
         }
-    }
-
-    private void DrawSelectionBarContent(int count)
-    {
-        GUI.Box(selectionBarRect, string.Empty, CommanderUiTheme.CutPanel);
-        DrawSelectionGlyph();
-        GUI.Label(new Rect(selectionBarRect.x + 12f, selectionBarRect.y + 3f, 150f, 24f), "SELECTION", CommanderUiTheme.Caption);
-
-        // One line only: a wrapped status is centred on the row and cut in half.
-        CommanderUiTheme.FitLineLabel(
-            new Rect(selectionBarRect.x + 166f, selectionBarRect.y + 3f, selectionBarRect.width - 210f, 24f),
-            GetSelectionCardText(),
-            selectionCardWarning ? CommanderUiTheme.WarningLabel : CommanderUiTheme.MutedLabel);
-        if (CommanderUiTheme.Press(new Rect(selectionBarRect.xMax - 34f, selectionBarRect.y + 3f, 26f, 22f), "?", CommanderUiTheme.HelpButton))
-        {
-            selectionHelpVisible = !selectionHelpVisible;
-        }
-
-        Unit? focused = selectionService.FocusedSelection;
-        string label = count == 1 && focused != null
-            ? CommanderGameAccess.GetUnitLabel(focused)
-            : $"{count} UNITS SELECTED";
-        int group = groupService.GetGroupOf(focused);
-        if (group > 0)
-        {
-            label = $"GROUP {group}  |  {label}";
-        }
-
-        float upkeep = count == 1 && focused != null ? CommanderEconomyService.GetUpkeepPerMinute(focused) : 0f;
-        if (upkeep > 0f)
-        {
-            label += $"  |  UPKEEP {CommanderEconomyService.FundsLabel(upkeep)}/min";
-        }
-
-        CommanderUiTheme.FitLineLabel(new Rect(selectionBarRect.x + 66f, selectionBarRect.y + 35f, selectionBarRect.width - 336f, 26f), label, CommanderUiTheme.Figure);
-        if (count > 1)
-        {
-            DrawSelectionChips();
-        }
-        else
-        {
-            DrawLoadout();
-            DrawSupplyStore();
-            DrawStructureRow();
-            DrawHangarRow();
-            DrawDepotRow();
-            DrawCargoRunRow();
-            DrawSlingRow();
-        }
-
-        bool oldEnabled = GUI.enabled;
-        bool advanced = CommanderFeatureGate.AdvancedFeaturesEnabled;
-        if (GroupControlAvailable
-            && CommanderUiTheme.Press(
-            new Rect(selectionBarRect.xMax - 260f, selectionBarRect.y + 32f, 78f, 34f),
-            new GUIContent("GROUP", "Shows or hides GROUP CONTROL for this selection: a shared target, volley FIRE per missile, rocket and bomb type across the whole selection, stance and formation. It stays open across new selections until closed."),
-            GroupWindowShown ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
-        {
-            SetGroupWindowShown(!GroupWindowShown);
-        }
-
-        GUI.enabled = oldEnabled && moveService.HasCommandableSelection;
-        if (CommanderUiTheme.Press(
-            new Rect(selectionBarRect.xMax - 176f, selectionBarRect.y + 32f, 78f, 34f),
-            new GUIContent("STOP", $"Cancels orders and holds the selection where it stands ({CommanderSettings.StopOrder})."),
-            CommanderUiTheme.Button))
-        {
-            moveService.StopSelectedUnits();
-        }
-
-        GUI.enabled = oldEnabled;
-        if (CommanderUiTheme.Press(
-            new Rect(selectionBarRect.xMax - 92f, selectionBarRect.y + 32f, 78f, 34f),
-            new GUIContent(
-                selectionMoreVisible ? "MORE  ^" : "MORE  v",
-                "Less-used orders: hand back to the game's AI, road driving, pin, an action for the next travel point, and radar on or off."),
-            selectionMoreVisible ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
-        {
-            selectionMoreVisible = !selectionMoreVisible;
-        }
-
-        DrawOrderRow(oldEnabled);
-        DrawAltitudeRow();
-        if (selectionMoreVisible)
-        {
-            DrawMoreRow(oldEnabled, advanced);
-        }
-
-        if (selectionHelpVisible)
-        {
-            // Grows upward to fit, above the MORE row when that is open.
-            const string help = "Hover any button to see what it does; MORE holds the less-used orders. The type chips narrow a mixed selection to one type; hold the add-selection key to drop that type instead. What else shows here depends on what you select: a supply depot shows its fuel and ammunition with BUY buttons, a building you put up shows its level, UPGRADE and DESTROY, a hangar or landing pad shows SPAWN AIRCRAFT HERE, a vehicle depot shows SET RALLY POINT (click it, then click where new units should gather), an aircraft shows its ALTITUDE slider, a cargo aircraft shows SET LZ and LAND / FLY-BY, and a helicopter with the cargo hook shows SLING LIFT.";
-            float height = CommanderUiTheme.Label.CalcHeight(new GUIContent(help), selectionBarRect.width - 20f) + 16f;
-            float bottom = selectionMoreVisible ? selectionMoreRect.y : selectionBarRect.y;
-            selectionHelpRect = new Rect(selectionBarRect.x, bottom - height - 8f, selectionBarRect.width, height);
-            CommanderUiTheme.DrawHelpOverlay(selectionHelpRect, help);
-        }
-
-        // Drag to resize, right-click for 100 %, like every window's corner.
-        CommanderWindowScale.Grip(
-            SelectionBarScaleId,
-            new Rect(selectionBarRect.xMax - 12f, selectionBarRect.yMax - 12f, 10f, 10f),
-            selectionBarRect.size);
-        Vector2 screenMin = ToSelectionSpace(Vector2.zero);
-        Vector2 screenMax = ToSelectionSpace(new Vector2(CommanderUiScale.Width, CommanderUiScale.Height));
-        CommanderUiTheme.DrawTooltip(Rect.MinMaxRect(screenMin.x, screenMin.y, screenMax.x, screenMax.y));
-    }
-
-    /// <summary>The focused unit's map icon left of its name, with its condition in a thin line under it.</summary>
-    private void DrawSelectionGlyph()
-    {
-        Unit? focused = selectionService.FocusedSelection;
-        if (focused == null)
-        {
-            return;
-        }
-
-        Rect room = new(selectionBarRect.x + 12f, selectionBarRect.y + 30f, 44f, 30f);
-        CommanderUnitGlyph.Draw(room, focused.definition);
-        float condition = CommanderGameAccess.GetUnitCondition(focused);
-        CommanderUiTheme.DrawBar(new Rect(room.x, room.yMax + 3f, room.width, 3f), condition, CommanderUiTheme.StatusColor(condition));
-    }
-
-    /// <summary>The orders most players rarely need, one click away instead of always on screen.</summary>
-    private void DrawMoreRow(bool oldEnabled, bool advanced)
-    {
-        GUI.Box(selectionMoreRect, string.Empty, CommanderUiTheme.Panel);
-
-        // A building cannot travel, so it has no next travel point to put an action on.
-        // NEXT WP gets a column and a half: "NEXT WP: HOLD 30s" in a plain column wrapped onto a
-        // second line, and a button too short for two lines shows the top and bottom halves of each.
-        bool movable = moveService.HasCommandableSelection;
-        bool radarSam = radarService.TryGetSelectionIgnoreArtillery(out bool ignoreArtillery);
-
-        // A selected depot sets the choice for every vehicle it builds from now on, and adds HOLD FIRE.
-        CommanderSpawnService.DepotSpawnQueue? depotQueue = spawnService.GetSelectedQueue();
-        float extra = (radarSam ? 1f : 0f) + (depotQueue != null ? 1f : 0f);
-        float columns = (movable ? 5.5f : 4f) + extra;
-        float gaps = (movable ? 4f : 3f) + extra;
-        float width = (selectionMoreRect.width - 28f - (gaps * 6f)) / columns;
-        float x = selectionMoreRect.x + 14f;
-        float y = selectionMoreRect.y + 5f;
-
-        GUI.enabled = oldEnabled && advanced && moveService.HasCommandableSelection;
-        if (CommanderUiTheme.FitWordButton(
-            new Rect(x, y, width, 32f),
-            new GUIContent("AI CONTROL", "Hands the selection back to the game's own AI, which picks its own moves and targets."),
-            CommanderUiTheme.Button))
-        {
-            moveService.ResumeAiForSelectedUnits();
-        }
-
-        x += width + 6f;
-
-        bool canToggleRoad = advanced && (depotQueue != null || directPathService.HasConfigurableSelection());
-        bool roadEnabled = depotQueue != null ? !depotQueue.OffRoad : !directPathService.IsSelectionOffRoad();
-        string roadTip = depotQueue != null
-            ? "Whether the vehicles this depot builds keep to the roads or drive straight across country."
-            : "Whether the selected ground vehicles keep to the roads or drive straight across country.";
-        GUI.enabled = oldEnabled && canToggleRoad;
-        if (CommanderUiTheme.FitWordButton(
-            new Rect(x, y, width, 32f),
-            new GUIContent(roadEnabled ? "ROADS: ON" : "ROADS: OFF", roadTip),
-            roadEnabled ? CommanderUiTheme.Button : CommanderUiTheme.SelectedButton))
-        {
-            if (depotQueue != null)
-            {
-                depotQueue.OffRoad = !depotQueue.OffRoad;
-            }
-            else
-            {
-                directPathService.ToggleSelection();
-            }
-        }
-
-        x += width + 6f;
-
-        GUI.enabled = oldEnabled && advanced;
-        if (CommanderUiTheme.FitWordButton(
-            new Rect(x, y, width, 32f),
-            new GUIContent(
-                selectionService.IsCurrentSelectionPinned ? "UNPIN" : "PIN",
-                "Keeps the selection in the UNIT LIST window, one click from selecting it again."),
-            CommanderUiTheme.Button))
-        {
-            selectionService.TogglePinSelected();
-        }
-
-        x += width + 6f;
-
-        if (movable)
-        {
-            GUI.enabled = oldEnabled;
-            CommanderWaypointAction action = moveService.PendingWaypointAction;
-            if (CommanderUiTheme.FitWordButton(
-                new Rect(x, y, width * 1.5f, 32f),
-                new GUIContent(
-                    GetWaypointActionLabel(action) + "  >",
-                    "Click to cycle the action for the NEXT travel point you place: hold there, radar off (drive in dark), radar on."),
-                action == CommanderWaypointAction.None ? CommanderUiTheme.Button : CommanderUiTheme.SelectedButton))
-            {
-                moveService.CyclePendingWaypointAction();
-            }
-
-            x += (width * 1.5f) + 6f;
-        }
-
-        // Like ROADS, a selected depot sets the radar of every vehicle it builds from now on.
-        bool hasRadar = radarService.TryGetSelectionRadar(out bool radarOn);
-        if (depotQueue != null)
-        {
-            hasRadar = true;
-            radarOn = !depotQueue.RadarOff;
-        }
-
-        string radarTip = depotQueue != null
-            ? "Whether the vehicles this depot builds roll out with their radar on or off. Off, anti-radiation missiles cannot home on them."
-            : "Switches the radar of every selected unit and building on or off. Off, anti-radiation missiles cannot home on them, but they see nothing on radar either.";
-        GUI.enabled = oldEnabled && hasRadar;
-        if (CommanderUiTheme.FitWordButton(
-            new Rect(x, y, width, 32f),
-            new GUIContent(!hasRadar ? "NO RADAR" : radarOn ? "RADAR: ON" : "RADAR: OFF", radarTip),
-            hasRadar && !radarOn ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
-        {
-            if (depotQueue != null)
-            {
-                depotQueue.RadarOff = !depotQueue.RadarOff;
-            }
-            else
-            {
-                radarService.ToggleSelectionRadar();
-            }
-        }
-
-        if (depotQueue != null)
-        {
-            x += width + 6f;
-            GUI.enabled = oldEnabled;
-            if (CommanderUiTheme.FitWordButton(
-                new Rect(x, y, width, 32f),
-                new GUIContent(
-                    depotQueue.HoldFire ? "HOLD FIRE: ON" : "HOLD FIRE: OFF",
-                    "On: every vehicle this depot builds rolls out on HOLD FIRE, turrets quiet until you change its stance."),
-                depotQueue.HoldFire ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
-            {
-                depotQueue.HoldFire = !depotQueue.HoldFire;
-            }
-        }
-
-        if (radarSam)
-        {
-            x += width + 6f;
-            GUI.enabled = oldEnabled;
-            if (CommanderUiTheme.FitWordButton(
-                new Rect(x, y, width, 32f),
-                new GUIContent(
-                    "IGNORE ARTY",
-                    "The selected radar SAMs let artillery shells and rockets through and keep their missiles for aircraft and guided missiles."),
-                ignoreArtillery ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
-            {
-                radarService.ToggleSelectionIgnoreArtillery();
-            }
-        }
-
-        GUI.enabled = oldEnabled;
     }
 
     /// <summary>
@@ -680,228 +323,6 @@ internal sealed partial class CommanderOverlayUi
         }
     }
 
-    /// <summary>AREA FIRE's order row: the diameter slider, a button to place or move the area, and DELETE.</summary>
-    private void DrawAreaFireRow(bool oldEnabled, float rowY, float buttonWidth)
-    {
-        IReadOnlyList<Unit> selected = selectionService.SelectedUnits;
-        float left = selectionBarRect.x + 14f;
-        float right = selectionBarRect.xMax - 14f;
-        Rect deleteRect = new(right - buttonWidth, rowY, buttonWidth, 34f);
-        Rect placeRect = new(deleteRect.x - 6f - 110f, rowY, 110f, 34f);
-
-        GUI.enabled = oldEnabled;
-        float diameter = CommanderAreaFire.GetSelectionDiameter(selected);
-        GUI.Label(
-            new Rect(left, rowY, 150f, 34f),
-            new GUIContent($"AREA  {diameter:0} m", "Diameter of the area the guns shell. Drag to change; it applies at once and is kept for the next area."),
-            CommanderUiTheme.Label);
-        Rect slider = new(left + 156f, rowY + 11f, placeRect.x - 12f - (left + 156f), 12f);
-        float picked = GUI.HorizontalSlider(slider, diameter, CommanderAreaFire.MinDiameterMeters, CommanderAreaFire.MaxDiameterMeters);
-        if (!Mathf.Approximately(picked, diameter))
-        {
-            CommanderAreaFire.SetSelectionDiameter(selected, Mathf.Round(picked / 50f) * 50f);
-        }
-
-        bool armed = CommanderAreaFire.AwaitingTarget;
-        if (CommanderUiTheme.Press(
-            placeRect,
-            new GUIContent(
-                armed ? "CLICK AREA" : "MOVE AREA",
-                armed ? "Click the map or the ground to place the area. Right-click cancels." : "Pick a new spot for the area, at the diameter set here."),
-            armed ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
-        {
-            if (armed)
-            {
-                CommanderAreaFire.Cancel();
-            }
-            else
-            {
-                CommanderAreaFire.Arm();
-            }
-        }
-
-        DrawDeleteButton(oldEnabled, deleteRect);
-        GUI.enabled = oldEnabled;
-    }
-
-    /// <summary>Scraps the selection. Two clicks, because it takes the whole selection and there is
-    /// no refund and no undo.</summary>
-    private void DrawDeleteButton(bool oldEnabled, Rect rect)
-    {
-        bool deleteArmed = Time.unscaledTime <= deleteArmedUntil;
-        GUI.enabled = oldEnabled && selectionService.CanDeleteSelection;
-        if (CommanderUiTheme.Press(
-            rect,
-            new GUIContent(
-                deleteArmed ? "CONFIRM" : "DELETE",
-                "Scraps every selected unit. No refund. Click once to arm, again to confirm."),
-            CommanderUiTheme.DangerButton))
-        {
-            if (deleteArmed)
-            {
-                selectionService.DeleteSelectedUnits();
-                deleteArmedUntil = 0f;
-            }
-            else
-            {
-                deleteArmedUntil = Time.unscaledTime + 4f;
-            }
-        }
-    }
-
-    /// <summary>Patrol, stance, formation, retreat, and — only when the selection actually holds
-    /// one — an aircraft's rearm run. The cycle buttons end in "&gt;" and say on hover what they cycle.</summary>
-    private void DrawOrderRow(bool oldEnabled)
-    {
-        float rowY = selectionBarRect.yMax - 40f;
-
-        // Guns shelling an area have nothing to do with patrols, formations or retreats: the row is
-        // the area's diameter instead, and the same while the area is being placed.
-        IReadOnlyList<Unit> selected = selectionService.SelectedUnits;
-        if (CommanderAreaFire.AwaitingTarget || CommanderAreaFire.SelectionInAreaMode(selected))
-        {
-            DrawAreaFireRow(oldEnabled, rowY, 88f);
-            return;
-        }
-
-        // The buttons share the bar's whole width, up to 120 each: at a fixed 88 "HOLD FIRE >",
-        // "PATROL ON" and "CLICK AREA" wrapped onto a second line and were cut in half.
-        bool hasAircraft = moveService.HasSelectedAircraft;
-        bool hasArtillery = CommanderAreaFire.SelectionCanAreaFire(selectionService.SelectedUnits);
-        Unit? irSam = null;
-        for (int i = 0; i < selected.Count && irSam == null; i++)
-        {
-            if (CommanderMoveService.IsIrSam(selected[i]))
-            {
-                irSam = selected[i];
-            }
-        }
-
-        float columns = 5f + (hasAircraft ? 2f : 0f) + (hasArtillery ? 1f : 0f) + (irSam != null ? 1f : 0f);
-        float buttonWidth = Mathf.Min(120f, (selectionBarRect.width - 28f - ((columns - 1f) * 6f)) / columns);
-        float step = buttonWidth + 6f;
-        float x = selectionBarRect.xMax - ((buttonWidth * columns) + ((columns - 1f) * 6f)) - 14f;
-        bool commandable = moveService.HasCommandableSelection;
-
-        GUI.enabled = oldEnabled && (commandable || hasAircraft) && moveService.CanSelectionPatrol;
-        bool patrolling = moveService.IsSelectionPatrolling;
-        if (CommanderUiTheme.Press(
-            new Rect(x, rowY, buttonWidth, 34f),
-            new GUIContent(patrolling ? "PATROL ON" : "PATROL", "Turns a multi-point route into a loop the units keep driving or flying while you are away."),
-            patrolling ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
-        {
-            moveService.ToggleSelectionPatrol();
-        }
-
-        GUI.enabled = oldEnabled && (commandable || hasAircraft);
-        CommanderStance stance = moveService.SelectionStance;
-        if (CommanderUiTheme.Press(
-            new Rect(x + step, rowY, buttonWidth, 34f),
-            new GUIContent(
-                GetStanceLabel(stance) + " >",
-                "Stance, click to cycle. FREE FIRE shoots, and engages what it passes. HOLD FIRE: turrets stay quiet, and aircraft only shoot when you press FIRE. HOLD POS holds its ground but still shoots."),
-            stance == CommanderStance.FreeEngage ? CommanderUiTheme.Button : CommanderUiTheme.SelectedButton))
-        {
-            moveService.CycleSelectionStance();
-        }
-
-        GUI.enabled = oldEnabled;
-        if (CommanderUiTheme.Press(
-            new Rect(x + (step * 2f), rowY, buttonWidth, 34f),
-            new GUIContent(
-                CommanderMoveService.FormationLabel + " >",
-                "Formation, click to cycle: ring, line, column, wedge. Column is the one for roads. A group bought from a group preset also has PRESET: it ends on the spots it was built with."),
-            CommanderUiTheme.Button))
-        {
-            CommanderMoveService.CycleFormation();
-        }
-
-        GUI.enabled = oldEnabled && commandable;
-        if (CommanderUiTheme.Press(
-            new Rect(x + (step * 3f), rowY, buttonWidth, 34f),
-            new GUIContent("RETREAT", "Sends the selection to the nearest friendly vehicle that can repair or rearm it."),
-            CommanderUiTheme.Button))
-        {
-            moveService.RetreatSelectedUnits();
-        }
-
-        GUI.enabled = oldEnabled;
-
-        // Only drawn for a selection with aircraft in it: a permanently dead button is worse than a
-        // row that changes width.
-        if (hasAircraft
-            && CommanderUiTheme.Press(
-                new Rect(x + (step * 4f), rowY, buttonWidth, 34f),
-                new GUIContent("RESUPPLY", "Sends the selected aircraft to the nearest airbase the faction holds, lands them, and refuels and rearms them out of a supply depot before they fly back out on the same mission. A depot with nothing left leaves them parked and says so."),
-                CommanderUiTheme.Button))
-        {
-            moveService.ResupplySelectedAircraft();
-        }
-
-        if (hasAircraft
-            && CommanderUiTheme.Press(
-                new Rect(x + (step * 5f), rowY, buttonWidth, 34f),
-                new GUIContent("RESERVE", "Sends the selected aircraft to the nearest airbase the faction holds and lands them, where the crew ejects and the aircraft goes back into reserve, ready to launch again. Aircraft already on that field do it where they stand."),
-                CommanderUiTheme.Button))
-        {
-            moveService.ReserveSelectedAircraft();
-        }
-
-        float next = 4f + (hasAircraft ? 2f : 0f);
-        if (hasArtillery)
-        {
-            bool armed = CommanderAreaFire.AwaitingTarget;
-            if (CommanderUiTheme.Press(
-                new Rect(x + (step * next), rowY, buttonWidth, 34f),
-                new GUIContent(
-                    armed ? "CLICK AREA" : "AREA FIRE",
-                    "Click, then click the ground or the map: the selected artillery, rocket launchers and ships' main guns stop and shell that area until given another order. Anything hostile spotted inside it is targeted first. Unguided shells and rockets only. Right-click cancels."),
-                armed ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
-            {
-                if (armed)
-                {
-                    CommanderAreaFire.Cancel();
-                }
-                else
-                {
-                    CommanderAreaFire.Arm();
-                }
-            }
-
-            next++;
-        }
-
-        if (irSam != null)
-        {
-            // Every selected IR SAM follows the first one's new state, so a mixed selection ends up in step.
-            bool missileOnly = CommanderMoveService.IsMissileOnly(irSam);
-            GUI.enabled = oldEnabled && commandable;
-            if (CommanderUiTheme.Press(
-                new Rect(x + (step * next), rowY, buttonWidth, 34f),
-                new GUIContent(
-                    missileOnly ? "MISSILES ONLY" : "TARGETS: ALL",
-                    "IR SAM targets, click to toggle. MISSILES ONLY ignores aircraft and ground units and shoots only at incoming missiles, saving ammunition for defending the base."),
-                missileOnly ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
-            {
-                for (int i = 0; i < selected.Count; i++)
-                {
-                    if (CommanderMoveService.IsIrSam(selected[i]) && CommanderMoveService.IsMissileOnly(selected[i]) == missileOnly)
-                    {
-                        moveService.ToggleMissileOnly(selected[i]);
-                    }
-                }
-            }
-
-            GUI.enabled = oldEnabled;
-            next++;
-        }
-
-        // Scrapping a unit is a command like any other, so it sits in the order row for every unit
-        // type.
-        DrawDeleteButton(oldEnabled, new Rect(x + (step * next), rowY, buttonWidth, 34f));
-        GUI.enabled = oldEnabled;
-    }
-
     /// <summary>
     /// Condition, ammo and current order for the selection. Rebuilt a few times a second
     /// because OnGUI runs more than once per frame and the condition walk is not free.
@@ -944,15 +365,15 @@ internal sealed partial class CommanderOverlayUi
             }
         }
 
-        string ammoText = armedUnits > 0 ? $"   AMMO {ammo / armedUnits * 100f:0}%" : string.Empty;
-        string fuelText = fuelledUnits > 0 ? $"   FUEL {fuel / fuelledUnits * 100f:0}%" : string.Empty;
+        string ammoText = armedUnits > 0 ? $", ammunition {ammo / armedUnits * 100f:0}%" : string.Empty;
+        string fuelText = fuelledUnits > 0 ? $", fuel {fuel / fuelledUnits * 100f:0}%" : string.Empty;
         string orderText = string.Empty;
         string serviceText = string.Empty;
         Unit? focused = selectionService.FocusedSelection;
         if (count == 1 && focused != null)
         {
             string order = moveService.GetOrderLabel(focused);
-            orderText = order.Length > 0 ? $"   |   {order}" : string.Empty;
+            orderText = order.Length > 0 ? $"{order}    " : string.Empty;
             if (focused is Aircraft aircraft)
             {
                 serviceText = CommanderAirCommandService.Instance?.GetServiceStatus(aircraft) ?? string.Empty;
@@ -965,19 +386,19 @@ internal sealed partial class CommanderOverlayUi
                         flares += ejector.GetAmmo();
                     }
 
-                    fuelText += $"   FLARE : {flares}";
+                    fuelText += $", {flares} flares";
                 }
             }
             else if (IsReloading(focused))
             {
-                serviceText = "RELOADING";
+                serviceText = "Reloading";
             }
         }
 
         // Refuelling, grounded or low on fuel leads the card, in the warning colour.
         selectionCardWarning = serviceText.Length > 0;
-        selectionCardText = (selectionCardWarning ? serviceText + "   |   " : string.Empty)
-            + $"COND {condition / count * 100f:0}%{ammoText}{fuelText}{orderText}";
+        selectionCardText = (selectionCardWarning ? Sentence(serviceText) + "    " : string.Empty)
+            + $"{orderText}Condition {condition / count * 100f:0}%{ammoText}{fuelText}";
         return selectionCardText;
     }
 

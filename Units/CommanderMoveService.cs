@@ -77,6 +77,9 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
     private float nextRouteTickAt;
     private int routeTick;
 
+    /// <summary>What the units do at the travel point being placed.</summary>
+    private CommanderWaypointAction pendingWaypointAction;
+
     internal CommanderMoveService(CommanderSelectionService selectionService)
     {
         this.selectionService = selectionService;
@@ -123,9 +126,6 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
 
     /// <summary>How many units hold an RTS order of any kind. The tutorial asks.</summary>
     internal int OrderCount => orders.Count;
-
-    /// <summary>Action attached to the next travel point the player places.</summary>
-    internal CommanderWaypointAction PendingWaypointAction { get; private set; }
 
     /// <summary>True when the selection holds at least one aircraft the commander can task.</summary>
     internal bool HasSelectedAircraft
@@ -253,7 +253,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         CommanderOrderPing.Clear();
         CommanderAreaFire.Reset();
         CommanderGroupControl.Reset();
-        PendingWaypointAction = CommanderWaypointAction.None;
+        pendingWaypointAction = CommanderWaypointAction.None;
         HasAttackOrders = false;
         HasHoldFireUnits = false;
     }
@@ -369,6 +369,60 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         };
     }
 
+    /// <summary>The unit under the cursor in the world, as an enemy to shoot at or a friend to help.</summary>
+    internal static void FindUnitsAt(Vector2 screenPosition, out Unit? hostile, out Unit? friendly)
+    {
+        // The world marker is the only thing you can actually hit when the target is a
+        // distant contact or an aircraft: its collider is a few pixels wide at command
+        // altitude, so a raycast alone made attack orders feel like they did nothing.
+        FactionHQ? localHq = CommanderGameAccess.GetLocalHq();
+        Unit? hovered = CommanderMarkerService.Instance?.TryGetMarkerUnitAt(screenPosition, out Unit markerUnit) == true
+            ? markerUnit
+            : null;
+        if (hovered == null && CommanderGameAccess.TryRaycastHostileUnit(screenPosition, out Unit clickedUnit))
+        {
+            hovered = clickedUnit;
+        }
+
+        hostile = hovered != null
+            && !CommanderGameAccess.IsFriendlyUnit(hovered, localHq)
+            && !CommanderFactionsBridge.AreFriends(localHq, hovered.NetworkHQ)
+            ? hovered
+            : null;
+        friendly = hostile == null
+            && (hovered ?? (CommanderGameAccess.TryRaycastSelectableUnit(screenPosition, out Unit friendlyUnit) ? friendlyUnit : null)) is Unit clickedFriendly
+            && CommanderGameAccess.IsFriendlyUnit(clickedFriendly, localHq)
+            ? clickedFriendly
+            : null;
+    }
+
+    /// <summary>
+    /// Whether any weapon aboard could ever shoot at the target, by the game's own per-station test
+    /// (role effectiveness and altitude ceiling). Without it an artillery piece picked the nearest
+    /// aircraft as its target of opportunity because it was the nearest thing inside gun range.
+    /// </summary>
+    internal static bool CanEngage(Unit unit, Unit target)
+    {
+        if (target.definition == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < unit.weaponStations.Count; i++)
+        {
+            WeaponStation station = unit.weaponStations[i];
+            WeaponInfo? info = station?.WeaponInfo;
+            if (info != null
+                && target.radarAlt <= info.targetRequirements.maxAltitude
+                && station!.CalcOpportunityThreat(target.definition, unit).opportunity > 0f)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Resolves a screen click into a travel point, into an attack order when a hostile unit
     /// sits under the cursor, or into a guard order on a friendly one, and applies it to the
@@ -382,7 +436,6 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         }
 
         bool append = CommanderShortcutInput.IsPressed(CommanderSettings.QueueWaypoint);
-        FactionHQ? localHq = CommanderGameAccess.GetLocalHq();
 
         // Only repair vehicles selected and the click on a blueprint: that is a build order.
         if (CommanderGameAccess.TryRaycastWorldPosition(screenPosition, out GlobalPosition buildPoint)
@@ -391,27 +444,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
             return;
         }
 
-        // The world marker is the only thing you can actually hit when the target is a
-        // distant contact or an aircraft: its collider is a few pixels wide at command
-        // altitude, so a raycast alone made attack orders feel like they did nothing.
-        Unit? hovered = CommanderMarkerService.Instance?.TryGetMarkerUnitAt(screenPosition, out Unit markerUnit) == true
-            ? markerUnit
-            : null;
-        if (hovered == null && CommanderGameAccess.TryRaycastHostileUnit(screenPosition, out Unit clickedUnit))
-        {
-            hovered = clickedUnit;
-        }
-
-        Unit? attackTarget = hovered != null
-            && !CommanderGameAccess.IsFriendlyUnit(hovered, localHq)
-            && !CommanderFactionsBridge.AreFriends(localHq, hovered.NetworkHQ)
-            ? hovered
-            : null;
-        Unit? friendly = attackTarget == null
-            && (hovered ?? (CommanderGameAccess.TryRaycastSelectableUnit(screenPosition, out Unit friendlyUnit) ? friendlyUnit : null)) is Unit clickedFriendly
-            && CommanderGameAccess.IsFriendlyUnit(clickedFriendly, localHq)
-            ? clickedFriendly
-            : null;
+        FindUnitsAt(screenPosition, out Unit? attackTarget, out Unit? friendly);
 
         // A friendly store under the cursor (munitions bunker, depot, naval supply pallet) means "go and
         // rearm there", not "escort it".
@@ -511,6 +544,54 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         {
             CommanderCaptureService.Instance?.AnnounceCaptureOrder(target, selectionService.SelectedUnits[0]);
         }
+    }
+
+    /// <summary>A plain move to a point, never a capture, with something to do on arrival.</summary>
+    internal void MoveSelectionTo(GlobalPosition point, bool append, CommanderWaypointAction onArrival = CommanderWaypointAction.None)
+    {
+        pendingWaypointAction = onArrival;
+        ApplyOrder(_ => (true, point), null, append);
+    }
+
+    /// <summary>
+    /// Out to the point and back to where each unit stands now, over and over. The way back is the second
+    /// point and not the first: a unit already standing on its first point would be done with the order.
+    /// </summary>
+    internal void PatrolSelectionTo(GlobalPosition point)
+    {
+        ApplyOrder(unit => (true, point), null, append: false, report: CommandFeed.OrderPatrol, mayLand: false);
+        ApplyOrder(unit => (true, unit.GlobalPosition()), null, append: true, report: string.Empty, mayLand: false);
+        SetSelectionPatrol(true);
+    }
+
+    /// <summary>True when only repair vehicles are selected, the ones that put buildings up.</summary>
+    internal bool SelectionIsBuilders()
+    {
+        IReadOnlyList<Unit> selection = selectionService.SelectedUnits;
+        for (int i = 0; i < selection.Count; i++)
+        {
+            if (selection[i] is not GroundVehicle || !CommanderRepairService.IsRepairUnit(selection[i]))
+            {
+                return false;
+            }
+        }
+
+        return selection.Count > 0;
+    }
+
+    /// <summary>A ship has no capture strength, so it never snaps onto a capture ring.</summary>
+    internal bool SelectionIsNavalOnly()
+    {
+        IReadOnlyList<Unit> selection = selectionService.SelectedUnits;
+        for (int i = 0; i < selection.Count; i++)
+        {
+            if (selection[i] is not Ship)
+            {
+                return false;
+            }
+        }
+
+        return selection.Count > 0;
     }
 
     /// <summary>Sends every aircraft in the selection to the nearest field its faction holds.</summary>
@@ -620,6 +701,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         if (issued)
         {
             CommanderOrderPing.Show(guardTarget.GlobalPosition(), false);
+            CommandFeed.Raise(CommandFeed.OrderGuard, selectionService.SelectedUnits[0]);
             RefreshOrderFlags();
             AdvanceRoutes(force: true);
         }
@@ -655,7 +737,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         }
 
         GlobalPosition point = store.GlobalPosition();
-        ApplyOrder(_ => (true, point), null, append);
+        ApplyOrder(_ => (true, point), null, append, report: CommandFeed.OrderRetreat);
         for (int i = 0; i < selection.Count; i++)
         {
             if (selection[i] is not Aircraft && orders.TryGetValue(selection[i], out UnitOrder order))
@@ -732,31 +814,24 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         CommanderNetwork.Forward("missileonly", CommanderNetwork.Id(unit), CommanderNetwork.Flag(enabled));
     }
 
-    internal void CycleSelectionStance()
+    /// <summary>Puts the selection on <paramref name="stance"/>, or back to firing at will when it is on it already.</summary>
+    internal void ToggleSelectionStance(CommanderStance stance)
     {
-        SetSelectionStance(SelectionStance switch
-        {
-            CommanderStance.FreeEngage => CommanderStance.HoldFire,
-            CommanderStance.HoldFire => CommanderStance.HoldPosition,
-            _ => CommanderStance.FreeEngage,
-        });
-    }
-
-    internal void CyclePendingWaypointAction()
-    {
-        PendingWaypointAction = PendingWaypointAction switch
-        {
-            CommanderWaypointAction.None => CommanderWaypointAction.Hold,
-            CommanderWaypointAction.Hold => CommanderWaypointAction.RadarOff,
-            CommanderWaypointAction.RadarOff => CommanderWaypointAction.RadarOn,
-            _ => CommanderWaypointAction.None,
-        };
+        SetSelectionStance(SelectionStance == stance ? CommanderStance.FreeEngage : stance);
     }
 
     /// <summary>Turns the selection's routes into patrols, or back into one-shot routes.</summary>
     internal void ToggleSelectionPatrol()
     {
-        bool enable = !IsSelectionPatrolling;
+        SetSelectionPatrol(!IsSelectionPatrolling);
+        if (IsSelectionPatrolling)
+        {
+            CommandFeed.Raise(CommandFeed.OrderPatrol, selectionService.FocusedSelection);
+        }
+    }
+
+    internal void SetSelectionPatrol(bool enable)
+    {
         for (int i = 0; i < selectionService.SelectedUnits.Count; i++)
         {
             Unit unit = selectionService.SelectedUnits[i];
@@ -773,6 +848,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
 
     internal void RetreatSelectedUnits()
     {
+        Unit? lead = null;
         for (int i = 0; i < selectionService.SelectedUnits.Count; i++)
         {
             Unit unit = selectionService.SelectedUnits[i];
@@ -799,9 +875,11 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
 
                 CommanderAlertService.Instance?.NotifySupply(
                     $"{CommanderGameAccess.GetUnitLabel(unit)} HAS NOWHERE TO RETREAT TO", unit);
+                CommandFeed.Raise(CommandFeed.OrderFailed, unit);
                 continue;
             }
 
+            lead ??= unit;
             order.Waypoints.Clear();
             order.Actions.Clear();
             order.Index = 0;
@@ -809,6 +887,11 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
             order.GuardTarget = null;
             stoppedUnits.Remove(unit);
             CommanderGameAccess.SetUnitHoldPosition(unit, false);
+        }
+
+        if (lead != null)
+        {
+            CommandFeed.Raise(CommandFeed.OrderRetreat, lead);
         }
 
         RefreshOrderFlags();
@@ -914,34 +997,34 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         if (!orders.TryGetValue(unit, out UnitOrder order))
         {
             return !stoppedUnits.Contains(unit) ? string.Empty
-                : CommanderAreaFire.IsAreaFiring(unit) ? "AREA FIRE"
-                : "HOLDING";
+                : CommanderAreaFire.IsAreaFiring(unit) ? "Shelling an area"
+                : "Holding";
         }
 
         if (order.Retreating)
         {
-            return "RETREATING";
+            return "On the way to repair";
         }
 
         if (order.GuardTarget != null)
         {
-            return $"GUARDING {CommanderGameAccess.GetUnitLabel(order.GuardTarget)}";
+            return $"Guarding {CommanderGameAccess.GetUnitLabel(order.GuardTarget)}";
         }
 
         if (order.EffectiveTarget != null)
         {
-            return $"ATTACKING {CommanderGameAccess.GetUnitLabel(order.EffectiveTarget)}"
-                + (order.QueuedTargets.Count > 0 ? $" +{order.QueuedTargets.Count}" : string.Empty);
+            return $"Attacking {CommanderGameAccess.GetUnitLabel(order.EffectiveTarget)}"
+                + (order.QueuedTargets.Count > 0 ? $", then {order.QueuedTargets.Count} more" : string.Empty);
         }
 
         if (order.Waypoints.Count == 0)
         {
-            return "HOLDING";
+            return "Holding";
         }
 
         return order.Loop
-            ? $"PATROL {Mathf.Min(order.Index + 1, order.Waypoints.Count)}/{order.Waypoints.Count}"
-            : $"MOVING {Mathf.Min(order.Index + 1, order.Waypoints.Count)}/{order.Waypoints.Count}";
+            ? $"Patrolling, stop {Mathf.Min(order.Index + 1, order.Waypoints.Count)} of {order.Waypoints.Count}"
+            : order.Waypoints.Count == 1 ? "Moving" : $"Moving, stop {Mathf.Min(order.Index + 1, order.Waypoints.Count)} of {order.Waypoints.Count}";
     }
 
     internal bool HasOrder(Unit unit)
@@ -1015,6 +1098,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
             CommanderAreaFire.Clear(unit);
         }
 
+        CommandFeed.Raise(CommandFeed.OrderHold, selectionService.FocusedSelection);
         RefreshOrderFlags();
     }
 
@@ -1270,33 +1354,6 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
     }
 
     /// <summary>
-    /// Whether any weapon aboard could ever shoot at the target, by the game's own per-station test
-    /// (role effectiveness and altitude ceiling). Without it an artillery piece picked the nearest
-    /// aircraft as its target of opportunity because it was the nearest thing inside gun range.
-    /// </summary>
-    private static bool CanEngage(Unit unit, Unit target)
-    {
-        if (target.definition == null)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < unit.weaponStations.Count; i++)
-        {
-            WeaponStation station = unit.weaponStations[i];
-            WeaponInfo? info = station?.WeaponInfo;
-            if (info != null
-                && target.radarAlt <= info.targetRequirements.maxAltitude
-                && station!.CalcOpportunityThreat(target.definition, unit).opportunity > 0f)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
     /// A stand-off unit (air defence or artillery) with a weapon that reaches the target's last
     /// known position from where it stands, by the store's own range, altitude, role and
     /// line-of-sight requirements. Artillery stores do not ask for line of sight, so they fire blind.
@@ -1428,7 +1485,8 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         GlobalPosition point,
         Unit? attackTarget,
         bool append,
-        CommanderCaptureService.CaptureTarget? capture)
+        CommanderCaptureService.CaptureTarget? capture,
+        bool mayLand)
     {
         CommanderAirCommandService? airCommand = CommanderAirCommandService.Instance;
         if (airCommand == null)
@@ -1482,6 +1540,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
 
         if (attackTarget == null
             && !capture.HasValue
+            && mayLand
             && CommanderCaptureService.TryResolveOwnedAirfield(point, aircraft.NetworkHQ, out Airbase home)
             && airCommand.SetAircraftLandingOrder(
                 aircraft,
@@ -1611,6 +1670,16 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         return true;
     }
 
+    /// <summary>Once per order, by the first unit to finish it: the others are close behind.</summary>
+    private static void ReportDone(Unit unit, UnitOrder order)
+    {
+        if (order.Group is { Reported: false } group)
+        {
+            group.Reported = true;
+            CommandFeed.Raise(CommandFeed.OrderDone, unit);
+        }
+    }
+
     private static void RunWaypointAction(Unit unit, UnitOrder order)
     {
         switch (order.ActionAt(order.Index))
@@ -1650,21 +1719,6 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         return capture.TryResolveCaptureOrder(ref point, out target);
     }
 
-    /// <summary>A ship has no capture strength, so it never snaps onto a capture ring.</summary>
-    private bool SelectionIsNavalOnly()
-    {
-        IReadOnlyList<Unit> selection = selectionService.SelectedUnits;
-        for (int i = 0; i < selection.Count; i++)
-        {
-            if (selection[i] is not Ship)
-            {
-                return false;
-            }
-        }
-
-        return selection.Count > 0;
-    }
-
     private bool SelectionHasAttackOrder()
     {
         IReadOnlyList<Unit> selection = selectionService.SelectedUnits;
@@ -1694,7 +1748,9 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         System.Func<Unit, (bool Valid, GlobalPosition Point)> resolvePoint,
         Unit? attackTarget,
         bool append,
-        CommanderCaptureService.CaptureTarget? capture = null)
+        CommanderCaptureService.CaptureTarget? capture = null,
+        string? report = null,
+        bool mayLand = true)
     {
         if (selectionService.SelectedUnits.Count > 0)
         {
@@ -1704,6 +1760,14 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
             if (valid && attackTarget is not PilotDismounted)
             {
                 CommanderOrderPing.Show(point, attackTarget != null);
+                report ??= attackTarget != null ? CommandFeed.OrderAttack
+                    : capture.HasValue ? CommandFeed.OrderCapture
+                    : CommandFeed.OrderMove;
+                if (report.Length > 0)
+                {
+                    Unit lead = selectionService.SelectedUnits[0];
+                    CommandFeed.Raise(report, lead, point.ToLocalPosition(), lead.NetworkHQ);
+                }
             }
 
             if (attackTarget != null && attackTarget is not PilotDismounted)
@@ -1724,8 +1788,8 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
             CommanderNetwork.Forward("build.release", ids);
         }
 
-        CommanderWaypointAction action = PendingWaypointAction;
-        PendingWaypointAction = CommanderWaypointAction.None;
+        CommanderWaypointAction action = pendingWaypointAction;
+        pendingWaypointAction = CommanderWaypointAction.None;
         CommanderFormationShape shape = Formation;
         float heading = ResolveHeading(resolvePoint);
         OrderGroup group = new();
@@ -1736,7 +1800,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
             Unit unit = selectionService.SelectedUnits[i];
             if (unit is Aircraft aircraft)
             {
-                IssueAircraftOrder(aircraft, resolvePoint(unit).Point, attackTarget, append, capture);
+                IssueAircraftOrder(aircraft, resolvePoint(unit).Point, attackTarget, append, capture, mayLand);
                 continue;
             }
 
@@ -1918,6 +1982,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
                     // Target destroyed and nothing else in reach: hold the ground that was just
                     // taken instead of letting Basegame tasking drive the unit back out of it.
                     HoldInPlace(unit);
+                    ReportDone(unit, order);
                     staleOrders.Add(unit);
                     continue;
                 }
@@ -2043,6 +2108,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
 
                     if (order.AttackTarget == null)
                     {
+                        ReportDone(unit, order);
                         staleOrders.Add(unit);
                         continue;
                     }
@@ -2412,6 +2478,9 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         private int tick = -1;
         private float pending;
         private float laggardDistance;
+
+        /// <summary>True once the command feed heard that this order is done.</summary>
+        internal bool Reported { get; set; }
 
         internal void Accumulate(int currentTick, float remaining)
         {

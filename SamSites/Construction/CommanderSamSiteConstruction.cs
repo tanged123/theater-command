@@ -937,7 +937,6 @@ internal sealed partial class CommanderSamSiteService
         site.CoreRearmer = rearmer;
         constructionSitesByCore[core] = site;
         CommanderSamSiteCoreRegistry.Register(core, null);
-        CommanderSelectionService.PinSamSiteUnit(core, $"SAM SITE {site.Id}");
         CommanderPlugin.Log.LogInfo(
             $"SAM site {site.Id} tracking core created: supply=0/{maxCapacity:0}, logistics=offline.");
     }
@@ -1514,7 +1513,6 @@ internal sealed partial class CommanderSamSiteService
         CommanderSamSiteCoreRegistry.Unregister(unit);
         if (ReferenceEquals(site.Core, unit))
         {
-            CommanderSelectionService.RemoveSamSiteUnit(unit);
             constructionSitesByCore.Remove(unit);
             site.Core = null;
             site.CoreRearmer = null;

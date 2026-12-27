@@ -660,7 +660,6 @@ internal sealed partial class CommanderOverlayUi
         showFactionMoney = CommanderUiTheme.Check(new Rect(right, y + 16f, width, 28f), showFactionMoney, "Faction funds", CommanderUiTheme.Toggle);
         showTacticalMap = CommanderUiTheme.Check(new Rect(left, y + 50f, width, 28f), showTacticalMap, "Tactical map", CommanderUiTheme.Toggle);
         showSelectionBar = CommanderUiTheme.Check(new Rect(right, y + 50f, width, 28f), showSelectionBar, "Selection bar", CommanderUiTheme.Toggle);
-        showPinnedUnits = CommanderUiTheme.Check(new Rect(left, y + 84f, width, 28f), showPinnedUnits, "Unit / mission list", CommanderUiTheme.Toggle);
         showUnitSystems = CommanderUiTheme.Check(new Rect(right, y + 84f, width, 28f), showUnitSystems, "Unit systems", CommanderUiTheme.Toggle);
         showDepotUi = CommanderUiTheme.Check(new Rect(left, y + 118f, width, 28f), showDepotUi, "Depot UI", CommanderUiTheme.Toggle);
         showSupplyUi = CommanderUiTheme.Check(new Rect(right, y + 118f, width, 28f), showSupplyUi, "Supply UI", CommanderUiTheme.Toggle);
@@ -721,7 +720,6 @@ internal sealed partial class CommanderOverlayUi
         CommanderSettings.ShowFactionMoney = showFactionMoney;
         CommanderSettings.ShowTacticalMap = showTacticalMap;
         CommanderSettings.ShowSelectionBar = showSelectionBar;
-        CommanderSettings.ShowPinnedUnits = showPinnedUnits;
         CommanderSettings.ShowUnitSystems = showUnitSystems;
         CommanderSettings.ShowDepotUi = showDepotUi;
         CommanderSettings.ShowSupplyUi = showSupplyUi;

@@ -748,6 +748,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
             paid = CommanderFactionVehicleService.GetPurchaseCost(definition);
             if (!CommanderGameAccess.TrySpend(hq, paid))
             {
+                CommandFeed.RaiseMoneyShort();
                 SetStatus($"Insufficient faction funds for {CommanderGameAccess.GetVehicleLabel(definition)}.");
                 CommanderNotice.Fail($"NOT ENOUGH FUNDS FOR {CommanderGameAccess.GetVehicleLabel(definition)}");
                 return false;
@@ -1429,6 +1430,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
         }
 
         queue.Add(definition, paid);
+        CommandFeed.Raise(CommandFeed.UnitBought, null, queue.Depot.transform.position, CommanderGameAccess.GetLocalHq());
         SetStatus($"Queued {CommanderGameAccess.GetVehicleLabel(definition)}.");
     }
 
@@ -1441,6 +1443,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
         {
             if (paid <= 0f)
             {
+                CommandFeed.RaiseMoneyShort();
                 SetStatus($"Insufficient faction funds for {label}.");
             }
             else if (depot == null)

@@ -5,11 +5,9 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// GROUP CONTROL: one window that commands the whole selection at once. A target the group shares,
-/// a volley FIRE per missile, rocket and bomb type across every unit carrying it, stance and formation.
-/// STOP, RETREAT and AREA FIRE live on the selection bar only. Shown while a control group or more than one
-/// unit is selected and the player opened it with the selection bar's GROUP button; it stays open across
-/// selection changes until X or GROUP closes it, or a selection with nothing to command hides it.
+/// FIRE BY HAND: a target the whole selection shares and a volley FIRE per missile, rocket and bomb type
+/// across every unit carrying it. Opened from the selection box's MORE panel; it stays open across
+/// selection changes until X or MORE closes it, or a selection with nothing to fire hides it.
 /// </summary>
 internal sealed partial class CommanderOverlayUi
 {
@@ -18,12 +16,8 @@ internal sealed partial class CommanderOverlayUi
     private const int GroupMaxWeaponRows = 8;
 
     /// <summary>Everything in the window but the weapon list, which takes whatever height is left.</summary>
-    private const float GroupFixedHeight = 314f;
+    private const float GroupFixedHeight = 188f;
     private static readonly Vector2 GroupMinSize = new(400f, GroupFixedHeight + (2f * GroupRowHeight));
-
-    private static readonly string[] StanceLabels = { "FREE FIRE", "HOLD FIRE", "HOLD POS" };
-    private static readonly CommanderStance[] Stances = { CommanderStance.FreeEngage, CommanderStance.HoldFire, CommanderStance.HoldPosition };
-    private static readonly string[] FormationLabels = { "RING", "LINE", "COLUMN", "WEDGE" };
 
     private readonly List<GroupWeapon> groupWeapons = new();
     private readonly StringBuilder groupSummary = new();
@@ -32,7 +26,7 @@ internal sealed partial class CommanderOverlayUi
     private readonly List<string> groupSeenWeapons = new();
     private readonly List<string> groupReadyWeapons = new();
 
-    /// <summary>Set by GROUP, cleared by X, GROUP or a selection without fighters; never set by selecting.</summary>
+    /// <summary>Set by FIRE BY HAND, cleared by X, FIRE BY HAND or a selection without fighters; never set by selecting.</summary>
     private bool groupWindowOpen;
     private int groupArmedRevision = -1;
     private bool groupArmed;
@@ -45,7 +39,7 @@ internal sealed partial class CommanderOverlayUi
     private float groupNextHeldFireAt;
 
     /// <summary>
-    /// GROUP is for units that fight: a selection of only buildings or unarmed vehicles (a Jackknife
+    /// FIRE BY HAND is for units that fight: a selection of only buildings or unarmed vehicles (a Jackknife
     /// truck, say) gets neither the window nor the selection bar's button. Worked out once per selection.
     /// </summary>
     private bool GroupControlAvailable
@@ -114,7 +108,7 @@ internal sealed partial class CommanderOverlayUi
         return nearest == float.MaxValue ? 0f : nearest / 1000f;
     }
 
-    /// <summary>GROUP button and X: open or close the window; it stays that way across selection changes.</summary>
+    /// <summary>FIRE BY HAND and X: open or close the window; it stays that way across selection changes.</summary>
     private void SetGroupWindowShown(bool shown)
     {
         groupWindowOpen = shown;
@@ -145,13 +139,17 @@ internal sealed partial class CommanderOverlayUi
             GroupMinSize);
         if (!groupWindowPlaced)
         {
-            groupWindowRect = new Rect(Mathf.Max(12f, CommanderUiScale.Width - size.x - 24f), TopBarHeight + 12f, size.x, size.y);
+            // Beside the map, which it would hide otherwise.
+            float right = CommanderTacticalMapService.Instance?.TryGetOpenMapRect(out Rect map) == true && map.center.x > CommanderUiScale.Width * 0.5f
+                ? map.x
+                : CommanderUiScale.Width - 12f;
+            groupWindowRect = new Rect(Mathf.Max(12f, right - size.x - 12f), TopBarHeight + 12f, size.x, size.y);
             groupWindowPlaced = true;
         }
 
         groupWindowRect.size = size;
         groupWindowRect = CommanderWindowScale.Clamp(GroupWindowId, groupWindowRect);
-        groupWindowRect = CommanderWindowScale.Window(GroupWindowId, groupWindowRect, DrawGroupWindow, "GROUP CONTROL");
+        groupWindowRect = CommanderWindowScale.Window(GroupWindowId, groupWindowRect, DrawGroupWindow, "FIRE BY HAND");
     }
 
     private void DrawGroupWindow(int windowId)
@@ -163,7 +161,7 @@ internal sealed partial class CommanderOverlayUi
         float y = 30f;
         bool oldEnabled = GUI.enabled;
 
-        if (CommanderUiTheme.Press(new Rect(width - 34f, 4f, 26f, 22f), new GUIContent("X", "Hides the window until GROUP opens it again."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(width - 34f, 4f, 26f, 22f), new GUIContent("X", "Closes the window. MORE opens it again."), CommanderUiTheme.Button))
         {
             SetGroupWindowShown(false);
         }
@@ -257,58 +255,6 @@ internal sealed partial class CommanderOverlayUi
             GUI.EndScrollView();
         }
 
-        y += listHeight + 10f;
-
-        // STANCE: the three stances as buttons, the group's current one lit.
-        GUI.Label(new Rect(x, y, inner, 22f), "STANCE", CommanderUiTheme.Caption);
-        y += 22f;
-        CommanderStance stance = moveService.SelectionStance;
-        GUI.enabled = oldEnabled && (moveService.HasCommandableSelection || moveService.HasSelectedAircraft);
-        for (int i = 0; i < Stances.Length; i++)
-        {
-            if (CommanderUiTheme.Press(
-                new Rect(x + (i * (third + 6f)), y, third, 30f),
-                StanceLabels[i],
-                stance == Stances[i] ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
-            {
-                moveService.SetSelectionStance(Stances[i]);
-            }
-        }
-
-        GUI.enabled = oldEnabled;
-        y += 40f;
-
-        // FORMATION for the next move order.
-        GUI.Label(new Rect(x, y, inner, 22f), "FORMATION", CommanderUiTheme.Caption);
-        y += 22f;
-
-        // A group bought from a preset gets a fifth choice: PRESET, the spots it was built with.
-        bool convoy = moveService.SelectionIsConvoy();
-        bool preset = convoy && CommanderMoveService.ConvoyPreset;
-        int count = FormationLabels.Length + (convoy ? 1 : 0);
-        float cell = (inner - (6f * (count - 1))) / count;
-        for (int i = 0; i < count; i++)
-        {
-            bool isPreset = i == FormationLabels.Length;
-            bool selected = isPreset ? preset : !preset && (int)CommanderMoveService.Formation == i;
-            if (CommanderUiTheme.Press(
-                new Rect(x + (i * (cell + 6f)), y, cell, 30f),
-                isPreset ? "PRESET" : FormationLabels[i],
-                selected ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
-            {
-                if (isPreset)
-                {
-                    CommanderMoveService.ConvoyPreset = true;
-                }
-                else
-                {
-                    CommanderMoveService.Formation = (CommanderFormationShape)i;
-                    CommanderMoveService.ConvoyPreset &= !convoy;
-                }
-            }
-        }
-
-        GUI.enabled = oldEnabled;
         CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, groupWindowRect.width, groupWindowRect.height));
         GUI.DragWindow(new Rect(0f, 0f, groupWindowRect.width - 44f, 28f));
     }

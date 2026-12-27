@@ -100,6 +100,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         damageStates.Clear();
         alerts.Clear();
         log.Clear();
+        CommandFeed.Reset();
     }
 
     /// <summary>The unit that most recently damaged <paramref name="unit"/>, used by guard orders.</summary>
@@ -144,6 +145,11 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         }
 
         state.LastDamageAt = Time.unscaledTime;
+        if (unit is Building)
+        {
+            CommandFeed.Raise(CommandFeed.BaseAttacked, unit);
+        }
+
         if (dealerId.TryGetUnit(out Unit dealer) && dealer != null && !dealer.disabled)
         {
             state.Attacker = dealer;
@@ -298,6 +304,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
             return;
         }
 
+        CommandFeed.Raise(CommandFeed.UnitReady, unit);
         AddLog(LogKind.Arrival, $"{CommanderGameAccess.GetUnitLabel(unit).ToUpperInvariant()} READY", unit);
     }
 
@@ -309,6 +316,11 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         }
 
         damageStates.Remove(unit);
+        if (unit is Building)
+        {
+            CommandFeed.Raise(CommandFeed.BuildLost, unit, unit.transform.position, boundHq);
+        }
+
         int group = CommanderGroupService.Instance?.GetGroupOf(unit) ?? 0;
         string label = group > 0
             ? $"LOST {CommanderGameAccess.GetUnitLabel(unit).ToUpperInvariant()} (GROUP {group})"

@@ -810,6 +810,7 @@ internal sealed partial class CommanderAirCommandService
         {
             if (hq.factionFunds < airframe + munitions)
             {
+                CommandFeed.RaiseMoneyShort();
                 RefuseLaunch(munitions > 0f
                     ? $"The faction cannot afford this aircraft and its munitions ({CommanderEconomyService.FundsLabel(airframe + munitions)})."
                     : "The faction cannot afford this aircraft.");
@@ -822,6 +823,7 @@ internal sealed partial class CommanderAirCommandService
         }
         else if (hq.factionFunds < munitions)
         {
+            CommandFeed.RaiseMoneyShort();
             RefuseLaunch($"The faction cannot afford this loadout ({CommanderEconomyService.FundsLabel(munitions)}).");
             return false;
         }
@@ -876,6 +878,7 @@ internal sealed partial class CommanderAirCommandService
         SetStatus($"{GetModeLabel(option.Mode)}: {GetAircraftLabel(option.Definition)} / {option.LoadoutName}"
             + (purchased ? $" for {CommanderEconomyService.FundsLabel(airframe + munitions)}." : " from stock.")
             + (!purchased && munitions > 0f ? $" Munitions {CommanderEconomyService.FundsLabel(munitions)}." : string.Empty));
+        CommandFeed.Raise(CommandFeed.UnitBought, null, UnityEngine.Vector3.zero, hq);
         return true;
     }
 
@@ -954,10 +957,6 @@ internal sealed partial class CommanderAirCommandService
             CommanderRecoveryService.Instance?.Assign(aircraft, pending.Recovery);
         }
 
-        CommanderSelectionService.PinMissionUnit(
-            aircraft,
-            "AIR COMMAND",
-            GetModeLabel(pending.Option.Mode));
     }
 
     private void PruneMissions()

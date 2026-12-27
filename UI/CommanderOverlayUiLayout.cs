@@ -28,6 +28,8 @@ internal sealed partial class CommanderOverlayUi
     {
         yield return (CommanderSettings.OpenBuild.MainKey.ToString(), "BUILD");
         yield return (CommanderSettings.OpenGroundUnits.MainKey.ToString(), "BUY");
+        yield return ("RMB", "MOVE OR ATTACK");
+        yield return ("HOLD RMB", "MORE ORDERS");
         yield return (CommanderSettings.StopOrder.MainKey.ToString(), "STOP");
         yield return (CommanderSettings.CameraCenterFollow.MainKey.ToString(), "FOLLOW");
         yield return (CommanderSettings.ToggleUi.MainKey.ToString(), "HIDE PANELS");

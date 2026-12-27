@@ -138,6 +138,7 @@ internal sealed partial class CommanderEconomyService
         float cost = GetIncomeCost(kind, level);
         if (hq == null || hq.factionFunds < cost)
         {
+            CommandFeed.RaiseMoneyShort();
             StatusText = "Insufficient faction funds for that upgrade.";
             return;
         }

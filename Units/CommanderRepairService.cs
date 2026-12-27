@@ -470,6 +470,7 @@ internal sealed class CommanderRepairService : ICommanderTickActive, ICommanderT
 
         if (hq.factionFunds < CrewCost)
         {
+            CommandFeed.RaiseMoneyShort();
             return Refuse("Insufficient faction funds for a repair crew.");
         }
 

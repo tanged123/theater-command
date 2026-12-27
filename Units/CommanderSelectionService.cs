@@ -12,11 +12,6 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
     // Mirrors selectedUnits for IsSelected, which every world marker asks every frame: a list scan
     // there is markers x selection per frame once a large group is selected.
     private readonly HashSet<Unit> selectedSet = new();
-    private readonly List<Unit> pinnedUnits = new();
-    private readonly List<Unit> missionUnits = new();
-    private readonly List<Unit> samSiteUnits = new();
-    private readonly Dictionary<Unit, MissionPinInfo> missionInfo = new();
-    private readonly Dictionary<Unit, string> samSiteLabels = new();
     private readonly List<Unit> typeMatches = new();
     private readonly List<Unit> screenScratch = new();
     private readonly List<Unit> idleScratch = new();
@@ -43,41 +38,12 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
 
     internal IReadOnlyList<Unit> SelectedUnits => selectedUnits;
 
-    internal IReadOnlyList<Unit> PinnedUnits => pinnedUnits;
-
-    internal IReadOnlyList<Unit> MissionUnits => missionUnits;
-
-    internal IReadOnlyList<Unit> SamSiteUnits => samSiteUnits;
-
     internal Unit? PrimarySelection => selectedUnits.Count > 0 ? selectedUnits[0] : null;
 
     /// <summary>Bumped whenever the selected set changes, so other services can react once per change.</summary>
     internal int SelectionRevision { get; private set; }
 
     internal Unit? FocusedSelection => GetDetailTargetUnit();
-
-    internal bool IsCurrentSelectionPinned
-    {
-        get
-        {
-            if (selectedUnits.Count == 0)
-            {
-                return false;
-            }
-
-            for (int i = 0; i < selectedUnits.Count; i++)
-            {
-                if (!pinnedUnits.Contains(selectedUnits[i])
-                    && !missionUnits.Contains(selectedUnits[i])
-                    && !samSiteUnits.Contains(selectedUnits[i]))
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-    }
 
     internal bool CanDeleteSelection
     {
@@ -126,69 +92,8 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
     public void ResetSession()
     {
         DeselectAll();
-        pinnedUnits.Clear();
-        missionUnits.Clear();
-        samSiteUnits.Clear();
-        missionInfo.Clear();
-        samSiteLabels.Clear();
         lastIdleUnit = null;
         UnbindMap();
-    }
-
-    internal static void PinMissionUnit(Unit unit, string source, string mission)
-    {
-        // The host flies a guest's aircraft through the same Air Command code, and those aircraft
-        // do not belong in the host's own unit list. The real local faction, not GetLocalHq: the
-        // enemy commander orders its airlift helicopters under RunAs(its faction), where that
-        // answers the AI's side and its Ibis landed in the player's list.
-        if (Instance == null
-            || unit == null
-            || unit.disabled
-            || CommanderNetwork.IsHandlingGuest
-            || !GameManager.GetLocalHQ(out FactionHQ localHq)
-            || !CommanderGameAccess.IsFriendlyUnit(unit, localHq))
-        {
-            return;
-        }
-
-        if (!Instance.missionUnits.Contains(unit))
-        {
-            Instance.pinnedUnits.Remove(unit);
-            Instance.samSiteUnits.Remove(unit);
-            Instance.samSiteLabels.Remove(unit);
-            Instance.missionUnits.Add(unit);
-        }
-
-        Instance.missionInfo[unit] = new MissionPinInfo(source, mission);
-    }
-
-    internal static void PinSamSiteUnit(Unit unit, string label)
-    {
-        if (Instance == null || unit == null || unit.disabled)
-        {
-            return;
-        }
-
-        Instance.pinnedUnits.Remove(unit);
-        Instance.missionUnits.Remove(unit);
-        Instance.missionInfo.Remove(unit);
-        if (!Instance.samSiteUnits.Contains(unit))
-        {
-            Instance.samSiteUnits.Add(unit);
-        }
-
-        Instance.samSiteLabels[unit] = label;
-    }
-
-    internal static void RemoveSamSiteUnit(Unit? unit)
-    {
-        if (Instance == null || unit == null)
-        {
-            return;
-        }
-
-        Instance.samSiteUnits.Remove(unit);
-        Instance.samSiteLabels.Remove(unit);
     }
 
     /// <summary>Groups units by what they are rather than which one they are.</summary>
@@ -215,68 +120,6 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
         SceneSingleton<DynamicMap>.i?.DeselectIcon(unit);
     }
 
-    internal void TogglePinSelected()
-    {
-        if (selectedUnits.Count == 0)
-        {
-            return;
-        }
-
-        bool remove = IsCurrentSelectionPinned;
-        for (int i = 0; i < selectedUnits.Count; i++)
-        {
-            Unit unit = selectedUnits[i];
-            if (remove)
-            {
-                pinnedUnits.Remove(unit);
-                missionUnits.Remove(unit);
-                samSiteUnits.Remove(unit);
-                missionInfo.Remove(unit);
-                samSiteLabels.Remove(unit);
-            }
-            else if (!pinnedUnits.Contains(unit))
-            {
-                pinnedUnits.Add(unit);
-            }
-        }
-    }
-
-    internal void SelectPinnedUnit(Unit unit)
-    {
-        if (unit == null || unit.disabled)
-        {
-            if (unit != null)
-            {
-                RemovePinnedUnit(unit);
-            }
-
-            return;
-        }
-
-        SelectUnit(unit, false);
-    }
-
-    internal void RemovePinnedUnit(Unit unit)
-    {
-        pinnedUnits.Remove(unit);
-        missionUnits.Remove(unit);
-        missionInfo.Remove(unit);
-        samSiteUnits.Remove(unit);
-        samSiteLabels.Remove(unit);
-    }
-
-    internal string GetSamSiteLabel(Unit unit)
-    {
-        return samSiteLabels.TryGetValue(unit, out string label) ? label : "SAM SITE";
-    }
-
-    internal MissionPinInfo GetMissionInfo(Unit unit)
-    {
-        return missionInfo.TryGetValue(unit, out MissionPinInfo? info)
-            ? info
-            : new MissionPinInfo("MISSION", "Active mission");
-    }
-
     internal void DeleteSelectedUnits()
     {
         if (selectedUnits.Count == 0)
@@ -297,11 +140,6 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
                 continue;
             }
 
-            pinnedUnits.Remove(unit);
-            missionUnits.Remove(unit);
-            samSiteUnits.Remove(unit);
-            missionInfo.Remove(unit);
-            samSiteLabels.Remove(unit);
             if (forwarded != null)
             {
                 forwarded.Add(CommanderNetwork.Id(unit));
@@ -657,41 +495,6 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
         {
             NotifyCoverageSelectionChanged();
         }
-
-        for (int i = pinnedUnits.Count - 1; i >= 0; i--)
-        {
-            Unit unit = pinnedUnits[i];
-            if (unit == null || unit.disabled)
-            {
-                pinnedUnits.RemoveAt(i);
-            }
-        }
-
-        for (int i = missionUnits.Count - 1; i >= 0; i--)
-        {
-            Unit unit = missionUnits[i];
-            if (unit == null || unit.disabled)
-            {
-                missionUnits.RemoveAt(i);
-                if (!ReferenceEquals(unit, null))
-                {
-                    missionInfo.Remove(unit);
-                }
-            }
-        }
-
-        for (int i = samSiteUnits.Count - 1; i >= 0; i--)
-        {
-            Unit unit = samSiteUnits[i];
-            if (unit == null || unit.disabled)
-            {
-                samSiteUnits.RemoveAt(i);
-                if (!ReferenceEquals(unit, null))
-                {
-                    samSiteLabels.Remove(unit);
-                }
-            }
-        }
     }
 
     private void SyncDetailUi()
@@ -736,18 +539,5 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
         }
 
         commanderDetailUnit = null;
-    }
-
-    internal sealed class MissionPinInfo
-    {
-        internal MissionPinInfo(string source, string mission)
-        {
-            Source = source;
-            Mission = mission;
-        }
-
-        internal string Source { get; }
-
-        internal string Mission { get; }
     }
 }

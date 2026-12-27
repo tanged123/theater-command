@@ -922,6 +922,7 @@ internal sealed partial class CommanderEconomyService
 
         if (hq.factionFunds < BuildPriceFor(hq, kind == CommanderBuildKind.Factory ? GetFactoryBuildCost(SelectedProduction) : GetBuildCost(kind)))
         {
+            CommandFeed.RaiseMoneyShort();
             StatusText = $"Insufficient faction funds for a {label}.";
             return;
         }
@@ -1063,6 +1064,7 @@ internal sealed partial class CommanderEconomyService
         float cost = GetFactoryUpgradeCost(factory, level);
         if (hq == null || hq.factionFunds < cost)
         {
+            CommandFeed.RaiseMoneyShort();
             StatusText = "Insufficient faction funds for that upgrade.";
             return;
         }
@@ -1091,6 +1093,7 @@ internal sealed partial class CommanderEconomyService
         float cost = GetNavalDockUpgradeCost(level);
         if (hq == null || hq.factionFunds < cost)
         {
+            CommandFeed.RaiseMoneyShort();
             StatusText = "Insufficient faction funds for that upgrade.";
             return;
         }

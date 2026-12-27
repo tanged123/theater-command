@@ -74,8 +74,8 @@ internal static class CommanderShortcutReference
             "Every one the faction owns."));
         buffer.Add(new Entry(
             "Narrow to one type",
-            "Click a type chip",
-            "In the selection bar. Hold the add key to drop that type instead."));
+            "Click a type's card",
+            "In the selection box. Hold the add key to leave that type out instead."));
         buffer.Add(new Entry(
             "Jump to an idle unit",
             Key(CommanderSettings.CycleIdleUnit),
@@ -103,11 +103,15 @@ internal static class CommanderShortcutReference
 
         buffer.Add(Entry.Section("ORDERS"));
         buffer.Add(new Entry(
-            "Travel point",
+            "Move",
             Key(CommanderSettings.SecondaryAction),
             "Replaces the route with a single point."));
         buffer.Add(new Entry(
-            "Queue travel point",
+            "More orders",
+            "Hold " + Key(CommanderSettings.SecondaryAction),
+            "Lists the other orders for that spot or unit. Let go over one to give it."));
+        buffer.Add(new Entry(
+            "Add a stop",
             Modified(CommanderSettings.QueueWaypoint, Key(CommanderSettings.SecondaryAction)),
             "Appends, so a full path can be planned."));
         buffer.Add(new Entry(

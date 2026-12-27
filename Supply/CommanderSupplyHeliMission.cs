@@ -1225,16 +1225,6 @@ internal sealed partial class CommanderSupplyHeliService
             mission.SteepLanding = steepLanding;
         }
 
-        string missionLabel = pending.NavalTarget != null
-            ? "Naval Supply"
-            : pending.Airdrop
-                ? $"Airdrop: {pending.CargoLabel}"
-                : $"Cargo Delivery: {pending.CargoLabel}";
-        if (CommanderGameAccess.IsFriendlyUnit(aircraft, CommanderGameAccess.GetLocalHq()))
-        {
-            CommanderSelectionService.PinMissionUnit(aircraft, "SUPPLY", missionLabel);
-        }
-
         if (pending.HighTerrainClearance && !TryBindTerrainAutopilot(aircraft, mission))
         {
             pendingTerrainAutopilotBindings.Add(aircraft);
