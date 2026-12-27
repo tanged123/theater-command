@@ -18,6 +18,10 @@ What the first commanded match on 0.19.0 showed.
 - Prices hold when another mod sets its own again after the match has started. Units such as the Patriot and the Buk had stayed at a thirtieth of their price.
 - Loadouts count every pylon of a set.
 - A rich AI commander picks its aircraft from everything on offer, not first from what its plants made, and buys against ships only as far as ships are what it faces. In a long match it had launched the same three types over and over.
+## Theater Command 0.22.1
+
+- A helicopter whose sling load is caught on something no longer drops it from the air. It climbs until the rope hangs straight and sets the load down beside the old spot, twice if needed. In a match an Ibis let a builder vehicle go 12 m up.
+- The log says how the load hung and what was under it.
 
 ## Theater Command 0.22.0
 
