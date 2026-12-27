@@ -17,17 +17,20 @@ game's own prices are the base.
 | Light vehicles and AFVs | 1.2 |
 | Tanks | 1.25 |
 | Infrared SAMs | 3 |
-| Radars | 5 |
-| Guns and lasers against aircraft | 6 |
-| Artillery and missile launchers | 12, nuclear ones 24 |
-| Radar-guided SAMs | 30 |
+| Radars | 3 |
+| Guns and lasers against aircraft | 4 |
+| Artillery and missile launchers | 5, nuclear ones 12 |
+| Radar-guided SAMs | 8 |
 | Ships and submarines | 1.75 |
 | Aircraft sent from the command view | 3 |
-| Standing guns | 6 |
-| Standing missile launchers | 15 |
+| Standing guns | 4 |
+| Standing missile launchers | 4 |
 | Superweapons on the ground | 12, after the Superweapon Programme |
 
-Supply trucks and the M12 Jackknife cost 20 and fire control trucks 30.
+Supply trucks and the M12 Jackknife cost 20 and fire control trucks 15.
+
+A side can field 12 radar-guided SAM launchers for each base it holds, and 40 at most. The rule is the same for
+players and AI commanders.
 
 ## Ground
 
@@ -37,20 +40,20 @@ Supply trucks and the M12 Jackknife cost 20 and fire control trucks 30.
 | `AFV6 AA` | 5.4 | 1 | IR SAM with a chaingun. |
 | `Linebreaker SAM` | 28.5 | 2 | IR SAM, no gun. |
 | `AFV8 Mobile Air Defense` | 22.5 | 2 | IR SAM that can intercept several missiles at once. |
-| `FGA-57 Anvil` | 54 | 2 | Gun air defence. |
-| `AeroSentry SPAAG` | 48 | 3 | Gun air defence. |
-| `T9K41 Boltstrike` | 375 | 2 | Radar SAM. |
-| `MSV R9 Stratolance Launcher` | 402 | 3 | Longest-range ground missile. Needs radar trucks. |
+| `FGA-57 Anvil` | 36 | 2 | Gun air defence. |
+| `AeroSentry SPAAG` | 32 | 3 | Gun air defence. |
+| `T9K41 Boltstrike` | 100 | 2 | Radar SAM. |
+| `MSV R9 Stratolance Launcher` | 107 | 3 | Longest-range ground missile. Needs radar trucks. |
 | `Type-12 MBT` | 14 | 2 | Main battle tank, anti-ground only. |
 | `Spearhead MBT` | 19.1 | 2 | Main battle tank. |
-| `HLT Mobile Artillery` | 168 | 2 | Artillery. |
-| `MSV MLRS` | 132 | 3 | Rocket artillery. |
-| `MSV Ballistic Missile Launcher` | 188 | 2 | Fires Piledrivers, two before reloading. |
-| `MSV Nuclear Ballistic Missile Launcher` | 377 | 3 | Fires nuclear rounds. Each round also costs uranium. |
-| `MSV CRAM` | 120 | Auto | Gun defence against incoming munitions. |
-| `MSV LADS` | 120 | Auto | Laser point defence. |
-| `HLT Radar Truck`, `MSV Radar` | 100 | 2 | Mobile radar with the range of a radar station. |
-| `HLT Fire Control`, `MSV Fire Control` | 30 | 3 | Aims radar-guided launchers parked nearby. |
+| `HLT Mobile Artillery` | 70 | 2 | Artillery. |
+| `MSV MLRS` | 55 | 3 | Rocket artillery. |
+| `MSV Ballistic Missile Launcher` | 79 | 2 | Fires Piledrivers, two before reloading. |
+| `MSV Nuclear Ballistic Missile Launcher` | 188 | 3 | Fires nuclear rounds. Each round also costs uranium. |
+| `MSV CRAM` | 80 | Auto | Gun defence against incoming munitions. |
+| `MSV LADS` | 80 | Auto | Laser point defence. |
+| `HLT Radar Truck`, `MSV Radar` | 60 | 2 | Mobile radar with the range of a radar station. |
+| `HLT Fire Control`, `MSV Fire Control` | 15 | 3 | Aims radar-guided launchers parked nearby. |
 | `M12 Jackknife` | 20 | Auto | Repairs vehicles and builds every construction site. Drives 1.5x its stock top speed. |
 | Munitions and fuel trucks | 20 | 2 | Resupply. |
 
@@ -60,10 +63,10 @@ Towed by a truck. They deploy where you leave them and can't move after that.
 
 | Unit | Price | Tier | Mobile equivalent |
 | --- | --- | --- | --- |
-| `HLT-CRAM` | 63 | 2 | `MSV CRAM` |
-| `HLT-HEL` | 111 | 2 | `MSV LADS` |
-| `Boltstrike RAM45 Launcher` | 210 | 2 | `T9K41 Boltstrike` |
-| `StratoLance R9 Launcher` | 375 | 3 | `MSV R9 Stratolance Launcher` |
+| `HLT-CRAM` | 42 | 2 | `MSV CRAM` |
+| `HLT-HEL` | 74 | 2 | `MSV LADS` |
+| `Boltstrike RAM45 Launcher` | 56 | 2 | `T9K41 Boltstrike` |
+| `StratoLance R9 Launcher` | 100 | 3 | `MSV R9 Stratolance Launcher` |
 
 ## Aircraft
 

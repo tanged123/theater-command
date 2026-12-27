@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.29.0
+
+- Ground units cost what they are worth beside aircraft and tanks. Radar-guided SAMs cost about a quarter of before, artillery and missile launchers less than half, and radars, guns and lasers against aircraft about two thirds. A battery with its radars costs about as much as one good fighter.
+- A side can field 12 radar-guided SAM launchers for each base it holds, and 40 at most. The rule is the same for players and AI commanders.
+
 ## Theater Command 0.25.0
 
 - With a NOWT that has it, the units you select stand in the same bar as a unit you spectate, with their orders in it. Without it, this mod's own panel stays.

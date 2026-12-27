@@ -9,8 +9,9 @@ namespace GroundControlRts;
 /// <remarks>
 /// <para>
 /// A side earns hundreds of millions a minute here, so weapons that hold ground without a crew worth mentioning
-/// have to cost far more than in an ordinary mission. One factor per kind does that and still leaves the order
-/// within the kind alone: what a balance mod says about two launchers stays true, and a unit from another mod
+/// have to cost more than in an ordinary mission, but not more than what they shoot at: a radar SAM battery with
+/// its radars costs about one good fighter. What keeps launchers from covering the map is
+/// <see cref="CommanderUnitCap.RadarSamCap"/>, not the price. One factor per kind leaves the order within the kind alone: what a balance mod says about two launchers stays true, and a unit from another mod
 /// costs what its nearest relative does without being listed anywhere.
 /// </para>
 /// <para>
@@ -24,11 +25,11 @@ internal static class CommanderPriceScale
     /// <summary>For aircraft ordered from the command view. A pilot pays the plain price: they bring the time and the risk.</summary>
     private const float Aircraft = 3f;
 
-    private const float NuclearLauncher = 24f;
+    private const float NuclearLauncher = 12f;
 
     /// <summary>A launcher on a foundation cannot follow the front, so it costs half of what a mobile one does.</summary>
-    private const float StandingLauncher = 15f;
-    private const float StandingGun = 6f;
+    private const float StandingLauncher = 4f;
+    private const float StandingGun = 4f;
     private const float Superweapon = 12f;
 
     /// <summary>A gun worth this much in the game is a superweapon: ordinary ones stay below half of it.</summary>
@@ -38,10 +39,10 @@ internal static class CommanderPriceScale
     /// they are worth next to nothing in the game.</summary>
     private const float SupplyTruck = 20f;
     private const float Builder = 20f;
-    private const float FireControl = 30f;
+    private const float FireControl = 15f;
 
-    /// <summary>Depot level 3 from this price on.</summary>
-    private const float TopTierPrice = 400f;
+    /// <summary>Depot level 3 from this price on, for radar SAMs and artillery.</summary>
+    private const float TopTierPrice = 105f;
 
     private static readonly Dictionary<VehicleType, float> Factors = new()
     {
@@ -51,10 +52,10 @@ internal static class CommanderPriceScale
         [VehicleType.AFV] = 1.2f,
         [VehicleType.MBT] = 1.25f,
         [VehicleType.IR_SAM] = 3f,
-        [VehicleType.RDR] = 5f,
-        [VehicleType.AAA] = 6f,
-        [VehicleType.ART] = 12f,
-        [VehicleType.R_SAM] = 30f,
+        [VehicleType.RDR] = 3f,
+        [VehicleType.AAA] = 4f,
+        [VehicleType.ART] = 5f,
+        [VehicleType.R_SAM] = 8f,
     };
 
     /// <summary>The price of a ground vehicle, from its price in the game.</summary>
@@ -81,7 +82,8 @@ internal static class CommanderPriceScale
     /// <summary>The depot level a vehicle needs, or 0 to go by its type and its price in the game.</summary>
     internal static int Tier(VehicleDefinition definition, float price)
     {
-        if (CommanderEnemyCommanderService.IsFireControlVehicle(definition) || IsNuclear(definition) || price >= TopTierPrice)
+        if (CommanderEnemyCommanderService.IsFireControlVehicle(definition) || IsNuclear(definition)
+            || (price >= TopTierPrice && definition.vehicleType is VehicleType.R_SAM or VehicleType.ART))
         {
             return CommanderEconomyService.DepotMaxLevel;
         }
