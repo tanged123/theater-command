@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.35.0
+
+- Aces, with NO Aces High installed. A small mark in the top strip shows how many aces are up, ours in green and theirs in red. While none are, its thin line shows how near the next squadron is.
+- A click on it lists every pilot of both sides: up or down, and what they fly. A click on a pilot selects the aircraft and follows it. Enemy aces your side doesn't see stand there as not in sight.
+
 ## Theater Command 0.34.5
 
 - The sign that names the followed unit is dark with a gold edge again. It was filled with gold, so FOLLOWING and LET GO could not be read.

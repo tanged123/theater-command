@@ -394,7 +394,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         }
 
         supplyUi.Draw(topBarSupplyX, SidePanelRight);
-        aceUi.Draw(topBarAcesX, topBarAcesWidth, MapLeft);
+        aceUi.Draw(topBarAcesX, MapLeft);
 
         // Before the Air Command early-out, for the same reason the funds box is: the window a
         // refusal came from is usually the window that is covering the screen.

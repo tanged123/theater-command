@@ -30,7 +30,7 @@ internal sealed partial class CommanderOverlayUi
     private float topBarSupplyX;
     private float topBarTabsX;
     private float topBarAcesX;
-    private float topBarAcesWidth;
+    private float topBarAcesRoom;
     private float topBarSettingsX;
     private string topBarIncome = string.Empty;
     private float nextTopBarIncomeAt;
@@ -129,7 +129,7 @@ internal sealed partial class CommanderOverlayUi
         float right = AssistWidth + 68f + 96f + 4f + 28f + (DiplomacyShown ? 144f : 0f);
         topBarSettingsX = Mathf.Max(topBarTabsX + tabs + 12f, CommanderUiScale.Width - TopBarMargin - right);
         topBarAcesX = topBarTabsX + tabs + 20f;
-        topBarAcesWidth = Mathf.Min(CommanderAceUi.BarsWidth, topBarSettingsX - 20f - topBarAcesX);
+        topBarAcesRoom = topBarSettingsX - 12f - topBarAcesX;
     }
 
     private void DrawTopBar()
@@ -162,7 +162,7 @@ internal sealed partial class CommanderOverlayUi
             supplyUi.DrawBars(topBarSupplyX, TopBarHeight - 1f);
         }
 
-        aceUi.DrawBars(topBarAcesX, topBarAcesWidth, TopBarHeight - 1f);
+        aceUi.DrawMark(topBarAcesX, topBarAcesRoom, TopBarHeight - 1f);
 
         x = topBarTabsX;
         bool oldEnabled = GUI.enabled;

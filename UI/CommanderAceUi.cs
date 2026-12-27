@@ -1,40 +1,38 @@
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using UnityEngine;
 
 namespace GroundControlRts;
 
 /// <summary>
-/// The aces of both sides in the top bar, one mark per pilot, and the window a click opens: who is up, who is
-/// down and what they fly. While a side has none up, its bar shows how near the next squadron is.
+/// The aces of both sides: one small mark in the top bar, how many are up on ours and on theirs over a thin line,
+/// and the window a click opens with who is up, who is down and what they fly. While no side has any, the line
+/// shows how near the next squadron is.
 /// </summary>
 internal sealed class CommanderAceUi
 {
-    /// <summary>How much of the top bar the two take where there is room.</summary>
-    internal const float BarsWidth = (BarWidth * 2f) + BarGap;
+    /// <summary>How much of the top bar the mark takes.</summary>
+    internal const float MarkWidth = 92f;
 
     private const int WindowId = 0x43414345;
-    private const float BarWidth = 150f;
-    private const float BarGap = 14f;
-
-    /// <summary>Narrower than this a name and its figure run into each other.</summary>
-    private const float LeastBarWidth = 118f;
     private const float Width = 330f;
     private const float RowHeight = 28f;
     private const float HeadingHeight = 26f;
     private const float Pad = 12f;
+    private const float OutlookHeight = 42f;
     private const float RefreshSeconds = 0.5f;
 
     private static GUIStyle? figureStyle;
     private static GUIStyle? stateStyle;
-    private static GUIStyle? captionStyle;
 
     private readonly List<CommanderAceRoster.Squadron> squadrons = new();
     private float nextRead;
+    private float rowHeight = RowHeight;
     private float? ownShare;
     private float? enemyShare;
     private bool shown;
     private bool open;
-    private bool openOwn;
     private Rect windowRect;
 
     internal bool ContainsScreenPoint(Vector2 screenPoint)
@@ -42,52 +40,69 @@ internal sealed class CommanderAceUi
         return open && CommanderWindowScale.Visual(WindowId, windowRect).Contains(CommanderUiScale.ScreenToGui(screenPoint));
     }
 
-    /// <summary>Both bars in the top bar, from <paramref name="x"/> rightward, in the room there is.</summary>
-    internal void DrawBars(float x, float room, float height)
+    /// <summary>The mark in the top bar at <paramref name="x"/>, left out where <paramref name="room"/> is too small for it.</summary>
+    internal void DrawMark(float x, float room, float height)
     {
         Read();
-        float width = (Mathf.Min(room, BarsWidth) - BarGap) * 0.5f;
-        if (!shown || width < LeastBarWidth)
+        if (!shown || room < MarkWidth)
         {
             open = false;
             return;
         }
 
-        DrawBar(new Rect(x, 0f, width, height), own: true);
-        DrawBar(new Rect(x + width + BarGap, 0f, width, height), own: false);
+        Rect rect = new(x, 0f, MarkWidth, height);
+        (int ownUp, int ownSize) = Count(own: true);
+        (int enemyUp, int enemySize) = Count(own: false);
+        if (open)
+        {
+            DrawFill(rect, CommanderUiTheme.Accent, 0.12f);
+        }
+
+        string hint = $"{Describe(own: true, ownUp, ownSize)} {Describe(own: false, enemyUp, enemySize)}";
+        if (CommanderUiTheme.Press(rect, new GUIContent(string.Empty, hint), GUIStyle.none))
+        {
+            open = !open;
+        }
+
+        Rect inner = new(rect.x + 6f, rect.y, rect.width - 12f, rect.height);
+        Rect line = new(inner.x, inner.y, inner.width, inner.height - 7f);
+        GUI.Label(line, "ACES", CommanderUiTheme.Caption);
+        if (ownSize + enemySize > 0)
+        {
+            figureStyle ??= new GUIStyle(CommanderUiTheme.Label) { alignment = TextAnchor.MiddleRight, wordWrap = false };
+            DrawFigure(new Rect(line.x, line.y, line.width - 18f, line.height), ownUp, own: true);
+            DrawFigure(line, enemyUp, own: false);
+        }
+
+        float half = (inner.width - 4f) * 0.5f;
+        DrawLine(new Rect(inner.x, rect.yMax - 7f, half, 2f), own: true, ownUp, ownSize);
+        DrawLine(new Rect(inner.xMax - half, rect.yMax - 7f, half, 2f), own: false, enemyUp, enemySize);
     }
 
-    /// <summary>The window, under its bar.</summary>
-    /// <param name="barsX">Where the bars start.</param>
-    /// <param name="room">How much room they have.</param>
+    /// <summary>The window, under its mark.</summary>
+    /// <param name="markX">Where the mark starts.</param>
     /// <param name="right">Where the map window starts, or the edge of the screen: the window stays left of it.</param>
-    internal void Draw(float barsX, float room, float right)
+    internal void Draw(float markX, float right)
     {
         if (!open)
         {
             return;
         }
 
-        float height = 28f + 8f + Pad;
-        bool any = false;
-        foreach (CommanderAceRoster.Squadron squadron in squadrons)
+        // Two full squadrons of sixteen would run off the screen, so their rows move closer together.
+        rowHeight = RowHeight;
+        float most = CommanderUiScale.Height - CommanderPanelLayout.Top - 44f;
+        float height = 34f + HeightOf(own: true) + 6f + HeightOf(own: false) + Pad;
+        int rows = squadrons.Sum(static squadron => squadron.Aces.Count);
+        if (height > most && rows > 0)
         {
-            if (squadron.Own == openOwn)
-            {
-                any = true;
-                height += HeadingHeight + (squadron.Aces.Count * RowHeight);
-            }
+            rowHeight -= (height - most) / rows;
+            height = most;
         }
 
-        if (!any)
-        {
-            height += 44f;
-        }
-
-        float under = barsX + (openOwn ? 0f : (Mathf.Min(room, BarsWidth) + BarGap) * 0.5f);
-        float x = Mathf.Min(under, right - Width - CommanderPanelLayout.Margin);
+        float x = Mathf.Min(markX, right - Width - CommanderPanelLayout.Margin);
         windowRect = new Rect(x, CommanderPanelLayout.Top, Width, height);
-        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, openOwn ? "OUR ACES" : "ENEMY ACES");
+        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "ACES");
     }
 
     private static Color ColorOf(bool own)
@@ -103,7 +118,15 @@ internal sealed class CommanderAceUi
         GUI.color = previous;
     }
 
-    /// <summary>What the bar says while no squadron of that side is up.</summary>
+    private static void DrawFigure(Rect rect, int up, bool own)
+    {
+        Color previous = GUI.contentColor;
+        GUI.contentColor = CommanderUiTheme.Ink(ColorOf(own));
+        GUI.Label(rect, up.ToString(CultureInfo.InvariantCulture), figureStyle!);
+        GUI.contentColor = previous;
+    }
+
+    /// <summary>What is said while no squadron of that side is up.</summary>
     private static string Outlook(bool own, float? share)
     {
         string who = own ? "Aces join your side" : "Enemy aces come";
@@ -111,6 +134,33 @@ internal sealed class CommanderAceUi
         return share is not float part ? "No more aces come in this mission."
             : part >= 1f ? $"{(own ? "Aces can join your side" : "Enemy aces can come")} at any moment."
             : $"{who} once {whose} shot down enough: {Mathf.FloorToInt(part * 100f)}% there.";
+    }
+
+    private static void DrawAce(Rect rect, CommanderAceRoster.Ace ace, bool own)
+    {
+        // The list is read twice a second, so an aircraft may be gone by now.
+        Aircraft? aircraft = ace.Aircraft != null && !ace.Aircraft.disabled ? ace.Aircraft : null;
+        if (aircraft != null && GUI.Button(rect, GUIContent.none, GUIStyle.none))
+        {
+            CommanderCameraFollowService.Instance?.GoTo(aircraft);
+            CommanderTacticalMapService.Instance?.Shrink();
+        }
+
+        if (Event.current.type != EventType.Repaint)
+        {
+            return;
+        }
+
+        CommanderUiTheme.DrawListRow(rect, picked: false, aircraft != null && rect.Contains(Event.current.mousePosition));
+        if (aircraft != null)
+        {
+            CommanderUnitGlyph.Draw(new Rect(rect.x, rect.y, 30f, rect.height), aircraft.definition, hostile: !own);
+        }
+
+        stateStyle ??= new GUIStyle(CommanderUiTheme.MutedLabel) { alignment = TextAnchor.MiddleRight, wordWrap = false };
+        string state = !ace.Up ? "Down" : aircraft != null ? aircraft.definition.unitName : "Not in sight";
+        CommanderUiTheme.FitLineLabel(new Rect(rect.x + 36f, rect.y, 120f, rect.height), ace.Name, ace.Up ? CommanderUiTheme.Label : CommanderUiTheme.MutedLabel);
+        CommanderUiTheme.FitLineLabel(new Rect(rect.x + 160f, rect.y, rect.width - 164f, rect.height), state, stateStyle);
     }
 
     private void Read()
@@ -133,75 +183,47 @@ internal sealed class CommanderAceUi
         ownShare = CommanderAces.OpponentOf(hq!) is FactionHQ enemy ? CommanderAces.ThreatShare(enemy) : null;
     }
 
-    private void DrawBar(Rect rect, bool own)
+    private (int Up, int Size) Count(bool own)
     {
-        int size = 0;
         int up = 0;
+        int size = 0;
         foreach (CommanderAceRoster.Squadron squadron in squadrons)
         {
             if (squadron.Own == own)
             {
-                size += squadron.Size;
                 up += squadron.Left;
+                size += squadron.Size;
             }
         }
 
-        if (open && openOwn == own)
-        {
-            DrawFill(rect, CommanderUiTheme.Accent, 0.12f);
-        }
-
-        float? share = own ? ownShare : enemyShare;
-        string hint = size == 0 ? Outlook(own, share) : $"{up} of {size} {(own ? "aces on your side" : "enemy aces")} up. Click to see who.";
-        if (CommanderUiTheme.Press(rect, new GUIContent(string.Empty, hint), GUIStyle.none))
-        {
-            open = !open || openOwn != own;
-            openOwn = own;
-        }
-
-        figureStyle ??= new GUIStyle(CommanderUiTheme.Label) { alignment = TextAnchor.MiddleRight, wordWrap = false };
-        captionStyle ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight };
-        Rect inner = new(rect.x + 6f, rect.y, rect.width - 12f, rect.height);
-        Rect line = new(inner.x, inner.y, inner.width, inner.height - 7f);
-        GUI.Label(line, own ? "OUR ACES" : "ENEMY ACES", CommanderUiTheme.Caption);
-        if (size > 0)
-        {
-            GUI.Label(line, $"{up} / {size}", figureStyle);
-        }
-        else
-        {
-            GUI.Label(line, share is float part ? $"{Mathf.FloorToInt(part * 100f)}%" : "NONE", captionStyle);
-        }
-
-        DrawMarks(new Rect(inner.x, rect.yMax - 8f, inner.width, 3f), own, size, share ?? 0f);
+        return (up, size);
     }
 
-    /// <summary>One piece of the bar per pilot, lit while up; without a squadron, how near the next one is.</summary>
-    private void DrawMarks(Rect track, bool own, int size, float share)
+    private string Describe(bool own, int up, int size)
     {
-        if (size == 0)
-        {
-            DrawFill(track, Color.white, 0.18f);
-            DrawFill(new Rect(track.x, track.y, Mathf.Round(track.width * share), track.height), ColorOf(own), 0.45f);
-            return;
-        }
+        return size == 0 ? Outlook(own, own ? ownShare : enemyShare) : $"{(own ? "Our aces" : "Enemy aces")}: {up} of {size} up.";
+    }
 
-        float step = (track.width + 3f) / size;
-        int at = 0;
+    /// <summary>How much of a side's aces is left; without any, fainter, how near the next squadron is.</summary>
+    private void DrawLine(Rect track, bool own, int up, int size)
+    {
+        float share = size > 0 ? up / (float)size : (own ? ownShare : enemyShare) ?? 0f;
+        DrawFill(track, Color.white, 0.14f);
+        DrawFill(new Rect(track.x, track.y, Mathf.Round(track.width * share), track.height), ColorOf(own), size > 0 ? 0.9f : 0.4f);
+    }
+
+    private float HeightOf(bool own)
+    {
+        float height = 0f;
         foreach (CommanderAceRoster.Squadron squadron in squadrons)
         {
-            if (squadron.Own != own)
+            if (squadron.Own == own)
             {
-                continue;
-            }
-
-            foreach (CommanderAceRoster.Ace ace in squadron.Aces)
-            {
-                Rect mark = new(track.x + (at * step), track.y, step - 3f, track.height);
-                DrawFill(mark, ace.Up ? ColorOf(own) : Color.white, ace.Up ? 1f : 0.18f);
-                at++;
+                height += HeadingHeight + (squadron.Aces.Count * rowHeight);
             }
         }
+
+        return height > 0f ? height : HeadingHeight + OutlookHeight;
     }
 
     private void DrawWindow(int id)
@@ -212,56 +234,39 @@ internal sealed class CommanderAceUi
             return;
         }
 
+        float y = DrawSide(34f, own: true) + 6f;
+        DrawSide(y, own: false);
+    }
+
+    private float DrawSide(float y, bool own)
+    {
         float width = windowRect.width - (Pad * 2f);
-        float y = 34f;
+        string side = own ? "OURS" : "THEIRS";
         bool any = false;
         foreach (CommanderAceRoster.Squadron squadron in squadrons)
         {
-            if (squadron.Own != openOwn)
+            if (squadron.Own != own)
             {
                 continue;
             }
 
             any = true;
-            CommanderUiTheme.FitLineLabel(new Rect(Pad, y, width, HeadingHeight), $"{squadron.Name.ToUpperInvariant()}, {squadron.Left} OF {squadron.Size} UP", CommanderUiTheme.Caption);
+            CommanderUiTheme.FitLineLabel(new Rect(Pad, y, width, HeadingHeight), $"{side}: {squadron.Name.ToUpperInvariant()}, {squadron.Left} OF {squadron.Size} UP", CommanderUiTheme.Caption);
             y += HeadingHeight;
             foreach (CommanderAceRoster.Ace ace in squadron.Aces)
             {
-                DrawAce(new Rect(Pad, y, width, RowHeight), ace);
-                y += RowHeight;
+                DrawAce(new Rect(Pad, y, width, rowHeight), ace, own);
+                y += rowHeight;
             }
         }
 
         if (!any)
         {
-            GUI.Label(new Rect(Pad, y, width, 44f), Outlook(openOwn, openOwn ? ownShare : enemyShare), CommanderUiTheme.MutedLabel);
-        }
-    }
-
-    private void DrawAce(Rect rect, CommanderAceRoster.Ace ace)
-    {
-        // The list is read twice a second, so an aircraft may be gone by now.
-        Aircraft? aircraft = ace.Aircraft != null && !ace.Aircraft.disabled ? ace.Aircraft : null;
-        if (aircraft != null && GUI.Button(rect, GUIContent.none, GUIStyle.none))
-        {
-            CommanderCameraFollowService.Instance?.GoTo(aircraft);
-            CommanderTacticalMapService.Instance?.Shrink();
+            GUI.Label(new Rect(Pad, y, width, HeadingHeight), side, CommanderUiTheme.Caption);
+            GUI.Label(new Rect(Pad, y + HeadingHeight, width, OutlookHeight), Outlook(own, own ? ownShare : enemyShare), CommanderUiTheme.MutedLabel);
+            y += HeadingHeight + OutlookHeight;
         }
 
-        if (Event.current.type != EventType.Repaint)
-        {
-            return;
-        }
-
-        CommanderUiTheme.DrawListRow(rect, picked: false, aircraft != null && rect.Contains(Event.current.mousePosition));
-        if (aircraft != null)
-        {
-            CommanderUnitGlyph.Draw(new Rect(rect.x, rect.y, 30f, rect.height), aircraft.definition, hostile: !openOwn);
-        }
-
-        stateStyle ??= new GUIStyle(CommanderUiTheme.MutedLabel) { alignment = TextAnchor.MiddleRight, wordWrap = false };
-        string state = !ace.Up ? "Down" : aircraft != null ? aircraft.definition.unitName : "Not in sight";
-        CommanderUiTheme.FitLineLabel(new Rect(rect.x + 36f, rect.y, 120f, rect.height), ace.Name, ace.Up ? CommanderUiTheme.Label : CommanderUiTheme.MutedLabel);
-        CommanderUiTheme.FitLineLabel(new Rect(rect.x + 160f, rect.y, rect.width - 164f, rect.height), state, stateStyle);
+        return y;
     }
 }
