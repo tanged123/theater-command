@@ -38,7 +38,7 @@ Settings > Keys lists every key and changes it.
 ## Command a transport
 
 - Open **Buy > Air** and pick a transport. Its task is **CARGO**. **LOAD** opens the cargo panel of NOWT beside the window: the bay from above, what is loaded, and everything that fits, with weight and price. Without NOWT the window shows a plain list instead.
-- Choose **AIRDROP** or **LAND** (helicopters and tiltrotors only) and an airfield, then **PICK THE DROP POINT** and click the map or the ground. Hold Shift on the click to send another run.
+- Choose **AIRDROP** or **LAND** (helicopters and tiltrotors only) and an airfield, then **PICK THE DROP POINT** and click the map or the ground. Hold Shift on the click to send another run. For a landing, a green ring marks a good spot and a red one says what is wrong; a click on a red place offers the nearest good spot or an airdrop.
 - A plane drops from 200 m at about 420 km/h, in a straight line over the point. It needs some 5 km of room to line up, and comes round again if the first pass doesn't fit.
 - **RESCUE** sends a helicopter with a sling hook for downed pilots, yours or the enemy's.
 - Drag **ALTITUDE** in the selection bar. The value beside the order shows the lead aircraft’s measured height above ground. **AUTO** restores the mission default. Rotary aircraft accept cruise orders up to 3,000 m. Terrain avoidance and landing approaches can change actual height.
