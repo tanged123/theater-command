@@ -1468,8 +1468,11 @@ internal sealed partial class CommanderSupplyHeliService
         }
         else if (!foundationLandingSearch)
         {
-            UpdateTouchdownPointMethod?.Invoke(destination, new object[] { mission.Target, assignedTarget, 150f, aircraft });
-            KeepTouchdownLevel(destination, aircraft, mission);
+            if (!HoldLandingSpot(destination, aircraft, mission))
+            {
+                UpdateTouchdownPointMethod?.Invoke(destination, new object[] { mission.Target, assignedTarget, 150f, aircraft });
+                KeepTouchdownLevel(destination, aircraft, mission);
+            }
         }
 
         TransportDestinationField?.SetValue(state, destination);
@@ -2325,6 +2328,17 @@ internal sealed partial class CommanderSupplyHeliService
         internal int RestingPasses { get; set; }
 
         internal int RejectedTouchdowns { get; set; }
+
+        /// <summary>The checked spot it is landing on, see <see cref="HoldLandingSpot"/>.</summary>
+        internal GlobalPosition? LandingSpot { get; set; }
+
+        internal float NextLandingSpotCheckAt { get; set; }
+
+        /// <summary>True once no good spot was found near the LZ: the base game's search takes over.</summary>
+        internal bool NoLandingSpot { get; set; }
+
+        /// <summary>Spots that looked good but left it standing too high to unload.</summary>
+        internal List<GlobalPosition> FailedLandingSpots { get; } = new();
 
         internal bool HoverUnload { get; set; }
 

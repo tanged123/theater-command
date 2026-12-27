@@ -130,7 +130,7 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         mission.Airdrop = !mission.Airdrop;
-        RestartCargoApproach(mission);
+        RestartCargoApproach(aircraft, mission);
         SetStatus(mission.Airdrop
             ? $"{CommanderGameAccess.GetUnitLabel(aircraft)} will drop its load over the LZ."
             : $"{CommanderGameAccess.GetUnitLabel(aircraft)} will land at the LZ.");
@@ -291,11 +291,14 @@ internal sealed partial class CommanderSupplyHeliService
         return waited > StuckOverLzSeconds;
     }
 
-    private static void RestartCargoApproach(CargoMission mission)
+    private static void RestartCargoApproach(Aircraft aircraft, CargoMission mission)
     {
         mission.TargetOverrideActive = true;
         mission.Initialized = false;
         mission.RejectedTouchdowns = 0;
+        ReleaseLandingSpot(aircraft, mission);
+        mission.NoLandingSpot = false;
+        mission.FailedLandingSpots.Clear();
         mission.ApproachRoute.Clear();
         mission.ApproachRouteIndex = 0;
         mission.RoutePlanned = false;
@@ -366,7 +369,7 @@ internal sealed partial class CommanderSupplyHeliService
             mission.DeliveryTargets[0] = target;
         }
 
-        RestartCargoApproach(mission);
+        RestartCargoApproach(aircraft, mission);
         if (!mission.FixedWing && aircraft.pilots is { Length: > 0 } && aircraft.pilots[0] is Pilot pilot)
         {
             pilot.flightInfo.LastCargoDelivery = 0f;
