@@ -1,10 +1,15 @@
 ﻿# Changelog
 
-## Theater Command 0.35.2
+## Theater Command 0.35.6
 
 - The aces of both sides are in one place only: the list behind ACES in the top strip. Forces no longer lists the squadrons a second time.
 - With several squadrons up on one side, each is one line with its name and how many are left. A click opens its pilots.
 - SELECT beside a squadron selects all of its aircraft in sight, ours or theirs, as the line in Forces did.
+
+## Theater Command 0.35.3
+
+- A helicopter carrying a vehicle on its hook to a building site in the hills no longer puts it on top of the blueprint and lets it fall. Without level ground nearby it takes the flattest free spot.
+- An AI commander's new gunship that is already on its way back to its pad when it gets its first task breaks the landing off and flies out.
 
 ## Theater Command 0.35.1
 
