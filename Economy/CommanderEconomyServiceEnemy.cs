@@ -59,10 +59,6 @@ internal sealed partial class CommanderEconomyService
     /// faction, sited by a dart anywhere, and they were machine-gun posts.</summary>
     private const int EnemyDefenceBuildingsPerBase = 2;
 
-    /// <summary>The dock level the commander saves for straight after its mines; the rest of the
-    /// ladder comes before the level above it.</summary>
-    private const int EnemyEarlyDockLevel = 2;
-
     /// <summary>A defence structure this close to a base counts as that base's.</summary>
     private const float DefenceCoverageMeters = 3000f;
 
@@ -222,15 +218,6 @@ internal sealed partial class CommanderEconomyService
             return 0f;
         }
 
-        // The depot upgrade needs no builders, so it does not queue behind a blueprint, and nothing
-        // but the income comes before it (not the radar, the shelf or the AA post): the StratoLance
-        // and every MBT are level-2 purchases, and behind the whole ladder a twelve-minute match
-        // never saw one of either.
-        if (service.HasDepotUpgradeIncome(hq) && service.HasBaseWithoutUpgradedDepot(hq))
-        {
-            return DepotUpgradeCost;
-        }
-
         if (!HasAnyBlueprintRoom(hq))
         {
             // Those are already paid for; saving for the next while the builders work on them
@@ -320,7 +307,7 @@ internal sealed partial class CommanderEconomyService
         // ahead of per-base rungs (which grow with every base captured). GetUpgradeMines does not grow
         // with bases held. The dock goes first because its builder may need a long drive or a lift.
         // GOD: the fleet waits for the opening plants.
-        float dock = IsGodOpening(hq) ? 0f : service.GetEnemyDockCost(hq, 1);
+        float dock = IsGodOpening(hq) ? 0f : service.GetEnemyDockCost(hq);
         if (dock > 0f)
         {
             return dock;
@@ -355,12 +342,6 @@ internal sealed partial class CommanderEconomyService
         if (factory > 0f)
         {
             return factory;
-        }
-
-        dock = service.GetEnemyDockCost(hq, EnemyEarlyDockLevel);
-        if (dock > 0f)
-        {
-            return dock;
         }
 
         // No per-base bunker rung: every base on the mod's maps comes with one.
@@ -421,14 +402,13 @@ internal sealed partial class CommanderEconomyService
         // With more in hand than it can spend, another mine only adds to the pile.
         if (plenty)
         {
-            factory = service.GetEnemyFactoryReserve(hq);
-            return factory > 0f ? factory : service.GetEnemyDockCost(hq, MaxLevel);
+            return service.GetEnemyFactoryReserve(hq);
         }
 
         // Then income for the rest of the match, with no ceiling: a player has none, and capping the AI
         // at twice its mine target is what let the player out-earn it. The mine rung saves out of a
-        // share of income (MineFund), so the army keeps the rest. Factories and the top dock level are
-        // bought out of turn (GetEnemyFactoryFund, ReviewEnemy), so nothing is starved behind this.
+        // share of income (MineFund), so the army keeps the rest. Factories are
+        // bought out of turn (GetEnemyFactoryFund), so nothing is starved behind this.
         // A commander with no mine site left just parks a mine fund (at most one price).
         income = true;
         return GetEnemyMineReserve(service, hq, out goldMine);
@@ -543,7 +523,7 @@ internal sealed partial class CommanderEconomyService
         return service.GetEnemyIncomeReserve(hq, kind);
     }
 
-    /// <summary>How many mines this commander wants before it upgrades its depot: the duel's rolled
+    /// <summary>How many mines this commander wants before its factories: the duel's rolled
     /// count, never more than its mine target (Champions' target is one per base, far too late).</summary>
     private static int GetUpgradeMines(FactionHQ hq)
     {
@@ -718,7 +698,7 @@ internal sealed partial class CommanderEconomyService
             mines = DuelEnemyMineRolls[MineDice.Next(DuelEnemyMineRolls.Length)];
             EnemyMineRolls[hq] = mines;
             CommanderPlugin.Log.LogInfo(
-                $"Enemy commander ({hq.faction.name}) will build {mines} income buildings before its factories and depot upgrade.");
+                $"Enemy commander ({hq.faction.name}) will build {mines} income buildings before its factories.");
         }
 
         return mines;
@@ -1106,17 +1086,6 @@ internal sealed partial class CommanderEconomyService
             return;
         }
 
-        // Out of turn once the money is plainly there, like the income upgrades: it needs no builder, and
-        // as the ladder's last rung it was never reached.
-        float dockUpgrade = GetEnemyDockCost(hq, MaxLevel);
-        if (GetNavalDockLevel(hq) > 0
-            && dockUpgrade > 0f
-            && hq.factionFunds >= dockUpgrade * EnemyReserveMultiple
-            && TryUpgradeEnemyNavalDock(hq))
-        {
-            return;
-        }
-
         // The price, not a multiple of it. GetEnemyBuildReserve holds this much back from the unit
         // spender, so the balance is allowed to climb to it — see that method for why the multiple
         // meant the commander only ever built mines.
@@ -1183,12 +1152,6 @@ internal sealed partial class CommanderEconomyService
     /// <summary>Builds whatever <see cref="GetEnemyBuildReserve"/> said this commander wants next.</summary>
     private bool TryBuildEnemyEconomy(FactionHQ hq)
     {
-        // Ahead of the blueprint gate, as in GetEnemyBuildReserve: an upgrade needs no builders.
-        if (HasDepotUpgradeIncome(hq) && TryUpgradeEnemyDepot(hq))
-        {
-            return true;
-        }
-
         // One blueprint per builder at home. The ladder below counts blueprints as built, so it moves on to
         // the next rung (or the next base) instead of queueing the same one again.
         if (!HasAnyBlueprintRoom(hq))
@@ -1248,7 +1211,7 @@ internal sealed partial class CommanderEconomyService
         bool duel = CommanderEnemyCommanderService.IsDuelMission;
 
         // Home before the frontier, as in GetEnemyBuildReserve: the dock, the mines, its upgrade.
-        if (!IsGodOpening(hq) && TryBuildEnemyDock(hq, 1))
+        if (!IsGodOpening(hq) && TryBuildEnemyDock(hq))
         {
             return true;
         }
@@ -1274,11 +1237,6 @@ internal sealed partial class CommanderEconomyService
         if (CountFactories(hq) < GetEnemyFactoryTarget(hq, duel) && GetEnemyFactoryReserve(hq) > 0f)
         {
             return TryBuildEnemyFactory(hq);
-        }
-
-        if (TryBuildEnemyDock(hq, EnemyEarlyDockLevel))
-        {
-            return true;
         }
 
         if (TryBuildEnemyLab(hq))
@@ -1324,12 +1282,7 @@ internal sealed partial class CommanderEconomyService
             return true;
         }
 
-        if (GetEnemyFactoryReserve(hq) > 0f)
-        {
-            return TryBuildEnemyFactory(hq);
-        }
-
-        return TryBuildEnemyDock(hq, MaxLevel);
+        return GetEnemyFactoryReserve(hq) > 0f && TryBuildEnemyFactory(hq);
     }
 
     /// <summary>
@@ -1801,12 +1754,12 @@ internal sealed partial class CommanderEconomyService
     }
 
     /// <summary>
-    /// What the dock rung wants next: the dock itself, then each level up to
-    /// <paramref name="upToLevel"/>, else 0. A commander whose map gave it no coast hands the money
+    /// What the first dock costs, or 0 once there is one: its levels are a matter of supply
+    /// (<see cref="TryPlanSupply"/>). A commander whose map gave it no coast hands the money
     /// back rather than reserving for a dock it can never site, the same reason AccrueFund caps the
     /// air and naval funds.
     /// </summary>
-    private float GetEnemyDockCost(FactionHQ hq, int upToLevel)
+    private float GetEnemyDockCost(FactionHQ hq)
     {
         // No navy before the first gold mine and the income of a fully upgraded Gas Export Terminal,
         // or the dock starves the economy.
@@ -1816,26 +1769,14 @@ internal sealed partial class CommanderEconomyService
             return 0f;
         }
 
-        int level = GetNavalDockLevel(hq);
-        if (level <= 0)
-        {
-            return !HasGivenUpOnDock(hq) && CountBlueprints(hq, CommanderBuildKind.NavalDock) == 0
-                ? NavalDockBuildCost
-                : 0f;
-        }
-
-        return level < upToLevel ? GetNavalDockUpgradeCost(level) : 0f;
+        return GetNavalDockLevel(hq) <= 0 && !HasGivenUpOnDock(hq) && CountBlueprints(hq, CommanderBuildKind.NavalDock) == 0
+            ? NavalDockBuildCost
+            : 0f;
     }
 
-    /// <summary>Builds or upgrades the dock, whichever <see cref="GetEnemyDockCost"/> asked for.</summary>
-    private bool TryBuildEnemyDock(FactionHQ hq, int upToLevel)
+    private bool TryBuildEnemyDock(FactionHQ hq)
     {
-        if (GetEnemyDockCost(hq, upToLevel) <= 0f)
-        {
-            return false;
-        }
-
-        return GetNavalDockLevel(hq) <= 0 ? TryBuildEnemyNavalDock(hq) : TryUpgradeEnemyNavalDock(hq);
+        return GetEnemyDockCost(hq) > 0f && TryBuildEnemyNavalDock(hq);
     }
 
     private bool TryBuildEnemyNavalDock(FactionHQ hq)
@@ -1863,35 +1804,6 @@ internal sealed partial class CommanderEconomyService
         }
 
         return QueueEnemyBlueprint(hq, CommanderBuildKind.NavalDock, dock, null, site, NavalDockBuildCost, NavalDockDisplayName);
-    }
-
-    private bool TryUpgradeEnemyNavalDock(FactionHQ hq)
-    {
-        foreach (KeyValuePair<Unit, int> entry in dockLevels)
-        {
-            if (entry.Value >= MaxLevel
-                || entry.Key == null
-                || entry.Key.disabled
-                || entry.Key.NetworkHQ != hq)
-            {
-                continue;
-            }
-
-            // The plain price: GetEnemyBuildReserve saved exactly this much for it.
-            float cost = GetNavalDockUpgradeCost(entry.Value);
-            if (!CommanderGameAccess.TrySpend(hq, cost))
-            {
-                continue;
-            }
-
-            dockLevels[entry.Key] = entry.Value + 1;
-            CommanderPlugin.Log.LogInfo(
-                $"Enemy commander ({hq.faction.name}) upgraded its naval dock to level {entry.Value + 1}: "
-                    + $"{CommanderNavalPurchaseService.GetLevelUnlockLabel(entry.Value + 1)}.");
-            return true;
-        }
-
-        return false;
     }
 
     /// <summary>

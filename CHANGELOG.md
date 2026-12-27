@@ -1,5 +1,17 @@
 ﻿# Changelog
 
+## Theater Command 0.36.0
+
+- Tech tree. Every unit on land, at sea and in the air now needs research as well as money: 28 programmes in five tiers, from main battle tanks (3 minutes with one lab) to superplanes, supercarriers and strike satellites (13 minutes). A programme also opens the factories for its units. The first tier is free.
+- A side works on one programme at a time. More labs make it faster, up to twice the speed of one, and without a lab it goes at half speed. A programme the enemy already has takes 30% less time.
+- The other side is warned when a programme of the last tier begins, not only when it is done.
+- AI commanders and the assist follow the same tree. They choose by what the enemy fields, what their bases can launch and what they can pay for.
+- The aircraft you fly yourself needs no research. Units a map starts with and aces are not affected either.
+- Vehicle depot and naval dock levels no longer decide what you can buy. They still raise your supply. AI commanders therefore no longer upgrade vehicle depots.
+- Research opens on the tree. The upgrades are on a second page, and those that used to open units come with their programme. Recon satellites and clearance for nuclear weapons are programmes too.
+- Price profiles no longer hold a depot tier for each vehicle. Older profiles still load.
+- New setting `Gameplay / ResearchSpeed` for how fast the tree goes, for both sides.
+
 ## Theater Command 0.35.8
 
 - A helicopter with a slung load looks at its spot again when it gets there. If a building site or a vehicle has taken it by then, it sets the load down on the next free ground instead of hanging over it and letting go.

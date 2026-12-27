@@ -160,11 +160,12 @@ internal sealed class CommanderLaunchService : ICommanderTickPersistent, IComman
 
         return WantsRadar(hq) && Instance.RadarOf(hq) == null
             ? RadarPrice
+            : CommanderEconomyService.IsProgrammeLocked(hq, CommanderProgramme.StrikeSatellites) ? 0f
             : Mathf.Min(StrikePrice, Mathf.Max(0f, hq.factionFunds) * StrikeSavingShare);
     }
 
     /// <summary>Why <paramref name="load"/> can't be launched now, or nothing.</summary>
-    internal static string GetBlock(in Status status, CommanderStarFront.Load load, float funds)
+    internal static string GetBlock(FactionHQ? hq, in Status status, CommanderStarFront.Load load)
     {
         if (status.Building == null)
         {
@@ -186,12 +187,17 @@ internal sealed class CommanderLaunchService : ICommanderTickPersistent, IComman
             return $"One is in orbit for {Clock(status.RadarLeft)}";
         }
 
+        if (load == CommanderStarFront.Load.Strike && CommanderEconomyService.IsProgrammeLocked(hq, CommanderProgramme.StrikeSatellites))
+        {
+            return $"Needs {CommanderProgrammes.Of(CommanderProgramme.StrikeSatellites).Name} research";
+        }
+
         if (load == CommanderStarFront.Load.Strike && status.Target.Length == 0)
         {
             return "No enemy base to strike";
         }
 
-        return funds < PriceOf(load) ? "Not enough funds" : string.Empty;
+        return hq == null || hq.factionFunds < PriceOf(load) ? "Not enough funds" : string.Empty;
     }
 
     internal static string Clock(float seconds)
@@ -314,7 +320,7 @@ internal sealed class CommanderLaunchService : ICommanderTickPersistent, IComman
 
     private bool TryLaunch(FactionHQ hq, CommanderStarFront.Load load, out string reason)
     {
-        reason = GetBlock(StatusOf(hq), load, hq.factionFunds);
+        reason = GetBlock(hq, StatusOf(hq), load);
         if (reason.Length > 0 || SiteOf(hq)?.Pad is not Component pad)
         {
             return false;

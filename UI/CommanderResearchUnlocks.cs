@@ -4,19 +4,19 @@ using System.Linq;
 
 namespace GroundControlRts;
 
-/// <summary>Which units and buildings a tech opens, by name, for the research window.</summary>
+/// <summary>Which units and buildings a programme opens, by name, dearest first, for the research window.</summary>
 internal static class CommanderResearchUnlocks
 {
     /// <summary>How many names stand in the line itself. The tooltip has them all.</summary>
     private const int ShownNames = 4;
 
-    private static readonly Dictionary<CommanderTech, List<string>> Unlocks = new();
+    private static readonly Dictionary<CommanderProgramme, List<string>> Unlocks = new();
     private static Encyclopedia? readFrom;
 
-    /// <summary>Reads like: Unlocks ADA-01B Adler, XFA-27 Scarface and 12 more. Empty for a tech that opens nothing.</summary>
-    internal static string Describe(CommanderTech tech)
+    /// <summary>Reads like: ADA-01B Adler, XFA-27 Scarface and 12 more. Empty for a programme that opens nothing.</summary>
+    internal static string Describe(CommanderProgramme programme)
     {
-        List<string>? names = Of(tech);
+        List<string>? names = Of(programme);
         if (names == null)
         {
             return string.Empty;
@@ -26,17 +26,17 @@ internal static class CommanderResearchUnlocks
         int shown = names.Count <= ShownNames + 1 ? names.Count : ShownNames;
         string list = string.Join(", ", names.Take(shown));
         return shown == names.Count
-            ? $"Unlocks {list}."
-            : $"Unlocks {list} and {(names.Count - shown).ToString(CultureInfo.InvariantCulture)} more.";
+            ? $"{list}."
+            : $"{list} and {(names.Count - shown).ToString(CultureInfo.InvariantCulture)} more.";
     }
 
     /// <summary>Every name, for the tooltip.</summary>
-    internal static string All(CommanderTech tech)
+    internal static string All(CommanderProgramme programme)
     {
-        return Of(tech) is List<string> names ? string.Join(", ", names) : string.Empty;
+        return Of(programme) is List<string> names ? string.Join(", ", names) : string.Empty;
     }
 
-    private static List<string>? Of(CommanderTech tech)
+    private static List<string>? Of(CommanderProgramme programme)
     {
         Encyclopedia? encyclopedia = Encyclopedia.i;
         if (encyclopedia != null && !ReferenceEquals(encyclopedia, readFrom))
@@ -45,7 +45,7 @@ internal static class CommanderResearchUnlocks
             Read(encyclopedia);
         }
 
-        return Unlocks.TryGetValue(tech, out List<string> names) ? names : null;
+        return Unlocks.TryGetValue(programme, out List<string> names) ? names : null;
     }
 
     private static void Read(Encyclopedia encyclopedia)
@@ -55,18 +55,19 @@ internal static class CommanderResearchUnlocks
             .Concat(encyclopedia.ships)
             .Concat(encyclopedia.vehicles)
             .Concat(encyclopedia.buildings)
-            .Where(static definition => definition != null && definition.unitPrefab != null && definition.IsAllowed(includeEventContent: false));
+            .Where(static definition => definition != null && definition.unitPrefab != null && definition.IsAllowed(includeEventContent: false))
+            .OrderByDescending(CommanderEconomyService.PriceOf);
         foreach (UnitDefinition definition in all)
         {
-            if (CommanderResearchNeed.LockOf(definition) is not CommanderTech tech)
+            if (CommanderEconomyService.GetRequiredProgramme(definition) is not CommanderProgramme programme)
             {
                 continue;
             }
 
-            if (!Unlocks.TryGetValue(tech, out List<string> names))
+            if (!Unlocks.TryGetValue(programme, out List<string> names))
             {
                 names = new List<string>();
-                Unlocks[tech] = names;
+                Unlocks[programme] = names;
             }
 
             if (!names.Contains(definition.unitName))

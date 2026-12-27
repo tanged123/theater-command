@@ -105,8 +105,8 @@ internal sealed partial class CommanderEnemyCommanderService
     private readonly int[] hullsByType = new int[(int)ShipType.PB + 1];
 
     /// <summary>
-    /// The hulls an enemy ship plant may make: what its dock's level unlocks, so a plant waits for
-    /// the dock rather than turning out a frigate nothing can put to sea. Only a hull in
+    /// The hulls an enemy ship plant may make: what its side has researched, and only once a dock can put
+    /// them to sea. Only a hull in
     /// <c>Encyclopedia.Lookup</c>, the table <c>Factory.SetFactory</c> resolves its product in.
     /// </summary>
     internal static void CollectFactoryShips(FactionHQ hq, List<UnitDefinition> into)
@@ -122,7 +122,7 @@ internal sealed partial class CommanderEnemyCommanderService
         for (int i = 0; i < service.shipCatalog.Count; i++)
         {
             ShipDefinition definition = service.shipCatalog[i];
-            if (CommanderNavalPurchaseService.IsUnlocked(definition, dockLevel)
+            if (!CommanderEconomyService.IsResearchLocked(hq, definition)
                 && !CommanderUnitBanService.IsBanned(definition)
                 && CommanderPackRules.ShipShare(definition, hq) > 0f
                 && !string.IsNullOrEmpty(definition.jsonKey)
@@ -524,8 +524,8 @@ internal sealed partial class CommanderEnemyCommanderService
     }
 
     /// <summary>
-    /// Buys a hull through the faction's own naval dock, under the same level gate the player is on:
-    /// no dock, no ships, and each dock level opens the next class. The dock itself is built by the
+    /// Buys a hull through the faction's own naval dock, under the same rules as the player:
+    /// no dock, no ships, and only what its research has opened. The dock itself is built by the
     /// economy spender, the same split as mines and factories — one buys units, the other buys the
     /// ability to buy them.
     /// <para>
@@ -554,7 +554,6 @@ internal sealed partial class CommanderEnemyCommanderService
         {
             ShipDefinition held = shipCatalog[i];
             if (CommanderNavalPurchaseService.GetReserve(hq, held) > 0
-                && CommanderNavalPurchaseService.IsUnlocked(held, dockLevel)
                 && naval.TryPurchaseForHq(hq, held, GetNavalRally(hq), out Ship? fromReserve) >= 0f)
             {
                 NoteRallying(state, fromReserve);

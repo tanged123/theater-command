@@ -357,12 +357,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
 
     internal static bool IsLockedAt(VehicleDepot? depot, VehicleDefinition definition)
     {
-        // Drafted units were paid for up front; the depot tiers pace an economy a draft does not have.
-        return depot != null
-            && !CommanderDraftService.IsDraftMission
-            && (CommanderEconomyService.GetDepotLevel(CommanderGameAccess.GetDepotOwner(depot))
-                    < CommanderEconomyService.GetRequiredDepotLevel(definition)
-                || CommanderEconomyService.IsResearchLocked(depot.HQ, definition));
+        return depot != null && CommanderEconomyService.IsResearchLocked(depot.HQ, definition);
     }
 
     internal static string GetFactionFundsLabel()
@@ -685,14 +680,11 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
         string supply = fuelKg <= 0f && ammoKg <= 0f ? string.Empty
             : Mathf.Approximately(fuelKg, ammoKg) ? $"  |  {fuelKg:0} kg fuel + ammo"
             : $"  |  {fuelKg:0} kg fuel, {ammoKg:0} kg ammo";
-        int tier = CommanderEconomyService.GetRequiredDepotLevel(definition);
-        string locked = IsLockedAtSelectedDepot(definition) ? $"LOCKED (TIER {tier})  |  " : string.Empty;
-        return $"{locked}{CommanderGameAccess.GetVehicleLabel(definition)}  |  Tier {tier}  |  {cost}{supply}";
+        string locked = IsLockedAtSelectedDepot(definition) ? "LOCKED  |  " : string.Empty;
+        return $"{locked}{CommanderGameAccess.GetVehicleLabel(definition)}  |  {cost}{supply}";
     }
 
-    /// <summary>
-    /// A vehicle is sold only by a depot at or above its tier (<see cref="CommanderEconomyService.GetRequiredDepotLevel"/>).
-    /// </summary>
+    /// <summary>True while the selected depot's side still has to research the vehicle.</summary>
     internal bool IsLockedAtSelectedDepot(VehicleDefinition definition)
     {
         return IsLockedAt(SelectedDepot, definition);
@@ -734,18 +726,10 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
     {
         if (queue.Depot is VehicleDepot depot
             && CommanderEconomyService.IsResearchLocked(depot.HQ, definition)
-            && CommanderEconomyService.GetRequiredTech(definition) is CommanderTech tech)
+            && CommanderEconomyService.GetRequiredProgramme(definition) is CommanderProgramme programme)
         {
-            SetStatus($"Research {CommanderEconomyService.GetTechName(tech)} to buy that.");
-            CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} needs {CommanderEconomyService.GetTechName(tech)} research.");
-            return false;
-        }
-
-        if (IsLockedAt(queue.Depot, definition))
-        {
-            int tier = CommanderEconomyService.GetRequiredDepotLevel(definition);
-            SetStatus($"Upgrade this depot to level {tier} to buy that.");
-            CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} needs a level {tier} depot.");
+            SetStatus($"Research {CommanderProgrammes.Of(programme).Name} to buy that.");
+            CommanderNotice.Fail($"{CommanderGameAccess.GetVehicleLabel(definition)} needs {CommanderProgrammes.Of(programme).Name} research.");
             return false;
         }
 

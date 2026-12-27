@@ -218,56 +218,6 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
         held[definition] = Mathf.Max(0, GetReserve(hq, definition) + count);
     }
 
-    /// <summary>
-    /// The dock level a hull needs before anyone may buy it. This is the whole ladder, and it is
-    /// keyed on <see cref="ShipType"/> rather than on a per-ship table so a patch that adds a hull
-    /// files itself under the class it already belongs to instead of falling off the list.
-    /// </summary>
-    internal static int GetRequiredDockLevel(ShipDefinition? definition)
-    {
-        if (definition == null)
-        {
-            return CommanderEconomyService.MaxLevel;
-        }
-
-        return CommanderEconomyService.ShipTierOverrides.TryGetValue(definition, out int tier) ? tier : GetRequiredDockLevel(definition.shipType);
-    }
-
-    internal static bool IsUnlocked(ShipDefinition? definition, int dockLevel)
-    {
-        return definition != null && dockLevel >= GetRequiredDockLevel(definition);
-    }
-
-    internal static string GetLevelUnlockLabel(int level)
-    {
-        return level switch
-        {
-            <= 0 => "nothing",
-            1 => "patrol boats and landing craft",
-            2 => "corvettes and frigates",
-            _ => "destroyers, carriers and assault ships",
-        };
-    }
-
-    /// <summary>
-    /// Ship classes a dock at <paramref name="level"/> unlocks, for the economy self-check. The
-    /// ladder has to start at nothing and end at everything, or the dock is either pointless or a
-    /// hull nobody can ever buy.
-    /// </summary>
-    internal static int CountShipTypesAtLevel(int level)
-    {
-        int count = 0;
-        foreach (ShipType type in Enum.GetValues(typeof(ShipType)))
-        {
-            if (level >= GetRequiredDockLevel(type))
-            {
-                count++;
-            }
-        }
-
-        return count;
-    }
-
     /// <summary>The sea-lane point nearest <paramref name="position"/>: where a hull sent there
     /// actually ends up.</summary>
     internal static bool TryGetSeaLanePoint(GlobalPosition position, out GlobalPosition lanePoint)
@@ -449,7 +399,7 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
         if (!hq.IsServer
             || spawner == null
             || (!fromReserve && hq.factionFunds < CommanderEconomyService.ShipPriceOf(definition, hq))
-            || !IsUnlocked(definition, CommanderEconomyService.GetShipDockLevel(hq, dockNear))
+            || CommanderEconomyService.GetShipDockLevel(hq, dockNear) <= 0
             || CommanderEconomyService.IsResearchLocked(hq, definition)
             || CommanderUnitCap.IsFull(hq)
             || CommanderUnitCap.IsKindFull(hq, definition)
@@ -541,23 +491,6 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
         {
             hq.AddFunds(amount);
         }
-    }
-
-    /// <summary>The ladder itself, in one place: the self-check below reads the same table the
-    /// purchase gate does, or it would only ever be checking a copy of it.</summary>
-    private static int GetRequiredDockLevel(ShipType type)
-    {
-        return type switch
-        {
-            // Small craft: what a quayside can service on day one.
-            ShipType.PB or ShipType.LC => 1,
-
-            // Escorts.
-            ShipType.FFL or ShipType.FFG => 2,
-
-            // Capital ships and amphibious warfare.
-            _ => 3,
-        };
     }
 
     private static Vector3 GetInwardRoadDirection(Road road, int pointIndex, GlobalPosition point)
@@ -968,15 +901,9 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
         }
 
         if (CommanderEconomyService.IsResearchLocked(hq, definition)
-            && CommanderEconomyService.GetRequiredTech(definition) is CommanderTech tech)
+            && CommanderEconomyService.GetRequiredProgramme(definition) is CommanderProgramme programme)
         {
-            SetStatus($"Research {CommanderEconomyService.GetTechName(tech)} to buy a {definition.unitName}.");
-            return false;
-        }
-
-        if (!IsUnlocked(definition, dockLevel))
-        {
-            SetStatus($"{definition.unitName} needs a level {GetRequiredDockLevel(definition)} naval dock.");
+            SetStatus($"Research {CommanderProgrammes.Of(programme).Name} to buy a {definition.unitName}.");
             return false;
         }
 
@@ -1320,7 +1247,7 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
         }
         else
         {
-            CommanderNotice.Fail($"{definition.unitName} could not be bought: check the naval dock level, "
+            CommanderNotice.Fail($"{definition.unitName} could not be bought: check that you have a naval dock, its research, "
                 + $"the funds, and that there is open water {ShoreClearMeters:0} m from the shore near the dock.");
         }
     }

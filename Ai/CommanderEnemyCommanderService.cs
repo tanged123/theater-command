@@ -1980,7 +1980,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     }
 
     /// <summary>The next radar SAM to save for: whichever of the two the commander has fewer of,
-    /// a Boltstrike on a tie, since it is cheaper and comes a depot level earlier.</summary>
+    /// a Boltstrike on a tie, since it is cheaper.</summary>
     private VehicleDefinition? ChooseRadarSam(FactionHQ hq, CommanderState state)
     {
         VehicleDefinition? stratolance = state.WantsSamSite && CanAimSamLauncher() ? DrawSamLauncherUnit(hq) : null;
@@ -2114,8 +2114,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     {
         catalog.Clear();
 
-        // Each vehicle waits for its depot tier, the same rule the player's queue has.
-        int depotLevel = CommanderEconomyService.GetBestDepotLevel(hq);
+        // Each vehicle waits for its programme, the same rule the player's queue has.
         List<Faction.ConvoyGroup> convoyGroups = hq.faction.GetConvoyGroups();
         for (int groupIndex = 0; groupIndex < convoyGroups.Count; groupIndex++)
         {
@@ -2124,7 +2123,6 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             {
                 if (constituents[unitIndex].Type is VehicleDefinition definition
                     && CommanderGameAccess.IsSpawnableVehicleDefinition(definition)
-                    && CommanderEconomyService.GetRequiredDepotLevel(definition) <= depotLevel
                     && !CommanderEconomyService.IsResearchLocked(hq, definition)
                     && !CommanderUnitBanService.IsBanned(definition)
                     && CommanderPackRules.VehicleShare(definition, hq) > 0f
@@ -2142,8 +2140,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         for (int i = 0; i < rosterParts.Count; i++)
         {
             VehicleDefinition part = rosterParts[i];
-            if (CommanderEconomyService.GetRequiredDepotLevel(part) <= depotLevel
-                && !CommanderEconomyService.IsResearchLocked(hq, part)
+            if (!CommanderEconomyService.IsResearchLocked(hq, part)
                 && !CommanderUnitBanService.IsBanned(part)
                 && CommanderPackRules.IsForSide(part, hq)
                 && !catalog.Contains(part))

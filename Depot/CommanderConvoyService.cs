@@ -243,7 +243,7 @@ internal static class CommanderConvoyService
             return 0;
         }
 
-        // All or nothing: half a convoy from a depot that cannot build the rest is not the convoy.
+        // All or nothing: half a convoy while the rest is not researched is not the convoy.
         if (IsLocked(spawnService, preset, catalog, out _))
         {
             return 0;
@@ -289,23 +289,25 @@ internal static class CommanderConvoyService
         return run.Unclaimed.Count;
     }
 
-    /// <summary>True when the selected depot is too low a level for any vehicle of <paramref name="preset"/>;
-    /// <paramref name="level"/> is the depot level the whole convoy needs.</summary>
-    internal static bool IsLocked(CommanderSpawnService spawnService, ConvoyPreset preset, IReadOnlyList<VehicleDefinition> catalog, out int level)
+    /// <summary>True when any vehicle of <paramref name="preset"/> still has to be researched;
+    /// <paramref name="needs"/> names the programmes.</summary>
+    internal static bool IsLocked(CommanderSpawnService spawnService, ConvoyPreset preset, IReadOnlyList<VehicleDefinition> catalog, out string needs)
     {
-        bool locked = false;
-        level = 0;
+        List<string> programmes = new();
         for (int i = 0; i < preset.Slots.Count; i++)
         {
             VehicleDefinition? definition = Find(catalog, preset.Slots[i].Key);
-            if (definition != null)
+            if (definition != null
+                && spawnService.IsLockedAtSelectedDepot(definition)
+                && CommanderEconomyService.GetRequiredProgramme(definition) is CommanderProgramme programme
+                && !programmes.Contains(CommanderProgrammes.Of(programme).Name))
             {
-                level = Mathf.Max(level, CommanderEconomyService.GetRequiredDepotLevel(definition));
-                locked |= spawnService.IsLockedAtSelectedDepot(definition);
+                programmes.Add(CommanderProgrammes.Of(programme).Name);
             }
         }
 
-        return locked;
+        needs = string.Join(", ", programmes);
+        return programmes.Count > 0;
     }
 
     /// <summary>Called by the spawn service for each new vehicle out of <paramref name="depot"/>.

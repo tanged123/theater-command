@@ -11,7 +11,7 @@ namespace GroundControlRts;
 /// <summary>
 /// UNIT PRICES, the economy profile editor, opened from the Edit Unit Prices button on the Theater Command
 /// Settings page before a match: the profile picker, the income multiplier and one row per unit and
-/// building with its default, the player's price and, for ground vehicles, the depot tier.
+/// building with its default and the player's price.
 /// Everything it changes goes through <see cref="CommanderPriceProfile"/>, which saves as it goes.
 /// </summary>
 /// <remarks>
@@ -397,7 +397,6 @@ internal static class CommanderPriceEditorUi
         GUI.Label(new Rect(view.x + columns.TypeX, headerY, 90f, 18f), "TYPE", CommanderUiTheme.Caption);
         GUI.Label(new Rect(view.x + columns.DefaultX, headerY, columns.DefaultWidth, 18f), "DEFAULT", CommanderUiTheme.Caption);
         GUI.Label(new Rect(view.x + columns.PriceX, headerY, columns.PriceWidth + 20f, 18f), "YOUR PRICE (M)", CommanderUiTheme.Caption);
-        GUI.Label(new Rect(view.x + columns.TierX, headerY, 90f, 18f), new GUIContent("DEPOT TIER", "The depot level a ground vehicle, or the naval dock level a ship, needs before it can be bought."), CommanderUiTheme.Caption);
         CommanderUiTheme.DrawRule(new Rect(view.x, y + 63f, view.width, 1f));
 
         if (Rows.Count == 0)
@@ -426,8 +425,7 @@ internal static class CommanderPriceEditorUi
         float price = row.Kind == PriceKind.Building
             ? CommanderPriceProfile.TryGetBuildingPrice(row.Name, out float building) ? building : row.DefaultPrice
             : CommanderPriceProfile.TryGetUnitPrice(row.Name, out float unit) ? unit : row.DefaultPrice;
-        int tier = row.DefaultTier > 0 && CommanderPriceProfile.TryGetTier(row.Name, out int set) ? set : row.DefaultTier;
-        bool changed = !Mathf.Approximately(price, row.DefaultPrice) || tier != row.DefaultTier;
+        bool changed = !Mathf.Approximately(price, row.DefaultPrice);
 
         CommanderUiTheme.DrawRule(new Rect(0f, y + RowHeight - 1f, columns.ResetX + columns.ResetWidth, 1f), 0.12f);
         if (changed)
@@ -463,27 +461,9 @@ internal static class CommanderPriceEditorUi
             }
         }
 
-        if (row.DefaultTier > 0)
-        {
-            for (int level = 1; level <= CommanderEconomyService.DepotMaxLevel; level++)
-            {
-                if (GUI.Button(
-                    new Rect(columns.TierX + ((level - 1) * 30f), y + 2f, 28f, RowHeight - 4f),
-                    level.ToString(CultureInfo.InvariantCulture),
-                    tier == level ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
-                {
-                    CommanderPriceProfile.SetTier(row.Name, level, row.DefaultTier);
-                }
-            }
-        }
-        else
-        {
-            GUI.Label(new Rect(columns.TierX + 36f, y, 30f, RowHeight), "-", CommanderUiTheme.MutedLabel);
-        }
-
         bool wasEnabled = GUI.enabled;
         GUI.enabled = wasEnabled && changed;
-        if (GUI.Button(new Rect(columns.ResetX, y + 2f, columns.ResetWidth, RowHeight - 4f), new GUIContent("RESET", "Back to the default price and tier."), CommanderUiTheme.Button))
+        if (GUI.Button(new Rect(columns.ResetX, y + 2f, columns.ResetWidth, RowHeight - 4f), new GUIContent("RESET", "Back to the default price."), CommanderUiTheme.Button))
         {
             CommanderPriceProfile.ResetUnit(row.Name);
             editKey = null;
@@ -510,7 +490,7 @@ internal static class CommanderPriceEditorUi
         {
             if (RowNames.Add(cargo.unitName))
             {
-                AddRow(new PriceRow(PriceKind.Cargo, cargo.unitName, "CARGO", CommanderSupplyHeliService.GetDefaultCargoUnitCost(cargo), 0));
+                AddRow(new PriceRow(PriceKind.Cargo, cargo.unitName, "CARGO", CommanderSupplyHeliService.GetDefaultCargoUnitCost(cargo)));
             }
         }
 
@@ -536,8 +516,7 @@ internal static class CommanderPriceEditorUi
                 _ => "SHIP",
             };
             float defaultPrice = CommanderEconomyService.ModPrices.TryGetValue(definition.unitName, out float mod) ? mod : definition.value;
-            int defaultTier = CommanderEconomyService.ModTiers.TryGetValue(definition.unitName, out int tier) ? tier : 0;
-            AddRow(new PriceRow(kind, definition.unitName, type, defaultPrice, defaultTier));
+            AddRow(new PriceRow(kind, definition.unitName, type, defaultPrice));
         }
 
         // The income buildings and their upgrades, before the catalogue so their names win.
@@ -549,7 +528,7 @@ internal static class CommanderPriceEditorUi
                 string name = CommanderEconomyService.GetIncomePriceName(incomeKinds[i], level);
                 if (RowNames.Add("building:" + name))
                 {
-                    AddRow(new PriceRow(PriceKind.Building, name, "INCOME", CommanderEconomyService.GetModIncomeCost(incomeKinds[i], level), 0));
+                    AddRow(new PriceRow(PriceKind.Building, name, "INCOME", CommanderEconomyService.GetModIncomeCost(incomeKinds[i], level)));
                 }
             }
         }
@@ -565,8 +544,7 @@ internal static class CommanderPriceEditorUi
                     PriceKind.Building,
                     name,
                     CommanderEconomyService.GetCategoryLabel(definition.buildingType),
-                    CommanderEconomyService.GetModStructureCost(definition),
-                    0));
+                    CommanderEconomyService.GetModStructureCost(definition)));
             }
         }
 
@@ -586,8 +564,7 @@ internal static class CommanderPriceEditorUi
                     PriceKind.Building,
                     CommanderEconomyService.GetFactoryLabel(definition),
                     "FACTORY",
-                    CommanderEconomyService.GetModFactoryBuildCost(definition),
-                    0));
+                    CommanderEconomyService.GetModFactoryBuildCost(definition)));
             }
         }
 
@@ -620,7 +597,7 @@ internal static class CommanderPriceEditorUi
     {
         return row.Kind == PriceKind.Building
             ? CommanderPriceProfile.TryGetBuildingPrice(row.Name, out _)
-            : CommanderPriceProfile.TryGetUnitPrice(row.Name, out _) || (row.DefaultTier > 0 && CommanderPriceProfile.TryGetTier(row.Name, out _));
+            : CommanderPriceProfile.TryGetUnitPrice(row.Name, out _);
     }
 
     private static string FormatPrice(float price)
@@ -638,13 +615,12 @@ internal static class CommanderPriceEditorUi
 
     private readonly struct PriceRow
     {
-        internal PriceRow(PriceKind kind, string name, string type, float defaultPrice, int defaultTier)
+        internal PriceRow(PriceKind kind, string name, string type, float defaultPrice)
         {
             Kind = kind;
             Name = name;
             Type = type;
             DefaultPrice = defaultPrice;
-            DefaultTier = defaultTier;
             DefaultLabel = CommanderEconomyService.FundsLabel(defaultPrice);
             Key = (kind == PriceKind.Building ? "b:" : "u:") + name;
         }
@@ -656,8 +632,6 @@ internal static class CommanderPriceEditorUi
         internal string Type { get; }
 
         internal float DefaultPrice { get; }
-
-        internal int DefaultTier { get; }
 
         internal string DefaultLabel { get; }
 
@@ -671,9 +645,8 @@ internal static class CommanderPriceEditorUi
         {
             ResetWidth = 58f;
             ResetX = width - ResetWidth;
-            TierX = ResetX - 100f;
             PriceWidth = 86f;
-            PriceX = TierX - PriceWidth - 14f;
+            PriceX = ResetX - PriceWidth - 14f;
             DefaultWidth = 76f;
             DefaultX = PriceX - DefaultWidth - 6f;
             TypeX = DefaultX - 92f;
@@ -691,8 +664,6 @@ internal static class CommanderPriceEditorUi
         internal float PriceX { get; }
 
         internal float PriceWidth { get; }
-
-        internal float TierX { get; }
 
         internal float ResetX { get; }
 

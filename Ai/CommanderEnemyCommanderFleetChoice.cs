@@ -89,7 +89,8 @@ internal sealed partial class CommanderEnemyCommanderService
 
     private bool MayLaunch(FactionHQ hq, ShipDefinition definition, int dockLevel, bool fleetFull)
     {
-        return CommanderNavalPurchaseService.IsUnlocked(definition, dockLevel)
+        return dockLevel > 0
+            && !CommanderEconomyService.IsResearchLocked(hq, definition)
             && !CommanderUnitBanService.IsBanned(definition)
             && ShareOfFleet(definition, hq) > 0f
             && (!superHullsOnly || CommanderPackRules.IsSuperShip(definition))
@@ -111,7 +112,7 @@ internal sealed partial class CommanderEnemyCommanderService
     /// <summary>True once the side has done the research and has no such ship at sea.</summary>
     private bool WantsSuperShip(FactionHQ hq)
     {
-        if (!CommanderEconomyService.HasTech(hq, CommanderTech.SuperweaponProgramme))
+        if (!CommanderEconomyService.HasProgramme(hq, CommanderProgramme.Superfleet))
         {
             return false;
         }

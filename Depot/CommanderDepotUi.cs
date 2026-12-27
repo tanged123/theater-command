@@ -243,9 +243,7 @@ internal sealed class CommanderDepotUi
     {
         if (spawnService.IsLockedAtSelectedDepot(vehicle))
         {
-            return CommanderEconomyService.IsResearchLocked(hq, vehicle)
-                ? CommanderResearchNeed.Reason(hq, vehicle)
-                : $"needs depot level {CommanderEconomyService.GetRequiredDepotLevel(vehicle)}";
+            return CommanderResearchNeed.Reason(hq, vehicle);
         }
 
         if (CommanderShopDetail.NoRoom(hq, vehicle) is string full)
@@ -410,7 +408,7 @@ internal sealed class CommanderDepotUi
         }
 
         string? reason = GetReason(definition, hq);
-        bool research = spawnService.IsLockedAtSelectedDepot(definition) && CommanderEconomyService.IsResearchLocked(hq, definition);
+        bool research = spawnService.IsLockedAtSelectedDepot(definition);
         string note = research ? CommanderResearchNeed.Describe(hq, definition) : reason != null ? CommanderShopDetail.Explain(hq, definition, reason) : spawnService.StatusText;
         y = CommanderShopDetail.DrawNote(rect, y, note, reason != null) + 3f;
         string price = draft ? $"{held} left"

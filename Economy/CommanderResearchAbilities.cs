@@ -29,9 +29,9 @@ internal sealed partial class CommanderEconomyService
     private const float BlackoutRadarFactor = 0.5f;
 
     /// <summary>
-    /// What each plan needs from the lab first: the units it fields, then what makes them better.
+    /// What each plan needs from the lab first, to make the units it fields better.
     /// These jump the AI's order at HIGH (<see cref="PickAiResearch"/>), so a commander that turns to
-    /// air defence researches its radar SAMs next rather than whatever its list had come to.
+    /// air defence researches its radars next rather than whatever its list had come to.
     /// </summary>
     private static readonly Dictionary<CommanderEnemyCommanderService.EnemyPlan, CommanderTech[]> AiPlanNeeds = new()
     {
@@ -41,13 +41,11 @@ internal sealed partial class CommanderEconomyService
         },
         [CommanderEnemyCommanderService.EnemyPlan.FireSupport] = new[]
         {
-            CommanderTech.MobileArtillery, CommanderTech.RocketArtillery, CommanderTech.FireControlNetworks,
             CommanderTech.ArtilleryMagazines, CommanderTech.CounterBatteryRadar,
         },
         [CommanderEnemyCommanderService.EnemyPlan.AirDefence] = new[]
         {
-            CommanderTech.FireControlNetworks, CommanderTech.RadarGuidedSams, CommanderTech.RadarCalibration,
-            CommanderTech.AirDefenceMagazines, CommanderTech.StratolanceProgramme,
+            CommanderTech.RadarCalibration, CommanderTech.AirDefenceMagazines,
         },
         [CommanderEnemyCommanderService.EnemyPlan.ReconScreen] = new[]
         {

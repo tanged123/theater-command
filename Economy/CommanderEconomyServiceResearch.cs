@@ -220,7 +220,8 @@ internal enum CommanderTech
 }
 
 /// <summary>
-/// Research labs and the techs they unlock. Every lab the faction holds makes research points into
+/// Research labs and the upgrades they work out. Which units a side may field is the tech tree's business
+/// (<see cref="CommanderProgrammes"/>), which runs beside this on the same labs. Every lab the faction holds makes research points into
 /// one pool; the pool pours into the queued techs at a capped rate, split by their priority, so a
 /// bank of points speeds research up but never finishes a tech at once. Any number of techs can be
 /// queued, locked ones too: they wait for the tech they need and start themselves. Points and
@@ -272,7 +273,7 @@ internal sealed partial class CommanderEconomyService
     private const int AiQueuedTechs = 2;
 
     /// <summary>Techs of <see cref="AiResearchOrder"/> an AI commander researches before its build's doctrine lines.</summary>
-    private const int AiBuildAfter = 12;
+    private const int AiBuildAfter = 7;
 
     /// <summary>Income a minute at which an AI commander builds its second research lab.</summary>
     private const float EnemySecondLabIncome = 600f;
@@ -318,15 +319,15 @@ internal sealed partial class CommanderEconomyService
         new("Refinery Optimisation", "Income buildings pay {0}% more per level.", 0.05f, 3, 1, 3, (int)CommanderTech.QuartermasterLedgers),
         new("Fuel Efficiency", "Fuel bought for your bases costs {0}% less per level.", -0.13f, 3, 2, 3, (int)CommanderTech.RefineryOptimisation),
         new("Lean Upkeep", "Upkeep is {0}% lower per level.", -0.13f, 3, 3, 3, (int)CommanderTech.FuelEfficiency),
-        new("Enrichment Programme", "Starts the nuclear programme. The enrichment plant follows with Tactical Clearance.", 0f, 5, 1, 1, (int)CommanderTech.CivilDefence),
-        new("Tactical Clearance", "Clears your side for tactical nuclear weapons and unlocks the nuclear enrichment plant.", 0f, 5, 2, 1, (int)CommanderTech.EnrichmentProgramme),
+        new("Enrichment Programme", "The base of the nuclear doctrines.", 0f, 5, 1, 1, (int)CommanderTech.CivilDefence),
+        new("Tactical Clearance", "Clears your side for tactical nuclear weapons.", 0f, 5, 2, 1, (int)CommanderTech.EnrichmentProgramme),
         new("Strategic Clearance", "Clears your side for strategic nuclear weapons.", 0f, 5, 3, 1, (int)CommanderTech.TacticalClearance),
-        new("Ballistic Missiles", "Unlocks the MSV Ballistic Missile Launcher and the MSV Nuclear Ballistic Missile Launcher.", 0f, 0, 2, 1, (int)CommanderTech.MobileArtillery),
-        new("Mobile Artillery", "Unlocks the HLT Mobile Artillery.", 0f, 0, 1, 1, (int)CommanderTech.FieldWorkshops),
-        new("Rocket Artillery", "Unlocks the MSV MLRS.", 0f, 0, 2, 1, (int)CommanderTech.MobileArtillery),
-        new("Fire Control Networks", "Unlocks the HLT Fire Control and the MSV Fire Control.", 0f, 1, 1, 1, (int)CommanderTech.EarlyWarningPickets),
-        new("Radar-Guided SAMs", "Unlocks the T9K41 Boltstrike and the Boltstrike RAM45 Launcher.", 0f, 1, 2, 1, (int)CommanderTech.FireControlNetworks),
-        new("Stratolance Programme", "Unlocks the R9 Stratolance launchers and SAM site batteries.", 0f, 1, 3, 1, (int)CommanderTech.RadarGuidedSams),
+        new("Ballistic Missiles", "Ballistic missiles for your artillery.", 0f, 0, 2, 1, (int)CommanderTech.MobileArtillery),
+        new("Mobile Artillery", "The base of everything your artillery can be given.", 0f, 0, 1, 1, (int)CommanderTech.FieldWorkshops),
+        new("Rocket Artillery", "Rocket artillery.", 0f, 0, 2, 1, (int)CommanderTech.MobileArtillery),
+        new("Fire Control Networks", "The base of everything your radar SAMs can be given.", 0f, 1, 1, 1, (int)CommanderTech.EarlyWarningPickets),
+        new("Radar-Guided SAMs", "Radar SAM launchers.", 0f, 1, 2, 1, (int)CommanderTech.FireControlNetworks),
+        new("Stratolance Programme", "SAM site batteries.", 0f, 1, 3, 1, (int)CommanderTech.RadarGuidedSams),
         new("Counter-Battery Radar", "Enemy artillery that hits your units stays on your radar for 30 s.", 0f, 0, 3, 1, (int)CommanderTech.RocketArtillery),
         new("War Bonds", "New buildings cost {0}% less per level.", -0.08f, 3, 3, 3, (int)CommanderTech.FuelEfficiency),
         new("Signals Intelligence", "Your radars see {0}% farther per level.", 0.08f, 4, 2, 3, (int)CommanderTech.RadarCalibration),
@@ -384,7 +385,7 @@ internal sealed partial class CommanderEconomyService
         new("Quartermaster Ledgers", "Income buildings pay {0}% more.", 0.06f, 3, 0, 1, -1, TechKind.Starter),
         new("Night Shifts", "Research labs make {0}% more research points.", 0.15f, 3, 0, 1, -1, TechKind.Starter),
         new("Spotter Teams", "Ground units and buildings see {0}% farther by eye.", 0.15f, 4, 0, 1, -1, TechKind.Starter),
-        new("Civil Defence", "Your buildings take {0}% less damage from weapons per level.", -0.05f, 5, 0, 3, -1, TechKind.Starter),
+        new("Civil Defence", "Your buildings take {0}% less damage from weapons per level.", -0.05f, 5, 0, 4, -1, TechKind.Starter),
         new("Damage Control", "Ships take {0}% less damage from weapons.", -0.05f, 6, 0, 1, -1, TechKind.Starter),
 
         // ARMY doctrines, each with its specialist line and capstone.
@@ -443,7 +444,7 @@ internal sealed partial class CommanderEconomyService
         new("Blackout", "Ability: for 30 s every enemy radar sees half as far. Ready every 5 minutes.", 0f, 4, 5, 1, (int)CommanderTech.DirectionalJammers, TechKind.Ability),
 
         // STRATEGIC doctrines.
-        new("Nuclear Deterrence", "Your buildings take 15% less damage, and Tactical and Strategic Clearance take half the points.", 0f, 5, 4, 1, (int)CommanderTech.EnrichmentProgramme, TechKind.Doctrine),
+        new("Nuclear Deterrence", "Your buildings take 15% less damage, and Tactical and Strategic Nuclear take half the time.", 0f, 5, 4, 1, (int)CommanderTech.EnrichmentProgramme, TechKind.Doctrine),
         new("Conventional Missile Force", "Missiles your ground launchers and ships fire burn 20% longer, and artillery carries 20% more rounds.", 0f, 5, 4, 1, (int)CommanderTech.CivilDefence, TechKind.Doctrine),
         new("Hardened Shelters", "Your buildings take {0}% less damage from weapons per level.", -0.08f, 5, 4, 3, (int)CommanderTech.NuclearDeterrence),
         new("Solid-Fuel Motors", "Missiles your ground launchers and ships fire burn {0}% longer per level.", 0.1f, 5, 4, 3, (int)CommanderTech.ConventionalMissileForce),
@@ -514,9 +515,9 @@ internal sealed partial class CommanderEconomyService
         // ECONOMY: beside Fuel Efficiency.
         new("Munition Efficiency", "Ammunition bought for your bases costs {0}% less per level.", -0.13f, 3, 2, 3, (int)CommanderTech.RefineryOptimisation),
 
-        // STRATEGIC: superplanes and the ships that carry superweapons. Late in the branch, but without the bomb.
-        new("Superweapon Programme", "Unlocks superplanes for your airfields, the ships that carry superweapons for your docks, and the biggest guns to build. The enemy is warned when it is finished.", 0f, 5, 3, 1, (int)CommanderTech.EnrichmentProgramme),
-        new("Orbital Programme", "Unlocks the launch site, which sends up radar satellites that find enemy aircraft and ships, and strike satellites that hit a whole base. The enemy is warned when it is finished.", 0f, 5, 4, 1, (int)CommanderTech.SuperweaponProgramme),
+        // Both came with the units they opened, which the tech tree does now.
+        new("Superweapon Programme", "The biggest guns.", 0f, 5, 3, 1, (int)CommanderTech.EnrichmentProgramme),
+        new("Orbital Programme", "The launch site.", 0f, 5, 4, 1, (int)CommanderTech.SuperweaponProgramme),
     };
 
     private static readonly AccessTools.FieldRef<TargetDetector, float> VisualRangeRef = AccessTools.FieldRefAccess<TargetDetector, float>("visualRange");
@@ -531,30 +532,21 @@ internal sealed partial class CommanderEconomyService
     private static readonly float[] TierPoints = { 60f, 120f, 240f, 360f, 480f, 720f };
     private static readonly float[] StrategicPoints = { 120f, 240f, 360f, 480f, 600f, 840f };
 
-    /// <summary>The AI's research order: money and its radar SAMs first, then its army, then the bomb.
+    /// <summary>The AI's research order: money first, then its builders and radars, then its army.
+    /// Which units it opens is another question (<see cref="PickAiProgramme"/>).
     /// Its starters go before it and its build's doctrine lines after the first <see cref="AiBuildAfter"/>.</summary>
     private static readonly CommanderTech[] AiResearchOrder =
     {
         CommanderTech.RefineryOptimisation,
         CommanderTech.LabAutomation,
-        CommanderTech.FireControlNetworks,
-        CommanderTech.RadarGuidedSams,
         CommanderTech.AssemblyLines,
-        CommanderTech.MobileArtillery,
-        CommanderTech.BallisticMissiles,
-        CommanderTech.RocketArtillery,
         CommanderTech.CombatEngineers,
         CommanderTech.EngineerVehicles,
         CommanderTech.Prefabrication,
         CommanderTech.RadarCalibration,
         CommanderTech.SignalsIntelligence,
-        CommanderTech.EnrichmentProgramme,
-        CommanderTech.SuperweaponProgramme,
-        CommanderTech.OrbitalProgramme,
         CommanderTech.LeanUpkeep,
         CommanderTech.ResearchEfficiency,
-        CommanderTech.StratolanceProgramme,
-        CommanderTech.TacticalClearance,
         CommanderTech.AirframeContracts,
         CommanderTech.MunitionsContracts,
         CommanderTech.MarineTurbines,
@@ -564,8 +556,6 @@ internal sealed partial class CommanderEconomyService
         CommanderTech.PeerReview,
         CommanderTech.CounterBatteryRadar,
         CommanderTech.ArmouredCitadels,
-        CommanderTech.StrategicClearance,
-        CommanderTech.SatelliteReconnaissance,
         CommanderTech.NavalSearchRadar,
         CommanderTech.GunCameraBounties,
         CommanderTech.CapturedIntelligence,
@@ -712,16 +702,14 @@ internal sealed partial class CommanderEconomyService
     }
 
     /// <summary>Research points <paramref name="hq"/>'s next level of the tech takes: one lab makes one a second. Each level
-    /// costs half the first more; Peer Review and Industrial Science take off, Nuclear Deterrence halves the clearances.</summary>
+    /// costs half the first more; Peer Review and Industrial Science take off.</summary>
     internal static float GetTechCost(FactionHQ? hq, CommanderTech tech)
     {
         int level = Mathf.Min(GetTechLevel(hq, tech), GetTechMaxLevel(tech) - 1);
         bool strategic = GetTechBranch(tech) == 5 || tech is CommanderTech.RadarCalibration or CommanderTech.SignalsIntelligence or CommanderTech.SatelliteReconnaissance;
-        bool clearance = tech is CommanderTech.TacticalClearance or CommanderTech.StrategicClearance;
         return (strategic ? StrategicPoints : TierPoints)[GetTechTier(tech)] * (1f + (0.5f * level))
             * GetResearchFactor(hq, CommanderTech.PeerReview)
-            * If(hq, CommanderTech.IndustrialScience, 0.9f)
-            * (clearance ? If(hq, CommanderTech.NuclearDeterrence, 0.5f) : 1f);
+            * If(hq, CommanderTech.IndustrialScience, 0.9f);
     }
 
     internal static string PointsLabel(float points)
@@ -733,47 +721,6 @@ internal sealed partial class CommanderEconomyService
     internal static bool HasTech(FactionHQ? hq, CommanderTech tech)
     {
         return GetTechLevel(hq, tech) > 0;
-    }
-
-    /// <summary>The enrichment plant waits on Tactical Clearance, or on nothing with research off.</summary>
-    internal static bool EnrichmentUnlocked(FactionHQ? hq)
-    {
-        return !ResearchEnabled || HasTech(hq, CommanderTech.TacticalClearance);
-    }
-
-    /// <summary>The tech a unit or a building waits on, or null.</summary>
-    internal static CommanderTech? GetRequiredTech(UnitDefinition definition)
-    {
-        if ((definition is AircraftDefinition aircraft && CommanderPackRules.IsTopTier(aircraft))
-            || (definition is ShipDefinition ship && CommanderPackRules.IsSuperShip(ship))
-            || (definition is BuildingDefinition building && CommanderPriceScale.IsSuperweapon(building)))
-        {
-            return CommanderTech.SuperweaponProgramme;
-        }
-
-        return definition.unitName switch
-        {
-            "MSV Ballistic Missile Launcher" or "MSV Nuclear Ballistic Missile Launcher" => CommanderTech.BallisticMissiles,
-            "HLT Mobile Artillery" => CommanderTech.MobileArtillery,
-            "MSV MLRS" => CommanderTech.RocketArtillery,
-            "HLT Fire Control" or "MSV Fire Control" => CommanderTech.FireControlNetworks,
-            "T9K41 Boltstrike" or "Boltstrike RAM45 Launcher" => CommanderTech.RadarGuidedSams,
-            "MSV R9 Stratolance Launcher" or "StratoLance R9 Launcher" => CommanderTech.StratolanceProgramme,
-            _ => null,
-        };
-    }
-
-    /// <summary>True while <paramref name="hq"/> still has to research <paramref name="tech"/>.
-    /// Never with research off or in a draft, where nothing is researched.</summary>
-    internal static bool IsTechLocked(FactionHQ? hq, CommanderTech tech)
-    {
-        return ResearchEnabled && !CommanderDraftService.IsDraftMission && !HasTech(hq, tech);
-    }
-
-    /// <summary>True while <paramref name="hq"/> still has to research the tech <paramref name="definition"/> needs.</summary>
-    internal static bool IsResearchLocked(FactionHQ? hq, UnitDefinition definition)
-    {
-        return GetRequiredTech(definition) is CommanderTech tech && IsTechLocked(hq, tech);
     }
 
     /// <summary>What <paramref name="hq"/> pays for a new building, after War Bonds.</summary>
@@ -953,6 +900,11 @@ internal sealed partial class CommanderEconomyService
             return "Researched.";
         }
 
+        if (GetMissingGrant(hq, tech) is CommanderTech grant)
+        {
+            return $"Comes {(grant == tech ? "with" : "after")} {CommanderProgrammes.Of(GrantedBy[grant]).Name} (tech tree).";
+        }
+
         if (CountResearchLabs(hq) == 0)
         {
             return "No research lab. Build one first.";
@@ -961,13 +913,45 @@ internal sealed partial class CommanderEconomyService
         return TryGetResearchProject(hq, tech, out _, out _, out _) ? "Queued." : GetDoctrineBlock(hq, tech);
     }
 
+    /// <summary>The upgrade that still has to come with a programme before <paramref name="tech"/> can be researched:
+    /// itself, or one it stands on. Null when there is none.</summary>
+    internal static CommanderTech? GetMissingGrant(FactionHQ? hq, CommanderTech tech)
+    {
+        if (HasTech(hq, tech))
+        {
+            return null;
+        }
+
+        if (GrantedBy.ContainsKey(tech))
+        {
+            return tech;
+        }
+
+        foreach (int need in new[] { GetTechParent(tech), GetTechAlso(tech) })
+        {
+            if (need >= 0 && GetMissingGrant(hq, (CommanderTech)need) is CommanderTech missing)
+            {
+                return missing;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>The assist fills the queue only once the player has left it empty, and never touches what is in it.</summary>
     internal void ReviewAssistResearch(FactionHQ hq)
     {
-        if (ResearchEnabled && CountResearchLabs(hq) > 0 && GetResearchState(hq).Projects.Count == 0)
+        if (!ResearchEnabled)
+        {
+            return;
+        }
+
+        if (CountResearchLabs(hq) > 0 && GetResearchState(hq).Projects.Count == 0)
         {
             PickAiResearch(hq);
         }
+
+        PickAiProgramme(hq);
     }
 
     /// <summary>The RESEARCH button: queues it, and whatever it needs first, here or on the host.</summary>
@@ -1030,8 +1014,10 @@ internal sealed partial class CommanderEconomyService
         List<int> open = new();
         for (int i = 0; i < TechCount; i++)
         {
-            // Never a doctrine (or what stands on one) the winner may not follow.
-            if (lost.Levels[i] > state.Levels[i] && GetDoctrineBlock(winner, (CommanderTech)i).Length == 0)
+            // Never a doctrine (or what stands on one) the winner may not follow, nor what only a programme brings.
+            if (lost.Levels[i] > state.Levels[i]
+                && GetMissingGrant(winner, (CommanderTech)i) == null
+                && GetDoctrineBlock(winner, (CommanderTech)i).Length == 0)
             {
                 open.Add(i);
             }
@@ -1097,32 +1083,6 @@ internal sealed partial class CommanderEconomyService
         if (CommanderGameAccess.GetLocalHq() is FactionHQ local)
         {
             CommanderAlertService.Instance?.NotifyResearch(tech, ReferenceEquals(hq, local));
-        }
-
-        if (tech == CommanderTech.TacticalClearance || tech == CommanderTech.StrategicClearance)
-        {
-            CommanderEscalationPatches.OnClearanceResearched(hq, tech == CommanderTech.StrategicClearance);
-        }
-
-        if (tech == CommanderTech.SuperweaponProgramme)
-        {
-            WarnOthers(hq, "Expect superplanes and superweapons.");
-        }
-
-        if (tech == CommanderTech.OrbitalProgramme)
-        {
-            WarnOthers(hq, "Expect satellites, and strikes from orbit.");
-        }
-
-        void WarnOthers(FactionHQ from, string expect)
-        {
-            foreach (FactionHQ other in FactionRegistry.GetAllHQs())
-            {
-                if (other != from)
-                {
-                    TellFaction(other, $"Warning: {from.faction?.factionName ?? "the enemy"} has finished its {GetTechName(tech)}. {expect}");
-                }
-            }
         }
     }
 
@@ -1358,16 +1318,29 @@ internal sealed partial class CommanderEconomyService
                 {
                     levels[i] = GetTechMaxLevel((CommanderTech)i);
                 }
+
+                System.Array.Fill(GetResearchState(hq).Programmes.Done, true);
             }
 
             int labs = CountResearchLabs(hq);
+            bool ai = aiResearch && CommanderEnemyCommanderService.IsAiFaction(hq, localHq);
+            if (ai)
+            {
+                PickAiProgramme(hq);
+            }
+
+            if (!CommanderDraftService.IsDraftMission)
+            {
+                WorkProgrammes(hq, GetResearchState(hq), labs, elapsed);
+            }
+
             if (labs > 0 || research.ContainsKey(hq))
             {
                 QueueDepthFillers(hq, GetResearchState(hq));
                 WorkResearch(hq, GetResearchState(hq), labs, elapsed);
             }
 
-            if (aiResearch && labs > 0 && CommanderEnemyCommanderService.IsAiFaction(hq, localHq))
+            if (ai && labs > 0)
             {
                 PickAiResearch(hq);
             }
@@ -1380,13 +1353,14 @@ internal sealed partial class CommanderEconomyService
             if (research.TryGetValue(hq, out ResearchState doctrines))
             {
                 TickDoctrines(hq, doctrines);
-                if (aiResearch && CommanderEnemyCommanderService.IsAiFaction(hq, localHq))
+                if (ai)
                 {
                     UseAiAbilities(hq);
                 }
             }
         }
 
+        RemindOfIdleResearch(localHq);
         RefreshBatteryFixes();
         RollDecoys();
     }
@@ -1546,7 +1520,7 @@ internal sealed partial class CommanderEconomyService
     /// A queued doctrine or capstone whose branch is not deep enough yet: queues the cheapest
     /// open techs of that branch below it until the queued levels cover the depth. The queue
     /// holds one level of a tech, so a levelled tech is queued again once its level is done.
-    /// Never the nuclear clearances, and never a starter while the free founding pick is open.
+    /// Never a starter while the free founding pick is open.
     /// </summary>
     private void QueueDepthFillers(FactionHQ hq, ResearchState state)
     {
@@ -1568,7 +1542,6 @@ internal sealed partial class CommanderEconomyService
                         && GetTechTier(tech) < tier
                         && kind is not (TechKind.Doctrine or TechKind.Capstone)
                         && !(kind == TechKind.Starter && IsFoundingPickOpen(hq))
-                        && tech is not (CommanderTech.TacticalClearance or CommanderTech.StrategicClearance)
                         && IsTechUnlocked(hq, tech)
                         && GetResearchBlock(hq, tech).Length == 0
                         && (best == null || GetTechCost(hq, tech) < GetTechCost(hq, best.Value)))
@@ -2011,6 +1984,7 @@ internal sealed partial class CommanderEconomyService
             state.ReceivedAt = Time.time;
         });
         RegisterAbilityRemote();
+        RegisterProgrammeRemote();
     }
 
     private void ResetResearch()
@@ -2030,12 +2004,17 @@ internal sealed partial class CommanderEconomyService
         tunedLasers.Clear();
         ResetCarrierTechs();
         lastResearchTickAt = -1f;
+        researchSince = -1f;
+        idleReminderDone = false;
     }
 
     private sealed class ResearchState
     {
         /// <summary>Levels researched, one a tech.</summary>
         internal int[] Levels { get; } = new int[TechCount];
+
+        /// <summary>The side's way through the tech tree, which opens its units.</summary>
+        internal ProgrammeState Programmes { get; } = new();
 
         /// <summary>Banked research points, not yet poured into a tech.</summary>
         internal float Points { get; set; }

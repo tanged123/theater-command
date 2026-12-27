@@ -178,6 +178,20 @@ internal sealed class CommanderMatchRecord : ICommanderTickPersistent, ICommande
 
                 pair.Value.TechLevels[i] = level;
             }
+
+            for (int i = 0; i < CommanderProgrammes.Count; i++)
+            {
+                CommanderProgramme programme = (CommanderProgramme)i;
+                bool opened = CommanderProgrammes.Of(programme).Tier > 1 && CommanderEconomyService.HasProgramme(pair.Key, programme);
+                if (opened && !pair.Value.Programmes[i])
+                {
+                    Write(pair.Key, "researched", "programme", CommanderProgrammes.Of(programme).Name, 0f);
+                    pair.Value.Researched++;
+                    pair.Value.LatestTech = CommanderProgrammes.Of(programme).Name;
+                }
+
+                pair.Value.Programmes[i] = opened;
+            }
         }
     }
 
@@ -327,6 +341,8 @@ internal sealed class CommanderMatchRecord : ICommanderTickPersistent, ICommande
         internal string LatestTech { get; set; } = string.Empty;
 
         internal int[] TechLevels { get; } = new int[Techs.Length];
+
+        internal bool[] Programmes { get; } = new bool[CommanderProgrammes.Count];
     }
 
     private sealed class Entry

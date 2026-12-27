@@ -42,6 +42,9 @@ internal static class CommanderSettings
     // game's own escalation score, as in the base game.
     internal static bool ResearchEnabled { get => CommanderMapSettings.OverrideBool(CommanderMapSettings.ResearchPrefix) ?? Get("Gameplay", "ResearchEnabled", true); set => Set("Gameplay", "ResearchEnabled", value); }
 
+    // How fast the tech tree goes, for both sides: 2 halves every programme's time.
+    internal static float ResearchSpeed { get => Mathf.Clamp(Get("Gameplay", "ResearchSpeed", 1f), 0.25f, 10f); set => Set("Gameplay", "ResearchSpeed", value); }
+
     internal static bool DisableFriendlyAi { get => CommanderMapSettings.OverrideBool(CommanderMapSettings.FriendlyAiOffPrefix) ?? Get("Gameplay", "DisableFriendlyAi", false); set => Set("Gameplay", "DisableFriendlyAi", value); }
 
     // Off by default. One cap per side, both sides: see CommanderUnitCap.
@@ -294,19 +297,15 @@ internal static class CommanderSettings
     // already in the config file, so a rename is the only way to change one.
     internal static float NavalDockCost { get => Get("Economy", "NavalDockPrice", 75f); set => Set("Economy", "NavalDockPrice", value); }
 
-    // A vehicle depot starts at level 1; level 2 sells all artillery and anything priced at
-    // DepotLevel2MinValue or more (MBTs, the bigger SAMs), for both commanders.
+    // A vehicle depot starts at level 1. Each level gives its side more ground supply.
     internal static float DepotUpgradeCost { get => Get("Economy", "DepotUpgradeCost", 300f); set => Set("Economy", "DepotUpgradeCost", value); }
 
-    // Level 3: the ballistic launchers, the StratoLance, the fire-control truck and the SPAAG.
     internal static float DepotLevel3UpgradeCost { get => Get("Economy", "DepotLevel3UpgradeCost", 1000f); set => Set("Economy", "DepotLevel3UpgradeCost", value); }
 
     // A naval dock has three levels too: level 2, then level 3.
     internal static float NavalDockUpgradeCost { get => Get("Economy", "NavalDockUpgradeCost", 450f); set => Set("Economy", "NavalDockUpgradeCost", value); }
 
     internal static float NavalDockLevel3UpgradeCost { get => Get("Economy", "NavalDockLevel3UpgradeCost", 900f); set => Set("Economy", "NavalDockLevel3UpgradeCost", value); }
-
-    internal static float DepotLevel2MinValue { get => Get("Economy", "DepotLevel2MinValue", 10f); set => Set("Economy", "DepotLevel2MinValue", value); }
 
     // What one aircraft parked inside a capture ring is worth. Aircraft carry no capture strength
     // of their own unless they are holding a troop pod, so this is the mod granting it - roughly a
@@ -562,13 +561,13 @@ internal static class CommanderSettings
         _ = NavalDockShoreMeters;
         _ = NavalDockCost;
         _ = DepotUpgradeCost;
-        _ = DepotLevel2MinValue;
         _ = DepotLevel3UpgradeCost;
         _ = NavalDockUpgradeCost;
         _ = NavalDockLevel3UpgradeCost;
         _ = EnrichmentPlantCost;
         _ = AircraftCaptureStrength;
         _ = AircraftPerSide;
+        _ = ResearchSpeed;
         _ = FogOfWar;
         _ = DisableCapture;
         _ = CaptureRecoveryPerSecond;

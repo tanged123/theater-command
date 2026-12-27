@@ -896,7 +896,7 @@ internal sealed partial class CommanderOverlayUi
         int level = CommanderEconomyService.GetDepotLevel(depot);
         if (level >= CommanderEconomyService.DepotMaxLevel)
         {
-            GUI.Label(new Rect(x, y, width, 32f), $"DEPOT LEVEL {level}: every tier available.", CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(x, y, width, 32f), $"DEPOT LEVEL {level}, the highest: +{CommanderSupply.VehicleDepotGives * level} ground supply.", CommanderUiTheme.MutedLabel);
             return;
         }
 
@@ -908,7 +908,7 @@ internal sealed partial class CommanderOverlayUi
             new Rect(x, y, width, 32f),
             new GUIContent(
                 $"UPGRADE DEPOT TO LEVEL {level + 1}   {CommanderEconomyService.FundsLabel(cost)}",
-                $"Level {level + 1} sells the tier {level + 1} vehicles. Until then they show as LOCKED in the purchase list."),
+                $"{CommanderSupply.VehicleDepotGives} more ground supply, for a larger army."),
             CommanderUiTheme.PrimaryButton)
             && depot != null)
         {
@@ -1079,7 +1079,7 @@ internal sealed partial class CommanderOverlayUi
         {
             int level = economyService.GetNavalDockLevel(building);
             return $"NAVAL DOCK   LVL {level}/{CommanderEconomyService.MaxLevel}   "
-                + CommanderNavalPurchaseService.GetLevelUnlockLabel(level).ToUpperInvariant();
+                + $"+{CommanderSupply.NavalDockGives * level} SEA SUPPLY";
         }
 
         if (building.TryGetComponent(out Factory factory) && factory.ProductionUnit != null)

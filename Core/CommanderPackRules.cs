@@ -221,7 +221,7 @@ internal static class CommanderPackRules
 
     /// <summary>
     /// Aircraft that decide a match: the superplanes, and what the pack keeps from ordinary AI for being just as strong,
-    /// such as the airborne laser. Buying one takes the same research as a superplane.
+    /// such as the airborne laser.
     /// </summary>
     internal static bool IsTopTier(AircraftDefinition definition)
     {
@@ -240,10 +240,17 @@ internal static class CommanderPackRules
     /// <summary>True when an AI commander of this side may fly the aircraft at all, as far as its research goes.</summary>
     internal static bool MayFly(AircraftDefinition definition, FactionHQ hq)
     {
+        return MayEverFly(definition, hq)
+            && (UseOf(definition) != AirUse.AceOnly
+                || (CommanderEconomyService.GetRequiredProgramme(definition) is CommanderProgramme programme && CommanderEconomyService.HasProgramme(hq, programme)));
+    }
+
+    /// <summary>True when an AI commander of this side may fly the aircraft once it has researched it.</summary>
+    internal static bool MayEverFly(AircraftDefinition definition, FactionHQ hq)
+    {
         // Aircraft the pack hides from the hangar stay out of a commander's roster too.
         return !definition.NotAllowed(false)
-            && (UseOf(definition) != AirUse.AceOnly
-                || (IsSuperplane(definition) && CommanderEconomyService.HasTech(hq, CommanderTech.SuperweaponProgramme)))
+            && (UseOf(definition) != AirUse.AceOnly || IsSuperplane(definition))
             && (IsVanilla(definition) || isSideAllowed == null || isSideAllowed(definition, hq));
     }
 
@@ -253,8 +260,8 @@ internal static class CommanderPackRules
     /// </summary>
     internal static bool IsRankReached(AircraftDefinition definition, IReadOnlyList<AircraftDefinition> roster)
     {
-        // Superplanes wait for research instead.
-        if (IsVanilla(definition) || IsSuperplane(definition) || minutesPerRank == null || startRank == null || minutesPerRank.Value <= 0f)
+        // Superplanes wait for research instead, and so does everything else in a match that has it.
+        if (CommanderEconomyService.ResearchEnabled || IsVanilla(definition) || IsSuperplane(definition) || minutesPerRank == null || startRank == null || minutesPerRank.Value <= 0f)
         {
             return true;
         }

@@ -3,9 +3,6 @@
 Every unit's default price and role. Prices are in millions, so 1000 is 1 B. You can change them in
 your own price profile.
 
-Tier is the depot level needed to buy a unit. **Auto** means tier 2 if the game's own value for the
-unit is 10 or more, and tier 1 if it is less.
-
 ## How prices are made
 
 A unit costs its price in the game times one factor for its kind. A unit from another mod follows the same rule, so
@@ -25,11 +22,34 @@ game's own prices are the base.
 | Aircraft sent from the command view | 3 |
 | Standing guns | 4 |
 | Standing missile launchers | 4 |
-| Superweapons on the ground | 6, after the Superweapon Programme |
+| Superweapons on the ground | 6 |
 
 Supply trucks and the M12 Jackknife cost 20 and fire control trucks 15.
 
 Everything armed costs its side 0.5% of its price a minute to hold.
+
+## Tech tree
+
+Every unit belongs to a programme. A side has to finish it before it can buy the unit or build the factory that makes it.
+AI commanders and the assist follow the same rules. Units a map starts with, aces, and the aircraft a player flies need no research.
+
+| | Tier I, free | Tier II, 3 min | Tier III, 5 min | Tier IV, 8 min | Tier V, 13 min |
+| --- | --- | --- | --- | --- | --- |
+| Ground | Motor Pool | Main Battle Tanks, Field Artillery, Radar SAMs | Heavy Armour, Long-Range Fires, Layered Defence | Superguns | |
+| Air | Light Wing | Frontline Fighters, Strike Wing, Air Support | Modern Fighters, Bombers, Airlift and Jamming | Air Dominance, Heavy Bombers | Superplanes |
+| Sea | Coastal Force | Escorts | Surface Fleet, Submarines | Carriers, Battle Line, Missile Submarines | Superfleet |
+| Strategic | | Recon Satellites | Tactical Nuclear, Launch Site | Strategic Nuclear | Strike Satellites |
+
+- A side works on one programme at a time. It costs no money. The minutes are for one lab.
+- Speed is x0.5 without a lab, x1 with one, x1.5 with two, x1.75 with three, and never more than x2.
+- A programme that an enemy has already takes 30% less time.
+- Superplanes need Air Dominance or Heavy Bombers. The Superfleet needs Carriers, the Battle Line or Missile Submarines.
+- The other side is warned when a tier V programme begins.
+- `Gameplay / ResearchSpeed` in the settings file makes all of it faster or slower, for both sides.
+
+A unit's place comes from its own record, so units of other mods have one too: rank and jobs for aircraft, class and price for
+ships, kind and price for vehicles. The rules are in `Economy/CommanderProgrammes.cs`. The upgrades under Research > Upgrades are separate and
+cost research points.
 
 ## Supply
 
@@ -65,71 +85,71 @@ costs frame rate.
 
 ## Ground
 
-| Unit | Price | Tier | Role |
+| Unit | Price | Programme | Role |
 | --- | --- | --- | --- |
-| `LCV25 AA` | 1.3 | 1 | Weakest IR SAM, with a chaingun. |
-| `AFV6 AA` | 5.4 | 1 | IR SAM with a chaingun. |
-| `Linebreaker SAM` | 28.5 | 2 | IR SAM, no gun. |
-| `AFV8 Mobile Air Defense` | 22.5 | 2 | IR SAM that can intercept several missiles at once. |
-| `FGA-57 Anvil` | 36 | 2 | Gun air defence. |
-| `AeroSentry SPAAG` | 32 | 3 | Gun air defence. |
-| `T9K41 Boltstrike` | 100 | 2 | Radar SAM. |
-| `MSV R9 Stratolance Launcher` | 107 | 3 | Longest-range ground missile. Needs radar trucks. |
-| `Type-12 MBT` | 33.6 | 2 | Main battle tank, anti-ground only. |
-| `Spearhead MBT` | 45.8 | 2 | Main battle tank. |
-| `HLT Mobile Artillery` | 70 | 2 | Artillery. |
-| `MSV MLRS` | 55 | 3 | Rocket artillery. |
-| `MSV Ballistic Missile Launcher` | 79 | 2 | Fires Piledrivers, two before reloading. |
-| `MSV Nuclear Ballistic Missile Launcher` | 188 | 3 | Fires nuclear rounds. Each round also costs uranium. |
-| `MSV CRAM` | 80 | Auto | Gun defence against incoming munitions. |
-| `MSV LADS` | 80 | Auto | Laser point defence. |
-| `HLT Radar Truck`, `MSV Radar` | 60 | 2 | Mobile radar with the range of a radar station. |
-| `HLT Fire Control`, `MSV Fire Control` | 15 | 3 | Aims radar-guided launchers parked nearby. |
-| `M12 Jackknife` | 20 | Auto | Repairs vehicles and builds every construction site. Drives 1.5x its stock top speed. |
-| Munitions and fuel trucks | 20 | 2 | Resupply. |
+| `LCV25 AA` | 1.3 | Motor Pool | Weakest IR SAM, with a chaingun. |
+| `AFV6 AA` | 5.4 | Motor Pool | IR SAM with a chaingun. |
+| `Linebreaker SAM` | 28.5 | Motor Pool | IR SAM, no gun. |
+| `AFV8 Mobile Air Defense` | 22.5 | Motor Pool | IR SAM that can intercept several missiles at once. |
+| `FGA-57 Anvil` | 36 | Motor Pool | Gun air defence. |
+| `AeroSentry SPAAG` | 32 | Motor Pool | Gun air defence. |
+| `T9K41 Boltstrike` | 100 | Radar SAMs | Radar SAM. |
+| `MSV R9 Stratolance Launcher` | 107 | Radar SAMs | Longest-range ground missile. Needs radar trucks. |
+| `Type-12 MBT` | 33.6 | Main Battle Tanks | Main battle tank, anti-ground only. |
+| `Spearhead MBT` | 45.8 | Heavy Armour | Main battle tank. |
+| `HLT Mobile Artillery` | 70 | Field Artillery | Artillery. |
+| `MSV MLRS` | 55 | Field Artillery | Rocket artillery. |
+| `MSV Ballistic Missile Launcher` | 79 | Long-Range Fires | Fires Piledrivers, two before reloading. |
+| `MSV Nuclear Ballistic Missile Launcher` | 188 | Tactical Nuclear | Fires nuclear rounds. Each round also costs uranium. |
+| `MSV CRAM` | 80 | Radar SAMs | Gun defence against incoming munitions. |
+| `MSV LADS` | 80 | Layered Defence | Laser point defence. |
+| `HLT Radar Truck`, `MSV Radar` | 60 | Motor Pool | Mobile radar with the range of a radar station. |
+| `HLT Fire Control`, `MSV Fire Control` | 15 | Radar SAMs | Aims radar-guided launchers parked nearby. |
+| `M12 Jackknife` | 20 | Motor Pool | Repairs vehicles and builds every construction site. Drives 1.5x its stock top speed. |
+| Munitions and fuel trucks | 20 | Motor Pool | Resupply. |
 
 ## Stationary launchers
 
 Towed by a truck. They deploy where you leave them and can't move after that.
 
-| Unit | Price | Tier | Mobile equivalent |
+| Unit | Price | Programme | Mobile equivalent |
 | --- | --- | --- | --- |
-| `HLT-CRAM` | 42 | 2 | `MSV CRAM` |
-| `HLT-HEL` | 74 | 2 | `MSV LADS` |
-| `Boltstrike RAM45 Launcher` | 56 | 2 | `T9K41 Boltstrike` |
-| `StratoLance R9 Launcher` | 100 | 3 | `MSV R9 Stratolance Launcher` |
+| `HLT-CRAM` | 42 | Radar SAMs | `MSV CRAM` |
+| `HLT-HEL` | 74 | Layered Defence | `MSV LADS` |
+| `Boltstrike RAM45 Launcher` | 56 | Radar SAMs | `T9K41 Boltstrike` |
+| `StratoLance R9 Launcher` | 100 | Radar SAMs | `MSV R9 Stratolance Launcher` |
 
 ## Aircraft
 
-| Aircraft | Spawns from | Price | Role |
-| --- | --- | --- | --- |
-| `CI-22 Cricket` | Revetment | 34.5 | Slow support plane, 100 m takeoff, no radar. Fits a carrier deck. |
-| `T/A-30 Compass` | Revetment | 65.4 | Trainer and light strike, 300 m takeoff, no radar. |
-| `A-19 Brawler` | Revetment | 108 | Main close air support plane, slow and easy to see, 500 m takeoff. |
-| `VT-7 Vagrant` | Revetment | 86.7 | VTOL, 35 km radar, 100 m takeoff. |
-| `FS-12 Revoker` | | 195 | Fighter, 40 km radar, 1200 m takeoff. |
-| `FS-20 Vortex` | Hardened Aircraft Shelter | 270 | VTOL fighter, light stealth, 50 km radar. |
-| `KR-67 Ifrit` | Hardened Aircraft Shelter | 378 | Fragile multirole, 50 km radar, 1200 m takeoff. |
-| `EW-25 Medusa` | Medium Aircraft Hangar | 435 | Electronic warfare and radar picket. |
-| `SFB-81 Darkreach` | | 675 | Heavy bomber, eight Piledrivers. |
-| `Alkyon AB-4` | Medium Aircraft Hangar | 900 | Fast deep-strike bomber with a jammer pod, 1200 m takeoff. |
-| `UH-90 Ibis` | Helipad | 88.5 | Utility helicopter, 3 cargo bays, sling lifts. |
-| `SAH-46 Chicane` | Helipad | 93 | Attack helicopter. |
-| `VL-49 Tarantula` | Helipad | 354 | Tiltwing transport and gunship, 3 cargo bays. |
+| Aircraft | Spawns from | Price | Programme | Role |
+| --- | --- | --- | --- | --- |
+| `CI-22 Cricket` | Revetment | 34.5 | Light Wing | Slow support plane, 100 m takeoff, no radar. Fits a carrier deck. |
+| `T/A-30 Compass` | Revetment | 65.4 | Light Wing | Trainer and light strike, 300 m takeoff, no radar. |
+| `A-19 Brawler` | Revetment | 108 | Strike Wing | Main close air support plane, slow and easy to see, 500 m takeoff. |
+| `VT-7 Vagrant` | Revetment | 86.7 | Light Wing | VTOL, 35 km radar, 100 m takeoff. |
+| `FS-12 Revoker` |  | 195 | Frontline Fighters | Fighter, 40 km radar, 1200 m takeoff. |
+| `FS-20 Vortex` | Hardened Aircraft Shelter | 270 | Frontline Fighters | VTOL fighter, light stealth, 50 km radar. |
+| `KR-67 Ifrit` | Hardened Aircraft Shelter | 378 | Modern Fighters | Fragile multirole, 50 km radar, 1200 m takeoff. |
+| `EW-25 Medusa` | Medium Aircraft Hangar | 435 | Airlift and Jamming | Electronic warfare and radar picket. |
+| `SFB-81 Darkreach` |  | 675 | Heavy Bombers | Heavy bomber, eight Piledrivers. |
+| `Alkyon AB-4` | Medium Aircraft Hangar | 900 | Heavy Bombers | Fast deep-strike bomber with a jammer pod, 1200 m takeoff. |
+| `UH-90 Ibis` | Helipad | 88.5 | Light Wing | Utility helicopter, 3 cargo bays, sling lifts. |
+| `SAH-46 Chicane` | Helipad | 93 | Light Wing | Attack helicopter. |
+| `VL-49 Tarantula` | Helipad | 354 | Air Support | Tiltwing transport and gunship, 3 cargo bays. |
 
 ## Ships
 
-Bought in the NAVAL window. The naval dock's level decides which ships you can buy.
+Bought under Buy > Sea, from a naval dock of any level.
 
-| Ship | Price |
-| --- | --- |
-| `Surf Class Patrol Boat` | 32.5 |
-| `Shard Class Corvette` | 237 |
-| `Argus Class Frigate` | 937 |
-| `Cursor Class LFD` | 1000 |
-| `Dynamo Class Destroyer` | 1687 |
-| `Annex Class Carrier` | 4375 |
-| `Hyperion Class Carrier` | 4375 |
+| Ship | Price | Programme |
+| --- | --- | --- |
+| `Surf Class Patrol Boat` | 32.5 | Coastal Force |
+| `Shard Class Corvette` | 237 | Escorts |
+| `Argus Class Frigate` | 937 | Escorts |
+| `Cursor Class LFD` | 1000 | Surface Fleet |
+| `Dynamo Class Destroyer` | 1687 | Surface Fleet |
+| `Annex Class Carrier` | 4375 | Carriers |
+| `Hyperion Class Carrier` | 4375 | Carriers |
 
 ## Buildings
 

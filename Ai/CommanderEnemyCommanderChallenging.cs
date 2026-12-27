@@ -436,7 +436,7 @@ internal sealed partial class CommanderEnemyCommanderService
     /// </summary>
     private void LogCounterRosterOnce(FactionHQ hq)
     {
-        // Again whenever a depot upgrade opens more of the roster.
+        // Again whenever research opens more of the roster.
         if (loggedCounterRoster.TryGetValue(hq, out int logged) && logged == catalog.Count)
         {
             return;

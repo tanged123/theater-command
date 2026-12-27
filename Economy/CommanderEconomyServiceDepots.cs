@@ -7,27 +7,16 @@ using Object = UnityEngine.Object;
 namespace GroundControlRts;
 
 /// <summary>
-/// Vehicle depot levels and the ground vehicle price list. Every depot, mission-authored or built,
-/// is level 1; upgrades take it to 2 and then 3, and <see cref="GetRequiredDepotLevel"/> says which
-/// level sells what. The gate is on the two commander purchases, the player's depot queue and
-/// <c>CommanderEnemyCommanderService.Choose</c>, never on the base game's own reserve deployment,
-/// so a stock mission's authored reserves still roll out.
+/// Vehicle depot levels and the commanders' prices. Every depot, mission-authored or built, is level 1, and each
+/// upgrade gives its side more ground supply (<see cref="CommanderSupply"/>). What a side may field is decided by its
+/// research (<see cref="CommanderProgrammes"/>), not by the depot.
 /// </summary>
 internal sealed partial class CommanderEconomyService
 {
     internal const int DepotMaxLevel = 3;
 
-    /// <summary>Two depots this close are at the same base, for the enemy's upgrade order.</summary>
-    internal const float EnemyDepotBaseMeters = 3000f;
-
     /// <summary>The mod's own price per unit name, before the player's profile: the PRICES tab's DEFAULT column.</summary>
     internal static readonly Dictionary<string, float> ModPrices = new(StringComparer.Ordinal);
-
-    /// <summary>The depot tier each ground vehicle, and the dock level each ship, has without the player's profile.</summary>
-    internal static readonly Dictionary<string, int> ModTiers = new(StringComparer.Ordinal);
-
-    /// <summary>The profile's dock level per ship, read by <see cref="CommanderNavalPurchaseService.GetRequiredDockLevel(ShipDefinition)"/>.</summary>
-    internal static readonly Dictionary<ShipDefinition, int> ShipTierOverrides = new();
 
     /// <summary>Every definition the last price pass saw, for the PRICES tab's list.</summary>
     internal static readonly List<UnitDefinition> PricedUnits = new();
@@ -43,16 +32,12 @@ internal sealed partial class CommanderEconomyService
     /// <summary>
     /// Each definition's encyclopedia value before the mod touched it. Definitions outlive the scene,
     /// so every reprice starts from this and never from the live value, or the AFV +1 would stack on
-    /// every mission load. The old "dear units need level 2" rule reads it too, so a vehicle this
-    /// balance pass repriced without placing it in a tier keeps the tier it had.
+    /// every mission load. The tech tree places a unit by it as well (<see cref="GetRequiredProgramme"/>).
     /// </summary>
     private static readonly Dictionary<UnitDefinition, float> AuthoredValues = new();
 
     /// <summary>What this mod wrote over each price, to notice when another mod writes its own again.</summary>
     private static readonly Dictionary<UnitDefinition, float> WrittenValues = new();
-
-    /// <summary>Depot level per definition, for the vehicles the balance pass placed by hand.</summary>
-    private static readonly Dictionary<VehicleDefinition, int> TierOverrides = new();
 
     private static readonly AccessTools.FieldRef<GroundVehicle, float> TopSpeedOnroad =
         AccessTools.FieldRefAccess<GroundVehicle, float>("topSpeedOnroad");
@@ -67,13 +52,10 @@ internal sealed partial class CommanderEconomyService
     private static bool pricesApplied;
     private static float nextPriceCheckAt;
 
-    /// <summary>A profile edit re-runs the pass without writing every price to the log again.</summary>
-    private static bool pricesLogged;
-
     /// <summary>Upgraded depots only; anything missing is level 1.</summary>
     private readonly Dictionary<Unit, int> depotLevels = new();
 
-    /// <summary>Level 1 to 2. The enemy only ever saves for this one.</summary>
+    /// <summary>Level 1 to 2.</summary>
     internal static float DepotUpgradeCost => Mathf.Max(0f, CommanderSettings.DepotUpgradeCost);
 
     /// <summary>
@@ -139,42 +121,6 @@ internal sealed partial class CommanderEconomyService
         return depot != null && Instance != null && Instance.depotLevels.TryGetValue(depot, out int level) ? level : 1;
     }
 
-    /// <summary>The highest level any live depot of this faction has reached, 1 with none upgraded.</summary>
-    internal static int GetBestDepotLevel(FactionHQ? hq)
-    {
-        int best = 1;
-        if (Instance == null || hq == null)
-        {
-            return best;
-        }
-
-        foreach (KeyValuePair<Unit, int> entry in Instance.depotLevels)
-        {
-            if (entry.Key != null && !entry.Key.disabled && entry.Key.NetworkHQ == hq && entry.Value > best)
-            {
-                best = entry.Value;
-            }
-        }
-
-        return best;
-    }
-
-    internal static int GetRequiredDepotLevel(VehicleDefinition definition)
-    {
-        if (TierOverrides.TryGetValue(definition, out int tier))
-        {
-            return tier;
-        }
-
-        float value = AuthoredValues.TryGetValue(definition, out float authored) ? authored : definition.value;
-        return definition.vehicleType == VehicleType.ART || value >= CommanderSettings.DepotLevel2MinValue ? 2 : 1;
-    }
-
-    internal static bool NeedsUpgradedDepot(VehicleDefinition definition)
-    {
-        return GetRequiredDepotLevel(definition) >= 2;
-    }
-
     /// <summary>
     /// Writes the commanders' prices (<see cref="CommanderPriceScale"/>) over the encyclopedia value, so that the
     /// depot list, the charge, the factory prices and the enemy's budget all agree. An aircraft keeps its value,
@@ -195,8 +141,6 @@ internal sealed partial class CommanderEconomyService
 
         AircraftDefinition[] aircraft = CommanderDefinitions.All<AircraftDefinition>();
         ShipDefinition[] ships = CommanderDefinitions.All<ShipDefinition>();
-        TierOverrides.Clear();
-        ShipTierOverrides.Clear();
         foreach (VehicleDefinition definition in definitions)
         {
             if (definition == null)
@@ -204,8 +148,7 @@ internal sealed partial class CommanderEconomyService
                 continue;
             }
 
-            float price = CommanderPriceScale.Vehicle(definition, Authored(definition));
-            SetPrice(definition, price, CommanderPriceScale.Tier(definition, price));
+            definition.value = CommanderPriceScale.Vehicle(definition, Authored(definition));
         }
 
         // Every pass starts from the authored value, or a price the player has since taken out of their
@@ -219,16 +162,11 @@ internal sealed partial class CommanderEconomyService
             }
         }
 
-        // Tiers by name, where neither the type nor the price says how much a vehicle changes a fight.
-        SetTier(definitions, "MSV MLRS", 3);
-        SetTier(definitions, "AeroSentry SPAAG", 3);
-        SetTier(definitions, "StratoLance R9 Launcher", 3);
         SpeedUp(definitions, "M12 Jackknife", 1.5f);
 
         // The player's profile goes on last, over the mod's prices, and covers whatever the game
         // has loaded, modded aircraft included: it is keyed on the same unit names.
         ModPrices.Clear();
-        ModTiers.Clear();
         PricedUnits.Clear();
         CommanderAircraftPrices.Clear();
         ApplyProfile(definitions);
@@ -250,8 +188,8 @@ internal sealed partial class CommanderEconomyService
             }
         }
 
+        ProgrammeOfUnit.Clear();
         pricesApplied = true;
-        pricesLogged = true;
     }
 
     internal void UpgradeDepot(Unit depot)
@@ -278,7 +216,7 @@ internal sealed partial class CommanderEconomyService
 
         hq.AddFunds(-cost);
         depotLevels[depot] = level;
-        StatusText = $"{CommanderGameAccess.GetUnitLabel(depot)} at level {level}: tier {level} vehicles unlocked.";
+        StatusText = $"{CommanderGameAccess.GetUnitLabel(depot)} at level {level}: {CommanderSupply.VehicleDepotGives} more ground supply.";
     }
 
     /// <summary>
@@ -333,6 +271,7 @@ internal sealed partial class CommanderEconomyService
         AuthoredValues.Clear();
         WrittenValues.Clear();
         CommanderAircraftPrices.Clear();
+        ProgrammeOfUnit.Clear();
         pricesApplied = false;
     }
 
@@ -347,7 +286,7 @@ internal sealed partial class CommanderEconomyService
         }
     }
 
-    /// <summary>Records the mod's price and tier per name, then writes the profile's over them.</summary>
+    /// <summary>Records the mod's price per name, then writes the profile's over it.</summary>
     private static void ApplyProfile(UnitDefinition[] definitions)
     {
         foreach (UnitDefinition definition in definitions)
@@ -367,23 +306,6 @@ internal sealed partial class CommanderEconomyService
                 float commanderPrice = definition.value * CommanderPriceScale.AircraftFactor(definition);
                 ModPrices[name] = commanderPrice;
                 CommanderAircraftPrices[definition] = commanderPrice;
-            }
-
-            if (definition is VehicleDefinition vehicle)
-            {
-                ModTiers[name] = GetRequiredDepotLevel(vehicle);
-                if (CommanderPriceProfile.TryGetTier(name, out int tier))
-                {
-                    TierOverrides[vehicle] = tier;
-                }
-            }
-            else if (definition is ShipDefinition ship)
-            {
-                ModTiers[name] = CommanderNavalPurchaseService.GetRequiredDockLevel(ship);
-                if (CommanderPriceProfile.TryGetTier(name, out int tier))
-                {
-                    ShipTierOverrides[ship] = tier;
-                }
             }
 
             if (CommanderPriceProfile.TryGetUnitPrice(name, out float price))
@@ -418,114 +340,5 @@ internal sealed partial class CommanderEconomyService
                 TopSpeedOffroad(vehicle) *= factor;
             }
         }
-    }
-
-    private static void SetTier(VehicleDefinition[] definitions, string unitName, int tier)
-    {
-        bool found = false;
-        foreach (VehicleDefinition definition in definitions)
-        {
-            if (definition != null && definition.unitName == unitName)
-            {
-                TierOverrides[definition] = tier;
-                found = true;
-            }
-        }
-
-        // Only a name the game no longer has is worth a line: a game update renamed the unit.
-        if (!found && !pricesLogged)
-        {
-            CommanderPlugin.Log.LogWarning($"{unitName} is not in this game version; its depot level does nothing.");
-        }
-    }
-
-    /// <summary>A tier of 0 leaves the vehicle on the value rule.</summary>
-    private static void SetPrice(UnitDefinition definition, float value, int tier)
-    {
-        definition.value = value;
-        if (tier > 0 && definition is VehicleDefinition vehicle)
-        {
-            TierOverrides[vehicle] = tier;
-        }
-    }
-
-    /// <summary>
-    /// The enemy's upgrades, one depot, one level at a time. Level 2 is saved for through
-    /// <see cref="GetEnemyBuildReserve"/> right after the mines, because without it the SPEARHEAD
-    /// and FIRE SUPPORT plans have almost nothing to buy. Level 3 is never saved for: holding its
-    /// price back would stop the convoys for most of a match, so it is bought only out of money the
-    /// commander happens to have left over.
-    /// </summary>
-    private bool TryUpgradeEnemyDepot(FactionHQ hq)
-    {
-        Unit? depot = FindEnemyDepotToUpgrade(hq);
-        if (depot == null)
-        {
-            return false;
-        }
-
-        int level = GetDepotLevel(depot) + 1;
-        if (!CommanderGameAccess.TrySpend(hq, GetDepotUpgradeCost(level - 1)))
-        {
-            return false;
-        }
-
-        depotLevels[depot] = level;
-        CommanderPlugin.Log.LogInfo(
-            $"Enemy commander ({hq.faction.name}) upgraded {CommanderGameAccess.GetUnitLabel(depot)} to level {level}.");
-        return true;
-    }
-
-    /// <summary>
-    /// The faction's highest-level depot while it is below the top, so one depot climbs rather than
-    /// several stopping at level 2. A naval dock wears the depot prefab and is skipped.
-    /// </summary>
-    private Unit? FindEnemyDepotToUpgrade(FactionHQ hq)
-    {
-        // A base with no depot at level 2 first, so it can field its own StratoLances, Boltstrikes
-        // and MBTs. Then the highest below the top, so one depot climbs rather than several stopping
-        // at level 2.
-        Unit? best = null;
-        int bestRank = int.MinValue;
-        List<Unit> owned = new();
-        foreach (VehicleDepot depot in CommanderSceneIndex.OnUnits<VehicleDepot>())
-        {
-            Unit? owner = depot == null ? null : CommanderGameAccess.GetDepotOwner(depot);
-            if (owner != null && !owner.disabled && owner.NetworkHQ == hq && !IsBuiltNavalDock(owner))
-            {
-                owned.Add(owner);
-            }
-        }
-
-        for (int i = 0; i < owned.Count; i++)
-        {
-            int level = GetDepotLevel(owned[i]);
-            if (level >= DepotMaxLevel)
-            {
-                continue;
-            }
-
-            bool baseUpgraded = false;
-            for (int j = 0; j < owned.Count && !baseUpgraded; j++)
-            {
-                baseUpgraded = GetDepotLevel(owned[j]) >= 2
-                    && FastMath.InRange(owned[j].GlobalPosition(), owned[i].GlobalPosition(), EnemyDepotBaseMeters);
-            }
-
-            int rank = (baseUpgraded ? 0 : DepotMaxLevel) + level;
-            if (rank > bestRank)
-            {
-                bestRank = rank;
-                best = owned[i];
-            }
-        }
-
-        return best;
-    }
-
-    /// <summary>A base without a level-2 depot is one the next upgrade goes to and is saved for.</summary>
-    private bool HasBaseWithoutUpgradedDepot(FactionHQ hq)
-    {
-        return FindEnemyDepotToUpgrade(hq) is Unit next && GetDepotLevel(next) < 2;
     }
 }

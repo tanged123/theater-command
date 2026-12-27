@@ -11,10 +11,24 @@ internal sealed partial class CommanderEconomyService
     /// <summary>The station whose dishes follow the rockets.</summary>
     private static readonly string[] LaunchSitePrefabKeys = { "radarStation1" };
 
-    /// <summary>Whether a research item exists in this match. The Orbital Programme needs Star Front.</summary>
+    /// <summary>Whether the upgrades list a research item: not one that comes with a programme of the tech tree and
+    /// has nothing standing on it.</summary>
     internal static bool IsTechOffered(CommanderTech tech)
     {
-        return tech != CommanderTech.OrbitalProgramme || CommanderStarFront.IsLinked;
+        if (!GrantedBy.ContainsKey(tech))
+        {
+            return true;
+        }
+
+        for (int i = 0; i < TechCount; i++)
+        {
+            if (Techs[i].Parent == (int)tech && !GrantedBy.ContainsKey((CommanderTech)i))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Why <paramref name="hq"/> can't build a launch site, or nothing.</summary>
@@ -25,9 +39,9 @@ internal sealed partial class CommanderEconomyService
             return "Needs the Star Front mod";
         }
 
-        if (IsTechLocked(hq, CommanderTech.OrbitalProgramme))
+        if (IsProgrammeLocked(hq, CommanderProgramme.LaunchSite))
         {
-            return $"Research {GetTechName(CommanderTech.OrbitalProgramme)} before building a launch site.";
+            return $"Research {CommanderProgrammes.Of(CommanderProgramme.LaunchSite).Name} before building a launch site.";
         }
 
         return CommanderLaunchService.HasSite(hq) || CountBlueprints(hq, CommanderBuildKind.LaunchSite) > 0

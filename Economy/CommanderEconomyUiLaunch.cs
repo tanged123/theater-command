@@ -24,7 +24,8 @@ internal sealed partial class CommanderEconomyUi
     {
         if (load == CommanderStarFront.Load.Strike)
         {
-            return status.Target.Length > 0 ? $"hits {status.Target}" : "no enemy base to hit";
+            return CommanderEconomyService.IsProgrammeLocked(CommanderGameAccess.GetLocalHq(), CommanderProgramme.StrikeSatellites) ? "needs research"
+                : status.Target.Length > 0 ? $"hits {status.Target}" : "no enemy base to hit";
         }
 
         return status.RadarLeft > 0f
@@ -48,7 +49,7 @@ internal sealed partial class CommanderEconomyUi
         y += RowHeight;
         foreach (CommanderStarFront.Load load in new[] { CommanderStarFront.Load.Radar, CommanderStarFront.Load.Strike })
         {
-            bool open = CommanderLaunchService.GetBlock(status, load, funds).Length == 0;
+            bool open = CommanderLaunchService.GetBlock(CommanderGameAccess.GetLocalHq(), status, load).Length == 0;
             if (DrawRow(
                 new Rect(0f, y, view.width, RowHeight),
                 null,

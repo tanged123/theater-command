@@ -89,6 +89,12 @@ internal static class CommanderSymbols
         };
     }
 
+    /// <summary>The symbol of a programme of the tech tree, which names one of either set.</summary>
+    internal static Texture2D? Programme(string symbol)
+    {
+        return Loaded.TryGetValue(symbol, out Texture2D found) ? found : null;
+    }
+
     internal static Texture2D? Building(BuildingDefinition definition)
     {
         if (!ByBuilding.TryGetValue(definition, out Texture2D? symbol))

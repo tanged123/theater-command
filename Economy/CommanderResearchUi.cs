@@ -4,13 +4,13 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// The RESEARCH window: the tech tree. A strip on top for the points and the labs, a tab per
-/// branch, the picked branch as a tree of icons (hover one for all of it) beside the research
+/// The RESEARCH window. Its first page is the tech tree, which opens units (CommanderResearchUiTree.cs). This file is
+/// the frame and the second page, the upgrades: a strip on top for the points and the labs, a tab per branch, the picked branch as a tree of icons (hover one for all of it) beside the research
 /// queue, and the picked tech at the bottom with its RESEARCH button. Clicking a tech picks it; the
 /// button under it queues it, so a stray click never queues anything. The last tab lists the
 /// abilities, each with its USE button.
 /// </summary>
-internal sealed class CommanderResearchUi
+internal sealed partial class CommanderResearchUi
 {
     private const int WindowId = 0x434F5245;
     private const float PanelWidth = 680f;
@@ -70,6 +70,9 @@ internal sealed class CommanderResearchUi
         Open,
         Locked,
 
+        /// <summary>Comes with a programme of the tech tree.</summary>
+        InTree,
+
         /// <summary>Another doctrine holds what it stands on, or no doctrine slot is left.</summary>
         Barred,
     }
@@ -78,7 +81,9 @@ internal sealed class CommanderResearchUi
 
     internal Rect Area => CommanderWindowScale.Visual(WindowId, windowRect);
 
-    private Vector2 DefaultSize => CommanderPanelLayout.SideSize(PanelWidth, wantedHeight);
+    private Vector2 DefaultSize => treePage
+        ? CommanderPanelLayout.SideSize(PanelWidth, wantedHeight, MostTreeHeight)
+        : CommanderPanelLayout.SideSize(PanelWidth, wantedHeight);
 
     internal void Toggle()
     {
@@ -92,6 +97,8 @@ internal sealed class CommanderResearchUi
         helpVisible = false;
         selected = DefaultSelection(CommanderGameAccess.GetLocalHq());
         branch = CommanderEconomyService.GetTechBranch(selected);
+        treePage = true;
+        selectedProgramme = DefaultProgramme(CommanderGameAccess.GetLocalHq());
         EnsurePosition();
     }
 
@@ -120,13 +127,6 @@ internal sealed class CommanderResearchUi
         windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "RESEARCH");
     }
 
-    /// <summary>Turns to the page that holds <paramref name="tech"/> and picks it.</summary>
-    internal void Show(CommanderTech tech)
-    {
-        selected = tech;
-        branch = CommanderEconomyService.GetTechBranch(tech);
-    }
-
     internal bool ContainsScreenPoint(Vector2 screenPoint)
     {
         return Visible && CommanderWindowScale.Visual(WindowId, windowRect).Contains(CommanderUiScale.ScreenToGui(screenPoint));
@@ -153,7 +153,7 @@ internal sealed class CommanderResearchUi
             CommanderTech tech = (CommanderTech)i;
             if (!CommanderEconomyService.HasTech(hq, tech))
             {
-                if (CommanderEconomyService.IsTechUnlocked(hq, tech))
+                if (CommanderEconomyService.IsTechUnlocked(hq, tech) && CommanderEconomyService.GetMissingGrant(hq, tech) == null)
                 {
                     return tech;
                 }
@@ -171,6 +171,11 @@ internal sealed class CommanderResearchUi
         if (CommanderEconomyService.IsTechMaxed(hq, tech))
         {
             return NodeState.Done;
+        }
+
+        if (CommanderEconomyService.GetMissingGrant(hq, tech) != null)
+        {
+            return NodeState.InTree;
         }
 
         bool unlocked = CommanderEconomyService.IsTechUnlocked(hq, tech);
@@ -259,18 +264,6 @@ internal sealed class CommanderResearchUi
         }
     }
 
-    /// <summary>What the tech does. One that opens units names them, and the tooltip has the full text and every name.</summary>
-    private static void DrawEffect(Rect rect, CommanderTech tech)
-    {
-        string effect = CommanderEconomyService.GetTechEffect(tech);
-        string unlocks = CommanderResearchUnlocks.Describe(tech);
-        CommanderUiTheme.FitLabel(rect, unlocks.Length > 0 ? unlocks : effect, CommanderUiTheme.Label);
-        if (unlocks.Length > 0)
-        {
-            GUI.Label(rect, new GUIContent(string.Empty, $"{effect}\n{CommanderResearchUnlocks.All(tech)}"), GUIStyle.none);
-        }
-    }
-
     private static void Outline(Rect rect, Color color, float thickness)
     {
         Color previous = GUI.color;
@@ -354,6 +347,7 @@ internal sealed class CommanderResearchUi
             NodeState.Active => "Researching now.",
             NodeState.Queued => "Queued: starts once what it needs is done.",
             NodeState.Open => IsFree(hq, tech) ? "Ready: click, then TAKE FREE." : "Ready: click, then RESEARCH.",
+            NodeState.InTree => CommanderEconomyService.GetResearchBlock(hq, tech),
             NodeState.Barred => $"Barred: {CommanderEconomyService.GetDoctrineBlock(hq, tech)}",
             _ => "Locked: RESEARCH queues it after what it needs.",
         };
@@ -362,20 +356,28 @@ internal sealed class CommanderResearchUi
 
     private void DrawWindow(int windowId)
     {
+        DrawPageTabs();
         float y = 34f;
         if (CommanderUiTheme.DrawHelpButton(windowRect.width, ref helpVisible))
         {
-            string help = "Every research lab you hold makes research points (RP) into your pool. The pool pours into your queued "
-                + "techs a little at a time, 2 RP a second however many labs you hold (Research Efficiency raises it), so banked points speed research up but never finish "
-                + "a tech at once. Queue as many techs as you like: they share the points by priority (HIGH takes twice NORMAL, "
-                + "NORMAL twice LOW). A locked tech can be queued too: what it needs is queued with it, and it starts once that is "
-                + "done. Techs that add a percentage go to three levels (1/3, 2/3, 3/3); level 1 is enough to open what needs them. "
-                + "CANCEL puts its points back in the pool. Labs are built from BUILD. Nuclear weapons are cleared "
-                + "only by the STRATEGIC branch. STARTERS are cheap roots, and your first one is free and instant. Nothing, not even that, can be researched without a lab. "
-                + $"Deep in each branch is a choice of DOCTRINES (stars): you follow one per branch, in two branches, "
-                + $"and the others are barred. A doctrine line needs {CommanderEconomyService.DoctrineDepth} levels in its branch, a "
-                + $"CAPSTONE (crown) {CommanderEconomyService.CapstoneDepth}; some capstones need a doctrine of another branch too, and some "
-                + "unlock an ABILITY (bolt) you fire from the ABILITIES tab. The enemy commander researches by the same rules.";
+            string help = treePage
+                ? "Every unit belongs to a programme. Once you have researched it you can buy its units and build the factories "
+                    + "that make them. The first tier is yours from the start. Research costs no money, only time, and works on one programme at "
+                    + "a time. Labs make it faster: x1 with one, x1.5 with two, never more than x2, and half speed without any. A "
+                    + "programme the enemy already has takes you 30% less time. Queue as many as you like: a locked one brings what it needs with it. "
+                    + "The enemy commander follows the same rules, and you are warned when it begins a programme of the last tier. "
+                    + "An aircraft you fly yourself needs no research."
+                : "Every research lab you hold makes research points (RP) into your pool. The pool pours into your queued "
+                    + "techs a little at a time, 2 RP a second however many labs you hold (Research Efficiency raises it), so banked points speed research up but never finish "
+                    + "a tech at once. Queue as many techs as you like: they share the points by priority (HIGH takes twice NORMAL, "
+                    + "NORMAL twice LOW). A locked tech can be queued too: what it needs is queued with it, and it starts once that is "
+                    + "done. Techs that add a percentage go to three levels (1/3, 2/3, 3/3); level 1 is enough to open what needs them. "
+                    + "CANCEL puts its points back in the pool. Techs marked TREE come with a programme of the tech tree. "
+                    + "STARTERS are cheap roots, and your first one is free and instant. No upgrade can be researched without a lab. "
+                    + $"Deep in each branch is a choice of DOCTRINES (stars): you follow one per branch, in two branches, "
+                    + $"and the others are barred. A doctrine line needs {CommanderEconomyService.DoctrineDepth} levels in its branch, a "
+                    + $"CAPSTONE (crown) {CommanderEconomyService.CapstoneDepth}; some capstones need a doctrine of another branch too, and some "
+                    + "unlock an ABILITY (bolt) you fire from the ABILITIES tab.";
             y = 34f + CommanderUiTheme.DrawHelpOverlay(new Rect(Margin, 34f, windowRect.width - (Margin * 2f), 150f), help) + 10f;
         }
 
@@ -390,6 +392,21 @@ internal sealed class CommanderResearchUi
         int labs = CommanderEconomyService.CountResearchLabs(hq);
 
         float width = windowRect.width - (Margin * 2f);
+        if (treePage)
+        {
+            DrawProgrammePage(y, width, hq, funds, labs);
+        }
+        else
+        {
+            DrawUpgradePage(y, width, hq, funds, labs);
+        }
+
+        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
+        GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 120f, 28f));
+    }
+
+    private void DrawUpgradePage(float y, float width, FactionHQ? hq, float funds, int labs)
+    {
         DrawStrip(new Rect(Margin, y, width, StripHeight), hq, funds, labs);
         y += StripHeight + 8f;
         DrawTabs(new Rect(Margin, y, width, TabHeight), hq);
@@ -414,9 +431,6 @@ internal sealed class CommanderResearchUi
         }
 
         DrawDetail(new Rect(Margin, detailY, width, DetailHeight), hq);
-
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
-        GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 120f, 28f));
     }
 
     /// <summary>The points banked, what the labs make and the flow, or how to get a lab when there is none.</summary>
@@ -450,27 +464,9 @@ internal sealed class CommanderResearchUi
             return;
         }
 
-        const string noLab = "Research needs a lab.";
+        const string noLab = "Upgrades need a lab.";
         GUI.Label(new Rect(x, rect.y + 6f, textWidth, rect.height - 12f), noLab, CommanderUiTheme.WarningLabel);
-        bool pending = service.PendingBuild == CommanderBuildKind.ResearchLab;
-        bool oldEnabled = GUI.enabled;
-        GUI.enabled = oldEnabled && (pending || funds >= CommanderEconomyService.ResearchLabBuildCost);
-        if (CommanderUiTheme.Press(
-            button,
-            new GUIContent(pending ? "PLACING LAB..." : $"BUILD LAB {CommanderEconomyService.FundsLabel(CommanderEconomyService.ResearchLabBuildCost)}", "Arms a research lab blueprint to site in the world."),
-            pending ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
-        {
-            if (pending)
-            {
-                service.CancelBuild();
-            }
-            else
-            {
-                service.BeginBuild(CommanderBuildKind.ResearchLab);
-            }
-        }
-
-        GUI.enabled = oldEnabled;
+        DrawLabButton(button, funds);
     }
 
     /// <summary>The queue, a row of cards under the tree: each tech with its bar, its priority button and a cancel.</summary>
@@ -736,14 +732,14 @@ internal sealed class CommanderResearchUi
         GUI.color = state switch
         {
             NodeState.Done or NodeState.Active => accent,
-            NodeState.Locked or NodeState.Barred => new Color(1f, 1f, 1f, 0.3f),
+            NodeState.Locked or NodeState.InTree or NodeState.Barred => new Color(1f, 1f, 1f, 0.3f),
             _ => new Color(1f, 1f, 1f, 0.85f),
         };
         DrawSymbol(new Rect(rect.x + (6f * s), rect.y + (6f * s), 32f * s, 32f * s), tech);
         GUI.color = previous;
 
         // Under the words, which stay readable.
-        if (state is NodeState.Locked or NodeState.Barred)
+        if (state is NodeState.Locked or NodeState.InTree or NodeState.Barred)
         {
             Fill(rect, new Color(0f, 0f, 0f, state == NodeState.Barred ? 0.6f : 0.35f));
         }
@@ -757,6 +753,7 @@ internal sealed class CommanderResearchUi
             NodeState.Active => $"{progress * 100f:0}%",
             NodeState.Queued => "QUEUED",
             NodeState.Locked => "LOCKED",
+            NodeState.InTree => "TREE",
             NodeState.Barred => "BARRED",
             _ when IsFree(hq, tech) => "FREE",
             _ => CommanderEconomyService.PointsLabel(CommanderEconomyService.GetTechCost(hq, tech)),
@@ -777,7 +774,7 @@ internal sealed class CommanderResearchUi
 
         if (CommanderEconomyService.GetTechKind(tech) == TechKind.Doctrine)
         {
-            bool dim = state is NodeState.Locked or NodeState.Barred;
+            bool dim = state is NodeState.Locked or NodeState.InTree or NodeState.Barred;
             Color gold = dim ? new Color(DoctrineGold.r, DoctrineGold.g, DoctrineGold.b, 0.55f) : DoctrineGold;
             Fill(new Rect(rect.x, rect.y, 3f * s, rect.height), gold);
             GUI.contentColor = CommanderUiTheme.Ink(gold);
@@ -813,7 +810,7 @@ internal sealed class CommanderResearchUi
         float x = rect.x + 14f;
         GUI.Label(new Rect(x, rect.y + 10f, textWidth, 18f), $"{CommanderEconomyService.ResearchBranchNames[CommanderEconomyService.GetTechBranch(tech)]}   {TierLabel(tech)}", CommanderUiTheme.Caption);
         CommanderUiTheme.FitLineLabel(new Rect(x, rect.y + 26f, textWidth, 24f), CommanderEconomyService.GetTechName(tech).ToUpperInvariant() + CommanderEconomyService.LevelSuffix(tech, level), CommanderUiTheme.Figure);
-        DrawEffect(new Rect(x, rect.y + 50f, textWidth, 20f), tech);
+        CommanderUiTheme.FitLabel(new Rect(x, rect.y + 50f, textWidth, 20f), CommanderEconomyService.GetTechEffect(tech), CommanderUiTheme.Label);
         string needs = NeedsText(hq, tech);
         string facts = (IsFree(hq, tech) ? "FREE" : CommanderEconomyService.PointsLabel(cost))
             + (needs.Length > 0 ? $"   {needs.ToUpperInvariant()}" : string.Empty);
@@ -828,6 +825,15 @@ internal sealed class CommanderResearchUi
                 if (CommanderUiTheme.Press(button, new GUIContent("CANCEL", "Takes it off the queue; its points go back to the pool."), CommanderUiTheme.Button))
                 {
                     service.CancelResearch(tech);
+                }
+
+                return;
+            case NodeState.InTree:
+                if (CommanderEconomyService.GetMissingGrant(hq, tech) is CommanderTech grant
+                    && CommanderEconomyService.GetGrantingProgramme(grant) is CommanderProgramme programme
+                    && CommanderUiTheme.Press(button, new GUIContent("SHOW IN TREE ›", CommanderEconomyService.GetResearchBlock(hq, tech)), CommanderUiTheme.PrimaryButton))
+                {
+                    Show(programme);
                 }
 
                 return;
