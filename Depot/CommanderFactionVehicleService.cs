@@ -90,6 +90,7 @@ internal sealed class CommanderFactionVehicleService : ICommanderResetSession
         loggedNuclearRoster = false;
         CommanderDepotLane.Reset();
         CommanderDepotAssembly.Reset();
+        CommanderStrayVehicles.Reset();
     }
 
     /// <summary>
