@@ -73,7 +73,7 @@ internal static class CommanderTargetPriorityPatches
         if (GetPriority(true, 0f) <= GetPriority(false, ValueCap * 10f)
             || GetPriority(false, 500f) <= GetPriority(false, 50f)
             || GetPriority(false, 0f) < 1f
-            || SupplyPriority <= GetPriority(false, ValueCap * 10f)
+            || GetPriority(false, ValueCap * 10f) >= SupplyPriority
             || SupplyPriority >= IncomePriority)
         {
             CommanderPlugin.Log.LogError(
