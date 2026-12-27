@@ -307,6 +307,13 @@ internal sealed partial class CommanderEconomyService
             return upgrade;
         }
 
+        // Room for the army before anything that only makes more of it.
+        float room = service.GetEnemySupplyCost(hq);
+        if (room > 0f)
+        {
+            return room;
+        }
+
         bool duel = CommanderEnemyCommanderService.IsDuelMission;
 
         // Home economy before the frontier: the dock, the opening mines, then the dock's first upgrade,
@@ -842,6 +849,7 @@ internal sealed partial class CommanderEconomyService
             && unit is Building
             && unit.definition is BuildingDefinition definition
             && definition.buildingType == type
+            && !IsSupplyDepot(unit)
             && FastMath.InRange(unit.transform.GlobalPosition(), position, radius);
     }
 
@@ -882,7 +890,8 @@ internal sealed partial class CommanderEconomyService
                 && !unit.disabled
                 && unit is Building
                 && unit.definition is BuildingDefinition definition
-                && definition.buildingType == type)
+                && definition.buildingType == type
+                && !IsSupplyDepot(unit))
             {
                 count++;
             }
@@ -1213,6 +1222,11 @@ internal sealed partial class CommanderEconomyService
         }
 
         if (TryUpgradeEnemyIncome(hq, 1f))
+        {
+            return true;
+        }
+
+        if (TryRaiseEnemySupply(hq))
         {
             return true;
         }

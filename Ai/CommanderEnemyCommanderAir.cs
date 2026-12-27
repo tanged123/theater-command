@@ -27,6 +27,9 @@ internal sealed partial class CommanderEnemyCommanderService
     /// building costs, so a mine always comes first.</summary>
     private const float IncomeTargetBonus = 100000f;
 
+    /// <summary>The same for a Supply Depot or a naval dock: after income, before every other building.</summary>
+    private const float SupplyTargetBonus = 50000f;
+
     /// <summary>A glide-bomb carrier aims at the densest knot of the player's known ground targets
     /// within this of itself or of the strike box, convoys included, and its pass spreads over every
     /// one within <see cref="SalvoClusterMeters"/>, so a swarm is not spent on one target.</summary>
@@ -1892,7 +1895,7 @@ internal sealed partial class CommanderEnemyCommanderService
             }
 
             float score = unit.definition.value
-                + (CommanderEconomyService.IsIncomeBuildingUnit(unit) ? IncomeTargetBonus : 0f);
+                + (CommanderEconomyService.IsIncomeBuildingUnit(unit) ? IncomeTargetBonus : CommanderEconomyService.IsSupplyTarget(unit) ? SupplyTargetBonus : 0f);
             if (score <= bestScore
                 || !CanAnyStoreDefeat(aircraft, unit)
                 || !FastMath.InRange(entry.Value.lastKnownPosition, playerBase, StrikeRadiusMeters))
@@ -1937,7 +1940,7 @@ internal sealed partial class CommanderEnemyCommanderService
             }
 
             float weight = 1f + (Mathf.Sqrt(Mathf.Max(0f, unit.definition.value)) / 5f)
-                + (CommanderEconomyService.IsIncomeBuildingUnit(unit) ? 5f : 0f);
+                + (CommanderEconomyService.IsIncomeBuildingUnit(unit) || CommanderEconomyService.IsSupplyTarget(unit) ? 5f : 0f);
             SalvoCandidates.Add((unit, at, weight));
         }
 

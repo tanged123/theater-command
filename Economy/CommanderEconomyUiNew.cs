@@ -100,6 +100,7 @@ internal sealed partial class CommanderEconomyUi
         {
             CommanderBuildKind.Factory => service.SelectedProduction != null ? $"makes {CommanderGameAccess.GetVehicleLabel(service.SelectedProduction)}" : string.Empty,
             CommanderBuildKind.NavalDock => "ships, on the shore",
+            CommanderBuildKind.SupplyDepot => $"+{CommanderSupply.SupplyDepotGives} ground supply",
             _ => string.Empty,
         };
     }
@@ -122,6 +123,8 @@ internal sealed partial class CommanderEconomyUi
                 return $"Sells ships and has to stand at the water's edge. Level 1 has {CommanderNavalPurchaseService.GetLevelUnlockLabel(1)}.";
             case CommanderBuildKind.ResearchLab:
                 return "Research needs a lab, and runs faster with every further one.";
+            case CommanderBuildKind.SupplyDepot:
+                return $"Lets you field a larger army: +{CommanderSupply.SupplyDepotGives} ground supply, and as much again for each of two upgrades. If it is lost, so is its supply.";
         }
 
         BuildingDefinition definition = choice.Definition;
@@ -158,6 +161,7 @@ internal sealed partial class CommanderEconomyUi
             CommanderBuildKind.Factory => service.Factories.Count,
             CommanderBuildKind.NavalDock => service.NavalDocks.Count,
             CommanderBuildKind.ResearchLab => CommanderEconomyService.CountResearchLabs(CommanderGameAccess.GetLocalHq()),
+            CommanderBuildKind.SupplyDepot => service.SupplyDepots.Count,
             _ => CommanderShopDetail.CountOwned(choice.Definition),
         };
     }
@@ -183,6 +187,7 @@ internal sealed partial class CommanderEconomyUi
 
         AddChoice(CommanderBuildKind.Factory, "Factory", Groups[1]);
         AddChoice(CommanderBuildKind.NavalDock, "Naval Dock", Groups[1]);
+        AddChoice(CommanderBuildKind.SupplyDepot, "Supply Depot", Groups[1]);
         if (CommanderEconomyService.ResearchEnabled)
         {
             AddChoice(CommanderBuildKind.ResearchLab, "Research Lab", Groups[1]);

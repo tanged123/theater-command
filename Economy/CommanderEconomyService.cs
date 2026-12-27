@@ -26,6 +26,9 @@ internal enum CommanderBuildKind
 
     /// <summary>Runs its faction's research, on the vertical factory prefab with a radar dome on top.</summary>
     ResearchLab,
+
+    /// <summary>Raises its faction's ground supply, on the munitions bunker prefab with containers in front.</summary>
+    SupplyDepot,
 }
 
 /// <summary>
@@ -190,6 +193,7 @@ internal sealed partial class CommanderEconomyService
         nextIncomeAt = CommanderScheduler.Stagger("economy.income", IncomeIntervalSeconds);
         nextEnemyReviewAt = 0f;
         RegisterRemote();
+        CommanderSupply.DepotLevels = CollectSupplyDepotLevels;
     }
 
     internal static CommanderEconomyService? Instance { get; private set; }
@@ -318,10 +322,13 @@ internal sealed partial class CommanderEconomyService
         factoryLevels.Clear();
         enemyFactoryOptions.Clear();
         dockLevels.Clear();
+        supplyDepotLevels.Clear();
+        supplySiteRetryAt.Clear();
         ResetResearch();
         friendlyFactories.Clear();
         friendlyMines.Clear();
         friendlyDocks.Clear();
+        friendlySupplyDepots.Clear();
         staleUnits.Clear();
         productionOptions.Clear();
         builtUnits.Clear();
@@ -677,6 +684,7 @@ internal sealed partial class CommanderEconomyService
             CommanderBuildKind.Factory => FactoryBuildCost,
             CommanderBuildKind.NavalDock => NavalDockBuildCost,
             CommanderBuildKind.ResearchLab => ResearchLabBuildCost,
+            CommanderBuildKind.SupplyDepot => SupplyDepotBuildCost,
             CommanderBuildKind.FuelExchange or CommanderBuildKind.GasTerminal => GetIncomeCost(kind, 0),
             _ => GetIncomeCost(CommanderBuildKind.Mine, 0),
         };
@@ -1144,6 +1152,7 @@ internal sealed partial class CommanderEconomyService
             CommanderBuildKind.Factory => "factory",
             CommanderBuildKind.NavalDock => "naval dock",
             CommanderBuildKind.ResearchLab => "research lab",
+            CommanderBuildKind.SupplyDepot => "supply depot",
             CommanderBuildKind.Structure => "structure",
             _ => GetIncomeName(kind),
         };
@@ -1524,6 +1533,7 @@ internal sealed partial class CommanderEconomyService
         incomeKinds.Remove(unit);
         factoryLevels.Remove(unit);
         dockLevels.Remove(unit);
+        supplyDepotLevels.Remove(unit);
         depotLevels.Remove(unit);
         researchLabs.Remove(unit);
 
@@ -1789,7 +1799,11 @@ internal sealed partial class CommanderEconomyService
         {
             builtUnits.Add(spawned);
             CommanderForwardBase.OnBuilt(hq, spawned, builtUnits);
-            AttachFacilityToNearestAirbase(hq, spawned);
+            if (displayName != SupplyDepotName)
+            {
+                AttachFacilityToNearestAirbase(hq, spawned);
+            }
+
             CommanderBuiltHangar.EnsureFloor(spawned, preview);
             CommanderForwardBase.ConnectHangar(spawned, preview);
         }
@@ -1836,6 +1850,7 @@ internal sealed partial class CommanderEconomyService
         friendlyFactories.Clear();
         friendlyMines.Clear();
         friendlyDocks.Clear();
+        friendlySupplyDepots.Clear();
         builtUnits.RemoveWhere(unit => unit == null);
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
         if (hq == null)
@@ -1881,6 +1896,14 @@ internal sealed partial class CommanderEconomyService
             if (entry.Key != null && !entry.Key.disabled && entry.Key.NetworkHQ == hq)
             {
                 friendlyDocks.Add(entry.Key);
+            }
+        }
+
+        foreach (KeyValuePair<Unit, int> entry in supplyDepotLevels)
+        {
+            if (entry.Key != null && !entry.Key.disabled && entry.Key.NetworkHQ == hq)
+            {
+                friendlySupplyDepots.Add(entry.Key);
             }
         }
     }
@@ -1931,6 +1954,11 @@ internal sealed partial class CommanderEconomyService
 
     private BuildingDefinition? ResolveDefinition(CommanderBuildKind kind)
     {
+        if (kind == CommanderBuildKind.SupplyDepot)
+        {
+            return Encyclopedia.i is Encyclopedia known && known.buildings != null ? FindBuilding(known, SupplyDepotPrefabKeys) : null;
+        }
+
         if (kind == CommanderBuildKind.ResearchLab)
         {
             return ResolveLightFactoryDefinition();

@@ -99,6 +99,10 @@ internal sealed partial class CommanderEconomyService
             {
                 UpgradeNavalDock(unit);
             }
+            else if (supplyDepotLevels.ContainsKey(unit))
+            {
+                UpgradeSupplyDepot(unit);
+            }
             else if (unit.TryGetComponent(out Factory factory))
             {
                 UpgradeFactory(factory);
@@ -291,6 +295,10 @@ internal sealed partial class CommanderEconomyService
             {
                 kind = "d";
             }
+            else if (supplyDepotLevels.TryGetValue(unit, out level))
+            {
+                kind = "s";
+            }
             else if (factoryLevels.TryGetValue(unit, out level))
             {
                 kind = "f";
@@ -328,6 +336,15 @@ internal sealed partial class CommanderEconomyService
             }
         }
 
+        // The same for other factions' Supply Depots, whose containers are local too.
+        foreach (KeyValuePair<Unit, int> entry in supplyDepotLevels)
+        {
+            if (entry.Key != null && !ReferenceEquals(entry.Key.NetworkHQ, hq))
+            {
+                args.Add($"{CommanderNetwork.Id(entry.Key)} c {CommanderNetwork.Num(entry.Value)}");
+            }
+        }
+
         messages.Add(args.ToArray());
     }
 
@@ -339,6 +356,7 @@ internal sealed partial class CommanderEconomyService
         factoryLevels.Clear();
         dockLevels.Clear();
         depotLevels.Clear();
+        supplyDepotLevels.Clear();
         researchLabs.Clear();
         builtUnits.Clear();
         for (int i = 1; i < args.Length; i++)
@@ -353,6 +371,12 @@ internal sealed partial class CommanderEconomyService
             if (fields[1] == "p")
             {
                 depotLevels[unit] = level;
+                continue;
+            }
+
+            if (fields[1] == "c")
+            {
+                SetSupplyDepotLevel(unit, level);
                 continue;
             }
 
@@ -379,6 +403,9 @@ internal sealed partial class CommanderEconomyService
                     break;
                 case "d":
                     dockLevels[unit] = level;
+                    break;
+                case "s":
+                    SetSupplyDepotLevel(unit, level);
                     break;
                 case "f":
                     factoryLevels[unit] = level;
