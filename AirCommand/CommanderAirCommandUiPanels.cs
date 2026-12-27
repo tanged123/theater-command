@@ -153,8 +153,9 @@ internal sealed partial class CommanderAirCommandUi
         }
 
         (string name, string weapons) = service.DescribeChosenLoadout();
-        CommanderUiTheme.FitLineLabel(new Rect(box.x + 12f, box.y + 8f, box.width - 136f, 28f), name.Length > 0 ? name : "Own choice", CommanderUiTheme.Label);
-        GUI.Label(new Rect(box.x + 12f, box.y + 42f, box.width - 24f, box.height - 48f), weapons == "empty" ? "Nothing is loaded." : weapons, CommanderUiTheme.MutedLabel);
+        bool empty = weapons == "empty";
+        CommanderUiTheme.FitLineLabel(new Rect(box.x + 12f, box.y + 8f, box.width - 136f, 28f), empty ? "Empty" : name.Length > 0 ? name : "Own choice", CommanderUiTheme.Label);
+        GUI.Label(new Rect(box.x + 12f, box.y + 42f, box.width - 24f, box.height - 48f), empty ? "Pick what it carries." : weapons, CommanderUiTheme.MutedLabel);
         if (CommanderUiTheme.Press(new Rect(box.xMax - 116f, box.y + 8f, 106f, 30f), hangarPanel != null ? "CLOSE" : "CHANGE", CommanderUiTheme.SelectedButton))
         {
             if (hangarPanel != null)
