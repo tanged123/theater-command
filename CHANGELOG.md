@@ -10,6 +10,12 @@
 - A lost building or base takes its supply along. Your units stay, but what is over the limit costs double upkeep.
 - At most 20 aircraft per side for the frame rate, players included (`Performance / AircraftPerSide`, 0 for no limit). It replaces `AiAircraftPerSide`.
 
+## Theater Command 0.33.4
+
+- An aircraft that lost a part in a hard landing goes back to stock instead of taking off again.
+- When another depot is nearer to the rally point you set, Buy > Ground offers it with a NEAREST button beside FROM. The rally point comes along.
+- Aircraft of an ace squadron have a gold ring on the map, an enemy's only while your side knows where it is.
+
 ## Theater Command 0.33.3
 
 - An aircraft that is still far above its landing speed just before the runway goes around and tries again, at most three times. Su-25s came in up to 40 percent too fast, the likely cause of their damage on landing.

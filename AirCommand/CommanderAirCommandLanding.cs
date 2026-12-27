@@ -327,17 +327,17 @@ internal sealed partial class CommanderAirCommandService
             return false;
         }
 
-        int gone = 0;
-        for (int i = 0; i < parts.Count; i++)
-        {
-            UnitPart part = parts[i];
-            if (part == null || part.IsDetached() || part.hitPoints <= 0f)
-            {
-                gone++;
-            }
-        }
+        return CountLostParts(parts) > parts.Count * WreckedDetachedRatio;
+    }
 
-        return gone > parts.Count * WreckedDetachedRatio;
+    /// <summary>
+    /// Whether a parked aircraft lost any part, after a hard landing for example. The game still counts it as
+    /// alive, but the next small knock on the taxiway finishes it.
+    /// </summary>
+    internal static bool IsUnfitToFly(Aircraft aircraft)
+    {
+        List<UnitPart> parts = aircraft.GetAllParts();
+        return parts != null && CountLostParts(parts) > 0;
     }
 
     /// <summary>Nearest airbase the aircraft's own faction holds; with <paramref name="mustFit"/>,
@@ -1422,6 +1422,21 @@ internal sealed partial class CommanderAirCommandService
         return true;
     }
 
+    private static int CountLostParts(List<UnitPart> parts)
+    {
+        int gone = 0;
+        for (int i = 0; i < parts.Count; i++)
+        {
+            UnitPart part = parts[i];
+            if (part == null || part.IsDetached() || part.hitPoints <= 0f)
+            {
+                gone++;
+            }
+        }
+
+        return gone;
+    }
+
     /// <summary>
     /// Gets a parked aircraft flying again under its own power: a helicopter lifts off where it
     /// stands, an aeroplane taxis out at a field its side holds and otherwise stays parked.
@@ -1462,6 +1477,14 @@ internal sealed partial class CommanderAirCommandService
 
         if (airbase != null && !airbase.disabled && airbase.CurrentHQ == aircraft.NetworkHQ)
         {
+            if (IsUnfitToFly(aircraft))
+            {
+                CommanderPlugin.Log.LogInfo(
+                    $"{CommanderGameAccess.GetUnitLabel(aircraft)} is too damaged to take off from {CommanderCaptureService.GetAirbaseLabel(airbase)}; returned to stock.");
+                aircraft.ReturnToInventory();
+                return;
+            }
+
             // One departure per field at a time, taxied (CommanderAirCommandDepartures.cs).
             RequestDeparture(aircraft, airbase, lineUp: HasFailedTakeoff(airbase, aircraft.definition));
             return;
