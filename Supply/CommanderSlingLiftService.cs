@@ -154,6 +154,18 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
     /// <summary>At its lowest over the LZ for this long with the load still not down, the helicopter lets go.</summary>
     private const float LoweringTimeoutSeconds = 15f;
 
+    /// <summary>A load that would fall further than this is carried up and set down again beside the spot.</summary>
+    private const float SafeReleaseAltitude = 3f;
+
+    /// <summary>How often a set-down that went wrong is tried again before the helicopter lets go anyway.</summary>
+    private const int MaxLoweringRetries = 2;
+
+    /// <summary>How far from the spot that went wrong the next try is made.</summary>
+    private const float RetryOffsetMeters = 30f;
+
+    /// <summary>How long a retry may climb, to pull the rope straight, before it comes down again.</summary>
+    private const float RaiseTimeoutSeconds = 25f;
+
     /// <summary>Inside this it holds position over the point instead of holding a speed.</summary>
     private const float PositionHoldMeters = 40f;
 
@@ -970,6 +982,7 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
     {
         return job.Carrying
             && job.HasLz
+            && job.RaisingSince < 0f
             && HorizontalDistance(job.Helo.GlobalPosition(), job.Drop) < LoweringRadiusMeters
             && !HasPendingRoute(job.Helo);
     }
@@ -1013,6 +1026,42 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
         job.HasLz = true;
         job.SettingDown = true;
         job.SettingDownSince = Time.time;
+    }
+
+    /// <summary>
+    /// The load is caught on something, or swung up against the helicopter, and would fall. Climbing
+    /// back to carrying height pulls the rope straight, and the next try is made beside the old spot.
+    /// </summary>
+    private static void RaiseAgain(SlingJob job)
+    {
+        job.LoweringRetries++;
+        job.RaisingSince = Time.time;
+        job.SettingDownSince = Time.time;
+        job.Lowering = false;
+        job.LowestSince = -1f;
+        job.HoverHeight = job.CarryHeight;
+
+        // Another side of the old spot each time.
+        Vector3 aside = Quaternion.Euler(0f, 120f * job.LoweringRetries, 0f) * Vector3.forward * RetryOffsetMeters;
+        job.Drop = FindClearDrop(job.Drop + aside, job.Load);
+        ResetProgress(job);
+    }
+
+    /// <summary>How the load hangs, for the log: where it is under the winch, and what is right below it.</summary>
+    private static string DescribeHang(SlingJob job)
+    {
+        Vector3 rope = job.Load.transform.position - job.Hook.winch.position;
+        Vector3 aside = new(rope.x, 0f, rope.z);
+        string below = Physics.Raycast(
+            job.Load.transform.position + (Vector3.down * 0.5f),
+            Vector3.down,
+            out RaycastHit hit,
+            DropClearHeight,
+            ~(int)PhysicsLayers.ExclusionZonesMask,
+            QueryTriggerInteraction.Ignore)
+            ? $"{hit.collider.name} {hit.distance:0.0} m below"
+            : "nothing below";
+        return $"load {-rope.y:0.0} m under the winch and {aside.magnitude:0.0} m aside, helicopter {job.Helo.radarAlt:0.0} m up, {below}";
     }
 
     /// <summary>
@@ -1195,6 +1244,8 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
         job.Drop = drop;
         job.HasLz = true;
         job.SettingDown = false;
+        job.LoweringRetries = 0;
+        job.RaisingSince = -1f;
         if (job.Carrying)
         {
             // A set-down already under way has lowered the hover height; carry the load up again.
@@ -1487,6 +1538,13 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
             job.LoadClear = true;
         }
 
+        if (job.RaisingSince >= 0f
+            && (helo.GlobalPosition().y - job.Drop.y > job.CarryHeight - LoadClearMeters
+                || Time.time - job.RaisingSince > RaiseTimeoutSeconds))
+        {
+            job.RaisingSince = -1f;
+        }
+
         if (IsLowering(job))
         {
             // Straight down from wherever it arrived, which the obstacle scan may have made high.
@@ -1702,8 +1760,15 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
 
         if (timedOut)
         {
+            bool retry = load.radarAlt > SafeReleaseAltitude && job.LoweringRetries < MaxLoweringRetries;
             CommanderPlugin.Log.LogWarning($"Sling lift: {CommanderGameAccess.GetUnitLabel(job.Helo)} could not get "
-                + $"{CommanderGameAccess.GetUnitLabel(load)} onto the ground and lets go {load.radarAlt:0.0} m up.");
+                + $"{CommanderGameAccess.GetUnitLabel(load)} onto the ground and "
+                + $"{(retry ? "tries again beside it" : "lets go")} {load.radarAlt:0.0} m up ({DescribeHang(job)}).");
+            if (retry)
+            {
+                RaiseAgain(job);
+                return;
+            }
         }
 
         job.Helo.SetSlingLoadAttachment(load, SlingloadHook.DeployState.Retracting);
@@ -1899,6 +1964,12 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
 
         /// <summary>When the set-down got as low as it can go; -1 while it still comes down.</summary>
         internal float LowestSince { get; set; } = -1f;
+
+        /// <summary>Set-downs that went wrong and were tried again.</summary>
+        internal int LoweringRetries { get; set; }
+
+        /// <summary>When it began climbing back up for another try; -1 when it is not.</summary>
+        internal float RaisingSince { get; set; } = -1f;
 
         /// <summary>Last obstacle scan: the top of the highest thing ahead, above sea level.</summary>
         internal float ClearTopY { get; set; }

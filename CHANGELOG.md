@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.22.1
+
+- A helicopter whose sling load is caught on something no longer drops it from the air. It climbs until the rope hangs straight and sets the load down beside the old spot, twice if needed. In a match an Ibis let a builder vehicle go 12 m up.
+- The log says how the load hung and what was under it.
+
 ## Theater Command 0.22.0
 
 - Transports fly full. A cargo bay takes as many vehicles and containers as the game lets a pilot load, mixed as you like: click a load to add one more, EMPTY to start again. Each row shows weight and price, and the header shows how full the bay is. Before, every bay carried a single vehicle, so a C-75 flew with one truck.
