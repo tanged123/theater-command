@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.4
+
+- AI commanders buy at most four patrol boats and landing craft. They used to fill all ten places of their fleet with them before their research opened corvettes and frigates, which then found no room.
+
 ## Theater Command 0.36.3
 
 - No more runs of slow frames when an army sets out or is called back. Each vehicle's order searches the way along the roads, and the game's own search sorts every junction of the map again at each step. The mod now does that search with a queue, with the same result in a fraction of the time, for every vehicle and ship in the match. Orders also share a time limit per frame.
