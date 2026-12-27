@@ -32,6 +32,14 @@ internal sealed partial class CommanderSupplyHeliService
     private const int TouchdownSearchesPerPass = 6;
     private const int MaxRejectedTouchdowns = 36;
 
+    /// <summary>How far from its LZ a helicopter may land; beyond, a load is no longer where it was wanted.</summary>
+    private const float LandingSearchMeters = 300f;
+    private const float LandingSpotCheckSeconds = 3f;
+
+    /// <summary>Closer than this it is on its way down, and a new spot would only make it wander.</summary>
+    private const float LandingCommitMeters = 60f;
+    private const int MaxFailedLandingSpots = 4;
+
     /// <summary>
     /// <c>AIHeloTransportState</c> cuts its terrain-following height to 30 % inside 1500 m of the
     /// touchdown and to nothing inside 200 m, a profile for flat ground. A cargo run keeps the full
@@ -127,6 +135,109 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         return high - low <= Mathf.Max(radius * LevelTolerancePerMeter, 0.75f);
+    }
+
+    /// <summary>
+    /// Lands the helicopter on the nearest spot to its LZ that <see cref="CommanderLandingGround"/>
+    /// finds good, instead of the base game's random points. The spot is looked at again on the way
+    /// in, since a vehicle or a wreck may stand on it by then, and changed if it has gone bad. False
+    /// when there is none within reach: the base game's search and <see cref="KeepTouchdownLevel"/>
+    /// do what they can.
+    /// </summary>
+    private static bool HoldLandingSpot(object destination, Aircraft aircraft, CargoMission mission)
+    {
+        if (mission.NoLandingSpot || DestinationTouchdownField == null || DestinationSlopeField == null)
+        {
+            return false;
+        }
+
+        if (mission.LandingSpot is GlobalPosition current)
+        {
+            string? fault = GetLandingSpotFault(aircraft, mission, current);
+            if (fault != null)
+            {
+                CommanderPlugin.Log.LogInfo($"{CommanderGameAccess.GetUnitLabel(aircraft)} gives up its landing spot: {fault}.");
+                ReleaseLandingSpot(aircraft, mission);
+            }
+        }
+
+        if (mission.LandingSpot == null)
+        {
+            if (mission.FailedLandingSpots.Count >= MaxFailedLandingSpots
+                || !CommanderLandingGround.TryFindNearest(
+                    aircraft, mission.Target, LandingSearchMeters, spot => IsLandingSpotTaken(aircraft, mission, spot), out GlobalPosition found))
+            {
+                // At 90 deg the base game's search takes any better point; at 0 it would keep the spot just given up.
+                mission.NoLandingSpot = true;
+                DestinationSlopeField.SetValue(destination, 90f);
+                CommanderPlugin.Log.LogInfo(
+                    $"{CommanderGameAccess.GetUnitLabel(aircraft)} found no good landing spot within {LandingSearchMeters:0} m of its LZ.");
+                return false;
+            }
+
+            mission.LandingSpot = found;
+            mission.NextLandingSpotCheckAt = Time.timeSinceLevelLoad + LandingSpotCheckSeconds;
+            mission.RestingPasses = 0;
+            mission.NextHoverClearanceAt = 0f;
+            aircraft.NetworkHQ.RegisterDropZone(found);
+            CommanderPlugin.Log.LogInfo(
+                $"{CommanderGameAccess.GetUnitLabel(aircraft)} lands {CommanderGameAccess.HorizontalDistance(found.ToLocalPosition(), mission.Target.ToLocalPosition()):0} m from its LZ.");
+        }
+
+        // Under 3 deg the base game's own search is satisfied and leaves the point alone.
+        DestinationTouchdownField.SetValue(destination, mission.LandingSpot);
+        DestinationSlopeField.SetValue(destination, 0f);
+        return true;
+    }
+
+    /// <summary>Gives the spot back, so that other transports of the side may land there.</summary>
+    private static void ReleaseLandingSpot(Aircraft aircraft, CargoMission mission)
+    {
+        if (mission.LandingSpot is GlobalPosition spot && aircraft.NetworkHQ != null)
+        {
+            aircraft.NetworkHQ.DeregisterDropZone(spot);
+        }
+
+        mission.LandingSpot = null;
+    }
+
+    /// <summary>What is wrong with the spot by now, or null. Once a load is out the spot is final:
+    /// the load itself stands on it.</summary>
+    private static string? GetLandingSpotFault(Aircraft aircraft, CargoMission mission, GlobalPosition spot)
+    {
+        if (mission.ReleasedCargoCount > 0)
+        {
+            return null;
+        }
+
+        if (IsRestingAbove(aircraft, mission, spot))
+        {
+            mission.FailedLandingSpots.Add(spot);
+            return $"it rests {aircraft.radarAlt:0} m up on it";
+        }
+
+        float distance = CommanderGameAccess.HorizontalDistance(aircraft.transform.position, spot.ToLocalPosition());
+        if (distance < LandingCommitMeters || Time.timeSinceLevelLoad < mission.NextLandingSpotCheckAt)
+        {
+            return null;
+        }
+
+        mission.NextLandingSpotCheckAt = Time.timeSinceLevelLoad + LandingSpotCheckSeconds;
+        CommanderLandingGround.Problem problem = CommanderLandingGround.Judge(aircraft, ref spot);
+        return problem == CommanderLandingGround.Problem.None ? null : problem.ToString();
+    }
+
+    private static bool IsLandingSpotTaken(Aircraft aircraft, CargoMission mission, GlobalPosition spot)
+    {
+        foreach (GlobalPosition failed in mission.FailedLandingSpots)
+        {
+            if (CommanderGameAccess.ApproximatelyEqual(failed, spot, aircraft.maxRadius))
+            {
+                return true;
+            }
+        }
+
+        return !aircraft.NetworkHQ.IsDropZoneClear(spot);
     }
 
     /// <summary>
