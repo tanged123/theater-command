@@ -10,6 +10,10 @@
 - The number on a grouped mark has a dark edge instead of a box.
 - Building sites close together on the screen share one line, such as "7 SITES: 1 BUILDING, 6 BUILDERS COMING". A single site now says whether its builder is on the way or it has none.
 
+## Theater Command 0.34.5
+
+- The sign that names the followed unit is dark with a gold edge again. It was filled with gold, so FOLLOWING and LET GO could not be read.
+
 ## Theater Command 0.34.4
 
 - A ground vehicle that ends up more than 60 m in the air without a parachute, a hook or a transport is put back on the ground, near the place where it last stood. The log names it.
