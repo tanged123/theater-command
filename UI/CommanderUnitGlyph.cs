@@ -21,9 +21,9 @@ internal static class CommanderUnitGlyph
             return;
         }
 
-        // Vehicles share one blob on the map; the sign over them in the world tells a tank from a launcher.
-        Sprite? sign = hostile ? definition.hostileIcon : definition.friendlyIcon;
-        Sprite? icon = (definition is VehicleDefinition && sign != null) || definition.mapIcon == null ? sign : definition.mapIcon;
+        // The map symbol first: with the pack's Vanilla Markers it is one shape per type of unit.
+        Sprite? icon = definition.mapIcon != null ? definition.mapIcon
+            : hostile ? definition.hostileIcon : definition.friendlyIcon;
         if (icon == null || icon.texture == null)
         {
             return;

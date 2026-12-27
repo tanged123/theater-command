@@ -338,11 +338,12 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
     /// Selects a unit, takes the camera there and follows it: what a double click on it means on the maps,
     /// in Forces and in the alerts. An enemy out of sight is only shown where it was last seen.
     /// </summary>
-    internal void GoTo(Unit unit)
+    /// <returns>True when the camera is on the unit itself.</returns>
+    internal bool GoTo(Unit unit)
     {
         if (unit == null || unit.disabled)
         {
-            return;
+            return false;
         }
 
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
@@ -356,6 +357,8 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
         {
             CommanderTacticalMapService.Instance?.JumpCameraToPosition(known);
         }
+
+        return seen;
     }
 
     /// <summary>The player took the camera away with the movement keys: it stops riding along.</summary>

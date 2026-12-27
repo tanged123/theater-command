@@ -170,6 +170,36 @@ internal sealed class CommanderAlertUi
         }
     }
 
+    /// <summary>To the unit while it is there and in sight, else to the place the news came from.</summary>
+    private static bool TryGoTo(CommanderAlertBook.Entry entry)
+    {
+        if (entry.Unit != null && CommanderCameraFollowService.Instance?.GoTo(entry.Unit) == true)
+        {
+            CommanderTacticalMapService.Instance?.CenterOn(entry.Unit.GlobalPosition());
+            CommanderTacticalMapService.Instance?.Shrink();
+            return true;
+        }
+
+        if (entry.Place is GlobalPosition place)
+        {
+            GoToPlace(entry.Title, place, ToneColor(entry.Tone));
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>The camera and both maps go to the spot, and brackets show for a while where it is.</summary>
+    private static void GoToPlace(string words, GlobalPosition place, Color color)
+    {
+        CommanderCameraFollowService.Instance?.StopFollowing();
+        CommanderTacticalMapService? map = CommanderTacticalMapService.Instance;
+        map?.JumpCameraToPosition(place);
+        map?.CenterOn(place);
+        map?.Shrink();
+        CommanderAlertPing.Show(words, place, color);
+    }
+
     private void Refresh()
     {
         bool active = commanderActive();
@@ -192,24 +222,12 @@ internal sealed class CommanderAlertUi
 
     private void Open(CommanderAlertBook.Entry entry)
     {
-        bool active = commanderActive();
-        if (active && entry.Unit != null && !entry.Unit.disabled)
+        if (commanderActive())
         {
-            CommanderCameraFollowService.Instance?.GoTo(entry.Unit);
-        }
-        else if (active && entry.Place is GlobalPosition place)
-        {
-            CommanderCameraFollowService.Instance?.StopFollowing();
-            CommanderTacticalMapService.Instance?.JumpCameraToPosition(place);
-        }
-        else if (active)
-        {
-            CommanderOverlayUi.Instance?.ShowFor(entry.Opens);
-        }
-
-        if (active && (entry.Unit != null || entry.Place != null))
-        {
-            CommanderTacticalMapService.Instance?.Shrink();
+            if (!TryGoTo(entry))
+            {
+                CommanderOverlayUi.Instance?.ShowFor(entry.Opens);
+            }
         }
 
         Remove(entry);
@@ -255,7 +273,16 @@ internal sealed class CommanderAlertUi
 
         if (small.Length > 0)
         {
-            Write(new Rect(6f + BarWidth + 9f, y, windowRect.width - 30f, RowHeight), small, Faded(CommanderUiTheme.BodyColor, 0.8f));
+            Rect row = new(6f, y, windowRect.width - 12f, RowHeight);
+            CommanderUiTheme.DrawListRow(row, picked: false, row.Contains(Event.current.mousePosition));
+            Write(new Rect(row.x + BarWidth + 9f, y, windowRect.width - 30f, RowHeight), small, Faded(CommanderUiTheme.BodyColor, 0.8f));
+            if (GUI.Button(row, new GUIContent(string.Empty, commanderActive() ? "Click to go to the last one." : string.Empty), GUIStyle.none)
+                && commanderActive()
+                && alertService.Book.TryGetSmallLossPlace(out GlobalPosition place))
+            {
+                GoToPlace("Lost here", place, CommanderUiTheme.Danger);
+            }
+
             y += RowHeight;
         }
 

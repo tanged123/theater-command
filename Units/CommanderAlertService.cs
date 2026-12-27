@@ -371,11 +371,17 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         return own ? "aces ours" : "aces theirs";
     }
 
-    /// <summary>Where the player's side has this enemy, or nothing if it has not seen it.</summary>
+    /// <summary>Where the player's side has this unit: its own ones for certain, an enemy only if it has seen it.</summary>
     private static GlobalPosition? SeenPlace(Unit? unit)
     {
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
-        return hq != null && unit != null && hq.TryGetKnownPosition(unit, out GlobalPosition known) ? known : null;
+        if (hq == null || unit == null)
+        {
+            return null;
+        }
+
+        return CommanderGameAccess.IsFriendlyUnit(unit, hq) ? unit.GlobalPosition()
+            : hq.TryGetKnownPosition(unit, out GlobalPosition known) ? known : null;
     }
 
     private static string NameOfPlace(GlobalPosition place)
@@ -496,6 +502,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
                 Post(new CommanderAlertBook.Entry($"ship {unit.persistentID.Id}", CommanderAlertBook.Rank.Major, CommanderAlertBook.Tone.Bad, "Ship under attack", $"{CommanderGameAccess.GetUnitLabel(unit)}, {CommanderGameAccess.GetUnitCondition(unit) * 100f:0}%")
                 {
                     Unit = unit,
+                    Place = unit.GlobalPosition(),
                     Life = BaseAttackSeconds,
                 });
                 break;
@@ -584,6 +591,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         Post(new CommanderAlertBook.Entry(text, CommanderAlertBook.Rank.Normal, tone, text, string.Empty)
         {
             Unit = unit,
+            Place = SeenPlace(unit),
             Life = seconds,
             Opens = unit == null && tone == CommanderAlertBook.Tone.Ask ? CommanderAlertBook.Opens.Supplies : CommanderAlertBook.Opens.Nothing,
         });

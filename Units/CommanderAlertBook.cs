@@ -213,6 +213,14 @@ internal sealed class CommanderAlertBook
         return names.Length > 0 ? $"Also lost: {names}" : string.Empty;
     }
 
+    /// <summary>Where the newest of the small losses was, for a click on their line.</summary>
+    internal bool TryGetSmallLossPlace(out GlobalPosition place)
+    {
+        Fight? newest = fights.Where(fight => !fight.IsBig && fight.Lost.Count > 0).OrderByDescending(fight => fight.LastAt).FirstOrDefault();
+        place = newest?.LastPlace ?? default;
+        return newest != null;
+    }
+
     private static void Expect(bool holds, string what)
     {
         if (!holds)

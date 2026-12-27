@@ -381,6 +381,15 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         }
     }
 
+    /// <summary>Shows a place in the middle of the map, if the map is open.</summary>
+    internal void CenterOn(GlobalPosition place)
+    {
+        if (IsOpen && activeMap != null)
+        {
+            CommanderTacticalMapPatches.CommanderTacticalMapControlsPatch.CenterOn(activeMap, place);
+        }
+    }
+
     internal bool JumpCameraToPosition(GlobalPosition position)
     {
         DynamicMap? dynamicMap = activeMap ?? SceneSingleton<DynamicMap>.i;

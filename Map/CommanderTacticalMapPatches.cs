@@ -38,6 +38,18 @@ internal static class CommanderTacticalMapPatches
         private static float lastClickAt = float.NegativeInfinity;
         private static Vector2 lastClickPosition;
 
+        /// <summary>
+        /// Puts a place in the middle of the map, also when the player has dragged the map away. From there it goes
+        /// along with the camera again.
+        /// </summary>
+        internal static void CenterOn(DynamicMap map, GlobalPosition place)
+        {
+            Vector3 onMap = place.AsVector3() * map.mapDisplayFactor;
+            StationaryOffset(map) = new Vector2(onMap.x, onMap.z);
+            PositionOffset(map) = Vector2.zero;
+            FollowingCamera(map) = true;
+        }
+
         /// <summary>Basegame icon picking, reimplemented because the original lives inside MapControls.</summary>
         internal static MapIcon? FindIconUnderCursor(DynamicMap map)
         {
