@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.33.4
+
+- An aircraft that lost a part in a hard landing goes back to stock instead of taking off again.
+- When another depot is nearer to the rally point you set, Buy > Ground offers it with a NEAREST button beside FROM. The rally point comes along.
+- Aircraft of an ace squadron have a gold ring on the map, an enemy's only while your side knows where it is.
+
 ## Theater Command 0.33.3
 
 - An aircraft that is still far above its landing speed just before the runway goes around and tries again, at most three times. Su-25s came in up to 40 percent too fast, the likely cause of their damage on landing.
@@ -76,6 +82,7 @@
 - On the map, radar rings and the land are dimmer so that the units stand out, and the game's tiny speed and height texts are hidden.
 - A list drops the price of something locked rather than shrinking its name until it can't be read.
 - Build > Commanders is called BASE COMMANDERS and says where the assist for the whole side is.
+
 ## Theater Command 0.29.1
 
 - A drag with the right mouse button turns the view everywhere, not only while following a unit. A short right click is still the order and holding it still the list. The middle button keeps working.
@@ -441,6 +448,7 @@ First version under this name, from legally-distinct-control 1.0.0.9. Not played
 - Ballistic launchers given a target now launch locked on to it instead of at the spot it stood, and on an area they lock on to a known enemy inside it when there is one.
 - A ballistic launcher's erector no longer freezes half raised when it is told to stow and raise again close together, so it finishes setting up and can fire.
 - AI commander: a dry StratoLance (or any home-guard defender) now waits on its post while a munitions truck drives out to rearm it, instead of driving itself to a bunker. The AI buys a munitions truck for every SAM site that has none, builds a munitions bunker near each manned site, and its empty trucks (base and convoy) drive to the nearest bunker to refill. StratoLances never leave their site to restock. AI fuel and ammo shelves are now restocked whenever they drop under 30%; the AI no longer buys ammo or fuel straight into a truck or dump where it stands.
+
 ## 1.0.0.2
 
 ### Added

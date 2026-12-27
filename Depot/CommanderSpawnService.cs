@@ -470,6 +470,42 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
         SyncSelectedDepotFromSelection();
     }
 
+    /// <summary>The side's depot nearest to the rally point the player set, or null when that is the selected one.</summary>
+    internal Unit? FindDepotNearerToRally()
+    {
+        if (SelectedDepot == null || GetSelectedQueue() is not { HasRallyPoint: true, IsDefaultRallyPoint: false } queue)
+        {
+            return null;
+        }
+
+        Unit? selected = CommanderGameAccess.GetDepotOwner(SelectedDepot);
+        Unit? nearest = selected;
+        float best = selected != null ? FastMath.Distance(selected.GlobalPosition(), queue.RallyPoint) : float.MaxValue;
+        IReadOnlyList<Unit> own = OwnDepots();
+        for (int i = 0; i < own.Count; i++)
+        {
+            float distance = FastMath.Distance(own[i].GlobalPosition(), queue.RallyPoint);
+            if (distance < best)
+            {
+                best = distance;
+                nearest = own[i];
+            }
+        }
+
+        return ReferenceEquals(nearest, selected) ? null : nearest;
+    }
+
+    /// <summary>Selects another depot and gives it the rally point of the one selected before.</summary>
+    internal void SelectDepotKeepingRally(Unit owner)
+    {
+        bool hadRally = TryGetSelectedRallyPoint(out GlobalPosition rally);
+        SelectDepot(owner);
+        if (hadRally)
+        {
+            SetRallyPoint(rally);
+        }
+    }
+
     internal void SelectNearestDepot()
     {
         if (depots.Count == 0)

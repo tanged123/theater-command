@@ -314,7 +314,9 @@ internal sealed class CommanderDepotUi
             spawnService.OwnDepots(),
             depot != null ? CommanderGameAccess.GetDepotOwner(depot) : null,
             $"level {level}",
-            spawnService.SelectDepot);
+            spawnService.SelectDepot,
+            spawnService.FindDepotNearerToRally(),
+            spawnService.SelectDepotKeepingRally);
         y += CommanderBuySource.Height + 6f;
 
         List<string>? teamLines = CommanderTeamQueueService.Instance?.Lines;
