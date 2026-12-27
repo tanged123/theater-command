@@ -303,9 +303,6 @@ internal static class CommanderSettings
 
     internal static float DepotLevel2MinValue { get => Get("Economy", "DepotLevel2MinValue", 10f); set => Set("Economy", "DepotLevel2MinValue", value); }
 
-    // Written over the unit's encyclopedia value at load, so every price in the mod follows.
-    internal static float MobileArtilleryCost { get => Get("Economy", "MobileArtilleryCost", 100f); set => Set("Economy", "MobileArtilleryCost", value); }
-
     // What one aircraft parked inside a capture ring is worth. Aircraft carry no capture strength
     // of their own unless they are holding a troop pod, so this is the mod granting it - roughly a
     // light vehicle's worth, so a base still wants a few airframes or a ground squad.
@@ -562,7 +559,6 @@ internal static class CommanderSettings
         _ = NavalDockUpgradeCost;
         _ = NavalDockLevel3UpgradeCost;
         _ = EnrichmentPlantCost;
-        _ = MobileArtilleryCost;
         _ = AircraftCaptureStrength;
         _ = AiAircraftPerSide;
         _ = FogOfWar;

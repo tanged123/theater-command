@@ -72,7 +72,7 @@ internal sealed partial class CommanderEconomyService
                 "Helipad" => 100f,
                 "Medium Aircraft Hangar" => 750f,
                 "Hardened Aircraft Shelter" => 500f,
-                _ => Mathf.Max(MinimumStructureCost, definition.value * Mathf.Max(0f, CommanderSettings.BuildingCostMultiplier)),
+                _ => Mathf.Max(MinimumStructureCost, CommanderPriceScale.Structure(definition) * Mathf.Max(0f, CommanderSettings.BuildingCostMultiplier)),
             },
         };
     }

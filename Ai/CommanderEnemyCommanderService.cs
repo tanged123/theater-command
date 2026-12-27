@@ -899,7 +899,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     }
 
     /// <summary>A repair vehicle, which the builder count owns rather than the convoy's supply count.</summary>
-    private static bool IsBuilderVehicle(VehicleDefinition definition)
+    internal static bool IsBuilderVehicle(VehicleDefinition definition)
     {
         return definition.unitPrefab != null
             && definition.unitPrefab.GetComponentInChildren<Repairer>(true) != null;
@@ -910,7 +910,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     /// launcher will not fire without one within 300 m of it, so a commander that buys a StratoLance
     /// and no truck has bought an expensive parked vehicle.
     /// </summary>
-    private static bool IsFireControlVehicle(VehicleDefinition definition)
+    internal static bool IsFireControlVehicle(VehicleDefinition definition)
     {
         // The ballistic missile launchers carry a FireControl of their own, which filed them as SAM
         // site parts and put them in the convoy roll: one match bought nine of them as convoy
