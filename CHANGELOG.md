@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-## Theater Command 0.20.0
+## Theater Command 0.23.0
 
 What the first commanded match on 0.19.0 showed.
 
@@ -18,6 +18,15 @@ What the first commanded match on 0.19.0 showed.
 - Prices hold when another mod sets its own again after the match has started. Units such as the Patriot and the Buk had stayed at a thirtieth of their price.
 - Loadouts count every pylon of a set.
 - A rich AI commander picks its aircraft from everything on offer, not first from what its plants made, and buys against ships only as far as ships are what it faces. In a long match it had launched the same three types over and over.
+
+## Theater Command 0.22.0
+
+- Transports fly full. A cargo bay takes as many vehicles and containers as the game lets a pilot load, mixed as you like: click a load to add one more, EMPTY to start again. Each row shows weight and price, and the header shows how full the bay is. Before, every bay carried a single vehicle, so a C-75 flew with one truck.
+- Aeroplanes with several loads start dropping before the zone, so the loads come down on both sides of it instead of all behind it.
+- The list only has what a transport can deliver, supplies first and then vehicles by kind. Missile pallets, boats and banned units are gone from it.
+- Supply flights for SAM sites fill their bays as far as the site has room.
+- An enemy builder flight no longer empties the bays you were loading.
+- The log has one line per cargo bay with its size instead of some 2,000 price lines.
 
 ## Theater Command 0.19.0
 

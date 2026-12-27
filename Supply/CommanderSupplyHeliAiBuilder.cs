@@ -1,4 +1,6 @@
-﻿namespace GroundControlRts;
+﻿using System.Collections.Generic;
+
+namespace GroundControlRts;
 
 /// <summary>The door the enemy commander's builder deliveries need into the SUPPLY RUN window.</summary>
 internal sealed partial class CommanderSupplyHeliService
@@ -13,6 +15,9 @@ internal sealed partial class CommanderSupplyHeliService
     internal string? LaunchAiBuilderRun(FactionHQ hq, Airbase destination, GlobalPosition lz)
     {
         string? result = null;
+
+        // The refresh below builds every option anew, which would empty the bays the player is loading.
+        List<CargoAircraftOption> keptOptions = new(aircraftOptions);
         int keptAircraft = SelectedAircraftIndex;
         Airbase? keptAirbase = SelectedAirbase;
         string keptStatus = statusText;
@@ -50,7 +55,8 @@ internal sealed partial class CommanderSupplyHeliService
             }
         });
 
-        RefreshOptions();
+        aircraftOptions.Clear();
+        aircraftOptions.AddRange(keptOptions);
         SelectAircraft(keptAircraft);
         SelectedAirbase = keptAirbase;
         statusText = keptStatus;

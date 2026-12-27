@@ -689,7 +689,11 @@ internal sealed class CommanderSupplyHeliUi
         float height = Mathf.Min(48f + ((slot.Mounts.Count + 1) * 36f), 330f);
         Rect popup = new(cargoArea.x + 28f, cargoArea.y + 8f, cargoArea.width - 56f, height);
         GUI.Box(popup, string.Empty, CommanderUiTheme.Window);
-        GUI.Label(new Rect(popup.x + 12f, popup.y + 8f, popup.width - 52f, 24f), slot.Label.ToUpperInvariant(), CommanderUiTheme.Header);
+        (float mass, float limit) = CommanderSupplyHeliService.GetBayMass(aircraft.HardpointSets[slot.HardpointIndex], slot.SelectedMount);
+        CommanderUiTheme.FitLabel(
+            new Rect(popup.x + 12f, popup.y + 8f, popup.width - 52f, 24f),
+            $"{slot.Label.ToUpperInvariant()}   {UnitConverter.WeightReading(mass)} / {UnitConverter.WeightReading(limit)}",
+            CommanderUiTheme.Header);
         if (CommanderUiTheme.Press(new Rect(popup.xMax - 34f, popup.y + 7f, 24f, 24f), "X", CommanderUiTheme.Button))
         {
             openCargoSlot = -1;
@@ -709,11 +713,11 @@ internal sealed class CommanderSupplyHeliUi
         {
             if (CommanderUiTheme.Press(
                 new Rect(4f, 38f + (i * 36f), inner.width - 8f, 32f),
-                CommanderSupplyHeliService.GetCargoMountLabel(slot.Mounts[i]),
-                ReferenceEquals(slot.Mounts[i], slot.SelectedMount) ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+                CommanderSupplyHeliService.GetCargoRowLabel(slot.Mounts[i]),
+                CommanderUiTheme.Button))
             {
-                service.SelectCargoMount(openCargoSlot, i);
-                openCargoSlot = -1;
+                // Stays open: each click adds one more, until the bay is full or the X closes it.
+                service.AddCargo(openCargoSlot, i);
             }
         }
 
