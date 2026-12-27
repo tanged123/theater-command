@@ -21,9 +21,6 @@ internal static class CommanderUnitPoints
     private const int StrongAircraft = 4;
     private const int CapitalShip = 6;
 
-    /// <summary>An aircraft worth less than this in the game counts as a drone: the drones, and the lightest trainers.</summary>
-    private const float LightAircraftValue = 20f;
-
     /// <summary>A ship worth this much in the game counts as a capital ship, whatever its author filed it under.</summary>
     private const float CapitalShipValue = 2500f;
 
@@ -129,11 +126,11 @@ internal static class CommanderUnitPoints
         return hq == null || limit <= 0 ? string.Empty : $"{pool} {Used(hq, pool)} of {limit}";
     }
 
-    /// <summary>True when a side has no room for even the lightest unit of a pool.</summary>
+    /// <summary>True when a side has no room left for an ordinary unit of a pool.</summary>
     internal static bool IsPoolFull(FactionHQ? hq, Pool pool)
     {
         int limit = Limit(hq, pool);
-        return hq != null && limit > 0 && Used(hq, pool) >= limit;
+        return hq != null && limit > 0 && Used(hq, pool) + Medium > limit;
     }
 
     /// <summary>True when the side has no room for this unit. Tells the local player once until there is room again.</summary>
@@ -206,8 +203,9 @@ internal static class CommanderUnitPoints
             return StrongAircraft;
         }
 
+        bool drone = (CommanderPackRules.JobsOf(definition) & CommanderPackRules.AirJobs.Drone) != 0;
         bool rotors = definition.unitPrefab != null && definition.unitPrefab.GetComponentInChildren<RotorShaft>(true) != null;
-        return rotors || definition.value < LightAircraftValue ? Light : Medium;
+        return drone || rotors ? Light : Medium;
     }
 
     private static int Ship(ShipDefinition definition)
@@ -246,6 +244,17 @@ internal static class CommanderUnitPoints
         }
 
         Count count = new() { Frame = Time.frameCount };
+        if (CommanderEconomyService.Blueprints is { } blueprints)
+        {
+            foreach (CommanderEconomyService.ConstructionSite site in blueprints)
+            {
+                if (ReferenceEquals(site.Hq, hq) && PoolOf(site.Definition) == Pool.Ground)
+                {
+                    count.Ground += PointsOf(site.Definition);
+                }
+            }
+        }
+
         if (hq.factionUnits == null)
         {
             return count;

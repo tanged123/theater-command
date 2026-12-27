@@ -326,6 +326,7 @@ internal sealed partial class CommanderAirCommandUi
         int owned = CommanderShopDetail.CountOwned(definition);
         string name = CommanderAirCommandService.GetAircraftLabel(definition);
         float y = CommanderShopDetail.DrawHead(rect, name, owned > 0 ? $"YOU HAVE {owned}" : GroupOf(definition), definition.description);
+        y = CommanderShopDetail.DrawFact(rect, y, "Room", CommanderShopDetail.RoomFor(CommanderGameAccess.GetLocalHq(), definition));
         y = DrawTask(rect, y);
         if (job == Job.Cargo)
         {

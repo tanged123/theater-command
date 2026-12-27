@@ -11,8 +11,9 @@ namespace GroundControlRts;
 /// A side earns hundreds of millions a minute here, so weapons that hold ground without a crew worth mentioning
 /// have to cost more than in an ordinary mission, but not more than what they shoot at: a radar SAM battery with
 /// its radars costs about one good fighter. What keeps launchers from covering the map is
-/// <see cref="CommanderUnitPoints"/>, not the price. One factor per kind leaves the order within the kind alone: what a balance mod says about two launchers stays true, and a unit from another mod
-/// costs what its nearest relative does without being listed anywhere.
+/// <see cref="CommanderUnitPoints"/>, not the price. One factor per kind leaves the order within the kind alone:
+/// what a balance mod says about two launchers stays true, and a unit from another mod costs what its nearest
+/// relative does without being listed anywhere.
 /// </para>
 /// <para>
 /// The factors are the middle of the prices this mod once kept by name for the game's own units.

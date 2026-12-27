@@ -173,6 +173,11 @@ internal sealed class CommanderNavalPurchaseUi
             return $"needs dock level {CommanderNavalPurchaseService.GetRequiredDockLevel(ship)}";
         }
 
+        if (CommanderShopDetail.NoRoom(hq, ship) is string full)
+        {
+            return full;
+        }
+
         return CommanderNavalPurchaseService.GetReserve(hq, ship) > 0
             ? null
             : CommanderShopDetail.Shortfall(hq, CommanderEconomyService.ShipPriceOf(ship, hq));
@@ -334,6 +339,7 @@ internal sealed class CommanderNavalPurchaseUi
         string onMap = owned == 0 ? "none" : owned.ToString(CultureInfo.InvariantCulture);
         string have = held > 0 ? $"{onMap}, {held} more in reserve" : onMap;
         y = CommanderShopDetail.DrawFact(rect, y, "You have", $"{have}. Built in {CommanderBuildTimes.Format(CommanderBuildTimes.For(definition, hq))}");
+        y = CommanderShopDetail.DrawFact(rect, y, "Room", CommanderShopDetail.RoomFor(hq, definition));
 
         string? reason = GetReason(definition, hq);
         bool research = CommanderEconomyService.IsResearchLocked(hq, definition);

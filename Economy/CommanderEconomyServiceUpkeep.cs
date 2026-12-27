@@ -4,8 +4,8 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// Defence and artillery cost money to hold. Every armed building, air-defence vehicle and
-/// artillery piece (the depot's Artillery filter) pays <c>DefenceUpkeepPercentPerMinute</c> of its price in upkeep, and every armed
+/// Forces cost money to hold. Everything armed, on the ground, in the air and at sea, pays
+/// <c>UpkeepPercentPerMinute</c> of its price in upkeep, and every armed
 /// building restocks what it fired from the nearest store of its base, which the owner then has
 /// to buy back. A defender forced to fire a thousand interceptors is losing money.
 /// </summary>
@@ -21,7 +21,7 @@ namespace GroundControlRts;
 internal sealed partial class CommanderEconomyService
 {
     /// <summary>The upkeep sheet's lines, in the order <see cref="GetUpkeepLine"/> numbers them.</summary>
-    internal static readonly string[] UpkeepLineNames = { "Defence structures", "Air defence vehicles", "Artillery" };
+    internal static readonly string[] UpkeepLineNames = { "Standing weapons", "Ground units", "Aircraft", "Ships and submarines" };
 
     /// <summary>Net income an AI commander keeps building income toward: 2 B a minute.</summary>
     private const float EnemyNetIncomeTarget = 2000f;
@@ -33,9 +33,9 @@ internal sealed partial class CommanderEconomyService
 
     // The local faction's ledger for the readouts, rebuilt once a second rather than walking every
     // unit the faction owns on every OnGUI pass.
-    private readonly int[] ledgerUpkeepCount = new int[3];
-    private readonly float[] ledgerUpkeepCost = new float[3];
-    private readonly float[] ledgerUpkeepValue = new float[3];
+    private readonly int[] ledgerUpkeepCount = new int[UpkeepLineNames.Length];
+    private readonly float[] ledgerUpkeepCost = new float[UpkeepLineNames.Length];
+    private readonly float[] ledgerUpkeepValue = new float[UpkeepLineNames.Length];
     private readonly int[] ledgerIncomeCount = new int[IncomeKinds.Count];
     private readonly int[] ledgerIncomeLevels = new int[IncomeKinds.Count];
     private readonly float[] ledgerIncome = new float[IncomeKinds.Count];
@@ -43,7 +43,7 @@ internal sealed partial class CommanderEconomyService
     private float ledgerGross;
     private float ledgerUpkeep;
 
-    /// <summary>What the local faction actually gains a minute: income less defence upkeep and commander wages.</summary>
+    /// <summary>What the local faction actually gains a minute: income less upkeep and commander wages.</summary>
     internal float FriendlyNetIncomePerMinute
     {
         get
@@ -79,13 +79,13 @@ internal sealed partial class CommanderEconomyService
     /// <summary>Base commanders on the local payroll, each drawing <see cref="HiredWagePerMinute"/>.</summary>
     internal int LedgerHiredCount { get; private set; }
 
-    /// <summary>A rate with its sign, "+12" or "-3": the net figure goes negative once defence outgrows income.</summary>
+    /// <summary>A rate with its sign, "+12" or "-3": the net figure goes negative once upkeep outgrows income.</summary>
     internal static string SignedFundsLabel(float amount)
     {
         return (amount < 0f ? "-" : "+") + FundsLabel(Mathf.Abs(amount));
     }
 
-    /// <summary>What an AI faction's income buildings pay a minute less what its defences cost to hold.</summary>
+    /// <summary>What an AI faction's income buildings pay a minute less what its forces cost to hold.</summary>
     internal static float GetEnemyNetIncomePerMinute(FactionHQ hq)
     {
         return Instance == null
@@ -99,46 +99,38 @@ internal sealed partial class CommanderEconomyService
         return GetEnemyNetIncomePerMinute(hq) < EnemyNetIncomeTarget;
     }
 
-    /// <summary>0 an armed building, 1 an air-defence vehicle, 2 artillery. Only for a held defence.</summary>
+    /// <summary>0 a standing weapon, 1 a ground unit, 2 an aircraft, 3 a ship or submarine. Only for a unit that pays upkeep.</summary>
     internal static int GetUpkeepLine(Unit unit)
     {
-        if (unit is Building)
-        {
-            return 0;
-        }
-
-        return unit.definition is VehicleDefinition vehicle
-            && vehicle.vehicleType is VehicleType.AAA or VehicleType.IR_SAM or VehicleType.R_SAM
-            ? 1
-            : 2;
+        return unit is Building ? 0
+            : CommanderUnitPoints.PoolOf(unit.definition) switch
+            {
+                CommanderUnitPoints.Pool.Air => 2,
+                CommanderUnitPoints.Pool.Sea => 3,
+                _ => 1,
+            };
     }
 
-    /// <summary>An armed building, an air-defence vehicle, or anything the depot files under Artillery.</summary>
-    internal static bool IsHeldDefence(Unit unit)
+    /// <summary>Everything that carries weapons. Trucks, radars and unarmed buildings are free, and so are aces, who come on their own.</summary>
+    internal static bool PaysUpkeep(Unit unit)
     {
-        if (unit is Building)
-        {
-            return unit.weaponStations.Count > 0;
-        }
-
-        return unit is GroundVehicle
-            && unit.definition is VehicleDefinition vehicle
-            && (vehicle.vehicleType is VehicleType.AAA or VehicleType.IR_SAM or VehicleType.R_SAM
-                || CommanderGameAccess.GetVehicleCategoryLabel(vehicle) == "Artillery");
+        return unit.weaponStations.Count > 0
+            && (unit is Building || CommanderUnitPoints.PoolOf(unit.definition) != CommanderUnitPoints.Pool.None)
+            && !(unit is Aircraft aircraft && CommanderAces.IsAce(aircraft));
     }
 
-    internal static float GetDefencePrice(Unit unit)
+    internal static float GetHeldPrice(Unit unit)
     {
         return unit.definition is BuildingDefinition building
             ? GetStructureCost(building)
-            : unit.definition != null ? unit.definition.value : 0f;
+            : unit.definition != null ? PriceOf(unit.definition) : 0f;
     }
 
-    /// <summary>What a whole defence costs per minute to hold, for the selection bar.</summary>
+    /// <summary>What a unit costs per minute to hold, for the selection bar.</summary>
     internal static float GetUpkeepPerMinute(Unit unit)
     {
-        return CommanderFeatureGate.AdvancedFeaturesEnabled && IsHeldDefence(unit)
-            ? GetDefencePrice(unit) * Mathf.Max(0f, CommanderSettings.DefenceUpkeepPercentPerMinute) / 100f
+        return CommanderFeatureGate.AdvancedFeaturesEnabled && PaysUpkeep(unit)
+            ? GetHeldPrice(unit) * Mathf.Max(0f, CommanderSettings.UpkeepPercentPerMinute) / 100f
                 * UpkeepFactor(unit.NetworkHQ)
             : 0f;
     }
@@ -241,7 +233,7 @@ internal sealed partial class CommanderEconomyService
             int line = GetUpkeepLine(unit);
             ledgerUpkeepCount[line]++;
             ledgerUpkeepCost[line] += upkeep;
-            ledgerUpkeepValue[line] += GetDefencePrice(unit);
+            ledgerUpkeepValue[line] += GetHeldPrice(unit);
             ledgerUpkeep += upkeep;
             if (upkeep > LedgerDearestUpkeep)
             {
@@ -252,14 +244,14 @@ internal sealed partial class CommanderEconomyService
     }
 
     /// <summary>Upkeep and restock, both on the income tick. Host only, every faction it runs.</summary>
-    private void PayDefenceUpkeep()
+    private void PayUpkeep()
     {
         if (!CommanderFeatureGate.AdvancedFeaturesEnabled)
         {
             return;
         }
 
-        float rate = Mathf.Max(0f, CommanderSettings.DefenceUpkeepPercentPerMinute) / 100f * (IncomeIntervalSeconds / 60f);
+        float rate = Mathf.Max(0f, CommanderSettings.UpkeepPercentPerMinute) / 100f * (IncomeIntervalSeconds / 60f);
         float rangeMeters = CommanderSettings.SupplyStoreRangeKm * 1000f;
         CommanderSupplyStoreService? stores = CommanderSupplyStoreService.Instance;
         upkeepPerMinute.Clear();
@@ -273,12 +265,12 @@ internal sealed partial class CommanderEconomyService
             float upkeep = 0f;
             foreach (PersistentID id in hq.factionUnits)
             {
-                if (!id.TryGetUnit(out Unit unit) || unit.disabled || !IsHeldDefence(unit))
+                if (!id.TryGetUnit(out Unit unit) || unit.disabled || !PaysUpkeep(unit))
                 {
                     continue;
                 }
 
-                upkeep += GetDefencePrice(unit) * rate;
+                upkeep += GetHeldPrice(unit) * rate;
                 if (unit is Building && stores != null)
                 {
                     RestockFromBase(hq, unit, stores, rangeMeters);

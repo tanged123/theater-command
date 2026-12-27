@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.31.0
+
+- One limit for all kinds of units, in points and the same for players and AI commanders. Ground, air and sea have a pool each, every base adds to it and stronger units take more. Buy shows the points in use and what a unit takes. It replaces the limit for radar-guided SAM launchers.
+- Tanks, troop carriers and light vehicles cost about twice as much as before, ships and submarines about 30% less and superguns half.
+- Everything armed costs 0.5% of its price a minute to hold, instead of 1% for air defence and artillery only.
+
 ## Theater Command 0.30.0
 
 - The windows take far less of the screen. Buy, Build and Forces are one narrow column, Research is smaller, and each is only as tall as what is in it. The top and bottom strips are slimmer, and the bottom one is only as wide as its key hints. Sizes dragged before are reset once.

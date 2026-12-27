@@ -239,6 +239,22 @@ internal static class CommanderShopDetail
         return Owned.TryGetValue(definition, out int owned) ? owned : 0;
     }
 
+    /// <summary>The side's points beside what this unit takes, or empty where nothing is limited or it takes none.</summary>
+    internal static string RoomFor(FactionHQ? hq, UnitDefinition? definition)
+    {
+        string used = CommanderUnitPoints.Describe(hq, CommanderUnitPoints.PoolOf(definition));
+        int points = definition == null ? 0 : CommanderUnitPoints.PointsOf(definition);
+        return used.Length == 0 || points == 0 ? string.Empty : $"{used} in use, this takes {points}";
+    }
+
+    /// <summary>"no room, Ground 119 of 120" when the side has too few points left for the unit, else null.</summary>
+    internal static string? NoRoom(FactionHQ? hq, UnitDefinition? definition)
+    {
+        return CommanderUnitPoints.IsFull(hq, definition, tellPlayer: false)
+            ? $"no room, {CommanderUnitPoints.Describe(hq, CommanderUnitPoints.PoolOf(definition))}"
+            : null;
+    }
+
     /// <summary>"needs $10.5m more" when <paramref name="price"/> is over what the side has, else null.</summary>
     internal static string? Shortfall(FactionHQ? hq, float price)
     {
