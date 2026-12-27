@@ -29,7 +29,7 @@ internal sealed partial class CommanderEconomyUi
 
         return status.RadarLeft > 0f
             ? $"in orbit for {CommanderLaunchService.Clock(status.RadarLeft)}"
-            : $"finds aircraft and ships for {CommanderLaunchService.RadarSeconds / 60f:0} minutes";
+            : $"shows the enemy, {CommanderLaunchService.RadarSeconds / 60f:0} min";
     }
 
     private float DrawLaunches(Rect view, float y, float funds)
