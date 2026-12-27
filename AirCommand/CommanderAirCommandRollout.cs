@@ -129,6 +129,15 @@ internal sealed partial class CommanderAirCommandService
     private const float GoAroundGearUpMeters = 15f;
     private const int MaxGoArounds = 3;
 
+    /// <summary>
+    /// Still this many times its landing speed on short final, an aeroplane goes round: it hits the
+    /// runway too hard or runs off its end. Most cross the threshold within a tenth of it.
+    /// </summary>
+    private const float FastLandingShare = 1.25f;
+
+    /// <summary>The wheels are about to touch.</summary>
+    private const float TouchdownLogMeters = 1.5f;
+
     /// <summary>What the wheel brakes manage on their own, nose down (an A-19 Brawler, measured).</summary>
     private const float RolloutWheelBraking = 3f;
     private const float RolloutAssistMax = 5f;
@@ -226,6 +235,7 @@ internal sealed partial class CommanderAirCommandService
 
     /// <summary>Aeroplanes whose current flare has been logged; dropped at touchdown.</summary>
     private static readonly HashSet<Aircraft> FlareLogged = new();
+    private static readonly HashSet<Aircraft> TouchdownLogged = new();
 
     /// <summary>Go-arounds flown since the last touchdown, per aeroplane.</summary>
     private static readonly Dictionary<Aircraft, int> GoArounds = new();
@@ -300,6 +310,7 @@ internal sealed partial class CommanderAirCommandService
         timeOnGround += Time.fixedDeltaTime;
         GoArounds.Remove(aircraft);
         FlareLogged.Remove(aircraft);
+        TouchdownLogged.Remove(aircraft);
         HeldOffFinal.Remove(aircraft);
         HeldSince.Remove(aircraft);
         ControlInputs inputs = aircraft.GetInputs();
@@ -600,6 +611,16 @@ internal sealed partial class CommanderAirCommandService
             reason = "diving";
         }
 
+        // Not past the limit: one that never gets slower still has to come down some time.
+        if (reason == null
+            && height < GoAroundBelowMeters
+            && height > GoAroundAboveMeters
+            && aircraft.speed > LandingSpeedRef(state) * FastLandingShare
+            && !(GoArounds.TryGetValue(aircraft, out int flown) && flown >= MaxGoArounds))
+        {
+            reason = "too fast";
+        }
+
         if (((height < GoAroundBelowMeters && height > GoAroundAboveMeters) || reason != null) && ShouldGoAround(state, aircraft, reason))
         {
             return;
@@ -612,12 +633,19 @@ internal sealed partial class CommanderAirCommandService
             if (FlareLogged.Count > 256)
             {
                 FlareLogged.Clear();
+                TouchdownLogged.Clear();
             }
 
             if (FlareLogged.Add(aircraft))
             {
                 CommanderPlugin.Log.LogInfo(
                     $"{CommanderGameAccess.GetUnitLabel(aircraft)} flaring at {height:0.0} m, {aircraft.speed:0} m/s, sinking {-aircraft.rb.velocity.y:0.0} m/s, landing speed {LandingSpeedRef(state):0}.");
+            }
+
+            if (aircraft.radarAlt < TouchdownLogMeters && TouchdownLogged.Add(aircraft))
+            {
+                CommanderPlugin.Log.LogInfo(
+                    $"{CommanderGameAccess.GetUnitLabel(aircraft)} touching down at {aircraft.speed:0} m/s, sinking {-aircraft.rb.velocity.y:0.0} m/s, landing speed {LandingSpeedRef(state):0}.");
             }
         }
     }
