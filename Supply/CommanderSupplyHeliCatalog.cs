@@ -21,6 +21,10 @@ internal sealed partial class CommanderSupplyHeliService
     private static readonly Dictionary<(WeaponMount, string), WeaponMount> Choices = new();
     private static readonly Dictionary<WeaponMount, WeaponMount> Bays = new();
 
+    // What each bay can take by the match's rules, banned units included: a ban can come in the middle of a match.
+    private static readonly Dictionary<HardpointSet, List<WeaponMount>> BayChoices = new();
+    private static bool bayChoicesWithEvents;
+
     internal static bool IsPayloadChoice(WeaponMount? mount)
     {
         return mount != null && Bays.ContainsKey(mount);
@@ -113,10 +117,7 @@ internal sealed partial class CommanderSupplyHeliService
     /// </summary>
     internal static bool CanDeliver(UnitDefinition? unit)
     {
-        return unit?.unitPrefab != null
-            && !unit.jsonKey.StartsWith(MissilePalletKeyStart, StringComparison.Ordinal)
-            && !CommanderUnitBanService.IsBanned(unit)
-            && unit.unitPrefab.GetComponent<Unit>() is GroundVehicle or Container;
+        return !CommanderUnitBanService.IsBanned(unit) && CanUnload(unit);
     }
 
     /// <summary>The same bay with one unit more, or null when it doesn't fit beside what is aboard.</summary>
@@ -168,39 +169,38 @@ internal sealed partial class CommanderSupplyHeliService
 
     internal static List<WeaponMount> GetCargoMounts(HardpointSet? set)
     {
-        List<WeaponMount> result = new();
         if (set?.weaponOptions == null)
         {
-            return result;
+            return new List<WeaponMount>();
         }
 
-        for (int i = 0; i < set.weaponOptions.Count; i++)
+        if (bayChoicesWithEvents != MissionManager.AllowEventContent)
         {
-            WeaponMount? mount = set.weaponOptions[i];
-            if (!IsRuntimeCargoMount(mount))
-            {
-                continue;
-            }
-
-            CargoLimits limits = new(set.dimensions, set.massLimit);
-            foreach (UnitDefinition cargo in Encyclopedia.Lookup.Values)
-            {
-                if (cargo == null || !CanDeliver(cargo) || !CargoManagerUI.AllowedAndFits(limits, 0f, cargo))
-                {
-                    continue;
-                }
-
-                WeaponMount choice = PayloadChoice(mount!, new[] { cargo });
-
-                if (!result.Contains(choice))
-                {
-                    result.Add(choice);
-                }
-            }
+            bayChoicesWithEvents = MissionManager.AllowEventContent;
+            BayChoices.Clear();
         }
 
-        result.Sort(CompareLoads);
-        return result;
+        if (!BayChoices.TryGetValue(set, out List<WeaponMount>? all))
+        {
+            BayChoices[set] = all = FindCargoMounts(set);
+        }
+
+        return all.FindAll(static choice => !Array.Exists(MountCargo[choice], CommanderUnitBanService.IsBanned));
+    }
+
+    /// <summary>Works out the bays of every aircraft, one at a time, so that Buy opens without a pause.</summary>
+    internal static IEnumerable<bool> PrepareCargoMounts()
+    {
+        foreach (AircraftDefinition definition in CommanderDefinitions.All<AircraftDefinition>())
+        {
+            Aircraft? aircraft = definition != null && definition.unitPrefab != null ? definition.unitPrefab.GetComponent<Aircraft>() : null;
+            HardpointSet[]? sets = aircraft != null && aircraft.weaponManager != null ? aircraft.weaponManager.hardpointSets : null;
+            for (int i = 0; i < (sets?.Length ?? 0); i++)
+            {
+                GetCargoMounts(sets![i]);
+                yield return true;
+            }
+        }
     }
 
     /// <summary>Whether everything in the bay falls under a parachute.</summary>
@@ -261,6 +261,46 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         return (units.Count, mass, DescribeLoad(units));
+    }
+
+    /// <summary>Whether a transport could put this unit down, bans aside.</summary>
+    private static bool CanUnload(UnitDefinition? unit)
+    {
+        return unit?.unitPrefab != null
+            && !unit.jsonKey.StartsWith(MissilePalletKeyStart, StringComparison.Ordinal)
+            && unit.unitPrefab.GetComponent<Unit>() is GroundVehicle or Container;
+    }
+
+    private static List<WeaponMount> FindCargoMounts(HardpointSet set)
+    {
+        List<WeaponMount> result = new();
+        CargoLimits limits = new(set.dimensions, set.massLimit);
+        for (int i = 0; i < set.weaponOptions.Count; i++)
+        {
+            WeaponMount? mount = set.weaponOptions[i];
+            if (!IsRuntimeCargoMount(mount))
+            {
+                continue;
+            }
+
+            foreach (UnitDefinition cargo in Encyclopedia.Lookup.Values)
+            {
+                // Whether it fits is a few comparisons, so it is asked before what the unit is.
+                if (cargo == null || !CargoManagerUI.AllowedAndFits(limits, 0f, cargo) || !CanUnload(cargo))
+                {
+                    continue;
+                }
+
+                WeaponMount choice = PayloadChoice(mount!, new[] { cargo });
+                if (!result.Contains(choice))
+                {
+                    result.Add(choice);
+                }
+            }
+        }
+
+        result.Sort(CompareLoads);
+        return result;
     }
 
     private static CargoAircraftOption? CreateAircraftOption(AircraftDefinition? definition)
