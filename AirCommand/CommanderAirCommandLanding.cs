@@ -262,7 +262,10 @@ internal sealed partial class CommanderAirCommandService
         // Already on a commanded field: the landing tick owns this aeroplane and is either parking
         // it on a capture or servicing it. Blocking the ejection is the whole job.
         bool hasMission = service.missions.TryGetValue(aircraft, out AirMission mission);
-        if (hasMission && mission.LandingBase != null)
+
+        // A cargo run has its landing order from the start, so on its way out it is still a takeoff like any other.
+        bool takingOffToUnload = hasMission && mission.Intent == LandingIntent.Unload && !mission.LandingIssued;
+        if (hasMission && mission.LandingBase != null && !takingOffToUnload)
         {
             return mission.Intent != LandingIntent.Reserve;
         }
@@ -762,7 +765,7 @@ internal sealed partial class CommanderAirCommandService
         // Resupply and reserve too, a click on a short field included; not for one already standing
         // there, which is serviced where it is.
         bool needsRunway = intent == LandingIntent.Capture
-            || (intent is LandingIntent.Resupply or LandingIntent.Reserve && !IsStandingOn(aircraft, airbase));
+            || ((ParksOnStand(intent) || intent == LandingIntent.Reserve) && !IsStandingOn(aircraft, airbase));
         if (needsRunway && !HasLandingRunway(aircraft, airbase))
         {
             RefuseLaunch(
@@ -915,6 +918,11 @@ internal sealed partial class CommanderAirCommandService
         if (missions.TryGetValue(aircraft, out AirMission reserving) && reserving.Intent == LandingIntent.Reserve)
         {
             return "RETURNING TO RESERVE";
+        }
+
+        if (reserving?.Intent == LandingIntent.Unload)
+        {
+            return reserving.Parked ? "UNLOADING" : "LANDING TO UNLOAD";
         }
 
         if (missions.TryGetValue(aircraft, out AirMission mission) && mission.Intent == LandingIntent.Resupply)
@@ -1339,7 +1347,7 @@ internal sealed partial class CommanderAirCommandService
         // Still rolling out in the landing state counts: it hands over to the taxi below 15 m/s,
         // and a strip with no exit leaves it there, stopped, which is when to park.
         bool rolling = pilot?.currentState is AIPilotLandingState && aircraft.speed >= 1f;
-        if (mission.Intent != LandingIntent.Resupply
+        if (!ParksOnStand(mission.Intent)
             || IsRotary(aircraft)
             || pilot == null
             || !(rolling || pilot.currentState is AIPilotTaxiState))
@@ -1380,7 +1388,7 @@ internal sealed partial class CommanderAirCommandService
     private static bool TryTaxiOffRunway(Aircraft aircraft, AirMission mission, Airbase airbase)
     {
         Pilot? pilot = aircraft.pilots != null && aircraft.pilots.Length > 0 ? aircraft.pilots[0] : null;
-        if (mission.Intent != LandingIntent.Resupply || IsRotary(aircraft) || pilot == null || airbase.runways == null)
+        if (!ParksOnStand(mission.Intent) || IsRotary(aircraft) || pilot == null || airbase.runways == null)
         {
             return false;
         }
@@ -1743,6 +1751,7 @@ internal sealed partial class CommanderAirCommandService
             LandingIntent.Capture => $"{label} ordered to land on {field_} and hold it.",
             LandingIntent.Hold => $"{label} standing by at {field_}.",
             LandingIntent.Reserve => $"{label} ordered to land at {field_} and return to reserve.",
+            LandingIntent.Unload => $"{label} ordered to land at {field_} and unload.",
             _ => $"{label} ordered to land at {field_} to rearm.",
         });
         CommanderAlertService.Instance?.NotifyCaptureOrder(
@@ -1751,6 +1760,7 @@ internal sealed partial class CommanderAirCommandService
                 LandingIntent.Capture => $"{label} will land at {field_} and take it",
                 LandingIntent.Hold => $"{label} stands by at {field_}",
                 LandingIntent.Reserve => $"{label} goes back into the hangar at {field_}",
+                LandingIntent.Unload => $"{label} unloads at {field_}",
                 _ => $"{label} rearms at {field_}",
             },
             aircraft);
@@ -2239,7 +2249,10 @@ internal sealed partial class CommanderAirCommandService
                 continue;
             }
 
+            // Two fields can lie within the handover range: a cargo run is not handed over before it is up.
+            bool stillLeaving = mission.Intent == LandingIntent.Unload && aircraft.radarAlt < StandReleaseAltitudeMeters;
             if (!mission.LandingIssued
+                && !stillLeaving
                 && FastMath.InRange(airbase.center.GlobalPosition(), aircraft.GlobalPosition(), LandingHandoverMeters))
             {
                 // The route has done its job; from here the Basegame approach flies the aeroplane,

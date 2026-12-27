@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## Theater Command 0.33.1
+
+- Cargo planes can land. **LAND** sends a plane to your runway nearest to the point you click, if it is long enough. Vehicles drive on to the point by themselves, containers stay at the airfield, and the plane goes back into stock there.
+- While you pick, the runway is outlined and the way the vehicles drive is shown. A click asks: land at that airfield, or airdrop here. Known enemy air defence at the airfield is named.
+- If the airfield is lost on the way, the plane goes to the next one that fits. With none left it brings the cargo home.
+- Planes may load cargo without a parachute; it can then only be landed.
+- **DROP IN FLIGHT** is refused when part of the cargo has no parachute.
+
 ## Theater Command 0.32.2
 
 - While you pick where a helicopter lands, a ring on the ground shows whether it can: green for a good spot, red with the reason for a bad one. Rest the mouse on a bad place and the nearest good spot within 300 m shows too.

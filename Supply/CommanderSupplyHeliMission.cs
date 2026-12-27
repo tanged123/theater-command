@@ -161,6 +161,7 @@ internal sealed partial class CommanderSupplyHeliService
         // road, since the roads near a shore blueprint are often not connected to the LZ.
         // An AI builder's send decides off road by distance itself (SendBuilder), so it is not left on.
         if (cargo is GroundVehicle vehicle
+            && !mission.LandsOnRunway
             && CommanderRepairService.IsRepairUnit(cargo)
             && !CommanderEnemyCommanderService.IsAiFaction(cargo.NetworkHQ, CommanderGameAccess.GetLocalHq()))
         {
@@ -168,6 +169,11 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         CommanderRepairService.Instance?.SetHome(cargo, cargo.GlobalPosition());
+        if (mission.LandsOnRunway && cargo is GroundVehicle driver)
+        {
+            DriveToLz(driver, mission);
+        }
+
         CommanderEconomyService.ResumeBuilder(cargo);
 
         if (mission.FoundationSiteId >= 0)
@@ -1234,7 +1240,8 @@ internal sealed partial class CommanderSupplyHeliService
         mission.FixedWing = !CommanderAirCommandService.IsRotaryAirframe(aircraft.definition);
         if (mission.FixedWing)
         {
-            mission.Airdrop = true;
+            // Deliveries to a SAM site or a ship have no use for vehicles at an airfield.
+            mission.Airdrop |= IsSamLogisticsMission(mission) || mission.DepositAtSamCore || mission.NavalTarget != null;
             SteerFixedWingToLz(aircraft, mission);
             if (mission.TerrainClearanceMeters > 0f)
             {
@@ -1245,7 +1252,7 @@ internal sealed partial class CommanderSupplyHeliService
         // One line per run: which half of the feature has it and whether Air Command took it.
         CommanderPlugin.Log.LogInfo(
             $"Cargo run assigned: {CommanderGameAccess.GetUnitLabel(aircraft)} "
-                + $"({(mission.FixedWing ? "fixed-wing, airdrop" : "rotary")}, pilots "
+                + $"({(!mission.FixedWing ? "rotary" : mission.Airdrop ? "fixed-wing, airdrop" : "fixed-wing, landing")}, pilots "
                 + $"{DescribePilotTypes(aircraft)}), cargo "
                 + $"{mission.CargoLabel}, LZ {CommanderGameAccess.HorizontalDistance(aircraft.transform.position, mission.Target.ToLocalPosition()) / 1000f:0.0} km, "
                 + (mission.FixedWing
@@ -2035,8 +2042,8 @@ internal sealed partial class CommanderSupplyHeliService
 
         internal string GetTargetPrompt()
         {
-            string targetType = Airdrop ? "airdrop point" : "landing point";
-            return $"Click a {targetType} in the world or on the map. The game's Cancel binding cancels.";
+            string targetType = Airdrop ? "an airdrop point" : Aircraft.Rotary ? "a landing point" : "where the vehicles should go";
+            return $"Click {targetType} in the world or on the map. The game's Cancel binding cancels.";
         }
     }
 
@@ -2236,9 +2243,19 @@ internal sealed partial class CommanderSupplyHeliService
 
         /// <summary>
         /// True for an airframe with no rotary pilot. It flies the game's
-        /// <c>AIPilotTransportState</c> and drops its load over the LZ instead of landing on it.
+        /// <c>AIPilotTransportState</c> and drops its load over the LZ, or lands at an airfield near it.
         /// </summary>
         internal bool FixedWing { get; set; }
+
+        /// <summary>An aeroplane that unloads on the ground, see <see cref="PickLandingField"/>.</summary>
+        internal bool LandsOnRunway => FixedWing && !Airdrop;
+
+        internal Airbase? LandingField { get; set; }
+
+        internal float NextLandingOrderAt { get; set; }
+
+        /// <summary>Vehicles that have left the airfield for the LZ.</summary>
+        internal int VehiclesSentOn { get; set; }
 
         /// <summary>Set once the run has emptied its bays and gone to reserve, so the tick stops looking at it.</summary>
         internal bool DropRunComplete { get; set; }
