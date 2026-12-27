@@ -956,7 +956,6 @@ internal sealed partial class CommanderAirCommandService
         {
             CommanderRecoveryService.Instance?.Assign(aircraft, pending.Recovery);
         }
-
     }
 
     private void PruneMissions()

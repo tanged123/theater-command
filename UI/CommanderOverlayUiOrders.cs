@@ -211,7 +211,7 @@ internal sealed partial class CommanderOverlayUi
     private Rect TypeCardRect(int index, float width)
     {
         return new Rect(
-            selectionBarRect.x + 14f + (index % TypeCardColumns * (width + OrderGap)),
+            selectionBarRect.x + 14f + ((index % TypeCardColumns) * (width + OrderGap)),
             selectionBarRect.y + SelectionHeaderHeight + (index / TypeCardColumns * (TypeCardHeight + OrderGap)),
             width,
             TypeCardHeight);
@@ -352,7 +352,7 @@ internal sealed partial class CommanderOverlayUi
         {
             MoreItem item = moreItems[i];
             Rect rect = new(
-                selectionMoreRect.x + 14f + (i % MoreColumns * (width + OrderGap)),
+                selectionMoreRect.x + 14f + ((i % MoreColumns) * (width + OrderGap)),
                 selectionMoreRect.y + 10f + (i / MoreColumns * (OrderButtonHeight + OrderGap)),
                 width,
                 OrderButtonHeight);

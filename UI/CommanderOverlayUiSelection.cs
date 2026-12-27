@@ -100,7 +100,7 @@ internal sealed partial class CommanderOverlayUi
     /// <summary>A status the services write in capitals, as the sentence the box shows.</summary>
     private static string Sentence(string status)
     {
-        return status.Length < 2 ? status : status.Substring(0, 1).ToUpperInvariant() + status.Substring(1).ToLower(System.Globalization.CultureInfo.InvariantCulture);
+        return status.Length < 2 ? status : status.Substring(0, 1).ToUpperInvariant() + System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToLower(status.Substring(1));
     }
 
     private static string GetWeaponName(WeaponInfo info)
