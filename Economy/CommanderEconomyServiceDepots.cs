@@ -70,6 +70,27 @@ internal sealed partial class CommanderEconomyService
     /// <summary>Level 1 to 2. The enemy only ever saves for this one.</summary>
     internal static float DepotUpgradeCost => Mathf.Max(0f, CommanderSettings.DepotUpgradeCost);
 
+    /// <summary>
+    /// A munitions or fuel truck, either faction's. Munitions trucks carry the game's
+    /// <c>Rearmer</c>; the fuel ones are matched by name because nothing else sets them apart.
+    /// The builder carries a <c>Repairer</c> and is priced on its own; a trailer is not a truck.
+    /// </summary>
+    internal static bool IsSupplyTruck(VehicleDefinition definition)
+    {
+        if (definition.unitPrefab == null
+            || CommanderGameAccess.IsTrailerVehicleDefinition(definition)
+            || definition.unitPrefab.GetComponentInChildren<Repairer>(true) != null)
+        {
+            return false;
+        }
+
+        string name = definition.unitName ?? string.Empty;
+        return name.IndexOf("Fuel", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("Munitions", StringComparison.OrdinalIgnoreCase) >= 0
+            || (definition.vehicleType == VehicleType.TRUCK
+                && definition.unitPrefab.GetComponentInChildren<Rearmer>(true) != null);
+    }
+
     /// <summary>The economy profile changed: the next frame's pass writes the new prices.</summary>
     internal static void InvalidatePrices()
     {
@@ -149,10 +170,9 @@ internal sealed partial class CommanderEconomyService
     }
 
     /// <summary>
-    /// The ground price list, written over the encyclopedia value so the depot list, the charge, the
-    /// factory prices and the enemy's budget all agree. Code rather than config on purpose, the same
-    /// call as the income table: it is one balance pass, and a config copy would keep stale prices.
-    /// Keyed on the in-game unit names; the log line says whether each one was found.
+    /// Writes the commanders' prices (<see cref="CommanderPriceScale"/>) over the encyclopedia value, so that the
+    /// depot list, the charge, the factory prices and the enemy's budget all agree. An aircraft keeps its value,
+    /// which pilots pay, and has its commander's price beside it.
     /// </summary>
     internal static void EnsureVehiclePrices()
     {
@@ -178,71 +198,26 @@ internal sealed partial class CommanderEconomyService
                 continue;
             }
 
-            // Everything under the depot's AFV filter costs 1 more.
-            definition.value = Authored(definition)
-                + (CommanderGameAccess.GetVehicleCategoryLabel(definition) == "AFV" ? 1f : 0f);
+            float price = CommanderPriceScale.Vehicle(definition, Authored(definition));
+            SetPrice(definition, price, CommanderPriceScale.Tier(definition, price));
+        }
 
-            if (definition.vehicleType == VehicleType.RDR && !CommanderGameAccess.IsTrailerVehicleDefinition(definition))
+        // Every pass starts from the authored value, or a price the player has since taken out of their
+        // profile would stay on the definition for the rest of the session.
+        ResetToAuthored(aircraft);
+        foreach (ShipDefinition ship in ships)
+        {
+            if (ship != null)
             {
-                // HLT Radar Truck and MSV Radar.
-                SetPrice(definition, 100f, 2);
-            }
-            else if (IsSupplyTruck(definition))
-            {
-                SetPrice(definition, 20f, 2);
+                ship.value = Authored(ship) * CommanderPriceScale.Ship;
             }
         }
 
-        // Aircraft and ships start from their authored value too, or a price the player has since
-        // taken out of their profile would stay on the definition for the rest of the session.
-        ResetToAuthored(aircraft);
-        ResetToAuthored(ships);
-
-        // Unit names are the game's own, read out of the part table in resources.assets.
-        // UNITS.md at the repo root says what each one is and what it costs.
-        Reprice(definitions, "HLT Mobile Artillery", CommanderSettings.MobileArtilleryCost, 0);
-        Reprice(definitions, "MSV MLRS", 250f, 3);
-        Reprice(definitions, "FGA-57 Anvil", 75f, 2);
-        Reprice(definitions, "Spearhead MBT", 25f, 2);
-        Reprice(definitions, "Type-12 MBT", 10f, 2);
-        Reprice(definitions, "T9K41 Boltstrike", 300f, 2);
-        Reprice(definitions, "AFV6 AA", 7.5f, 0);
-        Reprice(definitions, "AFV8 Mobile Air Defense", 15f, 0);
-        Reprice(definitions, "LCV25 AA", 1.5f, 0);
-        Reprice(definitions, "M12 Jackknife", 20f, 0);
+        // Tiers by name, where neither the type nor the price says how much a vehicle changes a fight.
+        SetTier(definitions, "MSV MLRS", 3);
+        SetTier(definitions, "AeroSentry SPAAG", 3);
+        SetTier(definitions, "StratoLance R9 Launcher", 3);
         SpeedUp(definitions, "M12 Jackknife", 1.5f);
-        Reprice(definitions, "AeroSentry SPAAG", 100f, 3);
-        Reprice(definitions, "MSV LADS", 200f, 0);
-        Reprice(definitions, "MSV CRAM", 100f, 0);
-        Reprice(definitions, "MSV Ballistic Missile Launcher", 250f, 2);
-        Reprice(definitions, "MSV Nuclear Ballistic Missile Launcher", 500f, 3);
-        Reprice(definitions, "MSV R9 Stratolance Launcher", 700f, 3);
-        Reprice(definitions, "MSV Fire Control", 30f, 3);
-        Reprice(definitions, "HLT Fire Control", 30f, 3);
-        Reprice(definitions, "Boltstrike RAM45 Launcher", 175f, 2);
-        Reprice(definitions, "StratoLance R9 Launcher", 600f, 3);
-        Reprice(definitions, "HLT-CRAM", 80f, 2);
-        Reprice(definitions, "HLT-HEL", 150f, 2);
-
-        // Aircraft have no depot tier; the price is all there is.
-        Reprice(aircraft, "CI-22 Cricket", 7.5f, 0);
-        Reprice(aircraft, "T/A-30 Compass", 30f, 0);
-        Reprice(aircraft, "VT-7 Vagrant", 40f, 0);
-        Reprice(aircraft, "A-19 Brawler", 32f, 0);
-        Reprice(aircraft, "FS-20 Vortex", 72.5f, 0);
-        Reprice(aircraft, "KR-67 Ifrit", 90f, 0);
-        Reprice(aircraft, "EW-25 Medusa", 85f, 0);
-        Reprice(aircraft, "Alkyon AB-4", 275f, 0);
-        Reprice(aircraft, "VL-49 Tarantula", 90f, 0);
-
-        // Ships are gated by dock level, not depot tier.
-        Reprice(ships, "Surf Class Patrol Boat", 50f, 0);
-        Reprice(ships, "Shard Class Corvette", 937.5f, 0);
-        Reprice(ships, "Argus Class Frigate", 1500f, 0);
-        Reprice(ships, "Cursor Class LFD", 1575f, 0);
-        Reprice(ships, "Dynamo Class Destroyer", 2400f, 0);
-        Reprice(ships, "Annex Class Carrier", 5625f, 0);
-        Reprice(ships, "Hyperion Class Carrier", 5625f, 0);
 
         // The player's profile goes on last, over the mod's prices, and covers whatever the game
         // has loaded, modded aircraft included: it is keyed on the same unit names.
@@ -348,7 +323,7 @@ internal sealed partial class CommanderEconomyService
             {
                 // Commanders pay a multiple of the pilot price: an airframe ordered from the map
                 // costs no pilot's time or risk. Off `value`, so pilot mode keeps its own price.
-                float commanderPrice = definition.value * (name == "CI-22 Cricket" ? 2.5f : 3f);
+                float commanderPrice = definition.value * CommanderPriceScale.AircraftFactor(definition);
                 ModPrices[name] = commanderPrice;
                 CommanderAircraftPrices[definition] = commanderPrice;
             }
@@ -404,45 +379,23 @@ internal sealed partial class CommanderEconomyService
         }
     }
 
-    private static void Reprice(UnitDefinition[] definitions, string unitName, float value, int tier)
+    private static void SetTier(VehicleDefinition[] definitions, string unitName, int tier)
     {
         bool found = false;
-        foreach (UnitDefinition definition in definitions)
+        foreach (VehicleDefinition definition in definitions)
         {
             if (definition != null && definition.unitName == unitName)
             {
-                SetPrice(definition, value, tier);
+                TierOverrides[definition] = tier;
                 found = true;
             }
         }
 
-        // The prices are constants, so only a name the game no longer has is worth a line: that is
-        // a game update renaming a unit, and its override silently stops working.
+        // Only a name the game no longer has is worth a line: a game update renamed the unit.
         if (!found && !pricesLogged)
         {
-            CommanderPlugin.Log.LogWarning($"{unitName} is not in this game version; its price override does nothing.");
+            CommanderPlugin.Log.LogWarning($"{unitName} is not in this game version; its depot level does nothing.");
         }
-    }
-
-    /// <summary>
-    /// A munitions or fuel truck, either faction's. Munitions trucks carry the game's
-    /// <c>Rearmer</c>; the fuel ones are matched by name because nothing else sets them apart.
-    /// The builder carries a <c>Repairer</c> and is priced on its own; a trailer is not a truck.
-    /// </summary>
-    private static bool IsSupplyTruck(VehicleDefinition definition)
-    {
-        if (definition.unitPrefab == null
-            || CommanderGameAccess.IsTrailerVehicleDefinition(definition)
-            || definition.unitPrefab.GetComponentInChildren<Repairer>(true) != null)
-        {
-            return false;
-        }
-
-        string name = definition.unitName ?? string.Empty;
-        return name.IndexOf("Fuel", StringComparison.OrdinalIgnoreCase) >= 0
-            || name.IndexOf("Munitions", StringComparison.OrdinalIgnoreCase) >= 0
-            || (definition.vehicleType == VehicleType.TRUCK
-                && definition.unitPrefab.GetComponentInChildren<Rearmer>(true) != null);
     }
 
     /// <summary>A tier of 0 leaves the vehicle on the value rule.</summary>

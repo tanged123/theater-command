@@ -1494,7 +1494,7 @@ internal sealed partial class CommanderEconomyService
         for (int i = 0; i < entries.Count; i++)
         {
             BuildingDefinition candidate = entries[i];
-            if (candidate.buildingType != type)
+            if (candidate.buildingType != type || CommanderPriceScale.IsSuperweapon(candidate))
             {
                 continue;
             }

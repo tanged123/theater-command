@@ -159,7 +159,7 @@ internal sealed partial class CommanderAirCommandService
     internal static bool CanAiFly(AircraftDefinition definition)
     {
         Aircraft? prefab = definition.unitPrefab != null ? definition.unitPrefab.GetComponent<Aircraft>() : null;
-        return HasAiPilot(prefab);
+        return HasAiPilot(prefab) && !CommanderPackRules.IsBoat(definition);
     }
 
     /// <summary>The AIR window's own "can this field launch that airframe" rule. The enemy commander

@@ -147,15 +147,17 @@ internal static class CommanderPackRules
     /// </summary>
     internal static bool IsBoat(Aircraft aircraft)
     {
-        UnitDefinition definition = aircraft.definition;
-        if (definition == null)
-        {
-            return false;
-        }
+        return aircraft.definition != null && IsBoat(aircraft.definition);
+    }
 
+    /// <inheritdoc cref="IsBoat(Aircraft)"/>
+    internal static bool IsBoat(UnitDefinition definition)
+    {
         if (!Boats.TryGetValue(definition, out bool boat))
         {
-            boat = aircraft.GetComponent("SubController") != null;
+            boat = definition is AircraftDefinition
+                && definition.unitPrefab != null
+                && definition.unitPrefab.GetComponent("SubController") != null;
             Boats[definition] = boat;
         }
 

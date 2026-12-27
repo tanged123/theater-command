@@ -61,6 +61,7 @@ internal sealed partial class CommanderEconomyService
                 && Encyclopedia.Lookup.TryGetValue(definition.jsonKey, out UnitDefinition listed)
                 && ReferenceEquals(listed, definition)
                 && !CommanderUnitBanService.IsBanned(definition)
+                && !CommanderPackRules.IsBoat(definition)
                 && !into.Contains(definition))
             {
                 into.Add(definition);

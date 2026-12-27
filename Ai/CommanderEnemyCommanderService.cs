@@ -440,6 +440,34 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         defenceQueue.Clear();
     }
 
+    /// <summary>A repair vehicle, which the builder count owns rather than the convoy's supply count.</summary>
+    internal static bool IsBuilderVehicle(VehicleDefinition definition)
+    {
+        return definition.unitPrefab != null
+            && definition.unitPrefab.GetComponentInChildren<Repairer>(true) != null;
+    }
+
+    /// <summary>
+    /// A fire-control truck: its prefab carries the game's own <c>FireControl</c>. A radar-guided
+    /// launcher will not fire without one within 300 m of it, so a commander that buys a StratoLance
+    /// and no truck has bought an expensive parked vehicle.
+    /// </summary>
+    internal static bool IsFireControlVehicle(VehicleDefinition definition)
+    {
+        // The ballistic missile launchers carry a FireControl of their own, which filed them as SAM
+        // site parts and put them in the convoy roll: one match bought nine of them as convoy
+        // vehicles. A site's fire control is a truck with no launcher on it.
+        if (!FireControlTypes.TryGetValue(definition, out bool fireControl))
+        {
+            fireControl = definition.unitPrefab != null
+                && definition.unitPrefab.GetComponentInChildren<FireControl>(true) != null
+                && definition.unitPrefab.GetComponentInChildren<MissileLauncher>(true) == null;
+            FireControlTypes[definition] = fireControl;
+        }
+
+        return fireControl;
+    }
+
     /// <summary>The settings button: toggles between MISSION FUNDS and OFF (this match only).</summary>
     internal static void CycleSetting()
     {
@@ -896,34 +924,6 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         return CommanderUnitCap.Enabled
             ? Mathf.Min(bound, Mathf.Max(MinEnemyBuilders, CommanderUnitCap.BuilderCap))
             : bound;
-    }
-
-    /// <summary>A repair vehicle, which the builder count owns rather than the convoy's supply count.</summary>
-    private static bool IsBuilderVehicle(VehicleDefinition definition)
-    {
-        return definition.unitPrefab != null
-            && definition.unitPrefab.GetComponentInChildren<Repairer>(true) != null;
-    }
-
-    /// <summary>
-    /// A fire-control truck: its prefab carries the game's own <c>FireControl</c>. A radar-guided
-    /// launcher will not fire without one within 300 m of it, so a commander that buys a StratoLance
-    /// and no truck has bought an expensive parked vehicle.
-    /// </summary>
-    private static bool IsFireControlVehicle(VehicleDefinition definition)
-    {
-        // The ballistic missile launchers carry a FireControl of their own, which filed them as SAM
-        // site parts and put them in the convoy roll: one match bought nine of them as convoy
-        // vehicles. A site's fire control is a truck with no launcher on it.
-        if (!FireControlTypes.TryGetValue(definition, out bool fireControl))
-        {
-            fireControl = definition.unitPrefab != null
-                && definition.unitPrefab.GetComponentInChildren<FireControl>(true) != null
-                && definition.unitPrefab.GetComponentInChildren<MissileLauncher>(true) == null;
-            FireControlTypes[definition] = fireControl;
-        }
-
-        return fireControl;
     }
 
     private static bool IsFireControlVehicle(Unit unit)

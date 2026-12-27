@@ -1458,6 +1458,12 @@ internal sealed partial class CommanderEconomyService
             return false;
         }
 
+        if (GetRequiredTech(placed) is CommanderTech tech && IsTechLocked(hq, tech))
+        {
+            StatusText = $"Research {GetTechName(tech)} before building a {label}.";
+            return false;
+        }
+
         // A blueprint is not spawned until it is finished, so nothing downstream checks the site
         // before the money is taken; a guest's forwarded click has had no ghost to check it either.
         if (!preview.IsSiteAllowed(placed, position, hq, out string blocked, kind == CommanderBuildKind.NavalDock, rotation))

@@ -512,7 +512,7 @@ internal sealed partial class CommanderEconomyService
         new("Munition Efficiency", "Ammunition bought for your bases costs {0}% less per level.", -0.13f, 3, 2, 3, (int)CommanderTech.RefineryOptimisation),
 
         // STRATEGIC: superplanes and the ships that carry superweapons. Late in the branch, but without the bomb.
-        new("Superweapon Programme", "Unlocks superplanes for your airfields, and the ships that carry superweapons for your docks. The enemy is warned when it is finished.", 0f, 5, 3, 1, (int)CommanderTech.EnrichmentProgramme),
+        new("Superweapon Programme", "Unlocks superplanes for your airfields, the ships that carry superweapons for your docks, and the biggest guns to build. The enemy is warned when it is finished.", 0f, 5, 3, 1, (int)CommanderTech.EnrichmentProgramme),
     };
 
     private static readonly AccessTools.FieldRef<TargetDetector, float> VisualRangeRef = AccessTools.FieldRefAccess<TargetDetector, float>("visualRange");
@@ -736,11 +736,12 @@ internal sealed partial class CommanderEconomyService
         return !ResearchEnabled || HasTech(hq, CommanderTech.TacticalClearance);
     }
 
-    /// <summary>The tech a vehicle or aircraft waits on, or null.</summary>
+    /// <summary>The tech a unit or a building waits on, or null.</summary>
     internal static CommanderTech? GetRequiredTech(UnitDefinition definition)
     {
         if ((definition is AircraftDefinition aircraft && CommanderPackRules.IsSuperplane(aircraft))
-            || (definition is ShipDefinition ship && CommanderPackRules.IsSuperShip(ship)))
+            || (definition is ShipDefinition ship && CommanderPackRules.IsSuperShip(ship))
+            || (definition is BuildingDefinition building && CommanderPriceScale.IsSuperweapon(building)))
         {
             return CommanderTech.SuperweaponProgramme;
         }

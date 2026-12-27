@@ -48,10 +48,10 @@ internal sealed partial class CommanderEconomyUi
 
     private static string? GetReason(Choice choice, FactionHQ? hq, float price)
     {
-        // The enrichment plant waits on its STRATEGIC research.
+        // The enrichment plant waits on its STRATEGIC research, a superweapon on its programme.
         return choice.Kind == CommanderBuildKind.Structure
-            && CommanderEconomyService.IsEnrichmentPlant(choice.Definition)
-            && !CommanderEconomyService.EnrichmentUnlocked(hq)
+            && ((CommanderEconomyService.IsEnrichmentPlant(choice.Definition) && !CommanderEconomyService.EnrichmentUnlocked(hq))
+                || CommanderEconomyService.IsResearchLocked(hq, choice.Definition))
             ? "needs research"
             : CommanderShopDetail.Shortfall(hq, price);
     }
