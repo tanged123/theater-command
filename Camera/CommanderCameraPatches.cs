@@ -281,7 +281,6 @@ internal static class CommanderCameraPatches
         private const float PovMovementSpeed = 2f;
         private const float PovBoostedMovementSpeed = 10f;
         private const float BoostMultiplier = 3f;
-        private const float MouseLookScale = 2f;
         private const float GroundProbeHeight = 5000f;
         private static readonly FieldInfo? PanViewField = AccessTools.Field(typeof(CameraFreeState), "panView");
         private static readonly FieldInfo? TiltViewField = AccessTools.Field(typeof(CameraFreeState), "tiltView");
@@ -508,22 +507,14 @@ internal static class CommanderCameraPatches
         }
 
         /// <summary>
-        /// Hold the look key to swing the view. The camera turns about itself rather than orbiting the
-        /// ground point at screen centre, which can be kilometres away on a shallow view.
+        /// Drag with the order button, or hold the look key, to swing the view. The camera turns about itself
+        /// rather than around the ground point at screen centre, which can be kilometres away on a shallow view.
         /// </summary>
         private static void LookInput(CameraStateManager cam, ref CameraInputState state)
         {
-            if (!CommanderShortcutInput.IsPressed(CommanderSettings.CameraFreeLook))
-            {
-                return;
-            }
-
-            float fovScale = Mathf.Min(cam.mainCamera.fieldOfView / 20f, 1f);
-            float sensitivity = MouseLookScale * Mathf.Max(CommanderSettings.CameraLookSensitivity, 0.05f);
-            float pitchDirection = PlayerSettings.viewInvertPitch ? 1f : -1f;
-            state.Pan += fovScale * Input.GetAxisRaw("Mouse X") * sensitivity;
-            state.Tilt = CommanderCameraTuning.ClampPitch(
-                CommanderCameraTuning.ClampPitch(state.Tilt) + (pitchDirection * fovScale * Input.GetAxisRaw("Mouse Y") * sensitivity));
+            Vector2 degrees = CommanderLook.Read(cam);
+            state.Pan += degrees.x;
+            state.Tilt = CommanderCameraTuning.ClampPitch(CommanderCameraTuning.ClampPitch(state.Tilt) + degrees.y);
         }
 
         /// <summary>
@@ -597,7 +588,7 @@ internal static class CommanderCameraPatches
             if (!CommanderCameraFollowService.IsPovActive)
             {
                 float blend = CommanderCameraTuning.SmoothBlend(
-                    CommanderSettings.CameraSmoothing, Time.unscaledDeltaTime);
+                    PlayerSettings.viewSmoothing * CommanderCameraTuning.LookSmoothing, Time.unscaledDeltaTime);
                 cam.transform.rotation = Quaternion.Lerp(
                     __state.Rotation,
                     Quaternion.Euler(__state.Tilt, __state.Pan, 0f),

@@ -131,10 +131,6 @@ internal static class CommanderSettings
 
     internal static float CameraZoomSpeed { get => Get("Camera", "ZoomSpeed", 1f); set => Set("Camera", "ZoomSpeed", value); }
 
-    // The RTS camera keeps its own look feel instead of borrowing PlayerSettings.viewSensitivity
-    // and viewSmoothing, which are tuned for a pilot's head in a cockpit and read as lag here.
-    internal static float CameraLookSensitivity { get => Get("Camera", "LookSensitivity", 1f); set => Set("Camera", "LookSensitivity", value); }
-
     internal static float CameraSmoothing { get => Get("Camera", "Smoothing", 0.05f); set => Set("Camera", "Smoothing", value); }
 
     internal static bool CameraHeightScaledSpeed { get => Get("Camera", "HeightScaledSpeed", true); set => Set("Camera", "HeightScaledSpeed", value); }
@@ -418,7 +414,7 @@ internal static class CommanderSettings
 
     internal static KeyboardShortcut CycleBase { get => GetShortcut("CycleBase", KeyCode.Home, "Move the camera to the next airbase your faction owns; press again to cycle through them all."); set => Set("Keybinds", "CycleBase", value); }
 
-    internal static KeyboardShortcut CameraFreeLook { get => GetShortcut("CameraFreeLook", KeyCode.Mouse2, "Hold while moving the mouse to look around in RTS mode."); set => Set("Keybinds", "CameraFreeLook", value); }
+    internal static KeyboardShortcut CameraFreeLook { get => GetShortcut("CameraFreeLook", KeyCode.Mouse2, "Hold while moving the mouse to look around in RTS mode. Dragging with the right button does it too."); set => Set("Keybinds", "CameraFreeLook", value); }
 
     internal static string AirCommandMode { get => Get("Air Command", "MissionMode", "Standby"); set => Set("Air Command", "MissionMode", value); }
 
@@ -539,7 +535,6 @@ internal static class CommanderSettings
         _ = AutoFrameSelection;
         _ = CameraPanSpeed;
         _ = CameraZoomSpeed;
-        _ = CameraLookSensitivity;
         _ = CameraSmoothing;
         _ = CameraHeightScaledSpeed;
         _ = CameraEdgeScroll;

@@ -93,11 +93,7 @@ internal sealed partial class CommanderOverlayUi
             yield break;
         }
 
-        if (CommanderCameraFollowService.IsOrbiting)
-        {
-            yield return ("DRAG RMB", "TURN THE VIEW");
-        }
-
+        yield return ("DRAG RMB", "TURN THE VIEW");
         yield return ("RMB", "MOVE OR ATTACK");
         yield return ("HOLD RMB", "MORE ORDERS");
         yield return (CommanderKeys.Name(CommanderSettings.StopOrder.MainKey), "STOP");
