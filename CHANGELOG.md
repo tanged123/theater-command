@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.31.2
+
+- Research that opens units names them, such as the superplanes and ships of the Superweapon Programme. The tooltip lists every one.
+- The hint about doctrines fits its line.
+
 ## Theater Command 0.31.1
 
 - Forces lists the ace squadrons that are up on either side: name, aircraft and how many are left. A click selects them, a double click follows. Enemy aces can be clicked only while your side sees them.

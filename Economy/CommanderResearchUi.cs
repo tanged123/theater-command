@@ -259,6 +259,18 @@ internal sealed class CommanderResearchUi
         }
     }
 
+    /// <summary>What the tech does. One that opens units names them, and the tooltip has the full text and every name.</summary>
+    private static void DrawEffect(Rect rect, CommanderTech tech)
+    {
+        string effect = CommanderEconomyService.GetTechEffect(tech);
+        string unlocks = CommanderResearchUnlocks.Describe(tech);
+        CommanderUiTheme.FitLabel(rect, unlocks.Length > 0 ? unlocks : effect, CommanderUiTheme.Label);
+        if (unlocks.Length > 0)
+        {
+            GUI.Label(rect, new GUIContent(string.Empty, $"{effect}\n{CommanderResearchUnlocks.All(tech)}"), GUIStyle.none);
+        }
+    }
+
     private static void Outline(Rect rect, Color color, float thickness)
     {
         Color previous = GUI.color;
@@ -315,7 +327,7 @@ internal sealed class CommanderResearchUi
 
         return chosen.Count > 0
             ? string.Join(",  ", chosen)
-            : $"No doctrine yet: each branch offers a choice of them (stars) once it holds {CommanderEconomyService.DoctrineDepth} levels.";
+            : $"None yet: a branch with {CommanderEconomyService.DoctrineDepth} levels offers some (stars).";
     }
 
     /// <summary>Everything about the tech, for the hover card.</summary>
@@ -802,7 +814,7 @@ internal sealed class CommanderResearchUi
         float x = rect.x + 14f;
         GUI.Label(new Rect(x, rect.y + 10f, textWidth, 18f), $"{CommanderEconomyService.ResearchBranchNames[CommanderEconomyService.GetTechBranch(tech)]}   {TierLabel(tech)}", CommanderUiTheme.Caption);
         CommanderUiTheme.FitLineLabel(new Rect(x, rect.y + 26f, textWidth, 24f), CommanderEconomyService.GetTechName(tech).ToUpperInvariant() + CommanderEconomyService.LevelSuffix(tech, level), CommanderUiTheme.Figure);
-        CommanderUiTheme.FitLabel(new Rect(x, rect.y + 50f, textWidth, 20f), CommanderEconomyService.GetTechEffect(tech), CommanderUiTheme.Label);
+        DrawEffect(new Rect(x, rect.y + 50f, textWidth, 20f), tech);
         string needs = NeedsText(hq, tech);
         string facts = (IsFree(hq, tech) ? "FREE" : CommanderEconomyService.PointsLabel(cost))
             + (needs.Length > 0 ? $"   {needs.ToUpperInvariant()}" : string.Empty);
