@@ -50,6 +50,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="UI\Fonts\fonts.bundle" LogicalName="TheaterCommand.Fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="UI\Symbols\Building\*.png" LogicalName="TheaterCommand.Symbols.Building.%(Filename)" />
+    <EmbeddedResource Include="UI\Symbols\Research\*.png" LogicalName="TheaterCommand.Symbols.Research.%(Filename)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -83,6 +85,10 @@
     </Reference>
     <Reference Include="UnityEngine.AssetBundleModule">
       <HintPath>$(GameDir)\NuclearOption_Data\Managed\UnityEngine.AssetBundleModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>$(GameDir)\NuclearOption_Data\Managed\UnityEngine.ImageConversionModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Assembly-CSharp">

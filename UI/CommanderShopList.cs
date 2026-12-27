@@ -237,7 +237,15 @@ internal sealed class CommanderShopList
         CommanderUiTheme.DrawListRow(rect, selected, rect.Contains(Event.current.mousePosition));
         Color previous = GUI.color;
         GUI.color = new Color(previous.r, previous.g, previous.b, previous.a * (buyable ? 1f : 0.5f));
-        CommanderUnitGlyph.Draw(new Rect(rect.x + 4f, rect.y, 34f, rect.height), row.Definition);
+        Rect icon = new(rect.x + 4f, rect.y, 34f, rect.height);
+        if (row.Symbol != null)
+        {
+            CommanderUnitGlyph.Draw(icon, row.Symbol);
+        }
+        else
+        {
+            CommanderUnitGlyph.Draw(icon, row.Definition);
+        }
 
         Color text = GUI.contentColor;
         GUI.contentColor = selected ? CommanderUiTheme.Ink(CommanderUiTheme.Accent) : text;
@@ -380,7 +388,7 @@ internal sealed class CommanderShopList
     /// <summary>One unit on the list.</summary>
     internal sealed class Row
     {
-        internal Row(UnitDefinition definition, string group, string name, string price, string? reason, string tooltip = "", string note = "", object? key = null)
+        internal Row(UnitDefinition definition, string group, string name, string price, string? reason, string tooltip = "", string note = "", object? key = null, Texture2D? symbol = null)
         {
             Definition = definition;
             Group = group;
@@ -390,6 +398,7 @@ internal sealed class CommanderShopList
             Tooltip = tooltip;
             Note = note;
             Key = key ?? definition;
+            Symbol = symbol;
         }
 
         internal UnitDefinition Definition { get; }
@@ -410,5 +419,8 @@ internal sealed class CommanderShopList
 
         /// <summary>What tells this row from the others: its unit, unless two rows can share one.</summary>
         internal object Key { get; }
+
+        /// <summary>Shown instead of the unit's own icon, or null.</summary>
+        internal Texture2D? Symbol { get; }
     }
 }

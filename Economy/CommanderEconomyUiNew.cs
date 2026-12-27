@@ -225,7 +225,8 @@ internal sealed partial class CommanderEconomyUi
                 CommanderEconomyService.FundsLabel(price),
                 GetReason(choice, hq, price),
                 note: DescribeShort(choice),
-                key: choice));
+                key: choice,
+                symbol: CommanderSymbols.Kind(choice.Kind)));
         }
 
         buildings.RevealOnce(picked);

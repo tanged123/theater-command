@@ -336,7 +336,7 @@ internal sealed partial class CommanderEconomyService
                 : info.Also >= 0 && (Techs[info.Also].Kind != TechKind.Doctrine || Techs[info.Also].Branch == info.Branch) ? "its synergy is not another branch's doctrine"
                 : info.Tier is < 0 or > 5 || info.Levels is < 1 or > 9 ? "tier or levels out of range"
                 : (info.Kind == TechKind.Ability) != (AbilityIndex(tech) >= 0) ? "ability table out of step"
-                : CommanderResearchIcons.Get(tech) == null ? "no icon"
+                : CommanderSymbols.Research(tech) == null ? "no icon"
                 : ReachableDepth(tech) < GetDepthRequired(tech) ? $"its branch can reach only {ReachableDepth(tech)} of the {GetDepthRequired(tech)} levels it needs"
                 : string.Empty;
             if (fail.Length > 0)
