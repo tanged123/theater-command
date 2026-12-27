@@ -34,7 +34,7 @@ internal sealed partial class CommanderOverlayUi
         (float x, float width) = FreeSpan(wanted, Mathf.Min(wanted, 260f));
         Rect sign = new(x, CommanderPanelLayout.Top, width, FollowSignHeight);
         CommanderUiTheme.DrawStrip(sign);
-        CommanderUiTheme.DrawAccentLine(sign);
+        CommanderUiTheme.DrawAccentLine(new Rect(sign.x, sign.y, 3f, sign.height));
         float at = sign.x + FollowSignPadding;
         GUI.Label(new Rect(at, sign.y, captionWidth, sign.height), caption, CommanderUiTheme.Caption);
         at += captionWidth;
