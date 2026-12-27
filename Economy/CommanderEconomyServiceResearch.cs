@@ -1608,8 +1608,9 @@ internal sealed partial class CommanderEconomyService
     }
 
     /// <summary>
-    /// An AI commander's labs, beside its home base (any held land base where there is none): one as soon as its home income stands (its rung
-    /// sits right after it), a second at <see cref="EnemySecondLabIncome"/>, and up to <see cref="RichLabs"/> while money lies idle. The price,
+    /// An AI commander's labs, beside its home base (any held land base where there is none): one once two of its fuel buildings are at the
+    /// top level or it is rich (<see cref="IsEnemyMineOpen"/>). A lab costs as much as two such buildings bring in for four minutes, and paid out of
+    /// the first small one it held the whole side back: later research, a third of the army after half an hour. Then a second at <see cref="EnemySecondLabIncome"/>, and up to <see cref="RichLabs"/> while money lies idle. The price,
     /// 0 when the rung is closed, so the reserve and the build ask the same question.
     /// </summary>
     private float GetEnemyLabCost(FactionHQ hq, out BuildingDefinition? lab, out GlobalPosition anchor)
@@ -1619,6 +1620,11 @@ internal sealed partial class CommanderEconomyService
 
         // A hired base commander does no research: research is the player's call.
         if (!ResearchEnabled || (CommanderBaseScope.Active && !CommanderBaseScope.WholeSide))
+        {
+            return 0f;
+        }
+
+        if (CountResearchLabs(hq) == 0 && !IsEnemyMineOpen(hq))
         {
             return 0f;
         }
