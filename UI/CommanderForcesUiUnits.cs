@@ -172,11 +172,16 @@ internal sealed partial class CommanderForcesUi
         DrawGauge(new Rect(right - GaugeWidth, rect.center.y - 2f, GaugeWidth, 4f), condition);
     }
 
+    /// <summary>The aces of both sides have their own list, behind ACES in the top strip, so they are left out here.</summary>
+    private static bool IsAce(Unit unit)
+    {
+        return unit is Aircraft aircraft && CommanderAces.IsAce(aircraft);
+    }
+
     private void RefreshUnits()
     {
         states.Clear();
         lineOf.Clear();
-        aces.Clear();
         Array.Clear(filterCounts, 0, filterCounts.Length);
         for (int i = 0; i < lines.Length; i++)
         {
@@ -189,7 +194,6 @@ internal sealed partial class CommanderForcesUi
             return;
         }
 
-        RefreshAces(hq);
         foreach (KeyValuePair<PersistentID, TrackingInfo> seen in hq.trackingDatabase)
         {
             if (seen.Key.TryGetUnit(out Unit unit)
@@ -340,7 +344,7 @@ internal sealed partial class CommanderForcesUi
 
     private void DrawLines(Rect rect)
     {
-        float height = AcesHeight;
+        float height = 0f;
         for (int kind = 0; kind < lines.Length; kind++)
         {
             height += lines[kind].Count == 0 ? 0f : HeaderHeight;
@@ -358,7 +362,7 @@ internal sealed partial class CommanderForcesUi
         }
 
         float width = BeginList(rect, height);
-        float y = DrawAces(width);
+        float y = 0f;
         for (int kind = 0; kind < lines.Length; kind++)
         {
             if (lines[kind].Count == 0)

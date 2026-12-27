@@ -115,7 +115,7 @@ internal static class CommanderAceRoster
 
         if (live == null)
         {
-            CommanderPlugin.Log.LogWarning("Ace squadrons are not listed in Forces: this NO Aces High keeps them differently.");
+            CommanderPlugin.Log.LogWarning("The aces of both sides are not listed: this NO Aces High keeps them differently.");
         }
     }
 
