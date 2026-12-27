@@ -76,7 +76,6 @@ internal sealed partial class CommanderOverlayUi
         sidePanels.Add(new SidePanel(() => depotUi.Visible, CloseDepot, () => depotUi.Area));
         sidePanels.Add(new SidePanel(() => navalPurchaseUi.Visible, navalPurchaseUi.Hide, () => navalPurchaseUi.Area));
         sidePanels.Add(new SidePanel(() => airCommandUi.Visible, airCommandUi.Hide, () => airCommandUi.Area));
-        sidePanels.Add(new SidePanel(() => supplyHeliUi.Visible, supplyHeliUi.Hide, () => supplyHeliUi.Area));
         sidePanels.Add(new SidePanel(() => forcesUi.Visible, forcesUi.Hide, () => forcesUi.Area));
     }
 

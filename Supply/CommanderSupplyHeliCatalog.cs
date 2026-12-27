@@ -217,6 +217,52 @@ internal sealed partial class CommanderSupplyHeliService
             && (unit.unitPrefab.GetComponent<Unit>() is not Container container || (ContainerParachuteField?.GetValue(container) as GameObject) != null);
     }
 
+    /// <summary>
+    /// Why this transport may not load the unit: null when it isn't cargo at all, empty when it may.
+    /// </summary>
+    internal static string? RefuseCargo(CargoAircraftOption aircraft, UnitDefinition unit)
+    {
+        return !CanDeliver(unit) ? null
+            : !aircraft.Rotary && !HasParachute(unit) ? "No parachute"
+            : string.Empty;
+    }
+
+    /// <summary>The bays as they are loaded now, as a loadout with nothing else in it.</summary>
+    internal static Loadout GetLoads(CargoAircraftOption aircraft)
+    {
+        Loadout loadout = CreateEmptyLoadout(aircraft.HardpointSets.Length);
+        foreach (CargoSlotOption slot in aircraft.CargoSlots)
+        {
+            if (slot.SelectedMount != null)
+            {
+                loadout.mounts[slot.HardpointIndex] = AirStore(slot.SelectedMount);
+            }
+        }
+
+        return loadout;
+    }
+
+    /// <summary>How many units are aboard, what they weigh, and which they are.</summary>
+    internal static (int Loads, float Mass, string Text) DescribeLoads(CargoAircraftOption aircraft)
+    {
+        List<UnitDefinition> units = new();
+        foreach (CargoSlotOption slot in aircraft.CargoSlots)
+        {
+            if (slot.SelectedMount != null)
+            {
+                units.AddRange(GetMountCargo(slot.SelectedMount));
+            }
+        }
+
+        float mass = 0f;
+        foreach (UnitDefinition unit in units)
+        {
+            mass += unit.mass;
+        }
+
+        return (units.Count, mass, DescribeLoad(units));
+    }
+
     private static CargoAircraftOption? CreateAircraftOption(AircraftDefinition? definition)
     {
         if (definition?.unitPrefab == null || definition.aircraftParameters == null)

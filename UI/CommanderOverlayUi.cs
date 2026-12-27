@@ -39,7 +39,6 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
     private readonly CommanderAirCommandService airCommandService;
     private readonly CommanderSamSiteService samSiteService;
     private readonly CommanderEconomyService economyService;
-    private readonly CommanderSupplyHeliUi supplyHeliUi;
     private readonly CommanderAirCommandUi airCommandUi;
     private readonly CommanderNavalPurchaseUi navalPurchaseUi;
     private readonly CommanderEconomyUi economyUi;
@@ -128,19 +127,8 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         this.economyService = economyService;
         this.unlockAdvancedFeatures = unlockAdvancedFeatures;
         this.leaveCommander = leaveCommander;
-        supplyHeliUi = new CommanderSupplyHeliUi(supplyHeliService);
         airCommandUi = new CommanderAirCommandUi(airCommandService);
         CommanderBuyTabs.Open = OpenBuy;
-        airCommandUi.OpenTransport = definition =>
-        {
-            airCommandUi.Hide();
-            supplyHeliUi.ShowFor(definition);
-        };
-        supplyHeliUi.OpenAirCommand = () =>
-        {
-            supplyHeliUi.Hide();
-            airCommandUi.Show();
-        };
         navalPurchaseUi = new CommanderNavalPurchaseUi(navalPurchaseService);
         economyUi = new CommanderEconomyUi(economyService, repairService);
         researchUi = new CommanderResearchUi(economyService);
@@ -168,7 +156,6 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
     public void Activate()
     {
         commanding = true;
-        supplyHeliUi.Hide();
         airCommandUi.Hide();
         navalPurchaseUi.Hide();
         economyUi.Hide();
@@ -199,7 +186,6 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         settingsVisible = false;
         capturing = null;
         advancedUnlockConfirmation = false;
-        supplyHeliUi.Hide();
         airCommandUi.Hide();
         navalPurchaseUi.Hide();
         economyUi.Hide();
@@ -291,7 +277,6 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
 
         if (CommanderFeatureGate.AdvancedFeaturesEnabled)
         {
-            supplyHeliUi.Tick();
             airCommandUi.Tick();
             depotUi.Tick();
             draftUi.Tick();
@@ -350,7 +335,6 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
             || (GroupWindowShown && CommanderWindowScale.Visual(GroupWindowId, groupWindowRect).Contains(guiPoint))
             || forcesUi.ContainsScreenPoint(screenPoint)
             || (advanced && depotUi.ContainsScreenPoint(screenPoint))
-            || (advanced && supplyHeliUi.ContainsScreenPoint(screenPoint))
             || (advanced && airCommandUi.ContainsScreenPoint(screenPoint))
             || (advanced && navalPurchaseUi.ContainsScreenPoint(screenPoint))
             || (advanced && economyUi.ContainsScreenPoint(screenPoint))
@@ -392,7 +376,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         bool advanced = CommanderFeatureGate.AdvancedFeaturesEnabled;
         if (CommanderSettings.ShowWorldMarkers)
         {
-            worldMarkerRenderer.Draw(supplyHeliUi.Visible && supplyHeliUi.ShowLz);
+            worldMarkerRenderer.Draw(airCommandUi.ShowsLandingZones);
         }
 
         // Drawn before the Air Command early-out: the balance is what the player spends in that window.
@@ -452,7 +436,6 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         if (advanced)
         {
             depotUi.Draw();
-            supplyHeliUi.Draw();
             airCommandUi.Draw();
             navalPurchaseUi.Draw();
             economyUi.Draw();

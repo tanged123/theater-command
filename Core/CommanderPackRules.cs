@@ -154,6 +154,19 @@ internal static class CommanderPackRules
         return aircraft.definition != null && IsBoat(aircraft.definition);
     }
 
+    internal static Type? FindType(string assemblyName, string typeName)
+    {
+        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            if (assembly.GetName().Name == assemblyName)
+            {
+                return assembly.GetType(typeName);
+            }
+        }
+
+        return null;
+    }
+
     /// <inheritdoc cref="IsBoat(Aircraft)"/>
     internal static bool IsBoat(UnitDefinition definition)
     {
@@ -535,19 +548,6 @@ internal static class CommanderPackRules
         directsTraffic = Bind<Func<Airbase, bool>>(plugin, "Directs", new[] { typeof(Airbase) });
         hasRoom = Bind<Func<Airbase, AircraftDefinition?, bool>>(plugin, "HasRoom", new[] { typeof(Airbase), typeof(AircraftDefinition) });
         wasPutAway = Bind<Func<Aircraft, bool>>(plugin, "WasPutAway", new[] { typeof(Aircraft) });
-    }
-
-    private static Type? FindType(string assemblyName, string typeName)
-    {
-        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            if (assembly.GetName().Name == assemblyName)
-            {
-                return assembly.GetType(typeName);
-            }
-        }
-
-        return null;
     }
 
     private static ConfigEntry<T>? Setting<T>(Type type, string name)

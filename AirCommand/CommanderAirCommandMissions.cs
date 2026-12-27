@@ -247,7 +247,7 @@ internal sealed partial class CommanderAirCommandService
 
     /// <summary>The hook on the first hardpoint that offers one and nothing else, or null when the
     /// airframe has no hook option. Found by <c>WeaponInfo.sling</c>, as the hook preset is. The
-    /// TRANSPORT window's rescue launch and the enemy's airlift both fly this.</summary>
+    /// AIR panel's rescue launch and the enemy's airlift both fly this.</summary>
     internal static Loadout? BuildSlingLoadout(AircraftDefinition definition)
     {
         HardpointSet[]? sets = definition.unitPrefab?.GetComponent<Aircraft>()?.weaponManager?.hardpointSets;
@@ -269,7 +269,7 @@ internal sealed partial class CommanderAirCommandService
     }
 
     /// <summary>
-    /// The TRANSPORT window's RESCUE launch: a STANDBY sortie carrying the hook alone, straight onto
+    /// The AIR panel's RESCUE launch: a STANDBY sortie carrying the hook alone, straight onto
     /// recovery duty. It goes through the same door as AIR COMMAND's LAUNCH (price, stock, supply
     /// draw, guest forwarding), so nothing about it is a second launch path.
     /// </summary>

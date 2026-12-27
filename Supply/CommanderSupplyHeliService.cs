@@ -17,7 +17,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
     /// flight AI will not honour.</summary>
     internal const float MaxTerrainClearanceMeters = 1000f;
 
-    /// <summary>Notch of the TRANSPORT window's slider. Replaced a list of nine fixed heights, which
+    /// <summary>Notch of the height slider of a cargo run. Replaced a list of nine fixed heights, which
     /// is the same change the Air Command mission tab's altitude control got.</summary>
     internal const float TerrainClearanceStepMeters = 25f;
 
@@ -507,6 +507,12 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
         return cost;
     }
 
+    /// <summary>The profile's price wins for every load, whatever it would cost by default.</summary>
+    internal static float GetCargoUnitCost(UnitDefinition cargo)
+    {
+        return CommanderPriceProfile.TryGetUnitPrice(cargo.unitName, out float price) ? price : GetDefaultCargoUnitCost(cargo);
+    }
+
     /// <summary>The same total as <see cref="GetCargoCost"/>, read off the window's bays.</summary>
     internal static float GetSelectedCargoCost(CargoAircraftOption aircraft)
     {
@@ -703,6 +709,33 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
 
         SelectedAircraftIndex = index;
         RefreshAirbaseOptions();
+    }
+
+    /// <summary>Whether the mod can fly cargo with this aircraft.</summary>
+    internal bool CanCarry(AircraftDefinition definition)
+    {
+        return aircraftOptions.Exists(option => ReferenceEquals(option.Definition, definition));
+    }
+
+    /// <summary>Picks this aircraft for the next run. False when it carries no cargo.</summary>
+    internal bool SelectAircraft(AircraftDefinition definition)
+    {
+        int index = aircraftOptions.FindIndex(option => ReferenceEquals(option.Definition, definition));
+        SelectAircraft(index);
+        return index >= 0;
+    }
+
+    /// <summary>Takes over what the cargo panel loaded, bay by bay.</summary>
+    internal void TakeLoads(CargoAircraftOption aircraft, Loadout loads)
+    {
+        foreach (CargoSlotOption slot in aircraft.CargoSlots)
+        {
+            slot.Load(slot.HardpointIndex < loads.mounts.Count
+                ? ResolveAirStore(aircraft.HardpointSets[slot.HardpointIndex], AirStoreKey(loads.mounts[slot.HardpointIndex]))
+                : null);
+        }
+
+        airdropDelivery &= SelectedCargoSupportsAirdrop;
     }
 
     internal void SelectAirbase(int index)
@@ -1140,12 +1173,6 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
     private static UnitDefinition[] GetMountCargo(WeaponMount mount)
     {
         return MountCargo.TryGetValue(mount, out UnitDefinition[]? cargo) ? cargo : Array.Empty<UnitDefinition>();
-    }
-
-    /// <summary>The profile's price wins for every load, whatever it would cost by default.</summary>
-    private static float GetCargoUnitCost(UnitDefinition cargo)
-    {
-        return CommanderPriceProfile.TryGetUnitPrice(cargo.unitName, out float price) ? price : GetDefaultCargoUnitCost(cargo);
     }
 
     private static float GetRadarTruckPrice(VehicleDefinition cargo)
