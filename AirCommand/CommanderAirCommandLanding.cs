@@ -103,6 +103,9 @@ internal sealed partial class CommanderAirCommandService
     /// <summary>Failures after which AI commanders stop launching a type from a field, and for how long.</summary>
     private const int HopelessTakeoffs = 3;
     private const float StandstillSpeed = 1f;
+
+    /// <summary>How long a Hydra may stand on its sled: the sled fires at the latest 15 s after its delay.</summary>
+    private const float SledWaitSeconds = 30f;
     private const float HopelessTakeoffSeconds = 600f;
 
     /// <summary>Share of the capture radius a landing spot may be rolled in, so a helicopter parked
@@ -128,6 +131,9 @@ internal sealed partial class CommanderAirCommandService
 
     /// <summary>Helicopters already counted as a failed takeoff: their pilot asks to eject again every step.</summary>
     private static readonly HashSet<Aircraft> HeloTakeoffsFailed = new();
+
+    /// <summary>When the pilot of a drone still on its launch sled first asked to give up.</summary>
+    private static readonly Dictionary<Aircraft, float> SledWaits = new();
 
     /// <summary>Airframes whose abandon has been logged, so a stuck one does not log every frame.</summary>
     private static readonly HashSet<Aircraft> AbandonLogged = new();
@@ -221,6 +227,11 @@ internal sealed partial class CommanderAirCommandService
     /// </remarks>
     internal static bool TryBlockGroundEjection(Aircraft? aircraft)
     {
+        if (IsWaitingOnSled(aircraft))
+        {
+            return true;
+        }
+
         LogAbandon(aircraft);
         CommanderAirCommandService? service = Instance;
         if (service == null
@@ -312,6 +323,31 @@ internal sealed partial class CommanderAirCommandService
         mission.GroundRescues++;
         mission.NeedsGroundRescue = true;
         return true;
+    }
+
+    /// <summary>
+    /// Whether this is an FQ-102 Hydra whose sled has yet to fire. The sled waits for its shelter's doors, but
+    /// the drone's pilot is already in the combat state, which gives up on any aircraft standing on the ground
+    /// at its first check, up to five seconds after the spawn. The wait has a limit, so that a sled that never
+    /// fires doesn't block its shelter for good.
+    /// </summary>
+    private static bool IsWaitingOnSled(Aircraft? aircraft)
+    {
+        if (aircraft == null
+            || aircraft.disabled
+            || aircraft.Player != null
+            || !CommanderPackRules.IsOnLaunchSled(aircraft))
+        {
+            return false;
+        }
+
+        if (!SledWaits.TryGetValue(aircraft, out float since))
+        {
+            since = Time.time;
+            SledWaits[aircraft] = since;
+        }
+
+        return Time.time < since + SledWaitSeconds;
     }
 
     /// <summary>

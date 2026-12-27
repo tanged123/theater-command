@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.5
+
+- FQ-102 Hydras leave shelters and hangars again. Their rocket sled waits for the doors to open, and the drone's pilot often gave up in those seconds because it stood still.
+
 ## Theater Command 0.36.4
 
 - AI commanders buy at most four patrol boats and landing craft. They used to fill all ten places of their fleet with them before their research opened corvettes and frigates, which then found no room.

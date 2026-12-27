@@ -53,6 +53,7 @@ internal static class CommanderPackRules
     private static Func<Airbase, bool>? directsTraffic;
     private static Func<Airbase, AircraftDefinition?, bool>? hasRoom;
     private static Func<Aircraft, bool>? wasPutAway;
+    private static Func<Aircraft, bool>? isSledAttached;
     private static Func<VehicleDefinition, FactionHQ, float>? vehicleShare;
     private static Func<string, string, bool>? isVehicleUsedBy;
     private static Func<VehicleDefinition, bool>? isVanillaVehicle;
@@ -323,6 +324,13 @@ internal static class CommanderPackRules
         return wasPutAway != null && wasPutAway(aircraft);
     }
 
+    /// <summary>True for an FQ-102 Hydra still on the rocket sled that throws it out of its shelter.</summary>
+    internal static bool IsOnLaunchSled(Aircraft aircraft)
+    {
+        Look();
+        return isSledAttached != null && isSledAttached(aircraft);
+    }
+
     /// <summary>True for a weapon kept off ordinary AI aircraft: modded nuclear ones, lasers, railguns and the like.</summary>
     internal static bool IsOversized(WeaponMount mount)
     {
@@ -498,6 +506,8 @@ internal static class CommanderPackRules
             FindEqualizer();
             FindAirfieldLimits();
             FindGroundTraffic();
+            isSledAttached = Bind<Func<Aircraft, bool>>(
+                FindType("Hydra", "Hydra.AircraftLaunchBooster"), "IsSledAttached", new[] { typeof(Aircraft) });
             readyLoadouts = Bind<Func<AircraftDefinition, StandardLoadout[]>>(
                 FindType("ModpackBalance", "ModpackBalance.ReadyLoadouts"), "For", new[] { typeof(AircraftDefinition) });
         }
@@ -512,7 +522,8 @@ internal static class CommanderPackRules
                 + $"its vehicle rules: {(vehicleShare != null ? "yes" : "no")}, its ship rules: {(shipShare != null ? "yes" : "no")}, its loadouts: {(chooseLoadout != null ? "yes" : "no")}, "
                 + $"ready-made loadouts: {(readyLoadouts != null ? "yes" : "not installed")}, "
                 + $"Airfield Limits: {(hangarAllows != null ? "yes" : "not installed")}, "
-                + $"Ground Traffic: {(directsTraffic != null ? "yes" : "not installed")}.");
+                + $"Ground Traffic: {(directsTraffic != null ? "yes" : "not installed")}, "
+                + $"the Hydra's launch sled: {(isSledAttached != null ? "yes" : "not installed")}.");
     }
 
     private static void FindEqualizer()

@@ -265,6 +265,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
         UntaskedRescues.Clear();
         UntaskedRescued.Clear();
         HeloTakeoffsFailed.Clear();
+        SledWaits.Clear();
         AbandonLogged.Clear();
         ResetRunwayOverruns();
         ResetServiceStands();
