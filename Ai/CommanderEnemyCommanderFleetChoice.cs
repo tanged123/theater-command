@@ -32,6 +32,9 @@ internal sealed partial class CommanderEnemyCommanderService
     private readonly Dictionary<FactionHQ, Queue<ShipDefinition>> recentHulls = new();
     private int submarinesOwned;
 
+    /// <summary>The fleet under review is as large as it gets, so only a ship with superweapons may still join.</summary>
+    private bool superHullsOnly;
+
     private static bool IsCarrier(ShipDefinition definition)
     {
         return definition.shipType is ShipType.CV or ShipType.LHA or ShipType.LFD;
@@ -88,9 +91,40 @@ internal sealed partial class CommanderEnemyCommanderService
     {
         return CommanderNavalPurchaseService.IsUnlocked(definition, dockLevel)
             && !CommanderUnitBanService.IsBanned(definition)
-            && CommanderPackRules.ShipShare(definition, hq) > 0f
-            && (!fleetFull || definition.shipType == ShipType.DDG || IsCarrier(definition))
+            && ShareOfFleet(definition, hq) > 0f
+            && (!superHullsOnly || CommanderPackRules.IsSuperShip(definition))
+            && (!fleetFull || CommanderPackRules.IsSuperShip(definition) || definition.shipType == ShipType.DDG || IsCarrier(definition))
             && (!IsCarrier(definition) || CountEscorts() >= NavalEscortsBeforeCarrier);
+    }
+
+    /// <summary>
+    /// How often a side should field the ship compared with an ordinary one. One with superweapons comes after the
+    /// research, and only while the side has no other.
+    /// </summary>
+    private float ShareOfFleet(ShipDefinition definition, FactionHQ hq)
+    {
+        return !CommanderPackRules.IsSuperShip(definition) ? CommanderPackRules.ShipShare(definition, hq)
+            : WantsSuperShip(hq) ? 1f
+            : 0f;
+    }
+
+    /// <summary>True once the side has done the research and has no such ship at sea.</summary>
+    private bool WantsSuperShip(FactionHQ hq)
+    {
+        if (!CommanderEconomyService.HasTech(hq, CommanderTech.SuperweaponProgramme))
+        {
+            return false;
+        }
+
+        foreach (ShipDefinition owned in hullsOwned.Keys)
+        {
+            if (CommanderPackRules.IsSuperShip(owned))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private float WeighHull(FactionHQ hq, ShipDefinition definition, bool submarines)
@@ -115,7 +149,7 @@ internal sealed partial class CommanderEnemyCommanderService
             : carrier ? CountCarriers() : hullsByType[(int)definition.shipType];
         bool recent = recentHulls.TryGetValue(hq, out Queue<ShipDefinition> bought) && bought.Contains(definition);
         return weight
-            * CommanderPackRules.ShipShare(definition, hq)
+            * ShareOfFleet(definition, hq)
             * (recent ? RecentHullWeight : 1f)
             / ((1f + owned) * (1f + (HullClassDamping * sameClass)));
     }

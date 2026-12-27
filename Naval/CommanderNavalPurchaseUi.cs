@@ -165,6 +165,11 @@ internal sealed class CommanderNavalPurchaseUi
             return "needs a dock";
         }
 
+        if (CommanderEconomyService.IsResearchLocked(hq, ship))
+        {
+            return "needs research";
+        }
+
         if (!CommanderNavalPurchaseService.IsUnlocked(ship, dockLevel))
         {
             return $"needs dock level {CommanderNavalPurchaseService.GetRequiredDockLevel(ship)}";

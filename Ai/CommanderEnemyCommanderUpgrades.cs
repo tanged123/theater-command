@@ -6,7 +6,8 @@ namespace GroundControlRts;
 /// <summary>
 /// Under a unit cap a slot is worth more than the vehicle in it: once the ground share is full, a
 /// commander that can afford better air defence scraps its weakest launcher (the LCV25 AA, usually)
-/// and buys the better one into the reserve, which the game deploys into the freed slot. And a
+/// and buys the better one into the reserve, which the game deploys into the freed slot. Fighting
+/// vehicles waiting at a depot are renewed the same way, one a review. And a
 /// builder that has stood idle for ten minutes is scrapped, so the slot goes to something that fights.
 /// </summary>
 internal sealed partial class CommanderEnemyCommanderService
@@ -31,10 +32,22 @@ internal sealed partial class CommanderEnemyCommanderService
     /// ring wanted nine and the buy stopped at 35% of a 25-vehicle army.</summary>
     private const int MinAirDefencePerBase = 2;
 
+    /// <summary>A new vehicle must be worth this many times the one it replaces to the army.</summary>
+    private const float ArmyRenewalRatio = 2f;
+
+    /// <summary>A vehicle is only replaced while it stands this near one of its side's depots, in metres.</summary>
+    private const float RenewalDepotRange = 2500f;
+
+    /// <summary>Slower than this, in metres a second, a vehicle counts as standing.</summary>
+    private const float StandingSpeed = 1f;
+
     /// <summary>When each AI repair vehicle last had a job, by unit. Pruned as they die.</summary>
     private readonly Dictionary<Unit, float> builderBusyAt = new();
 
     private readonly List<Unit> builderScratch = new();
+
+    /// <summary>What each type waiting at a depot is worth this review. See <see cref="TryRenewArmy"/>.</summary>
+    private readonly Dictionary<VehicleDefinition, float> renewalWorth = new();
 
     /// <summary>Bases the reviewing commander holds, read with the owned vehicles.</summary>
     private int ownedBases;
@@ -60,6 +73,28 @@ internal sealed partial class CommanderEnemyCommanderService
             && definition.vehicleType != VehicleType.R_SAM
             && !IsConvoyAirDefence(definition)
             && !CommanderRadarService.IsRadarGuidedLauncherDefinition(definition);
+    }
+
+    /// <summary>True for a vehicle that stands near a depot of its side with nothing to do.</summary>
+    private static bool IsWaitingAtDepot(FactionHQ hq, Unit unit)
+    {
+        if (unit.speed > StandingSpeed
+            || IsDefendingUnit(unit)
+            || CommanderMoveService.Instance?.HasOrder(unit) == true
+            || CommanderBaseScope.DepotsOf(hq) is not { } depots)
+        {
+            return false;
+        }
+
+        foreach ((VehicleDepot depot, _) in depots)
+        {
+            if (depot != null && (depot.transform.position - unit.transform.position).sqrMagnitude < RenewalDepotRange * RenewalDepotRange)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>LADS and CRAM come before the Boltstrike, the order the fund keeps too.</summary>
@@ -165,6 +200,83 @@ internal sealed partial class CommanderEnemyCommanderService
             $"Enemy commander ({hq.faction.name}) scrapped a {retired} for a {CommanderGameAccess.GetVehicleLabel(best)} "
                 + $"({best.value:0}) under the unit cap.");
         return best.value;
+    }
+
+    /// <summary>
+    /// One swap a review for the fighting vehicles: with its ground share full, a commander sends home the vehicle
+    /// that does least against the enemy it has seen and buys one that does much more. Without this a rich side
+    /// kept the army of its first ten minutes for the whole match and banked everything it earned.
+    /// Only vehicles waiting at a depot go, never one on the road, in a fight or on guard.
+    /// </summary>
+    /// <returns>What it spent.</returns>
+    private float TryRenewArmy(FactionHQ hq, CommanderState state, float spendable)
+    {
+        if (spendable <= 0f || !CommanderUnitCap.Enabled || !CommanderUnitCap.IsGroundFull(hq))
+        {
+            return 0f;
+        }
+
+        renewalWorth.Clear();
+        Unit? weakest = null;
+        float weakestWorth = float.MaxValue;
+        foreach (PersistentID id in CommanderBaseScope.UnitsOf(hq))
+        {
+            if (id.TryGetUnit(out Unit unit)
+                && !unit.disabled
+                && unit is GroundVehicle
+                && unit.definition is VehicleDefinition owned
+                && IsCombatVehicle(owned)
+                && !IsAirDefence(owned)
+                && owned.vehicleType != VehicleType.ART
+                && IsWaitingAtDepot(hq, unit))
+            {
+                // By type: an army of a hundred is a few dozen types.
+                if (!renewalWorth.TryGetValue(owned, out float worth))
+                {
+                    worth = WorthAgainstOpposition(owned);
+                    renewalWorth[owned] = worth;
+                }
+
+                if (worth < weakestWorth)
+                {
+                    weakest = unit;
+                    weakestWorth = worth;
+                }
+            }
+        }
+
+        if (weakest == null)
+        {
+            return 0f;
+        }
+
+        // One still in the reserve means the last swap has not rolled out yet.
+        VehicleDefinition? better = Pick(hq, spendable, state.Plan, airDefenceOnly: false);
+        if (better == null
+            || WorthAgainstOpposition(better) < weakestWorth * ArmyRenewalRatio
+            || hq.GetUnitSupply(better) > 0
+            || CommanderUnitCap.IsAiTypeFull(hq, better)
+            || !CommanderGameAccess.TrySpend(hq, Mathf.Max(0f, better.value)))
+        {
+            return 0f;
+        }
+
+        string retired = CommanderGameAccess.GetVehicleLabel((VehicleDefinition)weakest.definition);
+        weakest.DisableUnit();
+        hq.ModifyUnitSupply(better, 1);
+        NoteVehiclePurchase(hq, better);
+        TotalPurchases++;
+        CommanderPlugin.Log.LogInfo(
+            $"Enemy commander ({hq.faction.name}) replaced a {retired} with a {CommanderGameAccess.GetVehicleLabel(better)} "
+                + $"for {better.value:0}{DescribeChoice(better)}.");
+        return better.value;
+    }
+
+    /// <summary>What one vehicle is worth against the enemy seen, whatever else the army owns.</summary>
+    private float WorthAgainstOpposition(VehicleDefinition definition)
+    {
+        ScoreAgainstOpposition(definition, out float offence, out float exposure);
+        return CounterWeight(offence, exposure, definition.value, 0);
     }
 
     /// <summary>

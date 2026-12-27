@@ -450,6 +450,7 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
             || spawner == null
             || (!fromReserve && hq.factionFunds < CommanderEconomyService.ShipPriceOf(definition, hq))
             || !IsUnlocked(definition, CommanderEconomyService.GetShipDockLevel(hq, dockNear))
+            || CommanderEconomyService.IsResearchLocked(hq, definition)
             || CommanderUnitCap.IsFull(hq)
             || CommanderUnitCap.IsKindFull(hq, definition)
             || CommanderUnitCap.IsAiTypeFull(hq, definition)
@@ -963,6 +964,13 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
         if (dockLevel <= 0)
         {
             SetStatus("No naval dock. Build one on the shore from the BUILD window before buying ships.");
+            return false;
+        }
+
+        if (CommanderEconomyService.IsResearchLocked(hq, definition)
+            && CommanderEconomyService.GetRequiredTech(definition) is CommanderTech tech)
+        {
+            SetStatus($"Research {CommanderEconomyService.GetTechName(tech)} to buy a {definition.unitName}.");
             return false;
         }
 

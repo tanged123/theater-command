@@ -1329,6 +1329,8 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             dearLean = Mathf.Max(dearLean, CappedDearLean);
         }
 
+        spendable -= holdArmy ? 0f : TryRenewArmy(hq, state, spendable);
+
         int godMultiplier = IsChampionsMission && CommanderGodService.IsGod(hq) ? GodPurchaseMultiplier : 1;
         int purchases = godMultiplier * ScalePurchases(
             duel ? DuelPurchasesPerReview : PurchasesPerReview, GroundPurchasesPerDecade, wealthSteps);

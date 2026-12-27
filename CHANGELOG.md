@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.17.0
+
+- An AI commander whose ground army is full keeps improving it: once per review it sends home the weakest vehicle waiting at a depot and buys one worth at least twice as much against the enemy it has seen.
+- The Superweapon Programme also unlocks the ships that carry superweapons: the nuclear Destrier battleship and the K-99B Abyssal Lance. An AI commander has one of them at sea at a time. Equalizer 2.7.12 names them; without it nothing changes.
+
 ## Theater Command 0.16.0
 
 - New research: Superweapon Programme (STRATEGIC, after Enrichment Programme). It unlocks superplanes for launch from your airfields, for you and for AI commanders. The other side is warned when it is finished.
