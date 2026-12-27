@@ -141,6 +141,7 @@ internal sealed class CommanderMarkerView
         drawnColor.a *= strongest;
         image.color = drawnColor;
         ShowCount(together);
+        CommanderAceMark.Show(rectTransform, SymbolPixels, unit is Aircraft aircraft && CommanderAces.IsAce(aircraft));
         if (friendly && together == 1)
         {
             UpdateFireControlStatus();

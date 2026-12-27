@@ -420,8 +420,8 @@ internal static class CommanderTacticalMapPatches
                 CommanderRadarExposure.NoteMapIcon(aircraft, __instance);
                 if (__instance.iconImage != null)
                 {
-                    CommanderAceMapMark.Update(
-                        __instance, CommanderPlugin.Instance?.IsCommanderModeActive == true && CommanderAces.IsAce(aircraft));
+                    CommanderAceMark.Show(
+                        __instance.iconImage.transform, 1f, CommanderPlugin.Instance?.IsCommanderModeActive == true && CommanderAces.IsAce(aircraft));
                 }
             }
 
