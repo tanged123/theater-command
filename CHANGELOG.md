@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.35.3
+
+- A helicopter carrying a vehicle on its hook to a building site in the hills no longer puts it on top of the blueprint and lets it fall. Without level ground nearby it takes the flattest free spot.
+- An AI commander's new gunship that is already on its way back to its pad when it gets its first task breaks the landing off and flies out.
+
 ## Theater Command 0.35.1
 
 - Aces carry a small white spade at the corner of their mark instead of a gold ring, which looked like the ring round a jammed aircraft. It is the same on the map, over the world and in Forces.
