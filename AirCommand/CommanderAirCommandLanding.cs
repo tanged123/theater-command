@@ -108,8 +108,6 @@ internal sealed partial class CommanderAirCommandService
     /// at the far edge is still well inside the ring.</summary>
     private const float CaptureSpotRingShare = 0.85f;
     private const int CaptureSpotAttempts = 40;
-    private const float CaptureSpotMarginMeters = 6f;
-    private const float CaptureSpotMinClearMeters = 15f;
     private const float CaptureSpotSpacingMeters = 50f;
 
     /// <summary>
@@ -155,7 +153,6 @@ internal sealed partial class CommanderAirCommandService
 
     /// <summary>The pad each helicopter on a capture landing was given, so a re-issue replaces it.</summary>
     private static readonly Dictionary<Aircraft, GameObject> CaptureLandingPoints = new();
-    private static readonly Collider[] CaptureSpotHits = new Collider[32];
 
     /// <summary>The aeroplane whose taxi frame is running. <c>Airbase.TryGetNearestServicePoint</c>
     /// is not told who is asking, and both of its callers sit inside that one frame.</summary>
@@ -999,24 +996,18 @@ internal sealed partial class CommanderAirCommandService
 
     /// <summary>
     /// A random spot inside the capture ring with room to land: on land, off the runways and
-    /// taxiways, level, and with nothing standing on it. Wrecks and debris have no <c>Unit</c> and
-    /// are not map structures, so anything solid that is not terrain counts, which also turns down
-    /// a road or an apron; open ground is what a capture needs and there is plenty inside a ring.
+    /// taxiways, level, and with nothing standing on it (<see cref="CommanderLandingGround.Judge"/>).
     /// </summary>
     private static bool TryFindCaptureSpot(Aircraft aircraft, Airbase airbase, out GlobalPosition spot)
     {
         GlobalPosition center = airbase.center.GlobalPosition();
         float reach = Mathf.Max(airbase.SavedAirbase?.CaptureRange ?? 0f, 100f) * CaptureSpotRingShare;
-        float clearance = Mathf.Max(aircraft.maxRadius + CaptureSpotMarginMeters, CaptureSpotMinClearMeters);
         for (int i = 0; i < CaptureSpotAttempts; i++)
         {
             Vector2 offset = UnityEngine.Random.insideUnitCircle * reach;
-            spot = CommanderGameAccess.SnapToTerrain(new GlobalPosition(center.x + offset.x, center.y, center.z + offset.y));
-            if (!CommanderGameAccess.IsBelowSeaLevel(spot)
-                && !CommanderBuildPreview.IsOnAirfieldSurface(spot, clearance)
-                && !IsNearOtherCapturePad(spot)
-                && CommanderSupplyHeliService.IsFootprintLevel(spot, Mathf.Max(aircraft.maxRadius, 4f))
-                && !IsCaptureSpotObstructed(spot, clearance))
+            spot = new GlobalPosition(center.x + offset.x, center.y, center.z + offset.y);
+            if (!IsNearOtherCapturePad(spot)
+                && CommanderLandingGround.Judge(aircraft, ref spot) == CommanderLandingGround.Problem.None)
             {
                 return true;
             }
@@ -1032,27 +1023,6 @@ internal sealed partial class CommanderAirCommandService
         foreach (GameObject pad in CaptureLandingPoints.Values)
         {
             if (pad != null && CommanderGameAccess.HorizontalDistance(pad.transform.position, local) < CaptureSpotSpacingMeters)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>The probe sits a metre off the ground, so level terrain does not count.</summary>
-    private static bool IsCaptureSpotObstructed(GlobalPosition spot, float clearance)
-    {
-        int hits = Physics.OverlapSphereNonAlloc(
-            spot.ToLocalPosition() + (Vector3.up * (clearance + 1f)),
-            clearance,
-            CaptureSpotHits,
-            ~PhysicsLayers.ExclusionZonesMask,
-            QueryTriggerInteraction.Ignore);
-        for (int i = 0; i < hits; i++)
-        {
-            Collider hit = CaptureSpotHits[i];
-            if (hit != null && (GameAssets.i == null || hit.sharedMaterial != GameAssets.i.terrainMaterial))
             {
                 return true;
             }

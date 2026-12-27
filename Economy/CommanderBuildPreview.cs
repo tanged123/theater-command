@@ -378,6 +378,25 @@ internal sealed class CommanderBuildPreview
         return false;
     }
 
+    /// <summary>True when a blueprint, which has no collider yet, stands within <paramref name="clearance"/>.</summary>
+    internal static bool IsOnBlueprint(GlobalPosition target, float clearance)
+    {
+        IReadOnlyList<CommanderEconomyService.ConstructionSite>? blueprints = CommanderEconomyService.Blueprints;
+        for (int i = 0; blueprints != null && i < blueprints.Count; i++)
+        {
+            // The ring its builders park on lies outside its walls.
+            float apart = clearance + blueprints[i].RingRadius;
+            float dx = blueprints[i].Site.x - target.x;
+            float dz = blueprints[i].Site.z - target.z;
+            if ((dx * dx) + (dz * dz) < apart * apart)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// True for a piece of the map itself that a building must not be put inside: an airport's own
     /// hangars and terminal, and the concrete it stands on. They carry no <see cref="Unit"/> and
