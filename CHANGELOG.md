@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.34.4
+
+- A ground vehicle that ends up more than 60 m in the air without a parachute, a hook or a transport is put back on the ground, near the place where it last stood. The log names it.
+
 ## Theater Command 0.34.2
 
 - The map draws a gold line from the vehicle depot or naval dock picked in Buy to its rally point.
