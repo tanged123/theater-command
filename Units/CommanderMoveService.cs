@@ -435,7 +435,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
             return;
         }
 
-        bool append = CommanderShortcutInput.IsPressed(CommanderSettings.QueueWaypoint);
+        bool append = CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier);
 
         // Only repair vehicles selected and the click on a blueprint: that is a build order.
         if (CommanderGameAccess.TryRaycastWorldPosition(screenPosition, out GlobalPosition buildPoint)

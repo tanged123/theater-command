@@ -60,7 +60,7 @@ internal sealed class CommanderBoxSelectService : ICommanderDeactivate
         currentScreenPosition = Input.mousePosition;
 
         if (CommanderShortcutInput.IsDown(CommanderSettings.PrimaryAction)
-            && (!overMap || CommanderShortcutInput.IsPressed(CommanderSettings.MapBoxSelect)))
+            && (!overMap || CommanderShortcutInput.IsPressed(CommanderSettings.GroupModifier)))
         {
             // On the map a plain drag belongs to map panning, so a box there needs the
             // modifier. In the 3D view nothing else uses a left drag, so it stays free.
@@ -99,7 +99,7 @@ internal sealed class CommanderBoxSelectService : ICommanderDeactivate
         }
 
         PreferFriendlyUnits(hits);
-        selectionService.SelectUnits(hits, CommanderShortcutInput.IsPressed(CommanderSettings.AddToSelection));
+        selectionService.SelectUnits(hits, CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier));
         return true;
     }
 

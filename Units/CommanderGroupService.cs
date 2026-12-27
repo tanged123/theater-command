@@ -158,13 +158,13 @@ internal sealed class CommanderGroupService : ICommanderTickActive, ICommanderRe
                 continue;
             }
 
-            if (CommanderShortcutInput.IsPressed(CommanderSettings.AssignGroupModifier))
+            if (CommanderShortcutInput.IsPressed(CommanderSettings.GroupModifier))
             {
                 AssignSelection(id);
             }
             else
             {
-                SelectGroup(id, CommanderShortcutInput.IsPressed(CommanderSettings.AddToSelection));
+                SelectGroup(id, CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier));
             }
 
             return;

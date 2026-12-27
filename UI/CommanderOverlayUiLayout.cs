@@ -43,19 +43,19 @@ internal sealed partial class CommanderOverlayUi
         if (economyService.AwaitingPlacement)
         {
             yield return ("LMB", "PLACE");
-            yield return (CommanderSettings.RotateBuilding.MainKey.ToString(), "TURN");
-            yield return ("SHIFT", "PLACE SEVERAL");
+            yield return (CommanderKeys.Name(CommanderSettings.RotateBuilding.MainKey), "TURN");
+            yield return (CommanderKeys.Name(CommanderSettings.AddModifier.MainKey), "PLACE SEVERAL");
             yield return ("RMB", "CANCEL");
             yield break;
         }
 
-        yield return (CommanderSettings.OpenBuild.MainKey.ToString(), "BUILD");
-        yield return (CommanderSettings.OpenGroundUnits.MainKey.ToString(), "BUY");
+        yield return (CommanderKeys.Name(CommanderSettings.OpenBuild.MainKey), "BUILD");
+        yield return (CommanderKeys.Name(CommanderSettings.OpenGroundUnits.MainKey), "BUY");
         yield return ("RMB", "MOVE OR ATTACK");
         yield return ("HOLD RMB", "MORE ORDERS");
-        yield return (CommanderSettings.StopOrder.MainKey.ToString(), "STOP");
-        yield return (CommanderSettings.CameraCenterFollow.MainKey.ToString(), "FOLLOW");
-        yield return (CommanderSettings.ToggleUi.MainKey.ToString(), "HIDE PANELS");
+        yield return (CommanderKeys.Name(CommanderSettings.StopOrder.MainKey), "STOP");
+        yield return (CommanderKeys.Name(CommanderSettings.CameraCenterFollow.MainKey), "FOLLOW");
+        yield return (CommanderKeys.Name(CommanderSettings.ToggleUi.MainKey), "HIDE PANELS");
     }
 
     private void RegisterSidePanels()

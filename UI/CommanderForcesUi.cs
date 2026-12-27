@@ -190,7 +190,7 @@ internal sealed partial class CommanderForcesUi
         {
             y += CommanderUiTheme.DrawHelpOverlay(
                 new Rect(Inset, y, windowRect.width - (Inset * 2f), 84f),
-                "Click a line to select those units, click it twice to go there. The mark before a name shows each unit on its own. With aircraft selected, their task is at the bottom. Hold the add-selection key to add to what is selected.") + 10f;
+                "Click a line to select those units, click it twice to go there. The mark before a name shows each unit on its own. With aircraft selected, their task is at the bottom. Hold the add key to add to what is selected.") + 10f;
         }
 
         Rect tabs = new(Inset, y, windowRect.width - (Inset * 2f), 32f);
@@ -246,7 +246,7 @@ internal sealed partial class CommanderForcesUi
             }
         }
 
-        selectionService.SelectUnits(scratch, CommanderShortcutInput.IsPressed(CommanderSettings.AddToSelection));
+        selectionService.SelectUnits(scratch, CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier));
         bool again = ReferenceEquals(line, lastClicked) && Time.unscaledTime - lastClickedAt <= DoubleClickSeconds;
         lastClicked = again ? null : line;
         lastClickedAt = Time.unscaledTime;
@@ -315,7 +315,7 @@ internal sealed partial class CommanderForcesUi
     private void DrawGroups(Rect rect)
     {
         string keys = CommanderSettings.GroupHotkeys
-            ? $"{CommanderShortcutReference.KeyName(CommanderSettings.AssignGroupModifier.MainKey)} and a number makes a group of what is selected. The number alone selects it again."
+            ? $"{CommanderKeys.Name(CommanderSettings.GroupModifier.MainKey)} and a number makes a group of what is selected. The number alone selects it again."
             : "SET makes a group of what is selected.";
         GUI.Label(new Rect(rect.x, rect.y, rect.width, 26f), keys, CommanderUiTheme.MutedLabel);
         Rect view = new(rect.x, rect.y + 34f, rect.width, rect.height - 34f);

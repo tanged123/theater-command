@@ -227,7 +227,7 @@ internal static class CommanderTacticalMapPatches
                 // Not the base game's ClickIcon: with nobody in a cockpit that one also teleports the
                 // camera onto the unit and calls SetFollowingUnit, which is the "click a unit on the
                 // map and the 3D view flies to it" report. The mod's own selection is all a click means.
-                bool additive = CommanderShortcutInput.IsPressed(CommanderSettings.AddToSelection);
+                bool additive = CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier);
                 if (additive && selection.IsSelected(unitIcon.unit))
                 {
                     CommanderSelectionService.DeselectUnit(unitIcon.unit);

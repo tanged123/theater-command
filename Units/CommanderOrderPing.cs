@@ -18,6 +18,7 @@ internal static class CommanderOrderPing
 
     internal static void Show(GlobalPosition position, bool attack, bool rescue = false)
     {
+        CommanderSounds.Order();
         if (!CommanderSettings.OrderFeedback)
         {
             return;

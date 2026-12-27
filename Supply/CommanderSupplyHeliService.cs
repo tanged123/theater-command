@@ -1147,7 +1147,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
         PendingTargetSelection selection = pendingTargetSelection;
         selection.Targets.Add(target);
 
-        bool repeatSelection = CommanderShortcutInput.IsPressed(CommanderSettings.RepeatDeployment);
+        bool repeatSelection = CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier);
         if (!repeatSelection)
         {
             pendingTargetSelection = null;

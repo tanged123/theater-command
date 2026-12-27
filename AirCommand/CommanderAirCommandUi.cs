@@ -35,7 +35,6 @@ internal sealed partial class CommanderAirCommandUi
     private bool positionInitialized;
 
     private bool helpVisible;
-    private bool openedMap;
 
     internal CommanderAirCommandUi(CommanderAirCommandService service)
     {
@@ -92,15 +91,6 @@ internal sealed partial class CommanderAirCommandUi
         EndRename();
         service.SetUiVisible(false);
         service.SetHangarFilter(null);
-
-        // Only put the map away if this window is what put it up, and only when the player was not
-        // running the tactical map anyway.
-        if (openedMap && !CommanderSettings.ShowTacticalMap)
-        {
-            CommanderTacticalMapService.Instance?.Close();
-        }
-
-        openedMap = false;
     }
 
     internal bool HandleMapKey()
@@ -141,7 +131,7 @@ internal sealed partial class CommanderAirCommandUi
     {
         if (Visible && CommanderTacticalMapService.Instance?.IsOpen != true)
         {
-            openedMap |= CommanderTacticalMapService.Instance?.Open() == true;
+            _ = CommanderTacticalMapService.Instance?.Open();
         }
 
         Vector2 size = CommanderWindowScale.Size(WindowId, CommanderPanelLayout.SideSize(CommanderBuyTabs.PanelWidth), MinSize);
@@ -189,7 +179,7 @@ internal sealed partial class CommanderAirCommandUi
         }
 
         // The mod's own map, not the game's fullscreen map, so picking an area stays inside the RTS layer.
-        openedMap = CommanderTacticalMapService.Instance?.OpenForPlacement() == true;
+        _ = CommanderTacticalMapService.Instance?.OpenForPlacement();
     }
 
     private void DrawWindow(int windowId)

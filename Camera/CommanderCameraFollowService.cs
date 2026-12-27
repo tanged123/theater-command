@@ -697,7 +697,7 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
                 continue;
             }
 
-            if (CommanderShortcutInput.IsPressed(CommanderSettings.AssignGroupModifier))
+            if (CommanderShortcutInput.IsPressed(CommanderSettings.GroupModifier))
             {
                 bookmarks[slot] = new CameraBookmark(
                     cameraManager.transform.position,

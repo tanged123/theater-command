@@ -275,7 +275,7 @@ internal sealed partial class CommanderForcesUi
             }
         }
 
-        selectionService.SelectUnits(scratch, CommanderShortcutInput.IsPressed(CommanderSettings.AddToSelection));
+        selectionService.SelectUnits(scratch, CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier));
     }
 
     private void DrawFilters(Rect rect)

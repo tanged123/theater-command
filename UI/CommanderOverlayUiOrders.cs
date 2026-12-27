@@ -173,10 +173,10 @@ internal sealed partial class CommanderOverlayUi
             TypeCard card = typeCards[i];
             if (CommanderUiTheme.Press(
                 rect,
-                new GUIContent(string.Empty, $"{card.Name}. Click to select only these; with {CommanderSettings.AddToSelection.MainKey} held, to leave them out."),
+                new GUIContent(string.Empty, $"{card.Name}. Click to select only these; with {CommanderKeys.Name(CommanderSettings.AddModifier.MainKey)} held, to leave them out."),
                 CommanderUiTheme.Button))
             {
-                if (CommanderShortcutInput.IsPressed(CommanderSettings.AddToSelection))
+                if (CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier))
                 {
                     selectionService.RemoveType(card.Name);
                 }

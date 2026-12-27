@@ -392,7 +392,7 @@ internal static class CommanderCameraPatches
                 direction.Normalize();
             }
 
-            bool boost = CommanderShortcutInput.IsPressed(CommanderSettings.CameraBoost);
+            bool boost = CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier);
             float speed = CommanderSettings.CameraPanSpeed * speedScale * (boost ? BoostMultiplier : 1f);
             Vector3 targetVelocity = direction * cam.desiredTransSpeed * speed;
             float blend = CommanderCameraTuning.SmoothBlend(CommanderSettings.CameraSmoothing, Time.unscaledDeltaTime);
@@ -550,7 +550,7 @@ internal static class CommanderCameraPatches
                 direction.Normalize();
             }
 
-            bool boost = CommanderShortcutInput.IsPressed(CommanderSettings.CameraBoost);
+            bool boost = CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier);
             customVelocity = direction * (boost ? PovBoostedMovementSpeed : PovMovementSpeed);
             cam.transform.position += customVelocity * Time.unscaledDeltaTime;
             state.ReportedVelocity = Vector3.zero;

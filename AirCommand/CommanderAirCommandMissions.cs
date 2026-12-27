@@ -602,7 +602,7 @@ internal sealed partial class CommanderAirCommandService
         if (selection != null
             && relocationAircraft == null
             && !adopting
-            && CommanderShortcutInput.IsPressed(CommanderSettings.RepeatDeployment))
+            && CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier))
         {
             SpawnMission(selection.Option, GetCurrentDeparture(selection), target);
             return;

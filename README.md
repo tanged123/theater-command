@@ -15,14 +15,18 @@ It is based on Ground Control (RTS) by simonsimme and contributors: https://gith
 - New default keys, listed below.
 - Its own plugin identifier and settings file. It does not load beside Ground Control or legally-distinct-control.
 
-## Keys that changed
+## Keys
 
-| Action | Key | In the port |
-| --- | --- | --- |
-| Enter or leave the command view | F5 | F8 |
-| Game speed 1x, 2x, 4x (host only) | Numpad 1, 2, 4 | F5, F6, F7 |
+| Action | Key |
+| --- | --- |
+| Command view on and off | F5 |
+| Build, Research, Buy, Forces | B, R, G, O |
+| Orders | Right mouse button, held for the other orders |
+| Add: to the selection, to a route, another of the same | Shift |
+| Whole group: store it with 1-9, take all of a type, box units on the map | Ctrl |
+| Game speed 1x, 2x, 4x (host only) | Numpad 1, 2, 4 |
 
-Every key can be changed under Settings > Shortcuts.
+Settings > Keys lists every key and changes it.
 
 ## Install
 
