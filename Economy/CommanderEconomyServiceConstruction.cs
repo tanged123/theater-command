@@ -1521,11 +1521,11 @@ internal sealed partial class CommanderEconomyService
             case CommanderBuildKind.NavalDock:
                 built = SpawnNavalDock(hq, site.Site, facing: site.Rotation);
                 int dockLevel = built == null ? 1 : GetNavalDockLevel(built);
-                StatusText = $"Naval dock built at level {dockLevel}: {CommanderNavalPurchaseService.GetLevelUnlockLabel(dockLevel)}.";
+                StatusText = $"Naval dock built at level {dockLevel}: +{CommanderSupply.NavalDockGives * dockLevel} sea supply.";
                 break;
             case CommanderBuildKind.ResearchLab:
                 built = SpawnResearchLab(hq, site.Site, site.Rotation);
-                StatusText = $"Research lab built. {CountResearchLabs(hq)} lab(s) now research at {CountResearchLabs(hq)}x speed.";
+                StatusText = $"Research lab built. You have {CountResearchLabs(hq)}; the tech tree goes at x{GetProgrammeSpeed(hq):0.##}.";
                 break;
             case CommanderBuildKind.SupplyDepot:
                 built = SpawnSupplyDepot(hq, site.Site, site.Rotation);

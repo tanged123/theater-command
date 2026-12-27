@@ -788,9 +788,9 @@ internal sealed partial class CommanderAirCommandService
         }
 
         if (CommanderEconomyService.IsResearchLocked(hq, option.Definition)
-            && CommanderEconomyService.GetRequiredTech(option.Definition) is CommanderTech tech)
+            && CommanderEconomyService.GetRequiredProgramme(option.Definition) is CommanderProgramme programme)
         {
-            RefuseLaunch($"Research {CommanderEconomyService.GetTechName(tech)} to fly the {GetAircraftLabel(option.Definition)}.");
+            RefuseLaunch($"Research {CommanderProgrammes.Of(programme).Name} to fly the {GetAircraftLabel(option.Definition)}.");
             return false;
         }
 

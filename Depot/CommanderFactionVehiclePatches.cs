@@ -153,14 +153,8 @@ internal static class CommanderFactionVehiclePatches
             return false;
         }
 
-        // The queue checks the tier, but the game deploys reserve units through here on its own.
-        // The AI buys by its best depot, so a low depot refusing here lets DeployVehicles offer the
-        // unit to the next depot in turn, until the one at the right tier takes it.
-        if (CommanderEconomyService.Instance != null
-            && !CommanderDraftService.IsDraftMission
-            && (CommanderEconomyService.GetDepotLevel(CommanderGameAccess.GetDepotOwner(__instance))
-                    < CommanderEconomyService.GetRequiredDepotLevel(vehicleDefinition)
-                || CommanderEconomyService.IsResearchLocked(__instance!.HQ, vehicleDefinition)))
+        // The queue checks the research, but the game deploys reserve units through here on its own.
+        if (CommanderEconomyService.Instance != null && CommanderEconomyService.IsResearchLocked(__instance!.HQ, vehicleDefinition))
         {
             __result = false;
             return false;

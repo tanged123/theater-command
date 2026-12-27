@@ -37,6 +37,7 @@ internal sealed partial class CommanderEconomyService
                 && Encyclopedia.Lookup.TryGetValue(definition.jsonKey, out UnitDefinition listed)
                 && ReferenceEquals(listed, definition)
                 && !CommanderUnitBanService.IsBanned(definition)
+                && !IsResearchLocked(hq, definition)
                 && !CommanderGameAccess.IsTrailerVehicleDefinition(definition)
                 && CommanderFactionVehicleService.CanPurchase(definition, hq))
             {
@@ -61,6 +62,7 @@ internal sealed partial class CommanderEconomyService
                 && Encyclopedia.Lookup.TryGetValue(definition.jsonKey, out UnitDefinition listed)
                 && ReferenceEquals(listed, definition)
                 && !CommanderUnitBanService.IsBanned(definition)
+                && !IsResearchLocked(hq, definition)
                 && !CommanderPackRules.IsBoat(definition)
                 && !into.Contains(definition))
             {

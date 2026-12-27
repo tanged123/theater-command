@@ -240,36 +240,33 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
     /// </summary>
     internal void NotifyResearch(CommanderTech item, bool own)
     {
-        string tech = CommanderEconomyService.GetTechName(item);
-        AddLog(own ? LogKind.Gain : LogKind.Setback, own ? $"Research done: {tech}" : $"The enemy has researched {tech}", null);
-        (string title, string detail) = item switch
-        {
-            CommanderTech.SuperweaponProgramme => ("The enemy can build superweapons", "Expect superplanes and superweapon ships"),
-            CommanderTech.OrbitalProgramme => ("The enemy can launch rockets", "Expect satellites, and strikes from orbit"),
-            _ => (string.Empty, string.Empty),
-        };
-        if (title.Length > 0 && !own)
-        {
-            Post(new CommanderAlertBook.Entry($"enemy {item}", CommanderAlertBook.Rank.Major, CommanderAlertBook.Tone.Bad, title, detail)
-            {
-                Life = SuperweaponSeconds,
-                Opens = CommanderAlertBook.Opens.Research,
-            });
-            return;
-        }
+        NotifyResearch(CommanderEconomyService.GetTechName(item), own, own ? "Research done" : "The enemy has researched");
+    }
 
-        Book.Fold(
-            new CommanderAlertBook.Entry(
-                own ? "research" : "enemy research",
-                CommanderAlertBook.Rank.Normal,
-                own ? CommanderAlertBook.Tone.Good : CommanderAlertBook.Tone.Bad,
-                own ? "Research done" : "New enemy weapons",
-                string.Empty)
-            {
-                Opens = CommanderAlertBook.Opens.Research,
-            },
-            tech,
-            Time.unscaledTime);
+    /// <summary>A programme of the tech tree finished: new units for one side.</summary>
+    internal void NotifyProgramme(CommanderProgramme programme, bool own)
+    {
+        NotifyResearch(CommanderProgrammes.Of(programme).Name, own, own ? "New units" : "The enemy has new units");
+    }
+
+    /// <summary>The enemy has begun a programme of the top tier.</summary>
+    internal void NotifyProgrammeBegun(string threat, string readyIn)
+    {
+        AddLog(LogKind.Setback, $"The enemy works on {threat}", null);
+        Post(new CommanderAlertBook.Entry($"enemy {threat}", CommanderAlertBook.Rank.Major, CommanderAlertBook.Tone.Bad, $"The enemy works on {threat}", $"Ready in {readyIn} with the labs it has now")
+        {
+            Life = SuperweaponSeconds,
+            Opens = CommanderAlertBook.Opens.Research,
+        });
+    }
+
+    /// <summary>Nothing of the tech tree is being worked on, though it would cost nothing.</summary>
+    internal void NotifyIdleResearch()
+    {
+        Post(new CommanderAlertBook.Entry("idle research", CommanderAlertBook.Rank.Normal, CommanderAlertBook.Tone.Ask, "Pick a programme to research", string.Empty)
+        {
+            Opens = CommanderAlertBook.Opens.Research,
+        });
     }
 
     /// <summary>
@@ -462,6 +459,23 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
     {
         Airbase? home = NearestBase(building.GlobalPosition(), BaseMeters);
         return home != null ? CommanderCaptureService.GetAirbaseLabel(home) : CommanderGameAccess.GetUnitLabel(building);
+    }
+
+    private void NotifyResearch(string name, bool own, string heading)
+    {
+        AddLog(own ? LogKind.Gain : LogKind.Setback, own ? $"Research done: {name}" : $"The enemy has researched {name}", null);
+        Book.Fold(
+            new CommanderAlertBook.Entry(
+                heading,
+                CommanderAlertBook.Rank.Normal,
+                own ? CommanderAlertBook.Tone.Good : CommanderAlertBook.Tone.Bad,
+                heading,
+                string.Empty)
+            {
+                Opens = CommanderAlertBook.Opens.Research,
+            },
+            name,
+            Time.unscaledTime);
     }
 
     private void RebindHq(FactionHQ? hq)

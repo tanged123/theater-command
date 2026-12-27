@@ -157,8 +157,7 @@ internal sealed class CommanderNavalPurchaseUi
             return "banned here";
         }
 
-        int dockLevel = CommanderNavalPurchaseService.DockLevel;
-        if (dockLevel <= 0)
+        if (CommanderNavalPurchaseService.DockLevel <= 0)
         {
             return "needs a dock";
         }
@@ -166,11 +165,6 @@ internal sealed class CommanderNavalPurchaseUi
         if (CommanderEconomyService.IsResearchLocked(hq, ship))
         {
             return CommanderResearchNeed.Reason(hq, ship);
-        }
-
-        if (!CommanderNavalPurchaseService.IsUnlocked(ship, dockLevel))
-        {
-            return $"needs dock level {CommanderNavalPurchaseService.GetRequiredDockLevel(ship)}";
         }
 
         if (CommanderShopDetail.NoRoom(hq, ship) is string full)

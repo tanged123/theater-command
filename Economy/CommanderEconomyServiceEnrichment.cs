@@ -103,9 +103,9 @@ internal sealed partial class CommanderEconomyService
     {
         plant = null;
         anchor = default;
-        if (!EnrichmentUnlocked(hq))
+        if (IsProgrammeLocked(hq, CommanderProgramme.TacticalNuclear))
         {
-            return NoteEnrichmentGate(hq, "Tactical Clearance not researched");
+            return NoteEnrichmentGate(hq, "Tactical Nuclear not researched");
         }
 
         // Or a balance that covers the plant several times over: a rich start need not wait for income.

@@ -227,10 +227,10 @@ internal sealed class CommanderConvoyUi
 
             float third = (row.width - 16f - 8f) / 3f;
             float buttonY = row.y + 46f;
-            bool locked = CommanderConvoyService.IsLocked(spawnService, preset, catalog, out int level);
+            bool locked = CommanderConvoyService.IsLocked(spawnService, preset, catalog, out string needs);
             GUI.enabled = spawnService.SelectedDepot != null && preset.Slots.Count > 0 && !locked;
             GUIContent spawn = locked
-                ? new GUIContent($"LEVEL {level}", $"Needs a level {level} depot.")
+                ? new GUIContent("LOCKED", $"Needs research: {needs}.")
                 : new GUIContent("SPAWN", "Buys and queues this group at the selected depot.");
             if (CommanderUiTheme.FitWordButton(new Rect(row.x + 8f, buttonY, third, 26f), spawn, CommanderUiTheme.PrimaryButton))
             {
@@ -284,10 +284,10 @@ internal sealed class CommanderConvoyUi
             Save();
         }
 
-        bool locked = CommanderConvoyService.IsLocked(spawnService, editing, catalog, out int level);
+        bool locked = CommanderConvoyService.IsLocked(spawnService, editing, catalog, out string needs);
         GUI.enabled = spawnService.SelectedDepot != null && editing.Slots.Count > 0 && !locked;
         GUIContent spawn = locked
-            ? new GUIContent($"NEEDS LEVEL {level} DEPOT", "This depot is too low a level for some of these vehicles.")
+            ? new GUIContent("NEEDS RESEARCH", $"Some of these vehicles need research: {needs}.")
             : new GUIContent("SPAWN THIS", "Buys and queues the group on the board at the selected depot, saved or not.");
         if (CommanderUiTheme.Press(new Rect(x + half + 6f, y, half, 28f), spawn, CommanderUiTheme.Button))
         {

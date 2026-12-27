@@ -264,7 +264,7 @@ internal static class CommanderStarFront
         try
         {
             Find(mod);
-            CommanderPlugin.Log.LogInfo("Star Front found: the Orbital Programme unlocks a launch site.");
+            CommanderPlugin.Log.LogInfo("Star Front found: the tech tree has a launch site.");
         }
         catch (Exception exception)
         {

@@ -10,8 +10,8 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// The player's own economy: a price per unit or building, a depot tier per ground vehicle and an
-/// income multiplier, saved as a named profile in <c>BepInEx/config/GroundControlRts/Economy</c>.
+/// The player's own economy: a price per unit or building, and an income
+/// multiplier, saved as a named profile in <c>BepInEx/config/GroundControlRts/Economy</c>.
 /// A profile only lists what the player changed, never a copy of the defaults, so a later balance
 /// pass in the mod still reaches every unit the player left alone.
 /// <para>
@@ -113,11 +113,6 @@ internal static class CommanderPriceProfile
         return Active.Prices.TryGetValue(name, out price);
     }
 
-    internal static bool TryGetTier(string name, out int tier)
-    {
-        return Active.Tiers.TryGetValue(name, out tier);
-    }
-
     internal static bool TryGetBuildingPrice(string name, out float price)
     {
         return Active.Buildings.TryGetValue(name, out price);
@@ -125,18 +120,13 @@ internal static class CommanderPriceProfile
 
     internal static int ChangeCount(Table table)
     {
-        return table.Prices.Count + table.Tiers.Count + table.Buildings.Count + (Mathf.Approximately(table.Income, 1f) ? 0 : 1);
+        return table.Prices.Count + table.Buildings.Count + (Mathf.Approximately(table.Income, 1f) ? 0 : 1);
     }
 
     /// <summary>A price equal to the default clears the override, so the file never holds a copy of a default.</summary>
     internal static void SetUnitPrice(string name, float price, float defaultPrice)
     {
         Edit(Own.Prices, name, Mathf.Clamp(price, MinPrice, MaxPrice), Mathf.Approximately(price, defaultPrice));
-    }
-
-    internal static void SetTier(string name, int tier, int defaultTier)
-    {
-        Edit(Own.Tiers, name, Mathf.Clamp(tier, 1, CommanderEconomyService.DepotMaxLevel), tier == defaultTier);
     }
 
     internal static void SetBuildingPrice(string name, float price, float defaultPrice)
@@ -159,7 +149,7 @@ internal static class CommanderPriceProfile
 
     internal static void ResetUnit(string name)
     {
-        if (Own.Prices.Remove(name) | Own.Tiers.Remove(name) | Own.Buildings.Remove(name))
+        if (Own.Prices.Remove(name) | Own.Buildings.Remove(name))
         {
             Changed();
         }
@@ -298,7 +288,6 @@ internal static class CommanderPriceProfile
     {
         Table table = new() { Income = 1.25f };
         table.Prices["VT-7 Vagrant"] = 55.5f;
-        table.Tiers["Spearhead MBT"] = 1;
         table.Buildings["Helipad"] = 80f;
         Table fromFile = new();
         Parse(Serialize(table), fromFile);
@@ -473,11 +462,6 @@ internal static class CommanderPriceProfile
         text.AppendLine("# Edit it in game under COMMANDER SETTINGS > PRICES, or here by hand.");
         text.Append("income = ").AppendLine(Number(table.Income));
         AppendSection(text, "unit", table.Prices);
-        foreach (KeyValuePair<string, int> tier in Sorted(table.Tiers))
-        {
-            text.Append("tier ").Append(tier.Key).Append(" = ").AppendLine(tier.Value.ToString(CultureInfo.InvariantCulture));
-        }
-
         AppendSection(text, "building", table.Buildings);
         return text.ToString();
     }
@@ -497,7 +481,7 @@ internal static class CommanderPriceProfile
         return list;
     }
 
-    /// <summary>Lines are "keyword name = value"; anything else, comments included, is skipped.</summary>
+    /// <summary>Lines are "keyword name = value"; anything else is skipped: comments, and the depot tiers of older files.</summary>
     private static void Parse(string text, Table into)
     {
         string[] lines = text.Split('\n');
@@ -528,9 +512,6 @@ internal static class CommanderPriceProfile
                 case "unit" when name.Length > 0:
                     into.Prices[name] = Mathf.Clamp(number, MinPrice, MaxPrice);
                     break;
-                case "tier" when name.Length > 0:
-                    into.Tiers[name] = Mathf.Clamp(Mathf.RoundToInt(number), 1, CommanderEconomyService.DepotMaxLevel);
-                    break;
                 case "building" when name.Length > 0:
                     into.Buildings[name] = Mathf.Clamp(number, MinPrice, MaxPrice);
                     break;
@@ -551,7 +532,7 @@ internal static class CommanderPriceProfile
 
     private static int PackSize(Table table)
     {
-        return 3 + ((table.Prices.Count + table.Tiers.Count + table.Buildings.Count) * 3);
+        return 3 + ((table.Prices.Count + table.Buildings.Count) * 3);
     }
 
     /// <summary>revision, profile name, income, then (kind, name, value) triples.</summary>
@@ -565,13 +546,6 @@ internal static class CommanderPriceProfile
         foreach (KeyValuePair<string, float> entry in table.Prices)
         {
             args[at++] = "u";
-            args[at++] = entry.Key;
-            args[at++] = CommanderNetwork.Num(entry.Value);
-        }
-
-        foreach (KeyValuePair<string, int> entry in table.Tiers)
-        {
-            args[at++] = "t";
             args[at++] = entry.Key;
             args[at++] = CommanderNetwork.Num(entry.Value);
         }
@@ -598,9 +572,6 @@ internal static class CommanderPriceProfile
             {
                 case "u":
                     into.Prices[name] = Mathf.Clamp(CommanderNetwork.Float(args, i + 2), MinPrice, MaxPrice);
-                    break;
-                case "t":
-                    into.Tiers[name] = Mathf.Clamp(CommanderNetwork.Int(args, i + 2), 1, CommanderEconomyService.DepotMaxLevel);
                     break;
                 case "b":
                     into.Buildings[name] = Mathf.Clamp(CommanderNetwork.Float(args, i + 2), MinPrice, MaxPrice);
@@ -637,7 +608,6 @@ internal static class CommanderPriceProfile
     {
         return Mathf.Approximately(a.Income, b.Income)
             && SameEntries(a.Prices, b.Prices)
-            && SameEntries(a.Tiers, b.Tiers)
             && SameEntries(a.Buildings, b.Buildings);
     }
 
@@ -664,8 +634,6 @@ internal static class CommanderPriceProfile
     {
         internal Dictionary<string, float> Prices { get; } = new(StringComparer.Ordinal);
 
-        internal Dictionary<string, int> Tiers { get; } = new(StringComparer.Ordinal);
-
         internal Dictionary<string, float> Buildings { get; } = new(StringComparer.Ordinal);
 
         internal float Income { get; set; } = 1f;
@@ -673,7 +641,6 @@ internal static class CommanderPriceProfile
         internal void Clear()
         {
             Prices.Clear();
-            Tiers.Clear();
             Buildings.Clear();
             Income = 1f;
         }

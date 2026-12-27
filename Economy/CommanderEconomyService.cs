@@ -575,7 +575,7 @@ internal sealed partial class CommanderEconomyService
         return TryGetNavalDock(hq, near, out _, out int level) ? level : 0;
     }
 
-    /// <summary>The dock level that decides which ships may be bought.</summary>
+    /// <summary>The level of the dock that ships are bought from, or 0 without one.</summary>
     internal static int GetShipDockLevel(FactionHQ? hq, GlobalPosition? near = null)
     {
         return GetNavalDockLevel(hq, near);
@@ -754,6 +754,7 @@ internal sealed partial class CommanderEconomyService
 
         CheckIncomeLadder();
         CheckTechTree();
+        CheckProgrammes();
         CheckEnemyIncomeChoice();
 
         if (GetFactoryOutput(null) != 1)
@@ -781,16 +782,6 @@ internal sealed partial class CommanderEconomyService
             CommanderPlugin.Log.LogError(
                 "Economy self-check FAILED: the factory price does not rise with its product's value. "
                     + "Check Economy/FactoryProductReferenceValue.");
-        }
-
-        // The dock ladder is the naval gate: every ship class has to be reachable at some level,
-        // and level 0 has to buy nothing, or the dock is either pointless or a hard wall.
-        if (CommanderNavalPurchaseService.CountShipTypesAtLevel(0) != 0
-            || CommanderNavalPurchaseService.CountShipTypesAtLevel(MaxLevel)
-                != System.Enum.GetValues(typeof(ShipType)).Length)
-        {
-            CommanderPlugin.Log.LogError(
-                "Economy self-check FAILED: the naval dock ladder does not run from nothing to every ship.");
         }
 
         // The mine ring has to hold the duel's biggest roll at its own spacing, or the spread
@@ -1118,7 +1109,7 @@ internal sealed partial class CommanderEconomyService
         hq.AddFunds(-cost);
         dockLevels[dock] = level + 1;
         StatusText = $"Naval dock at level {level + 1}: "
-            + $"{CommanderNavalPurchaseService.GetLevelUnlockLabel(level + 1)}.";
+            + $"{CommanderSupply.NavalDockGives} more sea supply.";
     }
 
     /// <summary>
@@ -1494,15 +1485,15 @@ internal sealed partial class CommanderEconomyService
             return false;
         }
 
-        if (IsEnrichmentPlant(placed) && !EnrichmentUnlocked(hq))
+        if (GetRequiredProgramme(placed) is CommanderProgramme programme && IsProgrammeLocked(hq, programme))
         {
-            StatusText = $"Research {GetTechName(CommanderTech.TacticalClearance)} before building an enrichment plant.";
+            StatusText = $"Research {CommanderProgrammes.Of(programme).Name} before building a {label}.";
             return false;
         }
 
-        if (GetRequiredTech(placed) is CommanderTech tech && IsTechLocked(hq, tech))
+        if (kind == CommanderBuildKind.Factory && production != null && GetRequiredProgramme(production) is CommanderProgramme needed && IsProgrammeLocked(hq, needed))
         {
-            StatusText = $"Research {GetTechName(tech)} before building a {label}.";
+            StatusText = $"Research {CommanderProgrammes.Of(needed).Name} before building a factory for the {CommanderGameAccess.GetVehicleLabel(production)}.";
             return false;
         }
 

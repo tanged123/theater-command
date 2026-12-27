@@ -173,7 +173,7 @@ internal sealed partial class CommanderEnemyCommanderService
             return false;
         }
 
-        // Not in the catalogue is not on this faction's roster, banned, or above its depot level:
+        // Not in the catalogue is not on this faction's roster, banned, or not researched:
         // pausing the army for a vehicle it cannot buy would pause it for nothing.
         VehicleDefinition? boltstrike = FindInCatalog(BoltstrikeName);
 

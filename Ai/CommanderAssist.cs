@@ -236,7 +236,8 @@ internal static class CommanderAssist
         {
             Area.Buying => Commander.LastBought.Length > 0 ? $"Last: {Commander.LastBought}" : "Nothing yet",
             Area.Building => LastBuilt.Length > 0 ? $"Last: {LastBuilt}" : "Nothing yet",
-            Area.Research => CommanderEconomyService.GetResearchQueue(Commander.Hq) is { Count: > 0 } queue ? CommanderEconomyService.GetTechName(queue[0]) : "Nothing right now",
+            Area.Research => CommanderEconomyService.GetProgrammeQueue(Commander.Hq) is { Count: > 0 } programmes ? CommanderProgrammes.Of(programmes[0]).Name
+                : CommanderEconomyService.GetResearchQueue(Commander.Hq) is { Count: > 0 } queue ? CommanderEconomyService.GetTechName(queue[0]) : "Nothing right now",
             Area.Ground => Count(Fielded[0], "vehicle"),
             Area.Air => Count(Fielded[1], "aircraft", "aircraft"),
             Area.Sea => Count(Fielded[2], "ship"),

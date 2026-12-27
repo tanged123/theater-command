@@ -97,13 +97,13 @@ internal static class CommanderBuildTimes
         }
 
         // A unit not in the table (a game update, a modded unit) is timed by price: 1 M is about
-        // 10 s, 100 M about 40 s, a ship by the dock level its class needs.
+        // 10 s, 100 M about 40 s, a ship by its class.
         if (definition is ShipDefinition ship)
         {
-            return CommanderNavalPurchaseService.GetRequiredDockLevel(ship) switch
+            return ship.shipType switch
             {
-                1 => 15f,
-                2 => 33f,
+                ShipType.PB or ShipType.LC => 15f,
+                ShipType.FFL or ShipType.FFG => 33f,
                 _ => 53f,
             };
         }

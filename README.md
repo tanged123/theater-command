@@ -48,9 +48,15 @@ Settings > Keys lists every key and changes it.
 
 The commander panel shows the stockpile even when empty. If it shows no storage, build a bunker near your airbase. Each active enrichment plant produces one warhead every 120 seconds at default settings. Research and escalation requirements still apply.
 
+## Research
+
+**Research** opens on the tech tree. It decides which units you may buy and which factories you may build; [UNITS.md](UNITS.md) has all of it. Click a programme to see what it opens, then queue it with whatever it needs. The second page, **Upgrades**, makes what you have better.
+
+An aircraft you fly yourself needs no research.
+
 ## Orbital rockets
 
-With the Star Front mod installed, the **Orbital Programme** (Research > STRATEGIC) opens the **Launch Site** under **Build > New**. Launches are bought under **Build > Yours**.
+With the Star Front mod installed, the programme **Launch Site** opens the launch site under **Build > New**, and **Strike Satellites** its second kind of launch. Launches are bought under **Build > Yours**.
 
 | Launch | Price | What it does |
 | --- | --- | --- |

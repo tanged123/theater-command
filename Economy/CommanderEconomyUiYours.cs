@@ -304,7 +304,7 @@ internal sealed partial class CommanderEconomyUi
                 view.width,
                 dock,
                 $"Naval dock, level {level}",
-                CommanderNavalPurchaseService.GetLevelUnlockLabel(level),
+                $"+{CommanderSupply.NavalDockGives * level} sea supply",
                 level,
                 CommanderEconomyService.MaxLevel,
                 CommanderEconomyService.GetNavalDockUpgradeCost(level),

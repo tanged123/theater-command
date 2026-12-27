@@ -287,7 +287,7 @@ internal sealed partial class CommanderEconomyService
         bool mineOpen = IsEnemyMineOpen(hq) || IsRebuildingIncome(hq);
 
         // No limit on starters, so the income decides when to stop buying them for the first mine, which
-        // the depot upgrade and the dock wait on. After that gas terminals are the better buy until
+        // the factories and the dock wait on. After that gas terminals are the better buy until
         // EnemyMinesOnlyIncome makes a mine's 600 small.
         if (WantsGoldMine(
             mineOpen, GetIncomePerMinute(hq), CountMines(hq, CommanderBuildKind.Mine), IsRebuildingIncome(hq)))
@@ -408,18 +408,6 @@ internal sealed partial class CommanderEconomyService
         CommanderPlugin.Log.LogInfo(
             $"Enemy commander ({hq.faction.name}) upgraded a {GetIncomeName(GetIncomeKind(building))} to level {level}.");
         return true;
-    }
-
-    /// <summary>
-    /// The depot upgrade waits on income, not on a count of buildings: what two fully upgraded fuel
-    /// buildings pay, so a commander on starters reaches it without a gold mine.
-    /// </summary>
-    private bool HasDepotUpgradeIncome(FactionHQ hq)
-    {
-        // Heavy vehicles wait for the first gold mine.
-        return GetIncomePerMinute(hq) >= GetIncomePerMinute(CommanderBuildKind.FuelExchange, MaxLevel)
-                + GetIncomePerMinute(CommanderBuildKind.GasTerminal, MaxLevel)
-            && CountMines(hq, CommanderBuildKind.Mine) > 0;
     }
 
     private bool HasPlenty(FactionHQ hq)

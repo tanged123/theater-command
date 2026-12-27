@@ -42,9 +42,6 @@ internal static class CommanderPriceScale
     private const float Builder = 20f;
     private const float FireControl = 15f;
 
-    /// <summary>Depot level 3 from this price on, for radar SAMs and artillery.</summary>
-    private const float TopTierPrice = 105f;
-
     private static readonly Dictionary<VehicleType, float> Factors = new()
     {
         [VehicleType.TRUCK] = 1f,
@@ -78,19 +75,6 @@ internal static class CommanderPriceScale
         }
 
         return gamePrice * (IsNuclear(definition) ? NuclearLauncher : Factors.TryGetValue(definition.vehicleType, out float factor) ? factor : 1f);
-    }
-
-    /// <summary>The depot level a vehicle needs, or 0 to go by its type and its price in the game.</summary>
-    internal static int Tier(VehicleDefinition definition, float price)
-    {
-        if (CommanderEnemyCommanderService.IsFireControlVehicle(definition) || IsNuclear(definition)
-            || (price >= TopTierPrice && definition.vehicleType is VehicleType.R_SAM or VehicleType.ART))
-        {
-            return CommanderEconomyService.DepotMaxLevel;
-        }
-
-        bool radar = definition.vehicleType == VehicleType.RDR && !CommanderGameAccess.IsTrailerVehicleDefinition(definition);
-        return radar || CommanderEconomyService.IsSupplyTruck(definition) ? 2 : 0;
     }
 
     /// <summary>What a commander pays for an aircraft, as a multiple of the pilot's price. A submarine that is an

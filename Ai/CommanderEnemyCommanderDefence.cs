@@ -378,20 +378,7 @@ internal sealed partial class CommanderEnemyCommanderService
             && state.ArtilleryDepot != null
             && !state.ArtilleryDepot.Disabled
             && state.ArtilleryDepot.HQ == depot.HQ
-            && !ReferenceEquals(state.ArtilleryDepot, depot)
-            && CanField(state.ArtilleryDepot, definition);
-    }
-
-    /// <summary>
-    /// The routed depot is chosen by distance, the purchase by the best depot's tier. A unit whose
-    /// routed depot is below its tier leaves wherever it can.
-    /// </summary>
-    internal static bool CanField(VehicleDepot depot, VehicleDefinition definition)
-    {
-        return CommanderEconomyService.Instance == null
-            || CommanderDraftService.IsDraftMission
-            || CommanderEconomyService.GetDepotLevel(CommanderGameAccess.GetDepotOwner(depot))
-                >= CommanderEconomyService.GetRequiredDepotLevel(definition);
+            && !ReferenceEquals(state.ArtilleryDepot, depot);
     }
 
     /// <summary>
@@ -409,8 +396,7 @@ internal sealed partial class CommanderEnemyCommanderService
             && !state.SamDepot.Disabled
             && state.SamDepot.HQ == depot.HQ
             && !ReferenceEquals(state.SamDepot, depot)
-            && IsSamSiteLauncher(definition)
-            && CanField(state.SamDepot, definition);
+            && IsSamSiteLauncher(definition);
     }
 
     /// <summary>
@@ -432,12 +418,10 @@ internal sealed partial class CommanderEnemyCommanderService
             return false;
         }
 
-        // Only for a door that can field it: a level-1 depot at the short base cannot, and holding the
-        // launcher for it would keep it in the reserve for good.
         for (int i = 0; i < state.AirShortDepots.Count; i++)
         {
             VehicleDepot shortDepot = state.AirShortDepots[i];
-            if (shortDepot != null && !shortDepot.Disabled && shortDepot.HQ == depot.HQ && CanField(shortDepot, definition))
+            if (shortDepot != null && !shortDepot.Disabled && shortDepot.HQ == depot.HQ)
             {
                 return true;
             }
@@ -467,8 +451,7 @@ internal sealed partial class CommanderEnemyCommanderService
         return wanted != null
             && !wanted.Disabled
             && wanted.HQ == depot.HQ
-            && !ReferenceEquals(wanted, depot)
-            && CanField(wanted, definition);
+            && !ReferenceEquals(wanted, depot);
     }
 
     /// <summary>
@@ -502,7 +485,6 @@ internal sealed partial class CommanderEnemyCommanderService
             VehicleDepot other = depots[i].Item1;
             if (other != null
                 && !other.Disabled
-                && CanField(other, definition)
                 && !HoldsAssaultAtIsland(other, definition)
                 && !capture.IsRearDepot(depot.HQ, other))
             {
@@ -2178,7 +2160,7 @@ internal sealed partial class CommanderEnemyCommanderService
                 }
             }
 
-            if (have < perBase && CanBaseField(hq, guardCentres[b], definition))
+            if (have < perBase && HasBaseDepot(hq, guardCentres[b]))
             {
                 return true;
             }
@@ -2187,20 +2169,12 @@ internal sealed partial class CommanderEnemyCommanderService
         return false;
     }
 
-    /// <summary>A depot at this base is at the level <paramref name="definition"/> needs.</summary>
-    private bool CanBaseField(FactionHQ hq, GlobalPosition centre, VehicleDefinition definition)
+    /// <summary>Whether this base has a depot of its own.</summary>
+    private bool HasBaseDepot(FactionHQ hq, GlobalPosition centre)
     {
         depotScratch.Clear();
         CollectBaseDepots(hq, centre, depotScratch);
-        for (int i = 0; i < depotScratch.Count; i++)
-        {
-            if (CanField(depotScratch[i], definition))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return depotScratch.Count > 0;
     }
 
     /// <summary>Ground vehicles into the ring of the base each stands at, up to
@@ -2273,7 +2247,7 @@ internal sealed partial class CommanderEnemyCommanderService
         for (int i = 0; i < sites && i < state.DefencePosts.Count; i++)
         {
             VehicleDepot? depot = siteLaunchers[i] < LaunchersPerSamSite ? FindSiteDepot(hq, state.DefencePosts[i]) : null;
-            if (depot != null && CanField(depot, launcher))
+            if (depot != null)
             {
                 return true;
             }

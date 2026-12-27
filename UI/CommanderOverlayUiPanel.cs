@@ -99,15 +99,15 @@ internal sealed partial class CommanderOverlayUi
         forcesUi.ShowWaiting(lowOnAmmo);
     }
 
-    /// <summary>The Research window on the page that holds <paramref name="tech"/>.</summary>
-    internal void ShowResearch(CommanderTech tech)
+    /// <summary>The Research window with <paramref name="programme"/> picked in its tree.</summary>
+    internal void ShowResearch(CommanderProgramme programme)
     {
         if (!researchUi.Visible)
         {
             ToggleResearch();
         }
 
-        researchUi.Show(tech);
+        researchUi.Show(programme);
     }
 
     /// <summary>The window for news that has no place on the map.</summary>

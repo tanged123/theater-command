@@ -232,7 +232,7 @@ internal static class CommanderMissionSettingsPatches
             refreshers,
             forces,
             toggleTemplate,
-            "Research: labs, techs, nukes cleared by research",
+            "Research: tech tree, labs, nukes cleared by research",
             () => Read(__instance, CommanderMapSettings.ResearchPrefix, CommanderSettings.ResearchEnabled ? 1 : 0) != 0,
             value => Write(__instance, CommanderMapSettings.ResearchPrefix, value ? 1 : 0));
         AddToggle(

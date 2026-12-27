@@ -366,12 +366,16 @@ internal sealed partial class CommanderEnemyCommanderService
         }
 
         List<AircraftDefinition> roster = cached.List;
-        roster.Clear();
-        foreach (KeyValuePair<AircraftDefinition, FactionHQ.RuntimeSupply> entry in hq.AircraftSupply)
-        {
-            AddToRoster(roster, entry.Key, hq);
-        }
+        CollectLaunchable(hq, roster);
+        roster.RemoveAll(definition => CommanderEconomyService.IsResearchLocked(hq, definition));
+        AirRosters[hq] = (Time.frameCount, roster);
+        return roster;
+    }
 
+    /// <summary>Every airframe in the side's stock or its hangars' lists, researched or not.</summary>
+    private static void CollectLaunchable(FactionHQ hq, List<AircraftDefinition> into)
+    {
+        into.Clear();
         HangarOffers.Clear();
         foreach (Airbase airbase in hq.GetAirbases())
         {
@@ -381,25 +385,26 @@ internal sealed partial class CommanderEnemyCommanderService
             }
         }
 
-        foreach (AircraftDefinition definition in HangarOffers)
+        foreach (KeyValuePair<AircraftDefinition, FactionHQ.RuntimeSupply> entry in hq.AircraftSupply)
         {
-            AddToRoster(roster, definition, hq);
+            Add(entry.Key);
         }
 
-        AirRosters[hq] = (Time.frameCount, roster);
-        return roster;
-    }
-
-    private static void AddToRoster(List<AircraftDefinition> roster, AircraftDefinition? definition, FactionHQ hq)
-    {
-        if (definition != null
-            && definition.unitPrefab != null
-            && definition.aircraftParameters != null
-            && !CommanderUnitBanService.IsBanned(definition)
-            && !CommanderEconomyService.IsResearchLocked(hq, definition)
-            && !roster.Contains(definition))
+        foreach (AircraftDefinition definition in HangarOffers)
         {
-            roster.Add(definition);
+            Add(definition);
+        }
+
+        void Add(AircraftDefinition? definition)
+        {
+            if (definition != null
+                && definition.unitPrefab != null
+                && definition.aircraftParameters != null
+                && !CommanderUnitBanService.IsBanned(definition)
+                && !into.Contains(definition))
+            {
+                into.Add(definition);
+            }
         }
     }
 
