@@ -4,7 +4,7 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// The fixed-wing cargo run. The game's <c>AIPilotTransportState</c> flies it: terrain following,
+/// The fixed-wing cargo run up to its zone or its landing. The game's <c>AIPilotTransportState</c> flies it: terrain following,
 /// moderate bank, countermeasures, no targets. This only tells it where to go, how high and how fast.
 /// </summary>
 /// <remarks>
@@ -92,6 +92,16 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         bool enRoute = mission.ApproachRouteIndex < mission.ApproachRoute.Count;
+        if (mission.LandsOnRunway)
+        {
+            destination = enRoute ? mission.ApproachRoute[mission.ApproachRouteIndex]
+                : mission.LandingField?.center.GlobalPosition() ?? mission.Target;
+            targetHeight = CommanderAirdropProfile.HeightTarget(
+                cruiseHeight, aircraft.radarAlt, aircraft.speed, parameters.aircraftGLimit);
+            HoldSpeed(aircraft, parameters.maxSpeed);
+            return;
+        }
+
         float distance = CommanderGameAccess.HorizontalDistance(here, mission.Target.ToLocalPosition());
         if (!enRoute)
         {
@@ -107,9 +117,14 @@ internal sealed partial class CommanderSupplyHeliService
         targetHeight = CommanderAirdropProfile.HeightTarget(
             slow ? dropHeight : cruiseHeight, aircraft.radarAlt, aircraft.speed, parameters.aircraftGLimit);
 
-        // The game's own speed control for this state.
+        HoldSpeed(aircraft, slow ? dropSpeed : parameters.maxSpeed);
+    }
+
+    /// <summary>The game's own speed control for this state.</summary>
+    private static void HoldSpeed(Aircraft aircraft, float speed)
+    {
         ControlInputs inputs = aircraft.GetInputs();
-        inputs.throttle = Mathf.Clamp01(0.5f - ((aircraft.speed - (slow ? dropSpeed : parameters.maxSpeed)) * 0.1f));
+        inputs.throttle = Mathf.Clamp01(0.5f - ((aircraft.speed - speed) * 0.1f));
         inputs.customAxis1 = 1f;
     }
 

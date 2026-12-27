@@ -517,7 +517,7 @@ internal sealed partial class CommanderOverlayUi
         bool airdrop = supplyHeliService.CargoRunIsAirdrop(unit);
         BarText(rows, "main", "cargo", supplyHeliService.GetCargoRunLabel(unit));
         BarButton(rows, "main", "zone", armed ? "CLICK THE NEW ZONE" : "SET LANDING ZONE", "Click this, then click where the load should go.", armed ? supplyHeliService.CancelLzRetarget : () => supplyHeliService.BeginLzRetarget(unit), armed);
-        BarButton(rows, "main", "delivery", !canLand || airdrop ? "DROP IN FLIGHT" : "LAND THERE", "Whether it lands to unload or drops the load as it flies over. Aeroplanes only drop.", () => supplyHeliService.ToggleCargoRunDelivery(unit), airdrop, canLand && supplyHeliService.IsCargoRunAircraft(unit));
+        BarButton(rows, "main", "delivery", !canLand || airdrop ? "DROP IN FLIGHT" : "LAND THERE", "Whether it lands to unload or drops the load as it flies over. Aeroplanes land on your nearest runway that fits.", () => supplyHeliService.ToggleCargoRunDelivery(unit), airdrop, canLand && supplyHeliService.IsCargoRunAircraft(unit));
     }
 
     private void BarSling(List<object[]> rows, Unit unit)
