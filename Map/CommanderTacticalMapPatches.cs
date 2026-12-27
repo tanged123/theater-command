@@ -386,6 +386,11 @@ internal static class CommanderTacticalMapPatches
             if (__instance.unit is Aircraft aircraft)
             {
                 CommanderRadarExposure.NoteMapIcon(aircraft, __instance);
+                if (__instance.iconImage != null)
+                {
+                    CommanderAceMapMark.Update(
+                        __instance, CommanderPlugin.Instance?.IsCommanderModeActive == true && CommanderAces.IsAce(aircraft));
+                }
             }
 
             if (CommanderPlugin.Instance?.IsCommanderModeActive == true
