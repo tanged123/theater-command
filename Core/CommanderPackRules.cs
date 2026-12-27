@@ -60,6 +60,7 @@ internal static class CommanderPackRules
     private static Func<ShipDefinition, bool>? isShipHunter;
     private static Func<ShipDefinition, bool>? isShipSubmarine;
     private static Func<ShipDefinition, bool>? isSuperShip;
+    private static Func<AircraftDefinition, StandardLoadout[]>? readyLoadouts;
     private static FieldInfo? depotsSwap;
     private static bool exactDepots;
     private static ConfigEntry<bool>? blockMega;
@@ -435,6 +436,19 @@ internal static class CommanderPackRules
         return null;
     }
 
+    /// <summary>
+    /// The loadouts the hangar and NOWT's weapon picker list for this aircraft, its strength first: Modpack Balance's
+    /// ready-made ones, or where it has none those that came with the aircraft. Disabled ones are for players only.
+    /// </summary>
+    internal static StandardLoadout[] ListLoadouts(AircraftDefinition definition)
+    {
+        Look();
+        StandardLoadout[]? ready = readyLoadouts?.Invoke(definition);
+        return ready is { Length: > 0 }
+            ? ready
+            : definition.aircraftParameters?.StandardLoadouts ?? Array.Empty<StandardLoadout>();
+    }
+
     private static bool IsVanilla(AircraftDefinition definition)
     {
         Look();
@@ -468,6 +482,8 @@ internal static class CommanderPackRules
             FindEqualizer();
             FindAirfieldLimits();
             FindGroundTraffic();
+            readyLoadouts = Bind<Func<AircraftDefinition, StandardLoadout[]>>(
+                FindType("ModpackBalance", "ModpackBalance.ReadyLoadouts"), "For", new[] { typeof(AircraftDefinition) });
         }
         catch (Exception exception)
         {
@@ -478,6 +494,7 @@ internal static class CommanderPackRules
             $"AI commanders follow Equalizer's aircraft rules: {(useOf != null ? "yes" : "not installed")}, "
                 + $"its superplanes: {(isSuperplane != null ? "yes" : "no")}, its super ships: {(isSuperShip != null ? "yes" : "no")}, "
                 + $"its vehicle rules: {(vehicleShare != null ? "yes" : "no")}, its ship rules: {(shipShare != null ? "yes" : "no")}, its loadouts: {(chooseLoadout != null ? "yes" : "no")}, "
+                + $"ready-made loadouts: {(readyLoadouts != null ? "yes" : "not installed")}, "
                 + $"Airfield Limits: {(hangarAllows != null ? "yes" : "not installed")}, "
                 + $"Ground Traffic: {(directsTraffic != null ? "yes" : "not installed")}.");
     }

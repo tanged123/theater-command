@@ -597,6 +597,13 @@ internal sealed partial class CommanderEnemyCommanderService
         return best ?? definition.aircraftParameters.GetRandomStandardLoadout(definition, hq);
     }
 
+    /// <summary>The ready-made loadout for hunting radars, or one built for it where that carries no such missile.</summary>
+    private static Loadout? PickRadarHunterLoadout(AircraftDefinition definition, FactionHQ hq, Airbase airbase)
+    {
+        Loadout? ready = PickRoleLoadout(definition, hq, ScoreRadarHunterStore)?.loadout;
+        return ready != null && CarriesArad(ready) ? ready : BuildRoleLoadout(definition, hq, airbase, ScoreRadarHunterStore);
+    }
+
     /// <summary>
     /// An allowed standard loadout that scores well for the job: rolled, weighted by score, among
     /// those within <see cref="LoadoutRollShare"/> of the best, for variety.
@@ -604,7 +611,7 @@ internal sealed partial class CommanderEnemyCommanderService
     private static StandardLoadout? PickRoleLoadout(
         AircraftDefinition definition, FactionHQ hq, System.Func<WeaponMount, float> scoreStore)
     {
-        StandardLoadout[]? loadouts = definition.aircraftParameters.StandardLoadouts;
+        StandardLoadout[]? loadouts = CommanderPackRules.ListLoadouts(definition);
         WeaponManager? manager = definition.unitPrefab != null
             ? definition.unitPrefab.GetComponent<Aircraft>()?.weaponManager
             : null;
@@ -2706,7 +2713,7 @@ internal sealed partial class CommanderEnemyCommanderService
                 }
                 else if (!bombing
                     && WantsRadarHunter(hq)
-                    && BuildRoleLoadout(choice, hq, bestAirbase, ScoreRadarHunterStore) is Loadout hunter
+                    && PickRadarHunterLoadout(choice, hq, bestAirbase) is Loadout hunter
                     && CarriesArad(hunter))
                 {
                     // The airframe can carry ARADs and the player has a radar up: it goes hunting.
