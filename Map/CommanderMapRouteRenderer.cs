@@ -7,12 +7,28 @@ namespace GroundControlRts;
 /// <summary>
 /// Draws the route of every selected unit onto the tactical map as real map objects, cloned from
 /// the game's own waypoint line and parented to its icon layer, so the map's transform pans, zooms
-/// and clips them exactly like unit icons.
+/// and clips them exactly like unit icons. With ROUTES on it shows every unit of the side that is on the
+/// move, whoever sent it; units going from about the same place to the same goal share one line, which is
+/// wider the more of them there are, or a whole army's lines would cover the map.
 /// </summary>
 internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommanderDeactivate, ICommanderResetSession
 {
     /// <summary>On-screen line width, held constant as the map zooms.</summary>
     private const float LineWidthPixels = 3f;
+    private const float WidestLinePixels = 9f;
+
+    /// <summary>How often the orders are read again; the lines move with the map in between.</summary>
+    private const float ReadIntervalSeconds = 0.25f;
+
+    /// <summary>Units this close together, going to goals this close together, share a line.</summary>
+    private const float SharedStartMeters = 4000f;
+    private const float SharedGoalMeters = 1500f;
+
+    /// <summary>A shorter way to go is parking, not travelling.</summary>
+    private const float ArrivedMeters = 150f;
+
+    private static readonly HarmonyLib.AccessTools.FieldRef<ShipAI, GlobalPosition> ShipDestination =
+        HarmonyLib.AccessTools.FieldRefAccess<ShipAI, GlobalPosition>("destination");
 
     private static readonly Color MoveColor = new(0.30f, 0.92f, 0.80f, 0.9f);
     private static readonly Color AttackColor = new(1f, 0.42f, 0.24f, 0.9f);
@@ -23,6 +39,11 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
     private readonly List<Segment> segments = new();
     private readonly List<GlobalPosition> routePoints = new();
     private readonly List<Unit> routeTargets = new();
+    private readonly List<Route> routes = new();
+    private readonly Dictionary<Unit, ShipAI?> shipPilots = new();
+    private float nextReadAt;
+    private int readSelection = -1;
+    private bool readAll;
     private DynamicMap? boundMap;
     private int used;
 
@@ -31,6 +52,9 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
         this.selectionService = selectionService;
         this.moveService = moveService;
     }
+
+    /// <summary>ROUTES is on and no unit of the side is going anywhere.</summary>
+    internal static bool NothingMoves { get; private set; }
 
     public void TickActive()
     {
@@ -48,33 +72,23 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
             boundMap = map;
         }
 
-        used = 0;
-
-        // An enemy can be selected to inspect it, but its orders are not ours to see.
-        FactionHQ? localHq = CommanderGameAccess.GetLocalHq();
-        if (CommanderSettings.MapAllRoutes && localHq?.factionUnits != null)
+        bool all = CommanderSettings.MapAllRoutes;
+        if (all != readAll || readSelection != selectionService.SelectionRevision)
         {
-            // Units with no order return before placing anything, so walking the whole faction is
-            // cheap next to the segments it draws, and the selection is already part of it.
-            foreach (PersistentID unitId in localHq.factionUnits)
-            {
-                if (unitId.TryGetUnit(out Unit unit))
-                {
-                    DrawRoute(map, unit);
-                }
-            }
-
-            HideFrom(used);
-            return;
+            nextReadAt = 0f;
         }
 
-        for (int i = 0; i < selectionService.SelectedUnits.Count; i++)
+        if (CommanderScheduler.IsDueRealtime(ref nextReadAt, ReadIntervalSeconds))
         {
-            Unit unit = selectionService.SelectedUnits[i];
-            if (CommanderGameAccess.IsFriendlyUnit(unit, localHq))
-            {
-                DrawRoute(map, unit);
-            }
+            readAll = all;
+            readSelection = selectionService.SelectionRevision;
+            ReadRoutes(all);
+        }
+
+        used = 0;
+        for (int i = 0; i < routes.Count; i++)
+        {
+            DrawRoute(map, routes[i]);
         }
 
         HideFrom(used);
@@ -83,25 +97,151 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
     public void Deactivate()
     {
         HideFrom(0);
+        NothingMoves = false;
     }
 
     public void ResetSession()
     {
         Clear();
+        routes.Clear();
+        shipPilots.Clear();
+        NothingMoves = false;
     }
 
-    private void DrawRoute(DynamicMap map, Unit unit)
+    /// <summary>Line width for a group: it grows with the count, but slowly, and never past a road's worth.</summary>
+    internal static float WidthFor(int units)
+    {
+        return Mathf.Min(WidestLinePixels, LineWidthPixels + (1.5f * Mathf.Log(Mathf.Max(1, units), 2f)));
+    }
+
+    private void ReadRoutes(bool all)
+    {
+        routes.Clear();
+
+        // An enemy can be selected to inspect it, but its orders are not ours to see.
+        FactionHQ? localHq = CommanderGameAccess.GetLocalHq();
+        if (all && localHq?.factionUnits != null)
+        {
+            foreach (PersistentID unitId in localHq.factionUnits)
+            {
+                if (unitId.TryGetUnit(out Unit unit) && !unit.disabled && unit is not Missile)
+                {
+                    ReadRoute(unit, share: true);
+                }
+            }
+
+            NothingMoves = routes.Count == 0;
+            return;
+        }
+
+        NothingMoves = false;
+        for (int i = 0; i < selectionService.SelectedUnits.Count; i++)
+        {
+            Unit unit = selectionService.SelectedUnits[i];
+            if (CommanderGameAccess.IsFriendlyUnit(unit, localHq))
+            {
+                ReadRoute(unit, share: false);
+            }
+        }
+    }
+
+    private void DrawRoute(DynamicMap map, Route route)
+    {
+        float width = WidthFor(route.Units);
+        for (int i = 1; i < route.Points.Count; i++)
+        {
+            PlaceSegment(map, route.Points[i - 1], route.Points[i], route.Color, width);
+        }
+    }
+
+    /// <summary>Adds a route, or counts the unit in with one that leads the same way.</summary>
+    private void Add(Color color, bool share)
+    {
+        if (routePoints.Count < 2)
+        {
+            return;
+        }
+
+        if (share)
+        {
+            GlobalPosition from = routePoints[0];
+            GlobalPosition to = routePoints[routePoints.Count - 1];
+            for (int i = 0; i < routes.Count; i++)
+            {
+                Route route = routes[i];
+                if (route.Color == color
+                    && FastMath.InRange(route.Points[0], from, SharedStartMeters)
+                    && FastMath.InRange(route.Points[route.Points.Count - 1], to, SharedGoalMeters))
+                {
+                    route.Units++;
+                    return;
+                }
+            }
+        }
+
+        routes.Add(new Route(color, routePoints.ToArray()));
+    }
+
+    /// <summary>One straight leg from the unit to where it is going.</summary>
+    private void AddLeg(Unit unit, GlobalPosition to, Color color, bool share)
+    {
+        routePoints.Clear();
+        routePoints.Add(unit.GlobalPosition());
+        routePoints.Add(to);
+        Add(color, share);
+    }
+
+    /// <summary>
+    /// Where a unit goes that has no order from the RTS view: the base an AI commander sent it to take, or
+    /// the goal the game itself gave it.
+    /// </summary>
+    private bool TryGetOwnGoal(Unit unit, out GlobalPosition goal)
+    {
+        goal = default;
+        if (CommanderCaptureService.Instance?.TryGetDriveTarget(unit, out Airbase airbase) == true)
+        {
+            goal = airbase.center.position.ToGlobalPosition();
+        }
+        else if (unit is GroundVehicle vehicle)
+        {
+            goal = vehicle.GetDestination();
+        }
+        else if (unit is Ship)
+        {
+            if (!shipPilots.TryGetValue(unit, out ShipAI? pilot))
+            {
+                pilot = unit.GetComponent<ShipAI>();
+                shipPilots.Add(unit, pilot);
+            }
+
+            if (pilot == null)
+            {
+                return false;
+            }
+
+            goal = ShipDestination(pilot);
+        }
+        else
+        {
+            return false;
+        }
+
+        // A unit that was never sent anywhere has the map's origin as its goal.
+        return goal.AsVector3() != Vector3.zero && !FastMath.InRange(unit.GlobalPosition(), goal, ArrivedMeters);
+    }
+
+    private void ReadRoute(Unit unit, bool share)
     {
         if (unit is Aircraft helo && CommanderSlingLiftService.Instance?.TryGetRescueTarget(helo, out Unit pilot) == true)
         {
-            PlaceSegment(map, unit.GlobalPosition(), pilot.GlobalPosition(), CommanderWorldMarkerRenderer.RescueColor);
+            AddLeg(unit, pilot.GlobalPosition(), CommanderWorldMarkerRenderer.RescueColor, share);
             return;
         }
 
         // A guard or escort order is one blue leg to the unit being defended.
         if (moveService.TryGetDefendTarget(unit, out Unit defended))
         {
-            PlaceSegment(map, unit.GlobalPosition(), defended.GlobalPosition(), DefendColor);
+            AddLeg(unit, defended.GlobalPosition(), DefendColor, share);
             return;
         }
 
@@ -118,6 +258,11 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
         }
         else if (!moveService.TryGetOrder(unit, out waypoints, out index, out attackTarget))
         {
+            if (TryGetOwnGoal(unit, out GlobalPosition goal))
+            {
+                AddLeg(unit, goal, MoveColor, share);
+            }
+
             return;
         }
 
@@ -146,18 +291,14 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
             }
         }
 
-        Color color = attacking ? AttackColor : MoveColor;
-        for (int i = 1; i < routePoints.Count; i++)
-        {
-            PlaceSegment(map, routePoints[i - 1], routePoints[i], color);
-        }
+        Add(attacking ? AttackColor : MoveColor, share);
     }
 
     /// <summary>
     /// Positions one leg the way <c>MapWaypoint.PlaceMarker</c> does: the line object sits on the
     /// later point, rotated back towards the earlier one, with its length in icon-layer units.
     /// </summary>
-    private void PlaceSegment(DynamicMap map, GlobalPosition from, GlobalPosition to, Color color)
+    private void PlaceSegment(DynamicMap map, GlobalPosition from, GlobalPosition to, Color color, float pixels)
     {
         Segment? segment = Take(map);
         if (segment == null)
@@ -175,7 +316,7 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
             return;
         }
 
-        float width = LineWidthPixels / Mathf.Max(0.0001f, map.iconLayer.transform.lossyScale.x);
+        float width = pixels / Mathf.Max(0.0001f, map.iconLayer.transform.lossyScale.x);
         Transform transform = segment.Root.transform;
         transform.localPosition = new Vector3(end.x, end.y, 0f);
         transform.localEulerAngles = new Vector3(0f, 0f, (-Mathf.Atan2(delta.x, delta.y) * Mathf.Rad2Deg) + 180f);
@@ -224,6 +365,22 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
         used = 0;
     }
 
+    /// <summary>One line on the map and how many units follow it.</summary>
+    private sealed class Route
+    {
+        internal Route(Color color, IReadOnlyList<GlobalPosition> points)
+        {
+            Color = color;
+            Points = points;
+        }
+
+        internal Color Color { get; }
+
+        internal IReadOnlyList<GlobalPosition> Points { get; }
+
+        internal int Units { get; set; } = 1;
+    }
+
     private sealed class Segment
     {
         private readonly Image[] images;
@@ -232,7 +389,9 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
 
         internal Segment(GameObject root)
         {
+            // The game's template can be switched off, and a copy of it starts that way.
             Root = root;
+            Root.SetActive(true);
             images = root.GetComponentsInChildren<Image>(true);
             for (int i = 0; i < images.Length; i++)
             {

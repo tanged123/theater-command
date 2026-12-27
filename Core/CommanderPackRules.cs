@@ -26,6 +26,10 @@ namespace GroundControlRts;
 /// </remarks>
 internal static class CommanderPackRules
 {
+    /// <summary>Millions in the game. An aircraft the AI may not have counts as a superplane from here on; a drone or a
+    /// player's helicopter it cannot fly costs far less.</summary>
+    private const float TopTierValue = 300f;
+
     /// <summary>How often a fighter's loadout is asked for before giving up on a pure air-to-air one.</summary>
     private const int LoadoutDraws = 6;
 
@@ -199,6 +203,15 @@ internal static class CommanderPackRules
     internal static bool IsSuperplane(AircraftDefinition definition)
     {
         return UseOf(definition) == AirUse.AceOnly && isSuperplane?.Invoke(definition.jsonKey) == true;
+    }
+
+    /// <summary>
+    /// Aircraft that decide a match: the superplanes, and what the pack keeps from ordinary AI for being just as strong,
+    /// such as the airborne laser. Buying one takes the same research as a superplane.
+    /// </summary>
+    internal static bool IsTopTier(AircraftDefinition definition)
+    {
+        return IsSuperplane(definition) || (UseOf(definition) == AirUse.AceOnly && !IsBoat(definition) && definition.value >= TopTierValue);
     }
 
     /// <summary>True when an AI commander of this side may fly the aircraft at all, as far as its research goes.</summary>

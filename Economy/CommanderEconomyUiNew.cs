@@ -52,7 +52,7 @@ internal sealed partial class CommanderEconomyUi
         return choice.Kind == CommanderBuildKind.Structure
             && ((CommanderEconomyService.IsEnrichmentPlant(choice.Definition) && !CommanderEconomyService.EnrichmentUnlocked(hq))
                 || CommanderEconomyService.IsResearchLocked(hq, choice.Definition))
-            ? "needs research"
+            ? CommanderResearchNeed.Reason(hq, choice.Definition!)
             : CommanderShopDetail.Shortfall(hq, price);
     }
 
@@ -286,7 +286,8 @@ internal sealed partial class CommanderEconomyUi
         string? reason = GetReason(choice, hq, price);
         bool armed = IsArmed(choice);
         int free = service.FreeBuilders.Count;
-        string note = reason != null ? char.ToUpperInvariant(reason[0]) + reason.Substring(1) + "."
+        bool research = choice.Kind == CommanderBuildKind.Structure && reason != null && CommanderResearchNeed.IsLocked(hq, choice.Definition);
+        string note = research ? CommanderResearchNeed.Describe(hq, choice.Definition!) : reason != null ? char.ToUpperInvariant(reason[0]) + reason.Substring(1) + "."
             : armed ? "Click a clear spot on the ground."
             : hq != null && service.HasBlueprintWithoutBuilders(hq) ? "A blueprint waits for a builder. Buy an M12 Jackknife, or send one with a right click."
             : service.StatusText.Length > 0 ? service.StatusText
@@ -296,6 +297,12 @@ internal sealed partial class CommanderEconomyUi
         float bottom = rect.yMax - 40f;
         CommanderUiTheme.FitLineLabel(new Rect(rect.x, bottom - 28f, rect.width, 22f), note, reason != null ? CommanderUiTheme.WarningLabel : CommanderUiTheme.MutedLabel);
         GUI.Label(new Rect(rect.x, bottom, rect.width * 0.5f, 40f), CommanderEconomyService.FundsLabel(price), CommanderUiTheme.Figure);
+        if (research && !armed)
+        {
+            CommanderResearchNeed.DrawButton(new Rect(rect.xMax - 190f, bottom, 190f, 40f), hq, choice.Definition!);
+            return;
+        }
+
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && (armed || reason == null);
         if (CommanderUiTheme.Press(new Rect(rect.xMax - 170f, bottom, 170f, 40f), armed ? "CANCEL" : "PLACE ›", armed ? CommanderUiTheme.Button : CommanderUiTheme.PrimaryButton))

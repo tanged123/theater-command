@@ -32,6 +32,8 @@ internal sealed partial class CommanderEconomyService
     /// <summary>Every definition the last price pass saw, for the PRICES tab's list.</summary>
     internal static readonly List<UnitDefinition> PricedUnits = new();
 
+    private const float PriceCheckSeconds = 5f;
+
     /// <summary>
     /// The profile's aircraft prices. Kept off <c>definition.value</c> because pilot mode's own
     /// purchase, sale and menus read that, and a commander's price edit must not reach a pilot.
@@ -45,6 +47,9 @@ internal sealed partial class CommanderEconomyService
     /// balance pass repriced without placing it in a tier keeps the tier it had.
     /// </summary>
     private static readonly Dictionary<UnitDefinition, float> AuthoredValues = new();
+
+    /// <summary>What this mod wrote over each price, to notice when another mod writes its own again.</summary>
+    private static readonly Dictionary<UnitDefinition, float> WrittenValues = new();
 
     /// <summary>Depot level per definition, for the vehicles the balance pass placed by hand.</summary>
     private static readonly Dictionary<VehicleDefinition, int> TierOverrides = new();
@@ -60,6 +65,7 @@ internal sealed partial class CommanderEconomyService
 
     /// <summary>Cleared on every scene change, so a mission load re-applies (and re-logs) them.</summary>
     private static bool pricesApplied;
+    private static float nextPriceCheckAt;
 
     /// <summary>A profile edit re-runs the pass without writing every price to the log again.</summary>
     private static bool pricesLogged;
@@ -176,7 +182,7 @@ internal sealed partial class CommanderEconomyService
     /// </summary>
     internal static void EnsureVehiclePrices()
     {
-        if (pricesApplied)
+        if (pricesApplied && !(CommanderScheduler.IsDueRealtime(ref nextPriceCheckAt, PriceCheckSeconds) && TakeRewrittenPrices()))
         {
             return;
         }
@@ -235,6 +241,15 @@ internal sealed partial class CommanderEconomyService
             CommanderPlugin.Log.LogInfo($"Economy profile '{profile}' applied: {changes} changes.");
         }
 
+        WrittenValues.Clear();
+        foreach (UnitDefinition definition in AuthoredValues.Keys)
+        {
+            if (definition != null)
+            {
+                WrittenValues[definition] = definition.value;
+            }
+        }
+
         pricesApplied = true;
         pricesLogged = true;
     }
@@ -266,6 +281,31 @@ internal sealed partial class CommanderEconomyService
         StatusText = $"{CommanderGameAccess.GetUnitLabel(depot)} at level {level}: tier {level} vehicles unlocked.";
     }
 
+    /// <summary>
+    /// A balance mod may set its prices again after a match has started, and then those units alone stood at the
+    /// plain game price: a Patriot at a fortieth of its equals. Takes such a price as the unit's new own one.
+    /// </summary>
+    /// <returns>True when there was one, and all prices have to be worked out again.</returns>
+    private static bool TakeRewrittenPrices()
+    {
+        int rewritten = 0;
+        foreach (KeyValuePair<UnitDefinition, float> entry in WrittenValues)
+        {
+            if (entry.Key != null && !Mathf.Approximately(entry.Key.value, entry.Value))
+            {
+                AuthoredValues[entry.Key] = entry.Key.value;
+                rewritten++;
+            }
+        }
+
+        if (rewritten > 0)
+        {
+            CommanderPlugin.Log.LogInfo($"Another mod set {rewritten} prices again; they go through the commanders' price rule once more.");
+        }
+
+        return rewritten > 0;
+    }
+
     private static float Authored(UnitDefinition definition)
     {
         if (!AuthoredValues.TryGetValue(definition, out float authored))
@@ -291,6 +331,7 @@ internal sealed partial class CommanderEconomyService
 
         // Read afresh next time: another mod may set its prices between two matches.
         AuthoredValues.Clear();
+        WrittenValues.Clear();
         CommanderAircraftPrices.Clear();
         pricesApplied = false;
     }

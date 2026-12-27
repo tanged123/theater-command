@@ -238,7 +238,7 @@ internal sealed class CommanderModeController : MonoBehaviour
             () => Deactivate("back to base button")));
 
         povCrewUi = new CommanderPovCrewUi(cameraFollowService);
-        alertUi = new CommanderAlertUi(alertService, selectionService, () => IsActive);
+        alertUi = new CommanderAlertUi(alertService, () => IsActive);
         tutorialUi = new CommanderTutorialUi(() => IsActive);
         inputController = new CommanderInputController(
             overlayUi,
@@ -423,6 +423,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         }
 
         CommanderFeatureGate.RefreshMission();
+        CommanderPlugin.Instance?.KeepOverwatchOnAir();
         cursorController?.Activate();
         IsActive = true;
         services.Activate(CommanderFeatureGate.AdvancedFeaturesEnabled);

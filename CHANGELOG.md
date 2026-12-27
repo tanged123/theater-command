@@ -1,5 +1,24 @@
 ﻿# Changelog
 
+## Theater Command 0.23.0
+
+What the first commanded match on 0.19.0 showed.
+
+- Text shows in the mod's own fonts and in the colours it was meant to have. The game's window text ignored the font files and came out at half its brightness.
+- Marks stay on their units while the camera moves. They were placed before the camera and ran a frame behind.
+- The alerts panel is new. Important news stands on top and stays, each fight is one line that is kept up to date, and small losses are a count. Shells and missiles are not reported. An alert with a place also pulses on the map and in the world, and a click on any line takes the camera to the unit or the place and centres the map on it.
+- Events that Radio Director speaks about get an alert of their own.
+- With Overwatch installed, every unit of your side carries a call sign, vehicles too, and its radio goes on while you command without an aircraft.
+- Buy says which depot or dock an order comes out of, lets you change it or go there, and marks it in the world. Depots and docks are named after their base.
+- Whatever needs research names the steps that are missing and queues them all with one click. Superplanes and aircraft of their class need the Superweapon Programme for players too.
+- The large map has a window of its own that nothing covers. A click selects, a double click goes to the unit and follows it, on both maps.
+- ROUTES also shows where units go that the game moves by itself, one line for units that travel together.
+- An enemy you select is shown in red, with what your side can know about it.
+- The bottom bar no longer repeats the windows of the top bar, and MAP has its place in the top bar.
+- Prices hold when another mod sets its own again after the match has started. Units such as the Patriot and the Buk had stayed at a thirtieth of their price.
+- Loadouts count every pylon of a set.
+- A rich AI commander picks its aircraft from everything on offer, not first from what its plants made, and buys against ships only as far as ships are what it faces. In a long match it had launched the same three types over and over.
+
 ## Theater Command 0.22.1
 
 - A helicopter whose sling load is caught on something no longer drops it from the air. It climbs until the rope hangs straight and sets the load down beside the old spot, twice if needed. In a match an Ibis let a builder vehicle go 12 m up.

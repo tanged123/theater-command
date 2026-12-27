@@ -52,6 +52,7 @@ internal static class CommanderCallSigns
         Orders.Clear();
         HostNames.Clear();
         CommanderOverwatch.Reset();
+        CommanderSiteNames.Reset();
         lastSent = string.Empty;
         nextFullSendAt = 0f;
         builtFrame = -1;
@@ -63,6 +64,12 @@ internal static class CommanderCallSigns
         if (CommanderOverwatch.GetCallSign(unit) is string spoken)
         {
             return spoken;
+        }
+
+        // Vehicles come in hundreds: a letter each says nothing, so only Overwatch names them.
+        if (unit is GroundVehicle)
+        {
+            return string.Empty;
         }
 
         if (CommanderNetwork.HostHasMod)

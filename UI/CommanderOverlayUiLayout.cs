@@ -21,6 +21,19 @@ internal sealed partial class CommanderOverlayUi
     private SidePanel? openSidePanel;
     private Rect footerRect;
 
+    /// <summary>The right edge of the open side panel, 0 without one.</summary>
+    internal float SidePanelRight
+    {
+        get
+        {
+            Rect panel = openSidePanel?.IsOpen() == true ? openSidePanel.Area() : default;
+            return panel.width > 0f && panel.center.x < CommanderUiScale.Width * 0.5f ? panel.xMax : 0f;
+        }
+    }
+
+    /// <summary>The height of the selection panel, 0 while nothing is selected.</summary>
+    internal float SelectionHeight => selectionService.SelectedUnits.Count > 0 ? selectionBarRect.height : 0f;
+
     private bool BuyVisible => depotUi.Visible || navalPurchaseUi.Visible || airCommandUi.Visible;
 
     /// <summary>One key hint: the key in an outlined cap, what it does after it. Returns where the next one starts.</summary>
@@ -49,8 +62,6 @@ internal sealed partial class CommanderOverlayUi
             yield break;
         }
 
-        yield return (CommanderKeys.Name(CommanderSettings.OpenBuild.MainKey), "BUILD");
-        yield return (CommanderKeys.Name(CommanderSettings.OpenGroundUnits.MainKey), "BUY");
         yield return ("RMB", "MOVE OR ATTACK");
         yield return ("HOLD RMB", "MORE ORDERS");
         yield return (CommanderKeys.Name(CommanderSettings.StopOrder.MainKey), "STOP");
@@ -108,16 +119,7 @@ internal sealed partial class CommanderOverlayUi
     /// <summary>The selection stands between the open side panel and the map, as wide as they leave it.</summary>
     private Rect PlaceSelection(float height)
     {
-        float left = 0f;
-        if (openSidePanel != null)
-        {
-            Rect panel = openSidePanel.Area();
-            if (panel.center.x < CommanderUiScale.Width * 0.5f)
-            {
-                left = panel.xMax;
-            }
-        }
-
+        float left = SidePanelRight;
         float right = CommanderUiScale.Width;
         if (CommanderTacticalMapService.Instance != null
             && CommanderTacticalMapService.Instance.TryGetOpenMapRect(out Rect map)

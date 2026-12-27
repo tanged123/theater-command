@@ -1114,6 +1114,11 @@ internal static class CommanderGameAccess
             return "Unknown unit";
         }
 
+        if (CommanderSiteNames.Of(unit) is string site)
+        {
+            return site;
+        }
+
         // A mission's own name for a unit is shown only when it reads as a name: authoring IDs such
         // as "pala_VehicleDepot1_1" or "<MAP_UNIT>++revetment1" say less than the unit's type.
         if (!string.IsNullOrWhiteSpace(unit.UniqueName)
@@ -1127,13 +1132,13 @@ internal static class CommanderGameAccess
         {
             // A human-flown aircraft keeps its plain name: call signs are for the AI's airframes. An
             // AI player's name already is its call sign (CommanderFreeAiPilots), and so is an ace's.
-            bool callSign = unit is Ship
+            bool callSign = unit is Ship or GroundVehicle
                 || (unit is Aircraft aircraft
                     && aircraft.Player == null
                     && !CommanderAces.IsAce(aircraft)
                     && !unit.unitName.StartsWith(CommanderFreeAiPilots.NameTag, System.StringComparison.Ordinal));
             string sign = callSign ? CommanderCallSigns.Get(unit) : string.Empty;
-            return sign.Length > 0 ? $"{unit.unitName} {sign}" : unit.unitName;
+            return sign.Length > 0 ? $"{sign} ({unit.unitName})" : unit.unitName;
         }
 
         return unit.name;

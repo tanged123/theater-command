@@ -2,17 +2,17 @@
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Reflection;
-using BepInEx;
 using UnityEngine;
 
 namespace GroundControlRts;
 
 /// <summary>
-/// The two fonts of the mod's windows, the pair NOWT's menus use. They ship inside the DLL
-/// (UI/Fonts), are written to BepInEx/cache once, and are loaded from there.
+/// The two fonts of the mod's windows, the pair NOWT's menus use. They ship inside the DLL as an asset
+/// bundle (UI/Fonts), because a font made from a .ttf file at run time has no glyphs for window text.
 /// </summary>
 internal static class CommanderFonts
 {
+    private const string BundleName = "TheaterCommand.Fonts.fonts.bundle";
     private const string Probe = "ABMgi0$";
 
     private static bool tried;
@@ -28,8 +28,10 @@ internal static class CommanderFonts
             tried = true;
             try
             {
-                wideFont = Load("Michroma-Regular.ttf");
-                textFont = Load("TheaterText.ttf");
+                // Never unloaded: the fonts draw new letters from the bundle's data for as long as the game runs.
+                AssetBundle bundle = OpenBundle();
+                wideFont = Load(bundle, "assets/michroma-regular.ttf");
+                textFont = Load(bundle, "assets/theatertext.ttf");
             }
             catch (Exception exception)
             {
@@ -47,33 +49,31 @@ internal static class CommanderFonts
         return wide != null && text != null;
     }
 
-    private static Font? Load(string file)
+    private static Font? Load(AssetBundle bundle, string file)
     {
-        using Stream? data = Assembly.GetExecutingAssembly().GetManifestResourceStream("TheaterCommand.Fonts." + file);
-        if (data == null)
+        Font? font = bundle.LoadAsset<Font>(file);
+        if (font != null && CanDraw(font))
         {
-            throw new FileNotFoundException(file);
-        }
-
-        string folder = Path.Combine(Paths.CachePath, "TheaterCommand-fonts");
-        Directory.CreateDirectory(folder);
-        string path = Path.Combine(folder, file);
-        if (!File.Exists(path) || new FileInfo(path).Length != data.Length)
-        {
-            using FileStream copy = File.Create(path);
-            data.CopyTo(copy);
-        }
-
-        // Unity reads the file itself when the name is a path.
-        Font font = new(path) { hideFlags = HideFlags.HideAndDontSave };
-        if (CanDraw(font))
-        {
+            font.hideFlags = HideFlags.HideAndDontSave;
             return font;
         }
 
-        CommanderPlugin.Log.LogWarning($"The font {file} loaded without glyphs, using the game's fonts.");
-        UnityEngine.Object.Destroy(font);
+        CommanderPlugin.Log.LogWarning($"The font {file} {(font == null ? "is missing" : "loaded without glyphs")}, using the game's fonts.");
         return null;
+    }
+
+    private static AssetBundle OpenBundle()
+    {
+        using Stream? data = Assembly.GetExecutingAssembly().GetManifestResourceStream(BundleName);
+        if (data == null)
+        {
+            throw new FileNotFoundException(BundleName);
+        }
+
+        using MemoryStream copy = new();
+        data.CopyTo(copy);
+        AssetBundle? bundle = AssetBundle.LoadFromMemory(copy.ToArray());
+        return bundle != null ? bundle : throw new InvalidDataException(BundleName);
     }
 
     private static bool CanDraw(Font font)

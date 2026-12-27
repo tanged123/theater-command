@@ -14,14 +14,16 @@ internal static class CommanderUnitGlyph
     private const float RoomShare = 0.72f;
 
     /// <summary>Draws the icon of <paramref name="definition"/> in the middle of <paramref name="rect"/>, in its own proportions.</summary>
-    internal static void Draw(Rect rect, UnitDefinition? definition)
+    internal static void Draw(Rect rect, UnitDefinition? definition, bool hostile = false)
     {
         if (definition == null || Event.current.type != EventType.Repaint)
         {
             return;
         }
 
-        Sprite? icon = definition.mapIcon != null ? definition.mapIcon : definition.friendlyIcon;
+        // The map symbol first: with the pack's Vanilla Markers it is one shape per type of unit.
+        Sprite? icon = definition.mapIcon != null ? definition.mapIcon
+            : hostile ? definition.hostileIcon : definition.friendlyIcon;
         if (icon == null || icon.texture == null)
         {
             return;
@@ -30,8 +32,8 @@ internal static class CommanderUnitGlyph
         Rect target = Fit(rect, icon.rect.size);
         Vector4 uv = DataUtility.GetOuterUV(icon);
         Color previous = GUI.color;
-        Color friendly = CommanderUiTheme.Friendly;
-        GUI.color = new Color(friendly.r, friendly.g, friendly.b, friendly.a * previous.a);
+        Color side = hostile ? CommanderUiTheme.Danger : CommanderUiTheme.Friendly;
+        GUI.color = new Color(side.r, side.g, side.b, side.a * previous.a);
         GUI.DrawTextureWithTexCoords(target, icon.texture, Rect.MinMaxRect(uv.x, uv.y, uv.z, uv.w), alphaBlend: true);
         GUI.color = previous;
     }

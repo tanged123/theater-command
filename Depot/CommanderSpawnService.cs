@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Mirage;
@@ -74,6 +74,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
     private readonly CommanderTacticalMapService tacticalMapService;
     private readonly CommanderMapClickTracker rallyClickTracker = new();
     private readonly List<VehicleDepotEntry> depots = new();
+    private readonly List<Unit> depotOwners = new();
     private readonly List<VehicleDefinition> vehicleDefinitions = new();
     private readonly List<VehicleDefinition> productionVehicleDefinitions = new();
     private readonly List<VehicleDefinition> factionVehicleDefinitions = new();
@@ -444,6 +445,29 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
 
         Unit? focusedUnit = selectionService.FocusedSelection;
         return focusedUnit != null ? CommanderGameAccess.GetUnitLabel(focusedUnit) : "None";
+    }
+
+    /// <summary>The buildings the player's side can order vehicles from, by name.</summary>
+    internal IReadOnlyList<Unit> OwnDepots()
+    {
+        depotOwners.Clear();
+        for (int i = 0; i < depots.Count; i++)
+        {
+            if (depots[i].Owner != null && !depots[i].Owner.disabled)
+            {
+                depotOwners.Add(depots[i].Owner);
+            }
+        }
+
+        depotOwners.Sort(static (left, right) => string.Compare(CommanderGameAccess.GetUnitLabel(left), CommanderGameAccess.GetUnitLabel(right), StringComparison.OrdinalIgnoreCase));
+        return depotOwners;
+    }
+
+    /// <summary>Orders go to this depot from now on.</summary>
+    internal void SelectDepot(Unit owner)
+    {
+        selectionService.SelectUnit(owner, false);
+        SyncSelectedDepotFromSelection();
     }
 
     internal void SelectNearestDepot()

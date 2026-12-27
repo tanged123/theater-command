@@ -44,6 +44,39 @@ internal sealed partial class CommanderForcesUi
         Enemy,
     }
 
+    /// <summary>How many of the player's units wait for an order, and how many are low on ammunition.</summary>
+    internal static void CountOwn(out int idle, out int lowAmmo)
+    {
+        idle = 0;
+        lowAmmo = 0;
+        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+        if (hq?.factionUnits == null)
+        {
+            return;
+        }
+
+        foreach (PersistentID id in hq.factionUnits)
+        {
+            if (id.TryGetUnit(out Unit unit) && KindOf(unit) is >= 0 and < 3 && CommanderGameAccess.ShouldAllowCommanderSelection(unit, hq))
+            {
+                _ = Describe(unit, out bool waits);
+                float ammo = CommanderGameAccess.GetUnitAmmo(unit);
+                idle += waits ? 1 : 0;
+                lowAmmo += ammo is >= 0f and < LowAmmoBelow ? 1 : 0;
+            }
+        }
+    }
+
+    /// <summary>Opens the window with only the units that wait for an order, or for ammunition.</summary>
+    internal void ShowWaiting(bool lowOnAmmo)
+    {
+        page = Page.Units;
+        filter = lowOnAmmo ? Filter.LowAmmo : Filter.Idle;
+        scroll = Vector2.zero;
+        nextRefresh = 0f;
+        Visible = true;
+    }
+
     /// <summary>
     /// What the unit is busy with, and whether it only waits for an order. Air defence and radars do their
     /// work by standing where they are, so they are never idle.
@@ -124,7 +157,7 @@ internal sealed partial class CommanderForcesUi
         Color previous = GUI.contentColor;
         if (idle)
         {
-            GUI.contentColor = CommanderUiTheme.Accent;
+            GUI.contentColor = CommanderUiTheme.Ink(CommanderUiTheme.Accent);
         }
 
         CommanderUiTheme.FitLineLabel(new Rect(right - DoingWidth, rect.y, DoingWidth, rect.height), doing, RightStyle);
@@ -212,7 +245,7 @@ internal sealed partial class CommanderForcesUi
         (int Kind, UnitDefinition Definition) key = (kind, state.Unit.definition);
         if (!lineOf.TryGetValue(key, out Line? line))
         {
-            line = new Line(state.Unit.definition, CommanderGameAccess.GetUnitLabel(state.Unit));
+            line = new Line(state.Unit.definition, state.Unit.definition.unitName);
             lineOf[key] = line;
             lines[kind].Add(line);
         }
@@ -291,7 +324,7 @@ internal sealed partial class CommanderForcesUi
     private void DrawFilter(ref float x, Rect row, string label, Filter value, string tooltip)
     {
         string text = $"{label} {filterCounts[(int)value].ToString(CultureInfo.InvariantCulture)}";
-        float width = Mathf.Max(64f, CommanderUiTheme.Caption.CalcSize(new GUIContent(text)).x + 28f);
+        float width = Mathf.Max(64f, CommanderUiTheme.Button.CalcSize(new GUIContent(text)).x + 12f);
         if (CommanderUiTheme.Press(new Rect(x, row.y, width, row.height), new GUIContent(text, tooltip), filter == value ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             filter = value;
@@ -476,7 +509,7 @@ internal sealed partial class CommanderForcesUi
     {
         float right = filter == Filter.Enemy ? 8f : DoingWidth + (GaugeWidth * 2f) + 44f;
         Color previous = GUI.contentColor;
-        GUI.contentColor = picked ? CommanderUiTheme.Accent : previous;
+        GUI.contentColor = picked ? CommanderUiTheme.Ink(CommanderUiTheme.Accent) : previous;
         CommanderUiTheme.FitLineLabel(new Rect(rect.x + left, rect.y, rect.width - left - right, rect.height), name, NameStyle);
         GUI.contentColor = previous;
     }

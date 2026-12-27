@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -18,12 +18,6 @@ internal sealed partial class CommanderOverlayUi
     private const float TopBarFundsWidth = 244f;
     private const float TopBarMargin = 20f;
     private const float TopBarSpeedWidth = 40f;
-
-    private static readonly AccessTools.FieldRef<MessageUI, TextMeshProUGUI> KillFeedText =
-        AccessTools.FieldRefAccess<MessageUI, TextMeshProUGUI>("killFeedText");
-
-    private static readonly Vector3[] KillFeedCorners = new Vector3[4];
-    private static GUIStyle? killFeedStyle;
 
     /// <summary>The income figure on one line: wrapped, "-$2.75m/min" broke before its last letter.</summary>
     private static GUIStyle? incomeStyle;
@@ -117,7 +111,7 @@ internal sealed partial class CommanderOverlayUi
         float tabs = TopBarTabWidth * (CommanderEconomyService.ResearchEnabled ? 4f : 3f);
         float money = TopBarFundsWidth + 12f;
         topBarTabsX = Mathf.Max(TopBarMargin + money, Mathf.Round((CommanderUiScale.Width - tabs) * 0.5f));
-        float right = 96f + 4f + 28f + (DiplomacyShown ? 144f : 0f);
+        float right = 68f + 96f + 4f + 28f + (DiplomacyShown ? 144f : 0f);
         topBarSettingsX = Mathf.Max(topBarTabsX + tabs + 12f, CommanderUiScale.Width - TopBarMargin - right);
     }
 
@@ -183,6 +177,20 @@ internal sealed partial class CommanderOverlayUi
         }
 
         x = topBarSettingsX;
+        CommanderTacticalMapService? map = CommanderTacticalMapService.Instance;
+        bool mapOpen = map?.IsOpen == true;
+        oldEnabled = GUI.enabled;
+        GUI.enabled = oldEnabled && ShowTacticalMapUi;
+        if (CommanderUiTheme.Press(
+            new Rect(x, y, 64f, height),
+            new GUIContent("MAP", mapOpen ? "Hides the map." : "Shows the map."),
+            mapOpen ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        {
+            map?.Toggle();
+        }
+
+        GUI.enabled = oldEnabled;
+        x += 68f;
 
         if (CommanderUiTheme.Press(new Rect(x, y, 96f, height), "SETTINGS", settingsVisible && settingsPage != SettingsPage.Help ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
@@ -213,52 +221,7 @@ internal sealed partial class CommanderOverlayUi
             GUI.Label(new Rect(topBarHintRect.x + 14f, topBarHintRect.y, topBarHintRect.width - 28f, topBarHintRect.height), hint, CommanderUiTheme.Label);
         }
 
-        DrawKillFeedOverBar();
         CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, CommanderUiScale.Width, CommanderUiScale.Height));
-    }
-
-    /// <summary>
-    /// The game's kill feed is a uGUI text, and IMGUI always draws above every canvas, so the bar hid
-    /// the lines that ran under it. The same text is drawn again here, clipped to the bar, so it sits
-    /// on top of the bar and nowhere else: outside the bar the game's own text is still what shows.
-    /// </summary>
-    private void DrawKillFeedOverBar()
-    {
-        if (Event.current.type != EventType.Repaint)
-        {
-            return;
-        }
-
-        MessageUI? messages = SceneSingleton<MessageUI>.i;
-        TextMeshProUGUI? feed = messages != null ? KillFeedText(messages) : null;
-        if (feed == null || !feed.isActiveAndEnabled || string.IsNullOrEmpty(feed.text)
-            || feed.canvas == null || feed.canvas.renderMode != RenderMode.ScreenSpaceOverlay)
-        {
-            return;
-        }
-
-        // An overlay canvas's world space is screen pixels.
-        feed.rectTransform.GetWorldCorners(KillFeedCorners);
-        Vector2 topLeft = CommanderUiScale.ScreenToGui(KillFeedCorners[1]);
-        Vector2 bottomRight = CommanderUiScale.ScreenToGui(KillFeedCorners[3]);
-        Rect rect = Rect.MinMaxRect(topLeft.x, topLeft.y, bottomRight.x, bottomRight.y);
-        if (!rect.Overlaps(topBarRect))
-        {
-            return;
-        }
-
-        killFeedStyle ??= new GUIStyle(CommanderUiTheme.Label) { richText = true, wordWrap = false, clipping = TextClipping.Overflow };
-        killFeedStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(feed.fontSize * feed.canvas.scaleFactor / CommanderUiScale.Scale));
-        killFeedStyle.normal.textColor = feed.color;
-        HorizontalAlignmentOptions horizontal = feed.horizontalAlignment;
-        VerticalAlignmentOptions vertical = feed.verticalAlignment;
-        int column = horizontal == HorizontalAlignmentOptions.Right ? 2 : horizontal == HorizontalAlignmentOptions.Center ? 1 : 0;
-        int row = vertical == VerticalAlignmentOptions.Bottom ? 2 : vertical == VerticalAlignmentOptions.Middle ? 1 : 0;
-        killFeedStyle.alignment = (TextAnchor)((row * 3) + column);
-
-        GUI.BeginGroup(topBarRect);
-        GUI.Label(new Rect(rect.x - topBarRect.x, rect.y - topBarRect.y, rect.width, rect.height), feed.text, killFeedStyle);
-        GUI.EndGroup();
     }
 
     /// <summary>

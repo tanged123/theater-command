@@ -300,7 +300,8 @@ internal sealed partial class CommanderAirCommandUi
         y = CommanderShopDetail.DrawFact(rect, y, "You have", owned == 0 ? "none" : owned.ToString(System.Globalization.CultureInfo.InvariantCulture));
         y = DrawTask(rect, y);
 
-        string warning = service.LaunchWarning;
+        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+        string warning = CommanderEconomyService.IsResearchLocked(hq, definition) ? CommanderResearchNeed.Describe(hq, definition) : service.LaunchWarning;
         float warningHeight = warning.Length > 0
             ? CommanderUiTheme.WarningLabel.CalcHeight(new GUIContent(warning), rect.width) + 4f
             : 0f;
@@ -355,6 +356,13 @@ internal sealed partial class CommanderAirCommandUi
         float cost = service.SelectedLaunchCost * service.LaunchCount;
         GUI.Label(new Rect(rect.x, rect.y, rect.width - 196f, rect.height), new GUIContent(cost <= 0f ? "Free" : CommanderEconomyService.FundsLabel(cost), service.GetLaunchCostLabel()), CommanderUiTheme.Figure);
         bool choosing = service.AwaitingAreaSelection;
+        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+        if (!choosing && service.SelectedOption is { } locked && CommanderEconomyService.IsResearchLocked(hq, locked.Definition))
+        {
+            CommanderResearchNeed.DrawButton(new Rect(rect.xMax - 190f, rect.y, 190f, rect.height), hq, locked.Definition);
+            return;
+        }
+
         GUI.enabled = oldEnabled && (choosing || (openHardpointGroup < 0 && service.CanLaunchSelected));
         string label = choosing ? "CANCEL"
             : CommanderAirCommandService.RequiresMissionArea(service.SelectedMode) ? "PICK AREA ›"
@@ -497,6 +505,8 @@ internal sealed partial class CommanderAirCommandUi
     private float DrawAirbaseSection(float x, float y, float width, float height)
     {
         GUI.Label(new Rect(x, y, width, 18f), service.HangarFilter != null ? "FROM HANGAR" : "FROM AIRFIELD", CommanderUiTheme.Caption);
+        placeStyle ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight };
+        GUI.Label(new Rect(x, y, width - 10f, 18f), "DISTANCE FROM YOUR VIEW", placeStyle);
         Rect view = new(x, y + 20f, width, height - 20f);
         float content = service.Airbases.Count * AirbaseRowHeight;
         bool scrolls = content > view.height + 1f;
@@ -523,7 +533,6 @@ internal sealed partial class CommanderAirCommandUi
             }
 
             const float distanceWidth = 90f;
-            placeStyle ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight };
             CommanderUiTheme.FitLineLabel(new Rect(row.x + 10f, row.y, row.width - distanceWidth - 24f, row.height), airbase.Ready ? airbase.Label : $"{airbase.Label} (busy)", CommanderUiTheme.Label);
             GUI.Label(new Rect(row.xMax - distanceWidth - 10f, row.y, distanceWidth, row.height), UnitConverter.DistanceReading(airbase.Distance) ?? $"{airbase.Distance:F0} m", placeStyle);
         }

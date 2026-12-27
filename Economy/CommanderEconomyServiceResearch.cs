@@ -739,7 +739,7 @@ internal sealed partial class CommanderEconomyService
     /// <summary>The tech a unit or a building waits on, or null.</summary>
     internal static CommanderTech? GetRequiredTech(UnitDefinition definition)
     {
-        if ((definition is AircraftDefinition aircraft && CommanderPackRules.IsSuperplane(aircraft))
+        if ((definition is AircraftDefinition aircraft && CommanderPackRules.IsTopTier(aircraft))
             || (definition is ShipDefinition ship && CommanderPackRules.IsSuperShip(ship))
             || (definition is BuildingDefinition building && CommanderPriceScale.IsSuperweapon(building)))
         {
@@ -1079,7 +1079,12 @@ internal sealed partial class CommanderEconomyService
     {
         state.Levels[(int)tech]++;
         NotifyResearch(hq, message);
-        CommandFeed.Raise(CommandFeed.ResearchDone, null, Vector3.zero, hq);
+        CommandFeed.Raise(CommandFeed.ResearchDone, null, Vector3.zero, hq, tech.ToString());
+        if (CommanderGameAccess.GetLocalHq() is FactionHQ local)
+        {
+            CommanderAlertService.Instance?.NotifyResearch(GetTechName(tech), ReferenceEquals(hq, local), tech == CommanderTech.SuperweaponProgramme);
+        }
+
         if (tech == CommanderTech.TacticalClearance || tech == CommanderTech.StrategicClearance)
         {
             CommanderEscalationPatches.OnClearanceResearched(hq, tech == CommanderTech.StrategicClearance);

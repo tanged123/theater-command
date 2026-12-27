@@ -321,14 +321,14 @@ internal sealed partial class CommanderOverlayUi
             foreach (GUIStyleState state in new[] { style.normal, style.hover, style.active, style.focused, style.onNormal, style.onFocused })
             {
                 state.background = null;
-                state.textColor = InkColour;
+                state.textColor = CommanderUiTheme.Ink(InkColour);
             }
         }
 
         paperTextLine = new GUIStyle(paperText) { wordWrap = false };
         hintStyle = new GUIStyle(CommanderUiTheme.MutedLabel) { wordWrap = true };
         paperStamp.normal.background = null;
-        paperStamp.normal.textColor = StampRed;
+        paperStamp.normal.textColor = CommanderUiTheme.Ink(StampRed);
         sealLetter = new GUIStyle(CommanderUiTheme.Header) { fontSize = CommanderUiTheme.TitleSize(12), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, padding = new RectOffset(0, 0, 0, 0) };
         sealLetter.normal.background = null;
         sealLetter.normal.textColor = Color.white;

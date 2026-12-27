@@ -16,9 +16,11 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
     private const float HeaderHeight = 30f;
     private const float HeaderButtonStep = 2f;
 
+    /// <summary>Height the large map leaves free for the selection, also while nothing is selected.</summary>
+    private const float SelectionRoom = 190f;
+
     private static readonly MethodInfo? JumpCameraToMethod = AccessTools.Method(typeof(DynamicMap), "JumpCameraTo");
 
-    private readonly CommanderMapClickTracker cameraJumpTracker = new();
     private readonly Vector3[] mapCorners = new Vector3[4];
     private DynamicMap? activeMap;
     private bool tacticalOpen;
@@ -32,13 +34,18 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
     private float mapWidth = Mathf.Clamp(CommanderSettings.TacticalMapWidth, MinimumMapSize, 4000f);
     private Vector2 dragOffset;
     private Rect mapWindowRect;
+    private Vector2 dockedPosition;
     private Rect gripRect;
     private GameObject? hiddenVirtualMfd;
     private bool virtualMfdWasActive;
-    private bool restoreTacticalAfterFullscreen;
+
+    /// <summary>The map fills the space between the panels (<see cref="LargeRect"/>) instead of its docked box.</summary>
+    private bool large;
+    private bool closeWithLarge;
+    private Color? originalBackground;
     private int suppressExtraUiFrame = -1;
     private float lastAppliedUiScale = -1f;
-    private Vector2 lastAppliedMapPosition = new(float.NaN, float.NaN);
+    private Rect lastAppliedRect;
     private RawImage? coverageMapLayer;
     private Image? coverageOriginMarker;
     private GameObject? coverageLayerObject;
@@ -54,6 +61,8 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
 
     internal bool IsOpen => tacticalOpen && DynamicMap.mapMaximized;
 
+    internal bool IsLarge => IsOpen && large;
+
     internal bool IsFullscreenOpen => !tacticalOpen && DynamicMap.mapMaximized;
 
     internal bool SuppressMapFollow { get; set; }
@@ -66,16 +75,11 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
 
     public void TickActive()
     {
-        if (restoreTacticalAfterFullscreen && IsFullscreenOpen && CommanderGameInput.CancelDown)
+        if (IsLarge && CommanderGameInput.CancelDown)
         {
             suppressExtraUiFrame = Time.frameCount;
-            RestoreTacticalMap();
+            Shrink();
             return;
-        }
-
-        if (restoreTacticalAfterFullscreen && !DynamicMap.mapMaximized)
-        {
-            restoreTacticalAfterFullscreen = false;
         }
 
         if (!tacticalOpen)
@@ -86,40 +90,33 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         if (!DynamicMap.mapMaximized || activeMap == null)
         {
             tacticalOpen = false;
+            large = false;
             dragging = false;
             SuppressMapFollow = false;
             activeMap = null;
-            cameraJumpTracker.Reset();
             return;
         }
 
-        ClampMapSize();
-        mapWindowRect.width = mapWidth;
-        mapWindowRect.height = mapSize + HeaderHeight;
-        mapWindowRect = CommanderUiTheme.ClampWindow(mapWindowRect, TacticalMapMargin);
-        if (!Mathf.Approximately(lastAppliedUiScale, CommanderUiScale.Scale)
-            || lastAppliedMapPosition != mapWindowRect.position)
+        if (large)
+        {
+            mapWindowRect = LargeRect();
+        }
+        else
+        {
+            ClampMapSize();
+            mapWindowRect = CommanderUiTheme.ClampWindow(
+                new Rect(dockedPosition.x, dockedPosition.y, mapWidth, mapSize + HeaderHeight),
+                TacticalMapMargin);
+            dockedPosition = mapWindowRect.position;
+        }
+
+        if (!Mathf.Approximately(lastAppliedUiScale, CommanderUiScale.Scale) || lastAppliedRect != mapWindowRect)
         {
             ApplyLayout();
         }
 
         HideFullMapPanels();
         SyncCoverageLayer();
-
-        // A click on a unit icon is a selection, not a request to move the 3D camera there.
-        // Nor is a click that placed something: the press disarms the placement, so the release
-        // would otherwise read as a plain click on the map.
-        bool jump = cameraJumpTracker.Tick(activeMap, out GlobalPosition position);
-        if (CommanderInputController.PlacementActive)
-        {
-            cameraJumpTracker.Reset();
-        }
-        else if (!SuppressMapFollow
-            && jump
-            && CommanderTacticalMapPatches.CommanderTacticalMapControlsPatch.FindIconUnderCursor(activeMap) == null)
-        {
-            JumpCameraTo(position);
-        }
     }
 
     public void ResetSession()
@@ -127,14 +124,13 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         RestoreScale(activeMap);
         RestoreVirtualMfd();
         tacticalOpen = false;
+        large = false;
         dragging = false;
         SuppressMapFollow = false;
         activeMap = null;
-        cameraJumpTracker.Reset();
-        restoreTacticalAfterFullscreen = false;
         suppressExtraUiFrame = -1;
         lastAppliedUiScale = -1f;
-        lastAppliedMapPosition = new Vector2(float.NaN, float.NaN);
+        lastAppliedRect = default;
         DestroyCoverageLayer();
     }
 
@@ -183,13 +179,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
     internal bool ContainsScreenPoint(Vector2 screenPoint)
     {
         Vector2 guiPoint = CommanderUiScale.ScreenToGui(screenPoint);
-        if (IsOpen)
-        {
-            return mapWindowRect.Contains(guiPoint);
-        }
-
-        return !DynamicMap.mapMaximized
-            && new Rect(CommanderUiScale.Width - 86f, TacticalMapMargin, 74f, 38f).Contains(guiPoint);
+        return IsOpen && mapWindowRect.Contains(guiPoint);
     }
 
     internal void Toggle()
@@ -206,20 +196,48 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
 
     internal bool HandleMapKey()
     {
-        if (IsOpen)
+        if (IsLarge)
         {
-            bool opened = OpenFullscreen();
-            restoreTacticalAfterFullscreen = opened;
-            return opened;
-        }
-
-        if (restoreTacticalAfterFullscreen && IsFullscreenOpen)
-        {
-            RestoreTacticalMap();
+            Shrink();
             return true;
         }
 
-        return false;
+        return Enlarge();
+    }
+
+    /// <summary>
+    /// The large map: the same window over all the space the panels leave. The game's own full-screen map is
+    /// never used in RTS mode, because its pilot buttons and airbase picker have no use here and it lies under
+    /// every panel.
+    /// </summary>
+    internal bool Enlarge()
+    {
+        bool wasOpen = IsOpen;
+        if (!wasOpen && !Open())
+        {
+            return false;
+        }
+
+        closeWithLarge = !wasOpen;
+        large = true;
+        dragging = false;
+        resizing = false;
+        return true;
+    }
+
+    /// <summary>Back to the docked map, or to none if the large one was opened without it.</summary>
+    internal void Shrink()
+    {
+        if (!large)
+        {
+            return;
+        }
+
+        large = false;
+        if (closeWithLarge)
+        {
+            Close();
+        }
     }
 
     internal bool Open()
@@ -238,7 +256,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
 
         activeMap = dynamicMap;
         tacticalOpen = true;
-        cameraJumpTracker.Reset();
+        large = false;
         EnsureInitialPosition();
         ApplyLayout();
         HideFullMapPanels();
@@ -255,43 +273,6 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
     internal bool OpenForPlacement()
     {
         return !IsOpen && Open();
-    }
-
-    internal bool OpenFullscreen()
-    {
-        if (IsOpen)
-        {
-            Close();
-        }
-
-        DynamicMap? dynamicMap = SceneSingleton<DynamicMap>.i;
-        if (dynamicMap == null)
-        {
-            return false;
-        }
-
-        RestoreVirtualMfd();
-        RestoreScale(dynamicMap);
-        DynamicMap.AllowedToOpen = true;
-        if (!DynamicMap.mapMaximized)
-        {
-            dynamicMap.Maximize();
-        }
-
-        activeMap = dynamicMap;
-        tacticalOpen = false;
-        return DynamicMap.mapMaximized;
-    }
-
-    internal bool ShowCoverageFullscreen()
-    {
-        if (!OpenFullscreen())
-        {
-            return false;
-        }
-
-        SyncCoverageLayer();
-        return true;
     }
 
     internal void HideCoverageLayer()
@@ -313,26 +294,9 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         }
 
         tacticalOpen = false;
+        large = false;
         dragging = false;
         resizing = false;
-        SuppressMapFollow = false;
-        activeMap = null;
-        cameraJumpTracker.Reset();
-        restoreTacticalAfterFullscreen = false;
-        HideCoverageLayer();
-    }
-
-    internal void CloseFullscreen()
-    {
-        DynamicMap? dynamicMap = activeMap ?? SceneSingleton<DynamicMap>.i;
-        RestoreScale(dynamicMap);
-        RestoreVirtualMfd();
-        if (dynamicMap != null && DynamicMap.mapMaximized)
-        {
-            dynamicMap.Minimize();
-        }
-
-        tacticalOpen = false;
         SuppressMapFollow = false;
         activeMap = null;
         HideCoverageLayer();
@@ -343,15 +307,6 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         CommanderUiTheme.Ensure();
         if (!IsOpen)
         {
-            if (!DynamicMap.mapMaximized)
-            {
-                Rect launcher = new(CommanderUiScale.Width - 86f, TacticalMapMargin, 74f, 38f);
-                if (CommanderUiTheme.Press(launcher, "MAP", CommanderUiTheme.Button))
-                {
-                    Open();
-                }
-            }
-
             return;
         }
 
@@ -372,26 +327,45 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         // Every route you own, not just the selection's (CommanderMapRouteRenderer).
         button.x += buttonWidth + HeaderButtonStep;
         bool allRoutes = CommanderSettings.MapAllRoutes;
-        if (HeaderButton(button, "ROUTES", "Shows the routes of all your units, not only the selected ones.", allRoutes))
+        if (HeaderButton(button, "ROUTES", "Shows where all your units are going, one line per group, not only the selected ones.", allRoutes))
         {
             CommanderSettings.MapAllRoutes = !allRoutes;
         }
 
         button.x += buttonWidth + HeaderButtonStep;
-        if (HeaderButton(button, "FULL MAP", "Opens the big map. Escape brings this one back.", picked: false))
+        if (HeaderButton(button, large ? "SMALL" : "LARGE", large ? "Back to the small map." : "Fills the space between the panels with the map.", large))
         {
-            HandleMapKey();
+            _ = HandleMapKey();
             return;
         }
 
         if (CommanderUiTheme.Press(new Rect(header.xMax - 30f, header.y + 3f, 26f, 24f), "X", CommanderUiTheme.ChromeButton))
         {
-            Close();
+            if (large)
+            {
+                Shrink();
+            }
+            else
+            {
+                Close();
+            }
+
             return;
         }
 
         Rect mapRect = GetMapGuiRect();
         CommanderUiTheme.DrawOutline(new Rect(mapRect.x - 1f, mapRect.y - 1f, mapRect.width + 2f, mapRect.height + 2f));
+        if (allRoutes && CommanderMapRouteRenderer.NothingMoves)
+        {
+            CommanderUiTheme.DrawNote(new Vector2(mapRect.x + 10f, mapRect.yMax - 38f), "None of your units is on the move.", CommanderUiTheme.BodyColor);
+        }
+
+        if (large)
+        {
+            gripRect = default;
+            return;
+        }
+
         HandleDrag(new Rect(header.x, header.y, header.width - 34f, header.height));
         gripRect = new Rect(mapRect.x, mapRect.yMax - ResizeGripSize, ResizeGripSize, ResizeGripSize);
         HandleResize(gripRect);
@@ -404,6 +378,15 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         {
             EnsureInitialPosition();
             ApplyLayout();
+        }
+    }
+
+    /// <summary>Shows a place in the middle of the map, if the map is open.</summary>
+    internal void CenterOn(GlobalPosition place)
+    {
+        if (IsOpen && activeMap != null)
+        {
+            CommanderTacticalMapPatches.CommanderTacticalMapControlsPatch.CenterOn(activeMap, place);
         }
     }
 
@@ -463,23 +446,6 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         return CommanderUiTheme.FitButton(rect, new GUIContent(label, tip), picked ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button);
     }
 
-    private static void RestoreScale(DynamicMap? dynamicMap)
-    {
-        if (dynamicMap == null)
-        {
-            return;
-        }
-
-        RectTransform rectTransform = dynamicMap.GetComponent<RectTransform>();
-        rectTransform.localScale = Vector3.one;
-        if (DynamicMap.mapMaximized && dynamicMap.mapBackground != null)
-        {
-            // Back to the square Maximize() sets, for the fullscreen map.
-            rectTransform.sizeDelta = Vector2.one * dynamicMap.mapScaleMaximized;
-            dynamicMap.mapBackground.rectTransform.sizeDelta = rectTransform.sizeDelta + new Vector2(20f, 20f);
-        }
-    }
-
     private static void HideFullMapPanels()
     {
         GameplayUI? gameplayUi = SceneSingleton<GameplayUI>.i;
@@ -488,11 +454,45 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         Instance?.HideVirtualMfd();
     }
 
-    private void RestoreTacticalMap()
+    /// <summary>
+    /// Between the open side panel and the alerts, and above the selection. The room for a usual selection is
+    /// always kept, so picking a unit on the map doesn't move the map under the cursor.
+    /// </summary>
+    private static Rect LargeRect()
     {
-        restoreTacticalAfterFullscreen = false;
-        CloseFullscreen();
-        Open();
+        CommanderOverlayUi? overlay = CommanderOverlayUi.Instance;
+        float margin = CommanderPanelLayout.Margin;
+        float left = margin + (overlay?.SidePanelRight ?? 0f);
+        float right = CommanderUiScale.Width - (margin * 2f) - CommanderAlertUi.Width;
+        float bottom = CommanderPanelLayout.Bottom - Mathf.Max(SelectionRoom, overlay?.SelectionHeight ?? 0f) - margin;
+        return new Rect(
+            left,
+            CommanderPanelLayout.Top,
+            Mathf.Max(MinimumMapSize, right - left),
+            Mathf.Max(MinimumMapSize + HeaderHeight, bottom - CommanderPanelLayout.Top));
+    }
+
+    private void RestoreScale(DynamicMap? dynamicMap)
+    {
+        if (dynamicMap == null)
+        {
+            return;
+        }
+
+        RectTransform rectTransform = dynamicMap.GetComponent<RectTransform>();
+        rectTransform.localScale = Vector3.one;
+        if (originalBackground is Color color && dynamicMap.mapBackground != null)
+        {
+            dynamicMap.mapBackground.color = color;
+        }
+
+        originalBackground = null;
+        if (DynamicMap.mapMaximized && dynamicMap.mapBackground != null)
+        {
+            // Back to the square Maximize() sets, for the fullscreen map.
+            rectTransform.sizeDelta = Vector2.one * dynamicMap.mapScaleMaximized;
+            dynamicMap.mapBackground.rectTransform.sizeDelta = rectTransform.sizeDelta + new Vector2(20f, 20f);
+        }
     }
 
     private void ClampMapSize()
@@ -514,12 +514,13 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
             TacticalMapTop,
             mapWidth,
             mapSize + HeaderHeight);
+        dockedPosition = mapWindowRect.position;
         positionInitialized = true;
     }
 
     private Rect GetMapGuiRect()
     {
-        return new Rect(mapWindowRect.x, mapWindowRect.y + HeaderHeight, mapWidth, mapSize);
+        return new Rect(mapWindowRect.x, mapWindowRect.y + HeaderHeight, mapWindowRect.width, mapWindowRect.height - HeaderHeight);
     }
 
     private void SyncCoverageLayer()
@@ -633,8 +634,13 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
             // the map that way instead of zooming in.
             measuredTransform = activeMap.mapBackground.rectTransform;
             float side = activeMap.mapScaleMaximized + 20f;
-            float shorter = Mathf.Min(mapWidth, mapSize);
-            measuredTransform.sizeDelta = new Vector2(side * mapWidth / shorter, side * mapSize / shorter);
+            float shorter = Mathf.Min(mapRect.width, mapRect.height);
+            measuredTransform.sizeDelta = new Vector2(side * mapRect.width / shorter, side * mapRect.height / shorter);
+
+            // Opaque, or the marks of the world behind the map read as marks on it.
+            Color color = activeMap.mapBackground.color;
+            originalBackground ??= color;
+            activeMap.mapBackground.color = new Color(color.r, color.g, color.b, 1f);
             rectTransform.sizeDelta = measuredTransform.sizeDelta - new Vector2(20f, 20f);
         }
 
@@ -642,7 +648,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         Vector2 bottomLeft = RectTransformUtility.WorldToScreenPoint(null, mapCorners[0]);
         Vector2 bottomRight = RectTransformUtility.WorldToScreenPoint(null, mapCorners[3]);
         float sourcePixelSize = Mathf.Max(Vector2.Distance(bottomLeft, bottomRight), 1f);
-        float scale = mapWidth * CommanderUiScale.Scale / sourcePixelSize;
+        float scale = mapRect.width * CommanderUiScale.Scale / sourcePixelSize;
         rectTransform.localScale = Vector3.one * scale;
         Vector2 screenCenter = CommanderUiScale.GuiToScreen(mapRect.center);
         rectTransform.position = new Vector3(
@@ -650,7 +656,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
             screenCenter.y,
             rectTransform.position.z);
         lastAppliedUiScale = CommanderUiScale.Scale;
-        lastAppliedMapPosition = mapWindowRect.position;
+        lastAppliedRect = mapWindowRect;
     }
 
     private void HandleDrag(Rect dragRect)
@@ -666,6 +672,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         {
             mapWindowRect.position = current.mousePosition - dragOffset;
             mapWindowRect = CommanderUiTheme.ClampWindow(mapWindowRect, TacticalMapMargin);
+            dockedPosition = mapWindowRect.position;
             ApplyLayout();
             current.Use();
         }
@@ -678,8 +685,12 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
     /// <summary>Corner grip that scales the compact tactical map.</summary>
     private void HandleResize(Rect gripRect)
     {
-        GUI.Box(gripRect, string.Empty, CommanderUiTheme.Panel);
-        CommanderUiTheme.DrawFrame(gripRect, 1f);
+        // Shown only under the mouse, like the other windows' grips.
+        if (resizing || gripRect.Contains(Event.current.mousePosition))
+        {
+            GUI.Box(gripRect, string.Empty, CommanderUiTheme.Panel);
+            CommanderUiTheme.DrawOutline(gripRect);
+        }
 
         Event current = Event.current;
         if (current.type == EventType.MouseDown && current.button == 0 && gripRect.Contains(current.mousePosition))
@@ -703,6 +714,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
             mapWindowRect.width = mapWidth;
             mapWindowRect.height = mapSize + HeaderHeight;
             mapWindowRect = CommanderUiTheme.ClampWindow(mapWindowRect, TacticalMapMargin);
+            dockedPosition = mapWindowRect.position;
             ApplyLayout();
             current.Use();
         }
@@ -713,11 +725,6 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
             CommanderSettings.TacticalMapSize = mapSize;
             CommanderSettings.TacticalMapWidth = mapWidth;
         }
-    }
-
-    private void JumpCameraTo(GlobalPosition position)
-    {
-        JumpCameraToPosition(position);
     }
 
     private void HideVirtualMfd()
