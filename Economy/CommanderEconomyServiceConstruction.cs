@@ -62,6 +62,11 @@ internal sealed partial class CommanderEconomyService
 
     private const float BuilderStuckMeters = 15f;
 
+    /// <summary>Scaled seconds an AI builder may drive without coming <see cref="BuilderStuckMeters"/>
+    /// nearer to its blueprint than it has been. Long enough for a road that first leads away; one that
+    /// circles or shuttles between two obstacles for longer is let go like one that stands still.</summary>
+    private const float BuilderLostSeconds = 120f;
+
     /// <summary>How long a builder let go for being stuck is left out of the job list, so the same
     /// one is not sent straight back into the same hole.</summary>
     private const float BuilderRestSeconds = 300f;
@@ -79,8 +84,10 @@ internal sealed partial class CommanderEconomyService
     private readonly Dictionary<Unit, ConstructionSite> pulledHelperScratch = new();
     private readonly List<GhostedBuilder> ghostedBuilders = new();
 
-    /// <summary>Where each AI builder short of its blueprint last moved, and when.</summary>
-    private readonly Dictionary<Unit, (GlobalPosition Position, float Since)> builderProgress = new();
+    /// <summary>Where each AI builder short of its blueprint last moved and when, the blueprint it drives
+    /// to, and how near it has come to it and when.</summary>
+    private readonly Dictionary<Unit, (GlobalPosition Position, float Since, ConstructionSite Site, float Nearest, float NearestSince)>
+        builderProgress = new();
 
     /// <summary>AI builders let go for being stuck, and until when nothing sends them anywhere.</summary>
     private readonly Dictionary<Unit, float> builderResting = new();
@@ -1359,8 +1366,9 @@ internal sealed partial class CommanderEconomyService
     }
 
     /// <summary>
-    /// An AI builder that has not moved for <see cref="BuilderStuckSeconds"/> on its way to a blueprint,
-    /// so the job can be handed to a free builder instead.
+    /// An AI builder that has not moved for <see cref="BuilderStuckSeconds"/> on its way to a blueprint, or
+    /// has come no nearer to it for <see cref="BuilderLostSeconds"/>, so the job can be handed to a free
+    /// builder instead.
     /// </summary>
     private bool IsStuckAiBuilder(ConstructionSite site, Unit builder)
     {
@@ -1378,14 +1386,30 @@ internal sealed partial class CommanderEconomyService
             return false;
         }
 
-        if (!builderProgress.TryGetValue(builder, out (GlobalPosition Position, float Since) last)
-            || FastMath.OutOfRange(at, last.Position, BuilderStuckMeters))
+        float distance = (at - site.Site).magnitude;
+        if (!builderProgress.TryGetValue(
+                builder, out (GlobalPosition Position, float Since, ConstructionSite Site, float Nearest, float NearestSince) last)
+            || !ReferenceEquals(last.Site, site))
         {
-            builderProgress[builder] = (at, Time.time);
+            builderProgress[builder] = (at, Time.time, site, distance, Time.time);
             return false;
         }
 
-        if (Time.time - last.Since < BuilderStuckSeconds)
+        if (FastMath.OutOfRange(at, last.Position, BuilderStuckMeters))
+        {
+            last.Position = at;
+            last.Since = Time.time;
+        }
+
+        if (distance < last.Nearest - BuilderStuckMeters)
+        {
+            last.Nearest = distance;
+            last.NearestSince = Time.time;
+        }
+
+        builderProgress[builder] = last;
+        bool standing = Time.time - last.Since >= BuilderStuckSeconds;
+        if (!standing && Time.time - last.NearestSince < BuilderLostSeconds)
         {
             return false;
         }
@@ -1394,8 +1418,8 @@ internal sealed partial class CommanderEconomyService
         builderResting[builder] = Time.time + BuilderRestSeconds;
         PruneBuilderRecords();
         CommanderPlugin.Log.LogInfo(
-            $"Enemy commander ({site.Hq.faction.name}) let a stuck builder go from its {site.Label} blueprint "
-                + $"({(at - site.Site).magnitude:0} m short); another takes the job.");
+            $"Enemy commander ({site.Hq.faction.name}) let a {(standing ? "stuck" : "lost")} builder go from its {site.Label} blueprint "
+                + $"({distance:0} m short); another takes the job.");
         return true;
     }
 
