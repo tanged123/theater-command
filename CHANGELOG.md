@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.35.0
+
+- Aces, with NO Aces High installed. A small mark in the top strip shows how many aces are up, ours in green and theirs in red. While none are, its thin line shows how near the next squadron is.
+- A click on it lists every pilot of both sides: up or down, and what they fly. A click on a pilot selects the aircraft and follows it. Enemy aces your side doesn't see stand there as not in sight.
+
 ## Theater Command 0.34.6
 
 - One mark per group on the map: units of one side that would touch share the symbol of their most common kind, with the total number. Before, each kind had its own mark. Selected units, flying aircraft and aces stay apart.
