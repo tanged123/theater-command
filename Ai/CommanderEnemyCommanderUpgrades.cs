@@ -143,7 +143,7 @@ internal sealed partial class CommanderEnemyCommanderService
     /// Returns what it spent.</summary>
     private float TryUpgradeAirDefence(FactionHQ hq, float spendable)
     {
-        if (spendable <= 0f || !CommanderUnitCap.Enabled || !CommanderUnitCap.IsGroundFull(hq))
+        if (spendable <= 0f || !CommanderUnitCap.IsGroundFull(hq))
         {
             return 0f;
         }
@@ -211,7 +211,7 @@ internal sealed partial class CommanderEnemyCommanderService
     /// <returns>What it spent.</returns>
     private float TryRenewArmy(FactionHQ hq, CommanderState state, float spendable)
     {
-        if (spendable <= 0f || !CommanderUnitCap.Enabled || !CommanderUnitCap.IsGroundFull(hq))
+        if (spendable <= 0f || !CommanderUnitCap.IsGroundFull(hq))
         {
             return 0f;
         }
@@ -280,14 +280,14 @@ internal sealed partial class CommanderEnemyCommanderService
     }
 
     /// <summary>
-    /// Under a unit cap with its ground share full, scraps one builder a review that has had no
+    /// With its ground share full, scraps one builder a review that has had no
     /// blueprint and nothing to repair for <see cref="IdleBuilderScrapSeconds"/>, down to
     /// <see cref="MinEnemyBuilders"/>. Never while a blueprint waits unattended, or it would scrap and
     /// rebuy every review.
     /// </summary>
     private void ScrapIdleBuilders(FactionHQ hq)
     {
-        if (!CommanderUnitCap.Enabled || CommanderBaseScope.UnitsOf(hq) == null)
+        if (CommanderBaseScope.UnitsOf(hq) == null)
         {
             return;
         }

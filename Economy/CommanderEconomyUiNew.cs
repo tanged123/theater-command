@@ -56,7 +56,7 @@ internal sealed partial class CommanderEconomyUi
             && ((CommanderEconomyService.IsEnrichmentPlant(choice.Definition) && !CommanderEconomyService.EnrichmentUnlocked(hq))
                 || CommanderEconomyService.IsResearchLocked(hq, choice.Definition))
             ? CommanderResearchNeed.Reason(hq, choice.Definition!)
-            : CommanderShopDetail.Shortfall(hq, price);
+            : CommanderShopDetail.NoRoom(hq, choice.Definition) ?? CommanderShopDetail.Shortfall(hq, price);
     }
 
     private float PriceOf(Choice choice, FactionHQ? hq)
@@ -284,6 +284,7 @@ internal sealed partial class CommanderEconomyUi
         }
 
         y = CommanderShopDetail.DrawFact(rect, y, "You have", CountStanding(choice) == 0 ? "none" : CountStanding(choice).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        y = CommanderShopDetail.DrawFact(rect, y, "Supply", CommanderShopDetail.RoomFor(hq, choice.Definition));
         y = CommanderShopDetail.DrawFact(rect, y, "Building it", $"{CommanderBuildTimes.Format(service.GetBuildSeconds(choice.Definition))} with one builder");
 
         string? reason = GetReason(choice, hq, price);

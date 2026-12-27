@@ -73,6 +73,11 @@ internal sealed partial class CommanderAirCommandUi
             return CommanderResearchNeed.Reason(hq, definition);
         }
 
+        if (CommanderShopDetail.NoRoom(hq, definition) is string full)
+        {
+            return full;
+        }
+
         if (held > 0)
         {
             return null;

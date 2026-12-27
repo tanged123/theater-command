@@ -47,8 +47,8 @@ internal static class CommanderSettings
     internal static int UnitCapMode { get => CommanderMapSettings.OverrideInt(CommanderMapSettings.UnitCapPrefix) is int cap && cap > 0 ? cap - 1 : Get("Gameplay", "UnitCapMode", CommanderUnitCap.ModeNormal); set => Set("Gameplay", "UnitCapMode", value); }
 
     // Every aircraft costs about the same frame time wherever it is, and past some forty in all the game
-    // can no longer keep up. 0 leaves only the commanders' own ceiling.
-    internal static int AiAircraftPerSide { get => Mathf.Clamp(Get("Performance", "AiAircraftPerSide", 16), 0, 100); set => Set("Performance", "AiAircraftPerSide", value); }
+    // can no longer keep up. Holds for players and AI commanders behind their air supply; 0 switches it off.
+    internal static int AircraftPerSide { get => Mathf.Clamp(Get("Performance", "AircraftPerSide", 20), 0, 100); set => Set("Performance", "AircraftPerSide", value); }
 
     // Off by default. The host's choice decides the match: see CommanderUnitBanService.
     internal static bool UnitBansEnabled { get => CommanderMapSettings.OverrideBool(CommanderMapSettings.BanVotePrefix) ?? Get("Gameplay", "UnitBansEnabled", false); set => Set("Gameplay", "UnitBansEnabled", value); }
@@ -565,7 +565,7 @@ internal static class CommanderSettings
         _ = NavalDockLevel3UpgradeCost;
         _ = EnrichmentPlantCost;
         _ = AircraftCaptureStrength;
-        _ = AiAircraftPerSide;
+        _ = AircraftPerSide;
         _ = FogOfWar;
         _ = DisableCapture;
         _ = CaptureRecoveryPerSecond;

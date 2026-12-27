@@ -248,6 +248,11 @@ internal sealed class CommanderDepotUi
                 : $"needs depot level {CommanderEconomyService.GetRequiredDepotLevel(vehicle)}";
         }
 
+        if (CommanderShopDetail.NoRoom(hq, vehicle) is string full)
+        {
+            return full;
+        }
+
         return CommanderFactionVehicleService.GetReserveCount(vehicle) > 0
             ? null
             : CommanderShopDetail.Shortfall(hq, CommanderFactionVehicleService.GetPurchaseCost(vehicle));
@@ -381,6 +386,7 @@ internal sealed class CommanderDepotUi
         y = CommanderShopDetail.DrawFact(rect, y, "Weapons", CommanderShopDetail.WeaponsOf(definition));
         y = CommanderShopDetail.DrawFact(rect, y, "Needs", CommanderShopDetail.NeedsOf(definition));
         y = CommanderShopDetail.DrawFact(rect, y, "You have", $"{DescribeOwned(definition, held)}. Built in {CommanderBuildTimes.Format(held > 0 ? 0f : CommanderBuildTimes.For(definition, hq))}");
+        y = CommanderShopDetail.DrawFact(rect, y, "Supply", CommanderShopDetail.RoomFor(hq, definition));
         string takes = string.Empty;
         float supply = 0f;
         if (CommanderFeatureGate.AdvancedFeaturesEnabled)

@@ -995,7 +995,7 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
 
         if (CommanderUnitCap.IsKindFull(hq, definition))
         {
-            SetStatus($"Ship cap reached ({CommanderUnitCap.ShipCap}).");
+            SetStatus(CommanderUnitCap.DescribeKindLimit(hq, definition));
             return false;
         }
 

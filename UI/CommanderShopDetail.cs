@@ -239,6 +239,21 @@ internal static class CommanderShopDetail
         return Owned.TryGetValue(definition, out int owned) ? owned : 0;
     }
 
+    /// <summary>"room for 28 more, 2 each": how many of this unit the side can still support. Empty where nothing limits it.</summary>
+    internal static string RoomFor(FactionHQ? hq, UnitDefinition? definition)
+    {
+        int room = CommanderSupply.RoomFor(hq, definition);
+        return room < 0 ? string.Empty
+            : room == 0 ? $"full, needs {CommanderSupply.PointsOf(definition!)}, {CommanderSupply.Free(hq, CommanderSupply.KindOf(definition))} free"
+            : $"room for {room} more, {CommanderSupply.PointsOf(definition!)} each";
+    }
+
+    /// <summary>"no supply" when the side can't support one more of the unit, else null.</summary>
+    internal static string? NoRoom(FactionHQ? hq, UnitDefinition? definition)
+    {
+        return CommanderSupply.RoomFor(hq, definition) == 0 ? "no supply" : null;
+    }
+
     /// <summary>"needs $10.5m more" when <paramref name="price"/> is over what the side has, else null.</summary>
     internal static string? Shortfall(FactionHQ? hq, float price)
     {
