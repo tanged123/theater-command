@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.31.0
+
+- Tanks, troop carriers and light vehicles cost about twice as much as before, ships and submarines about 30% less and superguns half.
+- Everything armed costs 0.5% of its price a minute to hold, instead of 1% for air defence and artillery only.
+
 ## Theater Command 0.30.1
 
 - Cargo planes no longer fly their run like a fighter. The game's own airdrop AI has them now: 200 m up, slow enough for the ramp to open, no steep turns, no dodging at treetop height. In a match two laden MC-260s arrived at 200 m/s, dropped nothing and hit the ground beside their zone.

@@ -57,7 +57,7 @@ internal sealed partial class CommanderEconomyUi
         rowY = DrawLedgerCaption(
             viewRect,
             rowY,
-            $"UPKEEP   {Mathf.Max(0f, CommanderSettings.DefenceUpkeepPercentPerMinute):0.##}% OF PRICE A MINUTE");
+            $"UPKEEP   {Mathf.Max(0f, CommanderSettings.UpkeepPercentPerMinute):0.##}% OF PRICE A MINUTE");
         for (int i = 0; i < CommanderEconomyService.UpkeepLineNames.Length; i++)
         {
             int count = service.GetLedgerUpkeepCount(i);
@@ -103,7 +103,7 @@ internal sealed partial class CommanderEconomyUi
 
         string dearest = service.LedgerDearestLabel.Length > 0
             ? $"Costliest to hold: {service.LedgerDearestLabel}, {CommanderEconomyService.FundsLabel(service.LedgerDearestUpkeep)} a minute."
-            : "Nothing you own costs upkeep. Armed buildings, air defence and artillery do.";
+            : "Nothing you own costs upkeep. Everything armed does.";
         DrawLedgerNote(viewRect, ref rowY, dearest, CommanderUiTheme.MutedLabel);
 
         // Upkeep is clamped to the funds on hand, so "runs out" means "defences stop being paid
