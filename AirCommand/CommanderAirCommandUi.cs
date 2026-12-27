@@ -17,7 +17,7 @@ internal sealed partial class CommanderAirCommandUi
     private const float Inset = 10f;
 
     /// <summary>An aircraft needs more lines than a vehicle, so this panel may grow taller than the others.</summary>
-    private const float MostHeight = 700f;
+    private const float MostHeight = 620f;
     private const float MinListHeight = 110f;
     private const float OwnLoadoutHeight = 180f;
     private const float AirbaseRowHeight = 24f;

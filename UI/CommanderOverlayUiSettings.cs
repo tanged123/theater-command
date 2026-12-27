@@ -12,8 +12,8 @@ namespace GroundControlRts;
 /// </summary>
 internal sealed partial class CommanderOverlayUi
 {
-    private const float SettingsWidth = 620f;
-    private const float SettingsHeight = 660f;
+    private const float SettingsWidth = 560f;
+    private const float SettingsHeight = 640f;
     private const float SettingsRow = 32f;
     private const float SettingsLabelWidth = 210f;
     private const float KeyCapWidth = 130f;
@@ -135,6 +135,13 @@ internal sealed partial class CommanderOverlayUi
         float height = CommanderUiTheme.RowHeight(CommanderUiTheme.Label, width - 12f, text, 24f);
         GUI.Label(new Rect(6f, y, width - 12f, height), text, CommanderUiTheme.Label);
         return y + height + 14f;
+    }
+
+    /// <summary>As tall as the open page; a page that hasn't been drawn yet gets the full height for a frame.</summary>
+    private float SettingsWantedHeight()
+    {
+        float page = settingsPageHeights[(int)settingsPage];
+        return Mathf.Min(page > 0f ? page + 92f : SettingsHeight, Mathf.Min(SettingsHeight, CommanderUiScale.Height - 24f));
     }
 
     private void DrawSettingsWindowIfVisible()

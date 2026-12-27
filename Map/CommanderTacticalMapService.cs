@@ -467,7 +467,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         CommanderOverlayUi? overlay = CommanderOverlayUi.Instance;
         float margin = CommanderPanelLayout.Margin;
         float left = margin + (overlay?.SidePanelRight ?? 0f);
-        float right = CommanderUiScale.Width - (margin * 2f) - CommanderAlertUi.Width;
+        float right = CommanderUiScale.Width - (margin * 2f) - CommanderPanelLayout.RightColumnWidth;
         float bottom = CommanderPanelLayout.Bottom - Mathf.Max(SelectionRoom, overlay?.SelectionHeight ?? 0f) - margin;
         return new Rect(
             left,
@@ -517,6 +517,13 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         if (positionInitialized)
         {
             return;
+        }
+
+        if (Mathf.Approximately(mapSize, CommanderSettings.FirstMapSize) && Mathf.Approximately(mapWidth, CommanderSettings.FirstMapSize))
+        {
+            // The player hasn't resized it, so it takes the width of its column.
+            mapSize = CommanderPanelLayout.RightColumnWidth;
+            mapWidth = mapSize;
         }
 
         ClampMapSize();
