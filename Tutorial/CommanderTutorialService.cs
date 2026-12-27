@@ -80,7 +80,7 @@ internal sealed class CommanderTutorialService : ICommanderTickPersistent, IComm
                 () => BaseObjective("Maris")),
             new Step(
                 "FOLLOW YOUR VEHICLE",
-                () => $"While you wait, watch it drive. Select your vehicle and tap {CommanderKeys.Name(CommanderSettings.CameraCenterFollow)} to center the camera on it, or hold it to center and follow. The map window's CAMERA row has the same FOLLOW and CENTER buttons. Keep the vehicle inside the ring until the bar fills and Maris is yours.",
+                () => $"While you wait, watch it drive. Select your vehicle and tap {CommanderKeys.Name(CommanderSettings.CameraCenterFollow)} to go to it, or hold it to follow. While you follow, drag with the right mouse button to circle it and use the wheel to zoom; another tap lets go. Keep the vehicle inside the ring until the bar fills and Maris is yours.",
                 HoldsMaris,
                 () => BaseObjective("Maris")),
             new Step(

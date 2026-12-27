@@ -46,6 +46,10 @@ internal static class CommanderCameraTuning
     /// <summary>Fraction of the height above ground one mouse-wheel notch travels.</summary>
     internal const float ZoomStepFraction = 0.25f;
 
+    /// <summary>Where the zoom of the game's orbit camera ends, and how many metres off this mod's ends.</summary>
+    internal const float GameOrbitAdjust = 10f;
+    internal const float OrbitReach = 1500f;
+
     /// <summary>Screen border, in pixels, that triggers edge scrolling.</summary>
     internal const float EdgeScrollMargin = 6f;
 
@@ -66,6 +70,37 @@ internal static class CommanderCameraTuning
     internal static float ClampPitch(float tilt)
     {
         return Mathf.Clamp(Mathf.DeltaAngle(0f, tilt), MinPitch, MaxPitch);
+    }
+
+    /// <summary>
+    /// How far the camera stands from a unit it follows. The formula is the one of the game's orbit camera,
+    /// where <paramref name="adjust"/> runs from 0, right behind the unit, to <see cref="GameOrbitAdjust"/>.
+    /// </summary>
+    internal static float OrbitDistance(float unitRadius, float adjust)
+    {
+        return 2f * (1f + (Mathf.Max(unitRadius, 0f) * (1f + adjust)));
+    }
+
+    /// <summary>The adjust that puts the camera <paramref name="distance"/> away, as far as the zoom reaches.</summary>
+    internal static float OrbitAdjust(float unitRadius, float distance)
+    {
+        float adjust = (((distance * 0.5f) - 1f) / Mathf.Max(unitRadius, 0.1f)) - 1f;
+        return Mathf.Clamp(adjust, 0f, FarthestOrbitAdjust(unitRadius));
+    }
+
+    /// <summary>
+    /// The end of the zoom. The game stops at <see cref="GameOrbitAdjust"/>, about 100 m from a tank; a
+    /// commander also needs to see what is around it.
+    /// </summary>
+    internal static float FarthestOrbitAdjust(float unitRadius)
+    {
+        return Mathf.Max(GameOrbitAdjust, (((OrbitReach * 0.5f) - 1f) / Mathf.Max(unitRadius, 0.1f)) - 1f);
+    }
+
+    /// <summary>The game's zoom speed up to where the game stops, and in step with the distance beyond it.</summary>
+    internal static float OrbitZoomScale(float adjust)
+    {
+        return Mathf.Max(1f, (1f + adjust) / (1f + GameOrbitAdjust));
     }
 
     /// <summary>
@@ -196,6 +231,17 @@ internal static class CommanderCameraTuning
         ExpectTrue(failures, "readable close up is framed", IsFramed(new Vector3(0.5f, 0.5f, 100f), 500f, ReadableDistance(10f)));
         Expect(failures, "readable distance has a floor", ReadableDistance(0f), 400f);
         Expect(failures, "readable distance has a ceiling", ReadableDistance(1e6f), FrameMaxDistance);
+
+        // A fighter of 8 m radius: 18 m to 178 m in the game's orbit camera, and on to the reach here.
+        Expect(failures, "orbit closest", OrbitDistance(8f, 0f), 18f);
+        Expect(failures, "orbit at the game's end", OrbitDistance(8f, GameOrbitAdjust), 178f);
+        Expect(failures, "orbit reach", OrbitDistance(8f, FarthestOrbitAdjust(8f)), OrbitReach);
+        Expect(failures, "orbit distance and back", OrbitDistance(8f, OrbitAdjust(8f, 300f)), 300f);
+        Expect(failures, "orbit never inside the unit", OrbitAdjust(8f, 1f), 0f);
+        Expect(failures, "orbit of a giant keeps the game's end", FarthestOrbitAdjust(200f), GameOrbitAdjust);
+        ExpectTrue(failures, "orbit of a unit without a size", !float.IsInfinity(FarthestOrbitAdjust(0f)));
+        Expect(failures, "zoom speed is the game's", OrbitZoomScale(5f), 1f);
+        Expect(failures, "zoom speed beyond it", OrbitZoomScale(21f), 2f);
 
         // Night vision: the boost is all of itself in the dark and none of itself in daylight.
         Expect(failures, "night gain dark", NightVisionExposure(1f, 5f, 0f, 2f), 7f);

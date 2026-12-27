@@ -398,6 +398,8 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
             return false;
         }
 
+        // It would only pull the camera back.
+        CommanderCameraFollowService.Instance?.StopFollowing();
         Transform camera = SceneSingleton<CameraStateManager>.i.transform;
         float heightBefore = camera.position.y
             - CommanderCameraPatches.CommanderFreeCameraInputPatch.GroundHeightBelow(camera.position);
