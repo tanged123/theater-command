@@ -41,7 +41,7 @@ internal sealed class CommanderTutorialService : ICommanderTickPersistent, IComm
                 CommandModeOpen),
             new Step(
                 "MOVE THE CAMERA",
-                () => $"This is command mode. Move the camera with {CommanderKeys.Name(CommanderSettings.CameraForward)} {CommanderKeys.Name(CommanderSettings.CameraLeft)} {CommanderKeys.Name(CommanderSettings.CameraBackward)} {CommanderKeys.Name(CommanderSettings.CameraRight)}, climb and dive with {CommanderKeys.Name(CommanderSettings.CameraUp)} and {CommanderKeys.Name(CommanderSettings.CameraDown)}, zoom with the mouse wheel and hold the middle mouse button to look around. Hold {CommanderKeys.Name(CommanderSettings.AddModifier)} to go faster.",
+                () => $"This is command mode. Move the camera with {CommanderKeys.Name(CommanderSettings.CameraForward)} {CommanderKeys.Name(CommanderSettings.CameraLeft)} {CommanderKeys.Name(CommanderSettings.CameraBackward)} {CommanderKeys.Name(CommanderSettings.CameraRight)}, climb and dive with {CommanderKeys.Name(CommanderSettings.CameraUp)} and {CommanderKeys.Name(CommanderSettings.CameraDown)}, zoom with the mouse wheel and drag with the right mouse button to look around. Hold {CommanderKeys.Name(CommanderSettings.AddModifier)} to go faster.",
                 CameraMoved),
             new Step(
                 "BUY FUEL AND AMMUNITION",

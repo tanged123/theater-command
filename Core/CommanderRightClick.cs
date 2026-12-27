@@ -5,8 +5,8 @@ namespace GroundControlRts;
 
 /// <summary>
 /// The order button. A short click gives the order that fits what is under the cursor: move, attack,
-/// guard, capture or build. Holding it opens a list of the other orders for the same spot. While the camera
-/// follows a unit, dragging it turns the view, as it does in the game's own cameras.
+/// guard, capture or build. Holding it opens a list of the other orders for the same spot. Dragging it turns
+/// the view, as it does in the game's own cameras.
 /// </summary>
 internal sealed class CommanderRightClick
 {
@@ -37,7 +37,7 @@ internal sealed class CommanderRightClick
         this.menu = menu;
     }
 
-    /// <summary>The button is held to turn the camera around the unit it follows.</summary>
+    /// <summary>The button is held to turn the view.</summary>
     internal static bool Turning
     {
         get => turning && CommanderShortcutInput.IsPressed(CommanderSettings.SecondaryAction);
@@ -54,11 +54,6 @@ internal sealed class CommanderRightClick
     internal void Press(Vector2 mousePosition, DynamicMap? map, System.Action? only = null)
     {
         menu.Close();
-        if (selectionService.SelectedUnits.Count == 0 && !CommanderCameraFollowService.IsOrbiting)
-        {
-            return;
-        }
-
         soleOrder = only;
         spot = Read(mousePosition, map);
         pressed = true;
@@ -135,7 +130,6 @@ internal sealed class CommanderRightClick
     private bool IsDrag(Vector2 mousePosition)
     {
         return !spot.OnMap
-            && CommanderCameraFollowService.IsOrbiting
             && Vector2.Distance(mousePosition, spot.Screen) > Screen.height * DragFraction;
     }
 

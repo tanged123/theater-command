@@ -43,7 +43,7 @@ internal static class CommanderKeys
         new Row("Right", "Around the unit, while following.", KeyCode.D, () => CommanderSettings.CameraRight, value => CommanderSettings.CameraRight = value),
         new Row("Up", string.Empty, KeyCode.Q, () => CommanderSettings.CameraUp, value => CommanderSettings.CameraUp = value),
         new Row("Down", string.Empty, KeyCode.E, () => CommanderSettings.CameraDown, value => CommanderSettings.CameraDown = value),
-        new Row("Look around", "Hold and move the mouse. While following, the right button does it too.", KeyCode.Mouse2, () => CommanderSettings.CameraFreeLook, value => CommanderSettings.CameraFreeLook = value),
+        new Row("Look around", "Hold and move the mouse, or drag with the right button. The speed is the game's view sensitivity.", KeyCode.Mouse2, () => CommanderSettings.CameraFreeLook, value => CommanderSettings.CameraFreeLook = value),
         new Row("Go to the selection", "Hold to follow it, tap again to let go. Twice on a unit on the map or in a list follows it too.", KeyCode.Space, () => CommanderSettings.CameraCenterFollow, value => CommanderSettings.CameraCenterFollow = value),
         new Row("Next base", string.Empty, KeyCode.Home, () => CommanderSettings.CycleBase, value => CommanderSettings.CycleBase = value),
         Row.Fixed("Zoom", "Toward the cursor, or the unit while following.", "Wheel"),

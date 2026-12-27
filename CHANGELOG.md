@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.29.1
+
+- A drag with the right mouse button turns the view everywhere, not only while following a unit. A short right click is still the order and holding it still the list. The middle button keeps working.
+- Turning has the speed, smoothing and inversion of the game's own view settings. The setting LookSensitivity is gone.
+
 ## Theater Command 0.29.0
 
 - Ground units cost what they are worth beside aircraft and tanks. Radar-guided SAMs cost about a quarter of before, artillery and missile launchers less than half, and radars, guns and lasers against aircraft about two thirds. A battery with its radars costs about as much as one good fighter.
