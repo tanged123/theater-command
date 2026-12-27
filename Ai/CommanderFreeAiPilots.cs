@@ -41,9 +41,10 @@ internal static class CommanderFreeAiPilots
     private static readonly List<AircraftDefinition> Candidates = new();
     private static readonly Dictionary<FactionHQ, float> NextLogAt = new();
 
+    /// <summary>True for an aircraft no commander owns: an AI player's, an ace's, or a submarine.</summary>
     internal static bool IsFree(Aircraft aircraft)
     {
-        return Owners.ContainsKey(aircraft) || CommanderPackRules.IsBoat(aircraft);
+        return Owners.ContainsKey(aircraft) || CommanderAces.IsAce(aircraft) || CommanderPackRules.IsBoat(aircraft);
     }
 
     /// <summary>Stands in for <c>FactionHQ.DeployAIAircraft</c>: at most one join and one launch per call.</summary>

@@ -76,6 +76,9 @@ public static class CommandFeed
     /// <summary>The player's side lost a base.</summary>
     public const string BaseLost = "base.lost";
 
+    /// <summary>An enemy ace squadron is hunting the player's aircraft. The position is its first target's.</summary>
+    public const string AcesInbound = "aces.inbound";
+
     /// <summary>The player's side won the match.</summary>
     public const string MatchWon = "match.won";
 

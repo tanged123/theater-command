@@ -30,7 +30,8 @@ internal sealed partial class CommanderAirCommandService
             && aircraft.pilots != null
             && aircraft.pilots.Length > 0
             && HasAiPilot(aircraft)
-            && CommanderGameAccess.IsFriendlyUnit(aircraft, CommanderGameAccess.GetLocalHq());
+            && CommanderGameAccess.IsFriendlyUnit(aircraft, CommanderGameAccess.GetLocalHq())
+            && !CommanderAces.IsAce(aircraft);
     }
 
     /// <summary>
