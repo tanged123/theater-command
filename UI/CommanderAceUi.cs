@@ -21,6 +21,7 @@ internal sealed class CommanderAceUi
     private const float HeadingHeight = 26f;
     private const float Pad = 12f;
     private const float OutlookHeight = 42f;
+    private const float SelectWidth = 58f;
     private const float RefreshSeconds = 0.5f;
 
     private static GUIStyle? figureStyle;
@@ -29,6 +30,8 @@ internal sealed class CommanderAceUi
     private readonly List<CommanderAceRoster.Squadron> squadrons = new();
     private float nextRead;
     private float rowHeight = RowHeight;
+    private string? openOwn;
+    private string? openEnemy;
     private float? ownShare;
     private float? enemyShare;
     private bool shown;
@@ -70,7 +73,7 @@ internal sealed class CommanderAceUi
         if (ownSize + enemySize > 0)
         {
             figureStyle ??= new GUIStyle(CommanderUiTheme.Label) { alignment = TextAnchor.MiddleRight, wordWrap = false };
-            DrawFigure(new Rect(line.x, line.y, line.width - 18f, line.height), ownUp, own: true);
+            DrawFigure(new Rect(line.x, line.y, line.width - 22f, line.height), ownUp, own: true);
             DrawFigure(line, enemyUp, own: false);
         }
 
@@ -93,7 +96,7 @@ internal sealed class CommanderAceUi
         rowHeight = RowHeight;
         float most = CommanderUiScale.Height - CommanderPanelLayout.Top - 44f;
         float height = 34f + HeightOf(own: true) + 6f + HeightOf(own: false) + Pad;
-        int rows = squadrons.Sum(static squadron => squadron.Aces.Count);
+        int rows = squadrons.Sum(squadron => IsOpen(squadron) ? squadron.Aces.Count : 0);
         if (height > most && rows > 0)
         {
             rowHeight -= (height - most) / rows;
@@ -163,18 +166,6 @@ internal sealed class CommanderAceUi
         CommanderUiTheme.FitLineLabel(new Rect(rect.x + 160f, rect.y, rect.width - 164f, rect.height), state, stateStyle);
     }
 
-    /// <summary>The squadron over its pilots. A click selects those of them that the player's side sees.</summary>
-    private static void DrawHeading(Rect rect, CommanderAceRoster.Squadron squadron, string side)
-    {
-        if (squadron.Seen.Count > 0 && GUI.Button(rect, new GUIContent(string.Empty, "Selects all of them in sight."), GUIStyle.none))
-        {
-            CommanderSelectionService.Instance?.SelectUnits(squadron.Seen.Where(static unit => unit != null && !unit.disabled).ToList(), CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier));
-        }
-
-        GUI.DrawTexture(new Rect(rect.x + 7f, rect.center.y - 8f, 16f, 16f), CommanderAceMark.Picture);
-        CommanderUiTheme.FitLineLabel(new Rect(rect.x + 36f, rect.y, rect.width - 40f, rect.height), $"{side}: {squadron.Name.ToUpperInvariant()}, {squadron.Left} OF {squadron.Size} UP", CommanderUiTheme.Caption);
-    }
-
     private void Read()
     {
         if (!CommanderScheduler.IsDueRealtime(ref nextRead, RefreshSeconds))
@@ -193,6 +184,52 @@ internal sealed class CommanderAceUi
         CommanderAceRoster.Read(hq!, squadrons);
         enemyShare = CommanderAces.ThreatShare(hq!);
         ownShare = CommanderAces.OpponentOf(hq!) is FactionHQ enemy ? CommanderAces.ThreatShare(enemy) : null;
+    }
+
+    /// <summary>A side's only squadron always shows its pilots. Of several, one at a time does, the one last clicked.</summary>
+    private bool IsOpen(CommanderAceRoster.Squadron squadron)
+    {
+        return !IsFoldable(squadron.Own) || squadron.Name == (squadron.Own ? openOwn : openEnemy);
+    }
+
+    private bool IsFoldable(bool own)
+    {
+        return squadrons.Count(squadron => squadron.Own == own) > 1;
+    }
+
+    /// <summary>The squadron over its pilots, with a button that selects those the player's side sees.</summary>
+    private void DrawHeading(Rect rect, CommanderAceRoster.Squadron squadron)
+    {
+        float right = 0f;
+        if (squadron.Seen.Count > 0)
+        {
+            right = SelectWidth + 8f;
+            Rect button = new(rect.xMax - SelectWidth, rect.y + 2f, SelectWidth, rect.height - 4f);
+            if (CommanderUiTheme.Press(button, new GUIContent("SELECT", "Selects all of them in sight."), CommanderUiTheme.ChromeButton))
+            {
+                CommanderSelectionService.Instance?.SelectUnits(squadron.Seen.Where(static unit => unit != null && !unit.disabled).ToList(), CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier));
+            }
+        }
+
+        Rect line = new(rect.x, rect.y, rect.width - right, rect.height);
+        if (IsFoldable(squadron.Own))
+        {
+            bool unfolded = IsOpen(squadron);
+            if (GUI.Button(line, GUIContent.none, GUIStyle.none))
+            {
+                string? next = unfolded ? null : squadron.Name;
+                (openOwn, openEnemy) = squadron.Own ? (next, openEnemy) : (openOwn, next);
+            }
+
+            CommanderUiTheme.DrawFoldMark(new Rect(line.x + 10f, line.y, 10f, line.height), unfolded);
+        }
+        else
+        {
+            GUI.DrawTexture(new Rect(line.x + 7f, line.center.y - 8f, 16f, 16f), CommanderAceMark.Picture);
+        }
+
+        string side = squadron.Own ? "OURS" : "THEIRS";
+        CommanderUiTheme.FitLineLabel(new Rect(line.x + 36f, line.y, line.width - 36f, line.height), $"{side}: {squadron.Name.ToUpperInvariant()}, {squadron.Left}/{squadron.Size}", CommanderUiTheme.Caption);
     }
 
     private (int Up, int Size) Count(bool own)
@@ -231,7 +268,7 @@ internal sealed class CommanderAceUi
         {
             if (squadron.Own == own)
             {
-                height += HeadingHeight + (squadron.Aces.Count * rowHeight);
+                height += HeadingHeight + (IsOpen(squadron) ? squadron.Aces.Count * rowHeight : 0f);
             }
         }
 
@@ -253,7 +290,6 @@ internal sealed class CommanderAceUi
     private float DrawSide(float y, bool own)
     {
         float width = windowRect.width - (Pad * 2f);
-        string side = own ? "OURS" : "THEIRS";
         bool any = false;
         foreach (CommanderAceRoster.Squadron squadron in squadrons)
         {
@@ -263,8 +299,13 @@ internal sealed class CommanderAceUi
             }
 
             any = true;
-            DrawHeading(new Rect(Pad, y, width, HeadingHeight), squadron, side);
+            DrawHeading(new Rect(Pad, y, width, HeadingHeight), squadron);
             y += HeadingHeight;
+            if (!IsOpen(squadron))
+            {
+                continue;
+            }
+
             foreach (CommanderAceRoster.Ace ace in squadron.Aces)
             {
                 DrawAce(new Rect(Pad, y, width, rowHeight), ace, own);
@@ -274,7 +315,7 @@ internal sealed class CommanderAceUi
 
         if (!any)
         {
-            GUI.Label(new Rect(Pad, y, width, HeadingHeight), side, CommanderUiTheme.Caption);
+            GUI.Label(new Rect(Pad, y, width, HeadingHeight), own ? "OURS" : "THEIRS", CommanderUiTheme.Caption);
             GUI.Label(new Rect(Pad, y + HeadingHeight, width, OutlookHeight), Outlook(own, own ? ownShare : enemyShare), CommanderUiTheme.MutedLabel);
             y += HeadingHeight + OutlookHeight;
         }

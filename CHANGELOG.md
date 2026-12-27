@@ -3,7 +3,8 @@
 ## Theater Command 0.35.2
 
 - The aces of both sides are in one place only: the list behind ACES in the top strip. Forces no longer lists the squadrons a second time.
-- A click on a squadron's name there selects all of its aircraft in sight, ours or theirs, as the line in Forces did.
+- With several squadrons up on one side, each is one line with its name and how many are left. A click opens its pilots.
+- SELECT beside a squadron selects all of its aircraft in sight, ours or theirs, as the line in Forces did.
 
 ## Theater Command 0.35.1
 
