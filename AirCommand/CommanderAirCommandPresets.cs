@@ -10,17 +10,18 @@ namespace GroundControlRts;
 /// Loadout presets: one click to arm an airframe instead of hunting through a weapon catalogue.
 /// </summary>
 /// <remarks>
-/// Three sources, in this order, all reduced to the same thing (one weapon <c>jsonKey</c> per
-/// hardpoint set) so applying one is a single code path:
+/// Three sources, all reduced to the same thing (one weapon <c>jsonKey</c> per hardpoint set) so
+/// applying one is a single code path:
 /// <list type="number">
-/// <item><b>Role presets</b>, generated here from the mounts the airframe actually offers. The
+/// <item><b>The hangar's list</b> (<see cref="CommanderPackRules.ListLoadouts"/>): the ready-made
+/// loadouts that NOWT's weapon picker shows under the same names.</item>
+/// <item><b>Role presets</b>, only for an aircraft without such a list, generated here from the
+/// mounts the airframe actually offers. The
 /// discriminator is asset data the mod can read at runtime and must not hardcode:
 /// <c>WeaponInfo.targetRequirements.minRadar &gt; 0</c> is a radar-guided store,
 /// <c>minIR &gt; 0</c> is a heat seeker, and <c>maxRange</c> orders them. So "LONG-RANGE FIGHTER (RADAR)"
 /// resolves to whatever the longest-reaching radar missile on that aeroplane happens to be rather
 /// than to a weapon name a game patch could rename.</item>
-/// <item><b>The game's own standard loadouts</b> (<c>AircraftParameters.StandardLoadouts</c>), which
-/// are authored per airframe and already named.</item>
 /// <item><b>Saved presets</b>, whatever the player built in the advanced tab and pressed SAVE on,
 /// kept in the BepInEx config so they outlive the session.</item>
 /// </list>
@@ -37,6 +38,9 @@ internal sealed partial class CommanderAirCommandService
     /// 0 for a mode with no weapon rule. Rebuilt with the list.</summary>
     private readonly List<int> presetFit = new();
     private bool customPresetsLoaded;
+
+    /// <summary>The list holds the role presets, because the aircraft came without any loadouts of its own.</summary>
+    private bool presetsGenerated;
     private int bestPresetIndex = -1;
 
     /// <summary>Set once the player clicks a preset. Until then the mission picks it: choosing CAS
@@ -458,6 +462,21 @@ internal sealed partial class CommanderAirCommandService
             && info.effectiveness.antiSurface > 0.05f;
     }
 
+    /// <summary>What the ready-made loadouts for a mission are called, the most fitting first. The names are Modpack
+    /// Balance's. Empty for a mission that takes whatever the aircraft does best.</summary>
+    private static string[] JobsFor(AirCommandMode mode)
+    {
+        return mode switch
+        {
+            AirCommandMode.AirGuard => new[] { "Air to air", "Long range", "Stealth", "Missile defence" },
+            AirCommandMode.Cas => new[] { "Close support", "Gunship", "Strike", "Bombing", "Multirole" },
+            AirCommandMode.StrategicStrike => new[] { "Strike", "Bombing", "Cruise missiles", "Anti-ship", "Multirole" },
+            AirCommandMode.Arad => new[] { "SEAD", "Jamming" },
+            AirCommandMode.AwacsJammer => new[] { "Jamming", "SEAD" },
+            _ => Array.Empty<string>(),
+        };
+    }
+
     private static int PresetRank(LoadoutPreset preset, List<string> order)
     {
         int at = order.FindIndex(name => string.Equals(name, preset.Name, StringComparison.OrdinalIgnoreCase));
@@ -644,6 +663,7 @@ internal sealed partial class CommanderAirCommandService
             ? presets[SelectedPresetIndex].Name
             : SelectedOption?.Preset?.Name ?? string.Empty;
         presets.Clear();
+        presetsGenerated = false;
         AirMissionOption? option = SelectedOption;
         if (option == null)
         {
@@ -653,8 +673,15 @@ internal sealed partial class CommanderAirCommandService
 
         if (!CommanderSettings.AirHideBuiltInPresets)
         {
-            AddRolePresets(option);
-            AddStandardLoadoutPresets(option);
+            AddListedLoadouts(option);
+            presetsGenerated = presets.Count == 0;
+            if (presetsGenerated)
+            {
+                AddRolePresets(option);
+            }
+
+            AddSlingPreset(option);
+
             AddTransportPresets(option);
         }
 
@@ -664,9 +691,10 @@ internal sealed partial class CommanderAirCommandService
 
         SelectedPresetIndex = presets.FindIndex(entry =>
             string.Equals(entry.Name, wantedName, StringComparison.OrdinalIgnoreCase));
-        if (!presetChosenByPlayer && bestPresetIndex >= 0)
+        if (!presetChosenByPlayer)
         {
-            SelectedPresetIndex = bestPresetIndex;
+            int suited = FindPresetFor(SelectedMode);
+            SelectedPresetIndex = suited >= 0 ? suited : SelectedPresetIndex;
         }
 
         if (SelectedPresetIndex < 0)
@@ -739,13 +767,16 @@ internal sealed partial class CommanderAirCommandService
         AddRolePreset(option, "GROUND ATTACK", surface, null, LoadoutBalance.Primary);
         AddRolePreset(option, "SEAD (ANTI-RADAR)", arad, null, LoadoutBalance.Primary);
         AddRolePreset(option, "MULTIROLE", air, surface, LoadoutBalance.Mixed);
+    }
 
+    private void AddSlingPreset(AirMissionOption option)
+    {
         // The hook and nothing else, for SLING LIFT. Found by WeaponInfo.sling, so it appears on
         // whichever airframes offer the hook (the Ibis and Tarantula) without naming them.
         AddRolePreset(
             option,
             "TRANSPORT - SLING HOOK",
-            mounts.Find(static mount => mount.info?.sling == true),
+            CollectAirframeMounts(option).Find(static mount => mount.info?.sling == true),
             null,
             LoadoutBalance.Primary,
             primaryOnly: true);
@@ -830,19 +861,39 @@ internal sealed partial class CommanderAirCommandService
         }
     }
 
-    private void AddStandardLoadoutPresets(AirMissionOption option)
+    /// <summary>
+    /// The preset the chosen mission starts with: the first that is named for the job and can do it, else the first that
+    /// can, else the aircraft's first, which shows off its strength. Generated ones have no such order and go by score.
+    /// </summary>
+    /// <returns>-1 when there are no presets.</returns>
+    private int FindPresetFor(AirCommandMode mode)
     {
-        StandardLoadout[]? standardLoadouts = option.Definition.aircraftParameters?.StandardLoadouts;
-        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
-        if (standardLoadouts == null)
+        if (presetsGenerated)
         {
-            return;
+            return bestPresetIndex;
         }
 
-        for (int i = 0; i < standardLoadouts.Length; i++)
+        foreach (string job in JobsFor(mode))
         {
-            StandardLoadout standard = standardLoadouts[i];
-            if (standard == null || standard.disabled || standard.loadout == null)
+            int named = presets.FindIndex(preset => string.Equals(preset.Name, job, StringComparison.OrdinalIgnoreCase));
+            if (named >= 0 && presetFit[named] >= 0)
+            {
+                return named;
+            }
+        }
+
+        int able = presetFit.FindIndex(static fit => fit > 0);
+        return able >= 0 ? able : presets.Count > 0 ? 0 : -1;
+    }
+
+    private void AddListedLoadouts(AirMissionOption option)
+    {
+        StandardLoadout[] listed = CommanderPackRules.ListLoadouts(option.Definition);
+        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+        for (int i = 0; i < listed.Length; i++)
+        {
+            StandardLoadout? standard = listed[i];
+            if (standard?.loadout == null)
             {
                 continue;
             }
@@ -855,7 +906,7 @@ internal sealed partial class CommanderAirCommandService
             }
 
             LoadoutPreset preset = LoadoutPreset.FromLoadout(
-                string.IsNullOrWhiteSpace(standard.Name) ? $"STANDARD {i + 1}" : standard.Name.ToUpperInvariant(),
+                string.IsNullOrWhiteSpace(standard.Name) ? $"Standard {i + 1}" : standard.Name,
                 standard.loadout,
                 option.HardpointSets,
                 custom: false);
@@ -1010,7 +1061,7 @@ internal sealed partial class CommanderAirCommandService
             return true;
         }
 
-        /// <summary>"4x Scythe + 2x MS-3", the line under the preset name.</summary>
+        /// <summary>"Scythe x4 · MS-3 x2", the line under the preset name, written as in NOWT's weapon picker.</summary>
         internal string Describe(HardpointSet[]? sets)
         {
             List<string> names = new();
@@ -1018,17 +1069,19 @@ internal sealed partial class CommanderAirCommandService
             for (int i = 0; i < MountKeys.Count; i++)
             {
                 WeaponMount? mount = sets != null ? FindMount(sets, i) : null;
-                string label = mount != null ? GetWeaponTypeName(mount) : MountKeys[i];
+                string label = mount != null ? NameOf(mount) : MountKeys[i];
                 if (string.IsNullOrEmpty(label))
                 {
                     continue;
                 }
 
-                int stores = mount != null ? GetRackStoreCount(mount) * Mathf.Max(sets![i].hardpoints?.Count ?? 1, 1) : 1;
+                int stores = mount == null || mount.info?.gun == true
+                    ? 1
+                    : GetRackStoreCount(mount) * Mathf.Max(sets![i].hardpoints?.Count ?? 1, 1);
                 int existing = names.IndexOf(label);
                 if (existing >= 0)
                 {
-                    counts[existing] += stores;
+                    counts[existing] += mount?.info?.gun == true ? 0 : stores;
                 }
                 else
                 {
@@ -1047,13 +1100,25 @@ internal sealed partial class CommanderAirCommandService
             {
                 if (i > 0)
                 {
-                    builder.Append(" + ");
+                    builder.Append(" · ");
                 }
 
-                builder.Append(counts[i]).Append("x ").Append(names[i]);
+                builder.Append(names[i]);
+                if (counts[i] > 1)
+                {
+                    builder.Append(" x").Append(counts[i]);
+                }
             }
 
             return builder.ToString();
+        }
+
+        /// <summary>The weapon's own name, also for a radar or jammer, which this window otherwise names by kind.</summary>
+        private static string NameOf(WeaponMount mount)
+        {
+            return CommanderSupplyHeliService.IsPayloadChoice(mount) || string.IsNullOrEmpty(mount.info?.weaponName)
+                ? mount.mountName
+                : mount.info!.weaponName;
         }
 
         private WeaponMount? FindMount(HardpointSet[] sets, int index)
