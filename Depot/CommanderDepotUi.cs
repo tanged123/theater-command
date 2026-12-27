@@ -386,7 +386,7 @@ internal sealed class CommanderDepotUi
         y = CommanderShopDetail.DrawFact(rect, y, "Weapons", CommanderShopDetail.WeaponsOf(definition));
         y = CommanderShopDetail.DrawFact(rect, y, "Needs", CommanderShopDetail.NeedsOf(definition));
         y = CommanderShopDetail.DrawFact(rect, y, "You have", $"{DescribeOwned(definition, held)}. Built in {CommanderBuildTimes.Format(held > 0 ? 0f : CommanderBuildTimes.For(definition, hq))}");
-        y = CommanderShopDetail.DrawFact(rect, y, "Supply", CommanderShopDetail.RoomFor(hq, definition));
+        y = CommanderShopDetail.DrawSupply(rect, y, hq, definition);
         string takes = string.Empty;
         float supply = 0f;
         if (CommanderFeatureGate.AdvancedFeaturesEnabled)
@@ -409,15 +409,19 @@ internal sealed class CommanderDepotUi
 
         string? reason = GetReason(definition, hq);
         bool research = spawnService.IsLockedAtSelectedDepot(definition) && CommanderEconomyService.IsResearchLocked(hq, definition);
-        string note = research ? CommanderResearchNeed.Describe(hq, definition) : reason != null ? CommanderShopDetail.Sentence(reason) : spawnService.StatusText;
+        string note = research ? CommanderResearchNeed.Describe(hq, definition) : reason != null ? CommanderShopDetail.Explain(hq, definition, reason) : spawnService.StatusText;
         y = CommanderShopDetail.DrawNote(rect, y, note, reason != null) + 3f;
-        howMany = CommanderShopDetail.DrawHowMany(rect.x, y, CommanderShopDetail.BuyRowHeight, howMany, MostAtOnce);
         string price = draft ? $"{held} left"
             : CommanderEconomyService.FundsLabel((CommanderFactionVehicleService.GetPurchaseCost(definition) * Mathf.Max(0, howMany - held)) + supply);
         const float buttonWidth = 160f;
         Rect button = new(rect.xMax - buttonWidth, y, buttonWidth, CommanderShopDetail.BuyRowHeight);
         float priceX = rect.x + CommanderShopDetail.HowManyWidth + 12f;
-        GUI.Label(new Rect(priceX, y, button.x - priceX - 8f, button.height), new GUIContent(price, takes), CommanderUiTheme.Figure);
+        if (!CommanderSupplyRaise.DrawButton(new Rect(rect.x, y, button.x - rect.x - 8f, button.height), hq, definition))
+        {
+            howMany = CommanderShopDetail.DrawHowMany(rect.x, y, CommanderShopDetail.BuyRowHeight, howMany, MostAtOnce);
+            GUI.Label(new Rect(priceX, y, button.x - priceX - 8f, button.height), new GUIContent(price, takes), CommanderUiTheme.Figure);
+        }
+
         if (Event.current.type == EventType.Repaint)
         {
             detailHeight = button.yMax - rect.y;

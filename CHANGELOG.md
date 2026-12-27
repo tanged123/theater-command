@@ -3,6 +3,8 @@
 ## Theater Command 0.34.0
 
 - Supply. Ground, air and sea each have one, every unit takes some, and Buy and Build show how many more of a unit you can support. Bases, vehicle depots, naval docks, hangars, shelters and helipads raise it, without an upper end. It replaces the limit for radar-guided SAM launchers, and AI commanders play by the same rule.
+- Three bars in the top strip show what is in use: green, yellow from 85%, red when full. A click on one lists what gives and what uses that supply, with buttons to level up a building or place a new one.
+- When a unit doesn't fit, Buy says what raises the limit and has the button for it.
 - The Supply Depot is new under Build > New ($150m): 20 ground supply, and as much again for each of two upgrades ($250m, $350m). The containers beside its door show its level.
 - AI commanders and your assist raise a supply before it runs out: they level up what they have first, then build. They strike the enemy's Supply Depots and docks right after its income.
 - A lost building or base takes its supply along. Your units stay, but what is over the limit costs double upkeep.
@@ -16,6 +18,10 @@
 - AI commanders research it, buy launches and attack the enemy's rocket on its pad.
 - Star Front's own free launches are off for these pads only. Without the mod, or after an update that changes it, the launch site and its research are left out and the log says so once.
 - Research that opens units names them, such as the superplanes and ships of the Superweapon Programme. The tooltip lists every one.
+
+## Theater Command 0.32.3
+
+- The command view and BUY > Air open without a pause. What took a third of a second at the first opening is now done in small pieces in the menu and while a mission loads, and the list of aircraft is worked out once instead of twice, without going through every cargo load again. The log says "Command view prepared" with the time it took.
 
 ## Theater Command 0.32.2
 

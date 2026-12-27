@@ -19,6 +19,7 @@ namespace GroundControlRts;
 internal sealed class CommanderModeController : MonoBehaviour
 {
     private readonly CommanderServiceRegistry services = new();
+    private readonly CommanderWarmUp warmUp = new();
 
     // The camera and cursor takeover brackets every service, so it is driven by hand rather
     // than registered.
@@ -269,6 +270,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         }
 
         services.TickPersistent(CommanderFeatureGate.AdvancedFeaturesEnabled);
+        warmUp.Tick(IsInGame(), IsInGame() && SceneSingleton<CameraStateManager>.i == null);
         if (IsInGame())
         {
             if (CommanderFeatureGate.AdvancedFeaturesEnabled)
@@ -504,5 +506,6 @@ internal sealed class CommanderModeController : MonoBehaviour
         CommanderFeatureGate.ResetSession();
         CommanderNetwork.HostFeaturesUnlocked = false;
         services.ResetSession();
+        warmUp.NewMatch();
     }
 }

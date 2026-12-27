@@ -18,6 +18,14 @@ internal static class CommanderSupply
     internal const int SupplyDepotGives = 20;
     internal const int VehicleDepotGives = 10;
     internal const int NavalDockGives = 5;
+    private const int HangarGives = 4;
+    private const int ShelterGives = 2;
+    private const int HelipadGives = 1;
+
+    /// <summary>The names of the buildings that raise the air supply when a side puts them up.</summary>
+    private const string Hangar = "Medium Aircraft Hangar";
+    private const string Shelter = "Hardened Aircraft Shelter";
+    private const string Helipad = "Helipad";
 
     /// <summary>Points for a light vehicle, a drone or helicopter, and a boat.</summary>
     private const int Light = 1;
@@ -150,6 +158,29 @@ internal static class CommanderSupply
         return Of(hq).Uses[(int)kind];
     }
 
+    /// <summary>What every base a side holds adds.</summary>
+    internal static int BaseGives(Kind kind)
+    {
+        return kind switch
+        {
+            Kind.Ground => 20,
+            Kind.Air => 4,
+            _ => 2,
+        };
+    }
+
+    /// <summary>What a new building of this type adds and to which supply; nothing for most.</summary>
+    internal static (Kind Kind, int Gives) GivesOf(BuildingDefinition definition)
+    {
+        return definition.unitName switch
+        {
+            Hangar => (Kind.Air, HangarGives),
+            Shelter => (Kind.Air, ShelterGives),
+            Helipad => (Kind.Air, HelipadGives),
+            _ => IsVehicleDepot(definition) ? (Kind.Ground, VehicleDepotGives) : (Kind.None, 0),
+        };
+    }
+
     /// <summary>What a unit's upkeep is multiplied by: 1, and up to 2 the further its side is over its supply.</summary>
     internal static float UpkeepFactor(Unit unit)
     {
@@ -232,6 +263,17 @@ internal static class CommanderSupply
             _ => "sea",
         };
         return $"Not enough {name} supply: {Used(hq, kind)} of {Limit(hq, kind)} in use, and this takes {PointsOf(definition)}. {more} and bases add more.";
+    }
+
+    internal static bool IsVehicleDepot(UnitDefinition definition)
+    {
+        if (!DepotBuildings.TryGetValue(definition, out bool depot))
+        {
+            depot = definition.unitPrefab != null && definition.unitPrefab.GetComponentInChildren<VehicleDepot>(true) != null;
+            DepotBuildings[definition] = depot;
+        }
+
+        return depot;
     }
 
     private static int Vehicle(VehicleDefinition definition)
@@ -341,9 +383,9 @@ internal static class CommanderSupply
                 }
                 else if (!original)
                 {
-                    helipads += unit.definition.unitName == "Helipad" ? 1 : 0;
-                    shelters += unit.definition.unitName == "Hardened Aircraft Shelter" ? 1 : 0;
-                    hangars += unit.definition.unitName == "Medium Aircraft Hangar" ? 1 : 0;
+                    helipads += unit.definition.unitName == Helipad ? 1 : 0;
+                    shelters += unit.definition.unitName == Shelter ? 1 : 0;
+                    hangars += unit.definition.unitName == Hangar ? 1 : 0;
                 }
             }
 
@@ -375,14 +417,14 @@ internal static class CommanderSupply
             supplyDepotLevels += supplyDepots![i];
         }
 
-        state.Add(Kind.Ground, "Bases", bases, 20 * bases);
+        state.Add(Kind.Ground, "Bases", bases, BaseGives(Kind.Ground) * bases);
         state.Add(Kind.Ground, "Supply Depots", supplyDepots?.Count ?? 0, SupplyDepotGives * supplyDepotLevels);
         state.Add(Kind.Ground, "Vehicle depots", depots, VehicleDepotGives * depotLevels);
-        state.Add(Kind.Air, "Bases", bases, 4 * bases);
-        state.Add(Kind.Air, "Aircraft hangars", hangars, 4 * hangars);
-        state.Add(Kind.Air, "Aircraft shelters", shelters, 2 * shelters);
-        state.Add(Kind.Air, "Helipads", helipads, helipads);
-        state.Add(Kind.Sea, "Bases", bases, 2 * bases);
+        state.Add(Kind.Air, "Bases", bases, BaseGives(Kind.Air) * bases);
+        state.Add(Kind.Air, "Aircraft hangars", hangars, HangarGives * hangars);
+        state.Add(Kind.Air, "Aircraft shelters", shelters, ShelterGives * shelters);
+        state.Add(Kind.Air, "Helipads", helipads, HelipadGives * helipads);
+        state.Add(Kind.Sea, "Bases", bases, BaseGives(Kind.Sea) * bases);
         state.Add(Kind.Sea, "Naval docks", docks, NavalDockGives * dockLevels);
         AddStart(state, Kind.Ground, 40);
         AddStart(state, Kind.Air, 12);
@@ -422,17 +464,6 @@ internal static class CommanderSupply
                 }
             }
         }
-    }
-
-    private static bool IsVehicleDepot(UnitDefinition definition)
-    {
-        if (!DepotBuildings.TryGetValue(definition, out bool depot))
-        {
-            depot = definition.unitPrefab != null && definition.unitPrefab.GetComponentInChildren<VehicleDepot>(true) != null;
-            DepotBuildings[definition] = depot;
-        }
-
-        return depot;
     }
 
     /// <summary>The heading a unit counts under in <see cref="Uses"/>.</summary>
