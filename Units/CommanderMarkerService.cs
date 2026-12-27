@@ -12,6 +12,11 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
     /// <summary>While units come into view the groups are worked out more often, but not in every frame.</summary>
     private const float SoonestGroupingSeconds = 0.08f;
 
+    /// <summary>The game's own value of "Unit icon size", at which a symbol has its normal size.</summary>
+    private const float DefaultIconSetting = 30f;
+    private const float SmallestUserScale = 0.5f;
+    private const float LargestUserScale = 2f;
+
     private readonly CommanderSelectionService selectionService;
     private readonly Dictionary<Unit, CommanderMarkerView> markerViews = new();
     private readonly HashSet<Unit> currentUnits = new();
@@ -57,6 +62,15 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
         {
             RefreshBindings();
             SyncExistingUnits();
+        }
+    }
+
+    internal static void SelfCheck()
+    {
+        if (!Mathf.Approximately(SymbolWidth(DefaultIconSetting, 1080f), CommanderMarkerView.SymbolPixels)
+            || SymbolWidth(60f, 1440f) > 1440f * 0.1f)
+        {
+            CommanderPlugin.Log.LogError("Self-check: the units' symbols over the world have the wrong size.");
         }
     }
 
@@ -170,11 +184,18 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
         DrawSymbols();
     }
 
-    /// <summary>How wide a symbol is on this screen, in pixels.</summary>
+    /// <summary>How wide a symbol is on a screen, in that screen's pixels.</summary>
+    /// <param name="iconSetting">The game's "Unit icon size": the width of its own marks in pixels, not a factor.</param>
+    /// <param name="screenHeight">The screen's height in pixels.</param>
+    private static float SymbolWidth(float iconSetting, float screenHeight)
+    {
+        float userScale = iconSetting > 0f ? Mathf.Clamp(iconSetting / DefaultIconSetting, SmallestUserScale, LargestUserScale) : 1f;
+        return CommanderMarkerView.SymbolPixels * userScale * screenHeight / 1080f;
+    }
+
     private static float SymbolWidth()
     {
-        float userScale = PlayerSettings.hmdIconSize > 0f ? PlayerSettings.hmdIconSize : 1f;
-        return CommanderMarkerView.SymbolPixels * userScale * Screen.height / 1080f;
+        return SymbolWidth(PlayerSettings.hmdIconSize, Screen.height);
     }
 
     private bool TryGetMarkerAt(Vector2 screenPosition, out KeyValuePair<Unit, CommanderMarkerView> marker)
