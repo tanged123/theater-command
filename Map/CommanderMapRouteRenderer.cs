@@ -9,7 +9,8 @@ namespace GroundControlRts;
 /// the game's own waypoint line and parented to its icon layer, so the map's transform pans, zooms
 /// and clips them exactly like unit icons. With ROUTES on it shows every unit of the side that is on the
 /// move, whoever sent it; units going from about the same place to the same goal share one line, which is
-/// wider the more of them there are, or a whole army's lines would cover the map.
+/// wider the more of them there are, or a whole army's lines would cover the map. A gold line leads from the
+/// vehicle depot or naval dock picked in Buy to its rally point.
 /// </summary>
 internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommanderDeactivate, ICommanderResetSession
 {
@@ -33,6 +34,7 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
     private static readonly Color MoveColor = new(0.30f, 0.92f, 0.80f, 0.9f);
     private static readonly Color AttackColor = new(1f, 0.42f, 0.24f, 0.9f);
     private static readonly Color DefendColor = new(0.3f, 0.62f, 1f, 0.92f);
+    private static readonly Color RallyColor = new(0.95f, 0.78f, 0.22f, 0.9f);
 
     private readonly CommanderSelectionService selectionService;
     private readonly CommanderMoveService moveService;
@@ -83,6 +85,7 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
             readAll = all;
             readSelection = selectionService.SelectionRevision;
             ReadRoutes(all);
+            ReadRallyLines();
         }
 
         used = 0;
@@ -142,6 +145,32 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
             {
                 ReadRoute(unit, share: false);
             }
+        }
+    }
+
+    /// <summary>Shows where the next units come out, and where they gather.</summary>
+    private void ReadRallyLines()
+    {
+        CommanderSpawnService? depots = CommanderSpawnService.Instance;
+        if (depots?.SelectedDepot != null
+            && CommanderGameAccess.GetDepotOwner(depots.SelectedDepot) is Unit depot
+            && depots.TryGetSelectedRallyPoint(out GlobalPosition rally))
+        {
+            AddRallyLine(depot, rally);
+        }
+
+        CommanderNavalPurchaseService? docks = CommanderNavalPurchaseService.Instance;
+        if (docks?.SelectedDock is Unit dock && docks.TryGetSelectedRallyPoint(out GlobalPosition navalRally))
+        {
+            AddRallyLine(dock, navalRally);
+        }
+    }
+
+    private void AddRallyLine(Unit source, GlobalPosition rally)
+    {
+        if (!FastMath.InRange(source.GlobalPosition(), rally, ArrivedMeters))
+        {
+            AddLeg(source, rally, RallyColor, share: false);
         }
     }
 
