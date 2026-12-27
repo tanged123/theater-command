@@ -84,6 +84,9 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
     private Unit? siteUiTarget;
     private string selectionCardText = string.Empty;
     private bool selectionCardWarning;
+
+    /// <summary>What the selection does or suffers, without its condition: the first words of the card.</summary>
+    private string selectionStatus = string.Empty;
     private float nextSelectionCardAt;
     private Unit? loadoutUnit;
     private float nextLoadoutAt;
@@ -164,6 +167,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
 
     public void Activate()
     {
+        commanding = true;
         supplyHeliUi.Hide();
         airCommandUi.Hide();
         navalPurchaseUi.Hide();
@@ -190,6 +194,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
 
     public void Deactivate()
     {
+        commanding = false;
         ResetScreenshotUi();
         settingsVisible = false;
         capturing = null;
@@ -305,8 +310,13 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
 
     internal bool ContainsScreenPoint(Vector2 screenPoint)
     {
+        return WindowContainsScreenPoint(screenPoint) || SelectionContainsScreenPoint(screenPoint);
+    }
+
+    /// <summary>A window, a strip or a menu of this overlay is at the point; the selection does not count.</summary>
+    internal bool WindowContainsScreenPoint(Vector2 screenPoint)
+    {
         Vector2 guiPoint = CommanderUiScale.ScreenToGui(screenPoint);
-        Vector2 selectionPoint = ToSelectionSpace(guiPoint);
         bool advanced = CommanderFeatureGate.AdvancedFeaturesEnabled;
         if (ScreenshotUiHidden)
         {
@@ -328,8 +338,6 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
             return (advanced && airCommandUi.ContainsScreenPoint(screenPoint))
                 || topBarRect.Contains(guiPoint)
                 || footerRect.Contains(guiPoint)
-                || (selectionService.SelectedUnits.Count > 0 && selectionBarRect.Contains(selectionPoint))
-                || (MoreShown && selectionMoreRect.Contains(selectionPoint))
                 || (settingsVisible && CommanderWindowScale.Visual(SettingsWindowId, settingsWindowRect).Contains(guiPoint));
         }
 
@@ -338,8 +346,6 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
             || CommanderTutorialUi.Instance?.ContainsScreenPoint(screenPoint) == true
             || topBarRect.Contains(guiPoint)
             || DiplomacyContains(guiPoint)
-            || (selectionService.SelectedUnits.Count > 0 && selectionBarRect.Contains(selectionPoint))
-            || (MoreShown && selectionMoreRect.Contains(selectionPoint))
             || (advanced && TryGetUnitSystemsTarget(out _) && CommanderWindowScale.Visual(RadarWindowId, radarWindowRect).Contains(guiPoint))
             || (GroupWindowShown && CommanderWindowScale.Visual(GroupWindowId, groupWindowRect).Contains(guiPoint))
             || forcesUi.ContainsScreenPoint(screenPoint)
