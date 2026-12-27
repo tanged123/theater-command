@@ -1008,7 +1008,7 @@ internal static class CommanderGameAccess
         for (int i = 0; i < allDefinitions.Length; i++)
         {
             VehicleDefinition definition = allDefinitions[i];
-            if (IsSpawnableVehicleDefinition(definition) && !buffer.Contains(definition))
+            if (IsSpawnableVehicleDefinition(definition) && !definition.NotAllowed(false) && !buffer.Contains(definition))
             {
                 buffer.Add(definition);
             }
@@ -1073,6 +1073,7 @@ internal static class CommanderGameAccess
             {
                 if (constituents[unitIndex].Type is VehicleDefinition definition
                     && IsSpawnableVehicleDefinition(definition)
+                    && !definition.NotAllowed(false)
                     && !buffer.Contains(definition))
                 {
                     buffer.Add(definition);

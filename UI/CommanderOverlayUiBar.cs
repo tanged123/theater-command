@@ -349,7 +349,20 @@ internal sealed partial class CommanderOverlayUi
             BarButton(rows, "order", "repair", "REPAIR", "Vehicles and ships go to the nearest unit that repairs and rearms them. Aircraft land, refuel and rearm, then go back to their task.", () => SendToRepair(commandable, hasAircraft));
         }
 
+        if (CommanderAssist.IsYours(selectionService.FocusedSelection))
+        {
+            BarButton(rows, "order", "give back", "GIVE TO ASSIST", "These units follow you. Click to let your AI commander use them again.", GiveSelectionToAssist);
+        }
+
         BarButton(rows, "order", "more", "MORE", "The orders only some units have.", ToggleMore, selectionMoreVisible);
+    }
+
+    private void GiveSelectionToAssist()
+    {
+        foreach (Unit unit in selectionService.SelectedUnits)
+        {
+            CommanderAssist.GiveBack(unit);
+        }
     }
 
     private void ToggleMore()

@@ -540,7 +540,8 @@ internal sealed partial class CommanderEnemyCommanderService
         int dockLevel = CommanderEconomyService.GetShipDockLevel(hq);
 
         // A hired base commander fights from its base by land and air; a fleet would be the faction's.
-        if (naval == null || dockLevel <= 0 || CommanderBaseScope.Active)
+        if (naval == null || dockLevel <= 0 || (CommanderBaseScope.Active && !CommanderBaseScope.WholeSide)
+            || !CommanderBaseScope.May(CommanderAssist.Area.Buying))
         {
             return 0f;
         }
@@ -650,6 +651,7 @@ internal sealed partial class CommanderEnemyCommanderService
             state.NavalFund -= spent;
             TotalPurchases++;
             NoteHullPurchase(hq, choice);
+            NoteHiredPurchase(choice);
             if (choice == goal)
             {
                 state.NavalGoal = null;

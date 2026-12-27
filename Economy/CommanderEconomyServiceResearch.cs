@@ -956,6 +956,15 @@ internal sealed partial class CommanderEconomyService
         return TryGetResearchProject(hq, tech, out _, out _, out _) ? "Queued." : GetDoctrineBlock(hq, tech);
     }
 
+    /// <summary>The assist fills the queue only once the player has left it empty, and never touches what is in it.</summary>
+    internal void ReviewAssistResearch(FactionHQ hq)
+    {
+        if (ResearchEnabled && CountResearchLabs(hq) > 0 && GetResearchState(hq).Projects.Count == 0)
+        {
+            PickAiResearch(hq);
+        }
+    }
+
     /// <summary>The RESEARCH button: queues it, and whatever it needs first, here or on the host.</summary>
     internal void StartResearch(CommanderTech tech, bool allLevels = false)
     {
@@ -1626,7 +1635,7 @@ internal sealed partial class CommanderEconomyService
         anchor = default;
 
         // A hired base commander does no research: research is the player's call.
-        if (!ResearchEnabled || CommanderBaseScope.Active)
+        if (!ResearchEnabled || (CommanderBaseScope.Active && !CommanderBaseScope.WholeSide))
         {
             return 0f;
         }

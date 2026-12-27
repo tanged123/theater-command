@@ -1497,14 +1497,18 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
 
         // An AI commander buys what the spawn is short, a tenth of a shelf at a time. Not for an
         // airframe: its launch already did that out of the air fund, and the balance past that is
-        // what pays for the airframe itself.
-        if (!CanCoverSpawnSupply(hq, at, definition, out message)
-            && (definition is AircraftDefinition
-                || !CommanderEnemyCommanderService.IsAiFaction(hq, CommanderGameAccess.GetLocalHq())
-                || TopUpForSpawn(hq, at, definition, hq!.factionFunds) <= 0f
-                || !CanCoverSpawnSupply(hq, at, definition, out message)))
+        // what pays for the airframe itself. A player pays for exactly what is missing, shown
+        // beside the unit's price: an empty shelf costs money, not a trip to the depot.
+        if (!CanCoverSpawnSupply(hq, at, definition, out message))
         {
-            return false;
+            bool ai = CommanderEnemyCommanderService.IsAiFaction(hq, CommanderGameAccess.GetLocalHq());
+            bool bought = ai
+                ? definition is not AircraftDefinition && TopUpForSpawn(hq, at, definition, hq!.factionFunds) > 0f
+                : TryBuyMissing(hq!, at, definition, ref message);
+            if (!bought || !CanCoverSpawnSupply(hq, at, definition, out message))
+            {
+                return false;
+            }
         }
 
         if (nearby.Count > 0)
@@ -1522,7 +1526,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
     /// on in <c>nearby</c>, empty when the spawn is free.
     /// </summary>
     internal bool CanCoverSpawnSupply(
-        FactionHQ? hq, GlobalPosition at, UnitDefinition? definition, out string message)
+        FactionHQ? hq, GlobalPosition at, UnitDefinition? definition, out string message, int count = 1)
     {
         message = string.Empty;
         nearby.Clear();
@@ -1532,8 +1536,8 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
         // no way to answer it.
         // A drafted unit's first trip out was paid for in draft points, full tanks and racks
         // included. Only an airframe ever comes back into stock, and its next launch is a resupply.
-        float wantedFuel = GetSpawnFuelKg(definition, hq);
-        float wantedAmmo = GetSpawnAmmoKg(definition, hq);
+        float wantedFuel = GetSpawnFuelKg(definition, hq) * count;
+        float wantedAmmo = GetSpawnAmmoKg(definition, hq) * count;
         if (hq == null
             || (CommanderDraftService.IsDraftMission
                 && (definition is not AircraftDefinition || CommanderDraftService.HasPrepaidLaunch(hq, definition)))
@@ -1559,6 +1563,30 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// What the fuel and ordnance missing for <paramref name="count"/> of these cost on top of their price,
+    /// 0 when the depots around hold enough. False when no money can cover it: no depot in range, or
+    /// their shelves are too small.
+    /// </summary>
+    internal bool TryGetMissingCost(FactionHQ? hq, GlobalPosition at, UnitDefinition? definition, int count, out float cost, out string message)
+    {
+        cost = 0f;
+        if (CanCoverSpawnSupply(hq, at, definition, out message, Mathf.Max(1, count)))
+        {
+            return true;
+        }
+
+        if (hq == null || CommanderDraftService.IsDraftMission)
+        {
+            return false;
+        }
+
+        CollectNearbyStores(hq, at, CommanderSettings.SupplyStoreRangeKm * 1000f, nearby);
+        bool covered = FillMissing(hq, definition, Mathf.Max(1, count), buy: false, out cost);
+        nearby.Clear();
+        return covered;
     }
 
     /// <summary>
@@ -1883,6 +1911,72 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
             CollectStores(hq, scratch);
             ApplyStartingStock(hq, scratch);
         }
+    }
+
+    /// <summary>Buys what one spawn is short from the player's funds, all of it or nothing.</summary>
+    private bool TryBuyMissing(FactionHQ hq, GlobalPosition at, UnitDefinition? definition, ref string message)
+    {
+        if (!TryGetMissingCost(hq, at, definition, 1, out float cost, out string shortfall))
+        {
+            message = shortfall;
+            return false;
+        }
+
+        if (!CommanderGameAccess.TrySpend(hq, cost))
+        {
+            message = $"its fuel and ammunition cost {CommanderEconomyService.FundsLabel(cost)}, more than your side has";
+            return false;
+        }
+
+        CollectNearbyStores(hq, at, CommanderSettings.SupplyStoreRangeKm * 1000f, nearby);
+        FillMissing(hq, definition, 1, buy: true, out _);
+        return true;
+    }
+
+    /// <summary>
+    /// Spreads what the stores in <c>nearby</c> lack over their free shelves, and prices it like a BUY at each.
+    /// Only fills them with <paramref name="buy"/>. False when the shelves cannot hold it all.
+    /// </summary>
+    private bool FillMissing(FactionHQ hq, UnitDefinition? definition, int count, bool buy, out float cost)
+    {
+        // One kilogram over, so that rounding never leaves the spawn a gram short.
+        float fuelKg = (GetSpawnFuelKg(definition, hq) * count) - GetTotalFuelKg(nearby);
+        float ammoKg = (GetSpawnAmmoKg(definition, hq) * count) - GetTotalAmmoKg(nearby);
+        fuelKg = fuelKg > 0f ? fuelKg + 1f : 0f;
+        ammoKg = ammoKg > 0f ? ammoKg + 1f : 0f;
+        cost = 0f;
+        for (int i = 0; i < nearby.Count; i++)
+        {
+            Unit store = nearby[i];
+            if (IsTruckFed(store))
+            {
+                continue;
+            }
+
+            float fuelTake = Mathf.Clamp(GetFuelCapacityKg(store) - GetFuelKg(store), 0f, fuelKg);
+            fuelKg -= fuelTake;
+            cost += GetBaseCost(FuelPurchaseCost(hq), fuelTake, FuelCapacityKg);
+            if (buy && fuelTake > 0f)
+            {
+                SetFuelKg(store, GetFuelKg(store) + fuelTake);
+            }
+
+            Rearmer? rearmer = GetRearmer(store);
+            if (rearmer == null)
+            {
+                continue;
+            }
+
+            float ammoTake = Mathf.Clamp(rearmer.GetMaxCapacity() - rearmer.Capacity, 0f, ammoKg);
+            ammoKg -= ammoTake;
+            cost += GetBaseCost(AmmoPurchaseCost(hq), ammoTake, rearmer.GetMaxCapacity());
+            if (buy && ammoTake > 0f)
+            {
+                SetAmmoKg(store, rearmer, rearmer.Capacity + ammoTake);
+            }
+        }
+
+        return fuelKg <= 0.01f && ammoKg <= 0.01f;
     }
 
     /// <summary>A tenth of this store's fuel shelf at the player's price per kilogram. Returns the cost, 0 when nothing was bought.</summary>
