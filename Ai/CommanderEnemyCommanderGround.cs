@@ -40,6 +40,10 @@ internal sealed partial class CommanderEnemyCommanderService
     /// <summary>Hulls of any class at sea; past these only destroyers and carriers are bought.</summary>
     private const int NavalHullMax = 10;
 
+    /// <summary>Patrol boats and landing craft a commander buys. Until its research opens corvettes they are all the
+    /// dock sells, and a fleet full of them leaves no place for the ships that come later.</summary>
+    private const int SmallCraftMax = 4;
+
     /// <summary>Most hulls the commander keeps at sea, however rich it is.</summary>
     private const int NavalFleetMax = 14;
 
@@ -189,11 +193,6 @@ internal sealed partial class CommanderEnemyCommanderService
         return best;
     }
 
-    /// <summary>
-    /// How many of each class the fleet holds at most. The cheap classes are capped low so a
-    /// commander never fills its ten slots with patrol boats; the slots left over are only reached
-    /// by saving for the classes above. One carrier: it is a mobile airfield, a second adds little.
-    /// </summary>
     private static Airbase? NearestBase(List<Airbase> bases, GlobalPosition from)
     {
         Airbase? best = null;

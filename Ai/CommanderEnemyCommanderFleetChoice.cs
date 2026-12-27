@@ -93,6 +93,7 @@ internal sealed partial class CommanderEnemyCommanderService
             && !CommanderEconomyService.IsResearchLocked(hq, definition)
             && !CommanderUnitBanService.IsBanned(definition)
             && ShareOfFleet(definition, hq) > 0f
+            && (definition.shipType < ShipType.LC || hullsByType[(int)ShipType.LC] + hullsByType[(int)ShipType.PB] < SmallCraftMax)
             && (!superHullsOnly || CommanderPackRules.IsSuperShip(definition))
             && (!fleetFull || CommanderPackRules.IsSuperShip(definition) || definition.shipType == ShipType.DDG || IsCarrier(definition))
             && (!IsCarrier(definition) || CountEscorts() >= NavalEscortsBeforeCarrier);
