@@ -251,6 +251,11 @@ internal sealed partial class CommanderSupplyHeliService
             && CommanderAirCommandService.Instance?.IsCommandedAircraft(aircraft) == false;
     }
 
+    private static bool IsPlayerLed(Aircraft aircraft)
+    {
+        return CommanderAirCommandService.IsHumanLed(aircraft.NetworkHQ, CommanderGameAccess.GetLocalHq());
+    }
+
     /// <summary>
     /// Over its LZ for <see cref="StuckOverLzSeconds"/> without putting down one more load. A helicopter
     /// still unable to land halfway through that unloads from where it hovers. SAM sites and ships have
@@ -258,6 +263,11 @@ internal sealed partial class CommanderSupplyHeliService
     /// </summary>
     private static bool HasGivenUp(Aircraft aircraft, CargoMission mission)
     {
+        if (mission.NoLandingSpot && !mission.Airdrop && IsPlayerLed(aircraft))
+        {
+            return true;
+        }
+
         bool waiting = !IsSamLogisticsMission(mission)
             && mission.NavalTarget == null
             && HasDeployableCargo(aircraft)
@@ -381,33 +391,22 @@ internal sealed partial class CommanderSupplyHeliService
         }
     }
 
-    /// <summary>Completes an armed SET LZ. Returns false when nothing was armed.</summary>
-    private bool TryCompleteLzRetarget(Vector2 screenPosition)
+    /// <summary>Completes an armed SET LZ, as an airdrop if <paramref name="drop"/> says so.</summary>
+    private void CompleteLzRetarget(GlobalPosition target, bool drop)
     {
         Aircraft? aircraft = pendingLzAircraft;
-        if (aircraft == null)
-        {
-            // Unity-null once the airframe is destroyed, so the stale reference is dropped here.
-            pendingLzAircraft = null;
-            return false;
-        }
-
+        pendingLzAircraft = null;
         if (!CanSetLz(aircraft))
         {
-            pendingLzAircraft = null;
             SetStatus("That aircraft has nothing left to deliver.");
-            return true;
+            return;
         }
 
-        if (!CommanderGameAccess.TryRaycastWorldPosition(screenPosition, out GlobalPosition target))
+        ApplyLz(aircraft!, target);
+        if (drop && !CargoRunIsAirdrop(aircraft))
         {
-            SetStatus("No valid terrain point was found. Click visible terrain or a surface.");
-            return true;
+            ToggleCargoRunDelivery(aircraft);
         }
-
-        pendingLzAircraft = null;
-        ApplyLz(aircraft, target);
-        return true;
     }
 
     /// <summary>
@@ -601,11 +600,16 @@ internal sealed partial class CommanderSupplyHeliService
         {
             CommanderPlugin.Log.LogWarning(
                 $"{CommanderGameAccess.GetUnitLabel(stuckRuns[i])} could not unload at its LZ and goes home with its cargo.");
-            bool plane = assignedMissions.TryGetValue(stuckRuns[i], out CargoMission stuck) && stuck.FixedWing;
-            EndCargoRun(stuckRuns[i]);
-            if (plane)
+            bool sendHome = assignedMissions.TryGetValue(stuckRuns[i], out CargoMission stuck) && (stuck.FixedWing || stuck.NoLandingSpot);
+            if (stuck != null && stuck.NoLandingSpot && ReferenceEquals(stuck.Hq, CommanderGameAccess.GetLocalHq()))
             {
-                // Without an order it would circle the zone it could not drop on.
+                CommanderNotice.Fail($"{CommanderGameAccess.GetUnitLabel(stuckRuns[i])} found no place to land and brings its cargo home.");
+            }
+
+            EndCargoRun(stuckRuns[i]);
+            if (sendHome)
+            {
+                // Without an order it would circle the zone it could not unload at.
                 runsGoingToReserve.Add(stuckRuns[i]);
             }
         }
@@ -617,7 +621,7 @@ internal sealed partial class CommanderSupplyHeliService
         {
             // An AI faction's builder run keeps the base game's trip home, which stocks the airframe.
             Aircraft aircraft = runsGoingToReserve[i];
-            if (CommanderAirCommandService.IsHumanLed(aircraft.NetworkHQ, CommanderGameAccess.GetLocalHq()))
+            if (IsPlayerLed(aircraft))
             {
                 CommanderNetwork.RunAs(
                     aircraft.NetworkHQ, () => CommanderAirCommandService.Instance?.ReserveAircraft(aircraft, announce: false));

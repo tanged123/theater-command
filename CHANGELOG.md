@@ -9,6 +9,13 @@
 - Star Front's own free launches are off for these pads only. Without the mod, or after an update that changes it, the launch site and its research are left out and the log says so once.
 - Research that opens units names them, such as the superplanes and ships of the Superweapon Programme. The tooltip lists every one.
 
+## Theater Command 0.32.2
+
+- While you pick where a helicopter lands, a ring on the ground shows whether it can: green for a good spot, red with the reason for a bad one. Rest the mouse on a bad place and the nearest good spot within 300 m shows too.
+- A click on a bad place asks: land at the good spot, or airdrop here. A place in range and in sight of known enemy air defence asks as well, and names the unit.
+- Cargo destinations can be clicked on the map too, as the hint always said.
+- A helicopter that finds no place to land any more brings its cargo home and says so.
+
 ## Theater Command 0.32.1
 
 - A helicopter or tiltrotor told to land takes the nearest good spot to its LZ, up to 300 m away, instead of the game's random points. The ground has to be level under the whole aircraft and free of trees, runways, blueprints, water, buildings, units and wrecks.
