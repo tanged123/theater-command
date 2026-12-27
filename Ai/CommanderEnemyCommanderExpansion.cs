@@ -39,6 +39,10 @@ internal sealed partial class CommanderEnemyCommanderService
     private const int StrandedTries = 3;
     private const float StrandedGiveUpSeconds = 600f;
 
+    /// <summary>Scaled seconds a launched airlift helicopter is given to get its job. It is in the air
+    /// after about 25 s and lands again 15 s later when nobody wants it.</summary>
+    private const float AirliftWaitSeconds = 90f;
+
     private static readonly List<Airbase> AirliftScratch = new();
 
     /// <summary>
@@ -295,10 +299,37 @@ internal sealed partial class CommanderEnemyCommanderService
         }
 
         state.BaseAirlifts[destination] = helo;
+        state.AirliftWaitUntil = 0f;
         CommanderPlugin.Log.LogInfo(
             $"Enemy commander ({hq.faction.name}) airlifts a new {CommanderGameAccess.GetVehicleLabel(definition)} "
                 + $"({(fromReserve ? "out of its reserve" : $"bought for {cost:0}")}) to "
                 + $"{CommanderCaptureService.GetAirbaseLabel(destination)} with a {CommanderGameAccess.GetUnitLabel(helo)}.");
+    }
+
+    /// <summary>
+    /// Gives a helicopter just launched for an airlift its job on the guard's clock. The buy review came
+    /// a minute after the launch, and the base game lands a helicopter that has had no target for 15 s:
+    /// it was back in stock after 50 s, and the next one was bought two minutes later.
+    /// </summary>
+    private void TickWaitingAirlift(FactionHQ hq, CommanderState state)
+    {
+        if (state.AirliftWaitUntil <= 0f || !IsDuelMission)
+        {
+            return;
+        }
+
+        if (Time.time < state.AirliftWaitUntil)
+        {
+            ReviewAirlift(hq, state);
+            return;
+        }
+
+        state.AirliftWaitUntil = 0f;
+        bool stranded = CommanderEconomyService.Instance?.TryGetStrandedBuilder(hq, out _, out _) == true;
+        bool ready = CommanderSlingLiftService.Instance is { } sling && FindFreeHookHelo(hq, sling) != null;
+        CommanderPlugin.Log.LogInfo(
+            $"Enemy commander ({hq.faction.name}) got no airlift going with the helicopter it launched: "
+                + $"{(ready ? "it is still up" : "it is gone")}, {(stranded ? "a builder still waits for it" : "no builder waits for it")}.");
     }
 
     /// <summary>
@@ -358,6 +389,7 @@ internal sealed partial class CommanderEnemyCommanderService
         {
             state.StrandedTries[builder] = (tries.Count + 1, Time.time + StrandedGiveUpSeconds);
             state.AirliftHelo = helo;
+            state.AirliftWaitUntil = 0f;
             CommanderPlugin.Log.LogInfo(
                 $"Enemy commander ({hq.faction.name}) airlifts a {CommanderGameAccess.GetUnitLabel(builder)} "
                     + $"to its blueprint with a {CommanderGameAccess.GetUnitLabel(helo)}.");
@@ -433,6 +465,7 @@ internal sealed partial class CommanderEnemyCommanderService
         if (sling.TryStartAiLift(helo, builder, drop))
         {
             state.BaseAirlifts[destination] = helo;
+            state.AirliftWaitUntil = 0f;
             CommanderPlugin.Log.LogInfo(
                 $"Enemy commander ({hq.faction.name}) airlifts a {CommanderGameAccess.GetUnitLabel(builder)} "
                     + $"to {CommanderCaptureService.GetAirbaseLabel(destination)} with a {CommanderGameAccess.GetUnitLabel(helo)}.");
@@ -466,6 +499,7 @@ internal sealed partial class CommanderEnemyCommanderService
                 : PickLaunchField(hq, definition);
             if (field != null && TryLaunchAirframe(hq, state, field, definition, loadout, "AIRLIFT, sling hook", out _))
             {
+                state.AirliftWaitUntil = Time.time + AirliftWaitSeconds;
                 state.NextAirliftLaunchAt = Time.time + (destination != null ? BaseAirliftLaunchSeconds : AirliftLaunchSeconds);
                 return;
             }
