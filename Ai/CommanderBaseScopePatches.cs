@@ -29,7 +29,7 @@ internal static class CommanderBaseScopePatches
     [HarmonyPrefix]
     private static bool GetUnitSupplyPrefix(FactionHQ __instance, UnitDefinition unitDefinition, ref int __result)
     {
-        if (!CommanderBaseScope.Covers(__instance))
+        if (!OwnReserve(__instance, unitDefinition))
         {
             return true;
         }
@@ -42,7 +42,7 @@ internal static class CommanderBaseScopePatches
     [HarmonyPrefix]
     private static bool ModifyUnitSupplyPrefix(FactionHQ __instance, UnitDefinition unitDefinition, int count)
     {
-        return !CommanderBaseScope.Covers(__instance) || Shift(unitDefinition, count);
+        return !OwnReserve(__instance, unitDefinition) || Shift(unitDefinition, count);
     }
 
     /// <summary>
@@ -54,7 +54,13 @@ internal static class CommanderBaseScopePatches
     [HarmonyPrefix]
     private static bool AddSupplyUnitPrefix(FactionHQ __instance, UnitDefinition unitDefinition, int amount)
     {
-        return !CommanderBaseScope.Covers(__instance) || Shift(unitDefinition, amount);
+        return !OwnReserve(__instance, unitDefinition) || Shift(unitDefinition, amount);
+    }
+
+    /// <summary>The assist shares the side's aircraft and ships: only its vehicles are kept apart from the player's.</summary>
+    private static bool OwnReserve(FactionHQ hq, UnitDefinition definition)
+    {
+        return CommanderBaseScope.Covers(hq) && (!CommanderBaseScope.WholeSide || definition is VehicleDefinition);
     }
 
     /// <summary>Below zero is kept, so a take and its give-back in either order come out even.</summary>

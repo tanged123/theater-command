@@ -5,6 +5,15 @@
 - Ground units cost what they are worth beside aircraft and tanks. Radar-guided SAMs cost about a quarter of before, artillery and missile launchers less than half, and radars, guns and lasers against aircraft about two thirds. A battery with its radars costs about as much as one good fighter.
 - A side can field 12 radar-guided SAM launchers for each base it holds, and 40 at most. The rule is the same for players and AI commanders.
 
+## Theater Command 0.26.0
+
+- New: ASSIST in the top bar. Your own side's AI commander works beside you: it buys, restocks depots, builds, researches, and leads ground, air and sea units. Each of these can be switched off with the + beside it. It starts off.
+- The assist leaves alone what you do: units you order, stop, launch or buy are yours until their order has been done for two minutes or you press GIVE TO ASSIST. It doesn't scrap or move your buildings, adds research only while your queue is empty, never uses nuclear weapons, and spends only its share of the income (you keep 25%, or what you set).
+- Base commanders no longer stand idle beside a full treasury. Their pay is a share of your net income, or of 2% of the treasury a minute where that is more, and GIVE lets one spend more at once. Their line says what they bought, what they save for, or why they buy nothing.
+- With an AI commander on both sides, the side you take over keeps the income the map gives it. It dropped to nothing before.
+- An empty depot no longer stops a purchase. A vehicle or aircraft buys the fuel and ammo the depots around it lack, for exactly the missing amount, and Buy shows it in the price.
+- Aircraft and vehicles the pack hides from the hangar are not for sale and stay out of the AI's roster.
+
 ## Theater Command 0.25.0
 
 - With a NOWT that has it, the units you select stand in the same bar as a unit you spectate, with their orders in it. Without it, this mod's own panel stays.

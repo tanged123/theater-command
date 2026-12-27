@@ -907,6 +907,7 @@ internal sealed partial class CommanderAirCommandService
             return false;
         }
 
+        CommanderAssist.Claim(aircraft);
         if (!missions.TryGetValue(aircraft, out AirMission mission))
         {
             // Adopted airframes were never bought by the Commander, so nothing is refunded on return.
