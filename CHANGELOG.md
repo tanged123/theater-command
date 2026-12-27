@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Theater Command 0.10.0
+
+- One BUY window with the pages GROUND, AIR and SEA takes the place of three. It remembers the page you used last.
+- Each page is a list in groups that fold, with a search field and CAN BUY NOW. What you can't buy says why in its row: how much is missing, or which dock or research it needs.
+- The right half shows the picked unit: what it is good against, its weapons, how many you have, its build time and cost. Click picks, a double click or Enter buys, Shift and a click buys five.
+- An aircraft is launched in one place: aircraft, task, loadout, airfield, and up to eight at once. They leave one by one when the airfield has room, and each is paid for when it leaves.
+
 ## Theater Command 0.9.0
 
 - The windows look like NOWT's: its two fonts, colours, buttons, tabs and cut corners.

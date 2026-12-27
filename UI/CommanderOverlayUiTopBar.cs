@@ -116,7 +116,7 @@ internal sealed partial class CommanderOverlayUi
     private void LayoutTopBar()
     {
         topBarRect = new Rect(0f, 0f, CommanderUiScale.Width, TopBarHeight);
-        float tabs = TopBarTabWidth * (CommanderEconomyService.ResearchEnabled ? 8f : 7f);
+        float tabs = TopBarTabWidth * (CommanderEconomyService.ResearchEnabled ? 6f : 5f);
         float money = showFactionMoney ? TopBarFundsWidth + 12f : 0f;
         topBarTabsX = Mathf.Max(TopBarMargin + money, Mathf.Round((CommanderUiScale.Width - tabs) * 0.5f));
         float right = 96f + 4f + 28f + (DiplomacyShown ? 144f : 0f);
@@ -169,27 +169,13 @@ internal sealed partial class CommanderOverlayUi
                 ToggleResearch();
             }
 
-            if (!draft && DrawTopBarTab(ref x, y, height, "GROUND", CommanderSettings.OpenGroundUnits.MainKey, "Selects your nearest vehicle depot and opens its purchase list.", depotUi.Visible))
+            if (!draft && DrawTopBarTab(ref x, y, height, "BUY", CommanderSettings.OpenGroundUnits.MainKey, "Vehicles, aircraft and ships.", BuyVisible))
             {
-                if (depotUi.Visible)
-                {
-                    selectionService.DeselectAll();
-                    depotUi.Reset();
-                }
-                else
-                {
-                    spawnService.SelectNearestDepot();
-                }
+                ToggleBuy();
             }
 
-            GUI.enabled = oldEnabled && advanced && !draft;
-            if (DrawTopBarTab(ref x, y, height, "NAVAL", CommanderSettings.OpenNaval.MainKey, "Ships. Needs a naval dock, built from BUILD on the shore.", navalPurchaseUi.Visible))
-            {
-                navalPurchaseUi.Toggle();
-            }
-
-            GUI.enabled = oldEnabled && advanced;
-            if (DrawTopBarTab(ref x, y, height, "AIR", CommanderSettings.OpenAirCommand.MainKey, "Buy, arm and launch aircraft. TRANSPORT in there plans cargo runs.", airCommandUi.Visible))
+            // A draft buys nothing, but its air wing still flies from here.
+            if (draft && DrawTopBarTab(ref x, y, height, "AIR", CommanderSettings.OpenAirCommand.MainKey, "Arm and launch the aircraft you drafted.", airCommandUi.Visible))
             {
                 ToggleAirCommand();
             }

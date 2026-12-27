@@ -33,7 +33,7 @@ Every key can be changed under Settings > Shortcuts.
 
 ## Command a transport
 
-- Open **Air Command** and select a compatible aircraft. Look under **Loadout → Presets** for **TRANSPORT** entries. **Pylons** lets you choose a payload by name for each compatible bay group. Mirrored bays share one selection.
+- Open **Buy > Air** and pick a compatible aircraft. Look under **Loadouts** for **TRANSPORT** entries. **Choose weapons** lets you choose a payload by name for each compatible bay group. Mirrored bays share one selection.
 - Select the loaded aircraft and click **SET LZ**. Rotary aircraft default to **LAND**. Choose **FLY-BY** for parachute cargo. Fixed-wing transports use airdrops.
 - Drag **ALTITUDE** in the selection bar. The value beside the order shows the lead aircraft’s measured height above ground. **AUTO** restores the mission default. Rotary aircraft accept cruise orders up to 3,000 m. Terrain avoidance and landing approaches can change actual height.
 

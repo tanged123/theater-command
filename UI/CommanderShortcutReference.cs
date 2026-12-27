@@ -148,12 +148,12 @@ internal static class CommanderShortcutReference
         buffer.Add(Entry.Section("WINDOWS"));
         buffer.Add(new Entry("Build", Key(CommanderSettings.OpenBuild), "Opens or closes BUILD."));
         buffer.Add(new Entry("Research", Key(CommanderSettings.OpenResearch), "Opens or closes the tech tree. Not while placing a building, where it rotates."));
-        buffer.Add(new Entry("Buy ground units", Key(CommanderSettings.OpenGroundUnits), "Selects the nearest depot."));
-        buffer.Add(new Entry("Air Command", Key(CommanderSettings.OpenAirCommand), "Opens or closes AIR COMMAND."));
-        buffer.Add(new Entry("Buy ships", Key(CommanderSettings.OpenNaval), "Needs a naval dock."));
+        buffer.Add(new Entry("Buy", Key(CommanderSettings.OpenGroundUnits), "Opens or closes BUY, at the page you used last."));
+        buffer.Add(new Entry("Buy aircraft", Key(CommanderSettings.OpenAirCommand), "Opens BUY at AIR."));
+        buffer.Add(new Entry("Buy ships", Key(CommanderSettings.OpenNaval), "Opens BUY at SEA. Needs a naval dock."));
         buffer.Add(new Entry("Order of Battle", Key(CommanderSettings.OpenOrderOfBattle), "Opens or closes the unit list."));
         buffer.Add(new Entry("Tactical map", Key(CommanderSettings.ToggleTacticalMap), "Opens or closes the map window."));
-        buffer.Add(new Entry("Buy", "Enter", "Presses the buy button in a depot, the naval window, or AIR COMMAND when no area is needed."));
+        buffer.Add(new Entry("Buy the picked unit", "Enter", "While BUY is open. Aircraft whose task needs an area ask for it first."));
 
         buffer.Add(Entry.Section("INTERFACE"));
         buffer.Add(new Entry(

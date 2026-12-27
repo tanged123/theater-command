@@ -8,23 +8,34 @@ internal sealed class CommanderNavalPurchaseUi
 {
     private const int WindowId = 0x434F4D4E;
     private const int DetailSlot = 2;
-    private const int QueueSlot = 3;
-    private const float DefaultQueueHeight = 70f;
-    private const float DefaultDetailWidth = 214f;
+    private const float DefaultDetailWidth = 372f;
+    private const float MinDetailWidth = 330f;
+    private const float QueueTileHeight = 54f;
+    private const int MostAtOnce = 10;
 
-    private static readonly Vector2 MinSize = new(480f, 480f);
+    /// <summary>The groups of the list, largest ships first.</summary>
+    private static readonly string[] Groups =
+    {
+        "CARRIERS AND ASSAULT SHIPS",
+        "DESTROYERS AND FRIGATES",
+        "CORVETTES AND PATROL BOATS",
+        "SUBMARINES",
+        "LANDING CRAFT",
+    };
+
+    private static readonly Vector2 MinSize = new(720f, 620f);
 
     private static GUIStyle? rightCaption;
-    private static GUIStyle? rightLabel;
     private static GUIStyle? descriptionStyle;
 
     private readonly CommanderNavalPurchaseService service;
+    private readonly CommanderShopList list = new("sea");
     private bool helpVisible;
     private Unit? trackedDock;
     private bool positionInitialized;
     private Rect windowRect;
-    private Vector2 scroll;
-    private ShipDefinition? hoveredDefinition;
+    private int howMany = 1;
+    private bool revealed;
 
     internal CommanderNavalPurchaseUi(CommanderNavalPurchaseService service)
     {
@@ -37,16 +48,21 @@ internal sealed class CommanderNavalPurchaseUi
 
     private static GUIStyle RightCaption => rightCaption ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight };
 
-    private static GUIStyle RightLabel => rightLabel ??= new GUIStyle(CommanderUiTheme.Label) { alignment = TextAnchor.MiddleRight, wordWrap = false };
-
     private static GUIStyle DescriptionStyle => descriptionStyle ??= new GUIStyle(CommanderUiTheme.MutedLabel) { alignment = TextAnchor.UpperLeft, clipping = TextClipping.Clip };
 
-    private static Vector2 DefaultSize => CommanderPanelLayout.SideSize(640f);
+    private static Vector2 DefaultSize => CommanderPanelLayout.SideSize(CommanderBuyTabs.PanelWidth);
 
     internal void Toggle()
     {
-        Visible = !Visible;
+        if (Visible)
+        {
+            Hide();
+            return;
+        }
+
+        Visible = true;
         helpVisible = false;
+        list.Refresh();
         EnsurePosition();
     }
 
@@ -65,12 +81,12 @@ internal sealed class CommanderNavalPurchaseUi
         {
             service.SelectedDock = dock;
             Visible = true;
+            list.Refresh();
             EnsurePosition();
         }
         else if (trackedDock != null)
         {
-            Visible = false;
-            helpVisible = false;
+            Hide();
         }
 
         trackedDock = dock;
@@ -80,14 +96,15 @@ internal sealed class CommanderNavalPurchaseUi
     {
         Visible = false;
         helpVisible = false;
+        list.ReleaseKeyboard();
     }
 
-    /// <summary>Enter on PURCHASE; false when this window is shut.</summary>
+    /// <summary>Enter buys what the BUY button would; false when this window is shut.</summary>
     internal bool PressBuy()
     {
         if (Visible)
         {
-            service.BeginPurchase();
+            Buy(howMany);
         }
 
         return Visible;
@@ -103,7 +120,7 @@ internal sealed class CommanderNavalPurchaseUi
         EnsurePosition();
         windowRect.size = CommanderWindowScale.Size(WindowId, DefaultSize, MinSize);
         windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
-        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "NAVAL REINFORCEMENTS");
+        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "BUY");
     }
 
     internal bool ContainsScreenPoint(Vector2 screenPoint)
@@ -117,31 +134,98 @@ internal sealed class CommanderNavalPurchaseUi
         EnsurePosition();
     }
 
-    /// <summary>A hull a factory built is in reserve and launches free.</summary>
-    private static string PriceLabel(ShipDefinition ship)
+    /// <summary>Which heading of the list a ship stands under.</summary>
+    private static string GroupOf(ShipDefinition definition)
     {
-        int held = CommanderNavalPurchaseService.GetReserve(CommanderGameAccess.GetLocalHq(), ship);
-        return held > 0 ? $"FREE ({held} in reserve)" : CommanderEconomyService.FundsLabel(CommanderEconomyService.ShipPriceOf(ship, CommanderGameAccess.GetLocalHq()));
-    }
-
-    private static float DrawStat(float x, float y, float width, string label, string value)
-    {
-        GUI.Label(new Rect(x, y, width, 18f), label, CommanderUiTheme.Caption);
-        GUI.Label(new Rect(x, y, width, 18f), value, RightLabel);
-        return y + 20f;
-    }
-
-    /// <summary>Why a hull cannot be bought right now, or null when it can.</summary>
-    private static string? LockText(ShipDefinition definition, int dockLevel)
-    {
-        if (CommanderUnitBanService.IsBanned(definition))
+        if (CommanderPackRules.IsSubmarine(definition))
         {
-            return "BANNED";
+            return Groups[3];
         }
 
-        return CommanderNavalPurchaseService.IsUnlocked(definition, dockLevel)
+        return definition.shipType switch
+        {
+            ShipType.CV or ShipType.LHA or ShipType.LFD => Groups[0],
+            ShipType.DDG or ShipType.FFG => Groups[1],
+            ShipType.LC => Groups[4],
+            _ => Groups[2],
+        };
+    }
+
+    /// <summary>Why the dock does not sell <paramref name="ship"/> now, in a few words, or null when it does.</summary>
+    private static string? GetReason(ShipDefinition ship, FactionHQ? hq)
+    {
+        if (CommanderUnitBanService.IsBanned(ship))
+        {
+            return "banned here";
+        }
+
+        int dockLevel = CommanderNavalPurchaseService.DockLevel;
+        if (dockLevel <= 0)
+        {
+            return "needs a dock";
+        }
+
+        if (!CommanderNavalPurchaseService.IsUnlocked(ship, dockLevel))
+        {
+            return $"needs dock level {CommanderNavalPurchaseService.GetRequiredDockLevel(ship)}";
+        }
+
+        return CommanderNavalPurchaseService.GetReserve(hq, ship) > 0
             ? null
-            : $"DOCK LEVEL {CommanderNavalPurchaseService.GetRequiredDockLevel(definition)}";
+            : CommanderShopDetail.Shortfall(hq, CommanderEconomyService.ShipPriceOf(ship, hq));
+    }
+
+    private void FillList()
+    {
+        list.Clear();
+        for (int i = 0; i < Groups.Length; i++)
+        {
+            list.AddGroup(Groups[i]);
+        }
+
+        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+        IReadOnlyList<ShipDefinition> ships = service.ShipDefinitions;
+        for (int i = 0; i < ships.Count; i++)
+        {
+            ShipDefinition ship = ships[i];
+            int held = CommanderNavalPurchaseService.GetReserve(hq, ship);
+            string price = held > 0 ? $"{held} free" : CommanderEconomyService.FundsLabel(CommanderEconomyService.ShipPriceOf(ship, hq));
+            list.Add(new CommanderShopList.Row(ship, GroupOf(ship), ship.unitName, price, GetReason(ship, hq)));
+        }
+
+        if (!revealed)
+        {
+            revealed = true;
+            list.Reveal(service.SelectedDefinition);
+        }
+    }
+
+    private void Select(UnitDefinition definition)
+    {
+        if (!ReferenceEquals(service.SelectedDefinition, definition))
+        {
+            howMany = 1;
+        }
+
+        IReadOnlyList<ShipDefinition> ships = service.ShipDefinitions;
+        for (int i = 0; i < ships.Count; i++)
+        {
+            if (ReferenceEquals(ships[i], definition))
+            {
+                service.SelectDefinition(i);
+                return;
+            }
+        }
+    }
+
+    private void Buy(int count)
+    {
+        for (int n = count; n > 0; n--)
+        {
+            service.BeginPurchase();
+        }
+
+        list.Refresh();
     }
 
     private void DrawWindow(int windowId)
@@ -151,7 +235,7 @@ internal sealed class CommanderNavalPurchaseUi
         {
             y = 36f + 10f + CommanderUiTheme.DrawHelpOverlay(
                 new Rect(12f, 36f, windowRect.width - 24f, 92f),
-                "A naval dock unlocks all of this. Build one from the BUILD window on dry land at the water's edge, within the naval build radius of a base you hold; each of its three levels opens a heavier class of hull, and the enemy commander is on exactly the same ladder. Click a ship, then PURCHASE to queue it (Shift+click PURCHASE queues 5). Each hull takes a build time, longer for bigger ships (up to 3 minutes), counted down on its picture in the build queue; it is paid for when it launches, in the water beside the dock it was ordered at, and waits there for orders.");
+                "Ships need a naval dock. Build one at the water's edge near a base you hold; each of its three levels opens larger ships. Pick a ship and press BUY, or click it twice. Shift and click buys five. A finished ship launches beside the dock and sails to the rally point.");
         }
 
         if (CommanderUiTheme.Press(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
@@ -160,84 +244,112 @@ internal sealed class CommanderNavalPurchaseUi
             return;
         }
 
+        if (list.NeedsRows)
+        {
+            FillList();
+        }
+
         int dockLevel = CommanderNavalPurchaseService.DockLevel;
         GUI.Label(
-            new Rect(12f, y, windowRect.width - 120f, 22f),
-            dockLevel <= 0 ? "NO NAVAL DOCK" : "NAVAL DOCK",
-            CommanderUiTheme.Header);
-        GUI.Label(new Rect(windowRect.width - 108f, y, 96f, 22f), $"LEVEL {dockLevel}/{CommanderEconomyService.MaxLevel}", RightCaption);
-        y += 22f;
-        string unlocks = dockLevel <= 0
-            ? "Build one on the shore from the BUILD window to buy ships."
-            : "Unlocked: " + CommanderNavalPurchaseService.GetLevelUnlockLabel(dockLevel) + ".";
-        GUI.Label(new Rect(12f, y, windowRect.width - 24f, 20f), unlocks, CommanderUiTheme.MutedLabel);
-        y += 24f;
+            new Rect(320f, y, windowRect.width - 332f, 26f),
+            dockLevel <= 0 ? "NO NAVAL DOCK" : $"NAVAL DOCK  |  LEVEL {dockLevel} OF {CommanderEconomyService.MaxLevel}",
+            RightCaption);
+        y = CommanderBuyTabs.Draw(y, windowRect.width, CommanderBuyTabs.Kind.Sea);
 
-        // A row of its own: beside the buttons it wrapped and was cut off, as the depot's would be.
-        GUI.Label(new Rect(12f, y, windowRect.width - 24f, 20f), $"Rally: {service.GetRallyLabel()}", CommanderUiTheme.MutedLabel);
-        y += 24f;
+        float maxDetail = windowRect.width - 340f;
+        float detailWidth = CommanderWindowScale.Section(WindowId, DetailSlot, DefaultDetailWidth, MinDetailWidth, maxDetail);
+        float height = windowRect.height - y - 14f;
+        CommanderShopList.Row? clicked = list.Draw(
+            new Rect(12f, y, windowRect.width - 24f - detailWidth - 14f, height), service.SelectedDefinition, "There are no ships to buy in this mission.");
+        if (clicked != null)
+        {
+            Select(clicked.Definition);
+            if (clicked.Reason == null && (Event.current.shift || list.DoubleClicked))
+            {
+                Buy(Event.current.shift ? 5 : 1);
+            }
+        }
 
-        float half = (windowRect.width - 24f - 4f) / 2f;
-        if (CommanderUiTheme.Press(new Rect(12f, y, half, 28f), new GUIContent("SET RALLY", "Click, then click the water where this dock's new ships should gather. Each one gets its own berth, spaced so they never collide."), CommanderUiTheme.Button))
+        Rect right = new(windowRect.width - 12f - detailWidth, y, detailWidth, height);
+        CommanderWindowScale.Splitter(WindowId, DetailSlot, new Rect(right.x - 11f, y, 8f, height), alongX: true, inverted: true, detailWidth, MinDetailWidth, maxDetail);
+        const float queueHeight = QueueTileHeight + 26f;
+        const float rallyHeight = 24f + 28f;
+        List<string>? teamLines = CommanderTeamQueueService.Instance?.Lines;
+        float teamHeight = teamLines == null || teamLines.Count == 0 ? 0f : 28f + (Mathf.Min(teamLines.Count, 3) * CommanderDepotUi.TeamLineHeight);
+        float lower = queueHeight + 8f + rallyHeight + (teamHeight > 0f ? teamHeight + 8f : 0f);
+        DrawDetail(new Rect(right.x, right.y, right.width, right.height - lower - 8f));
+        float lowerY = right.yMax - lower;
+        DrawBuildQueue(new Rect(right.x, lowerY, right.width, queueHeight));
+        lowerY += queueHeight + 8f;
+        if (teamHeight > 0f)
+        {
+            CommanderDepotUi.DrawTeamQueues(new Rect(right.x, lowerY, right.width, teamHeight), teamLines!);
+            lowerY += teamHeight + 8f;
+        }
+
+        DrawRally(new Rect(right.x, lowerY, right.width, rallyHeight));
+        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
+        GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 72f, 28f));
+    }
+
+    private void DrawRally(Rect rect)
+    {
+        CommanderUiTheme.FitLineLabel(new Rect(rect.x, rect.y, rect.width, 22f), $"New ships gather at: {service.GetRallyLabel()}", CommanderUiTheme.MutedLabel);
+        float half = (rect.width - 6f) * 0.5f;
+        if (CommanderUiTheme.Press(new Rect(rect.x, rect.y + 24f, half, 28f), new GUIContent("SET RALLY POINT", "Click, then click the water where this dock's new ships should gather. Each one gets a place of its own."), CommanderUiTheme.Button))
         {
             service.BeginRallySelection();
         }
 
-        if (CommanderUiTheme.Press(new Rect(16f + half, y, half, 28f), new GUIContent("CLEAR RALLY", "New ships wait beside the dock."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(rect.x + half + 6f, rect.y + 24f, half, 28f), new GUIContent("CLEAR RALLY POINT", "New ships wait beside the dock."), CommanderUiTheme.Button))
         {
             service.ClearRallyPoint();
         }
+    }
 
-        y += 36f;
-
-        float detailWidth = CommanderWindowScale.Section(WindowId, DetailSlot, DefaultDetailWidth, 160f, windowRect.width - 200f);
-        const float footerHeight = 46f;
-        string status = service.StatusText;
-        float statusHeight = string.IsNullOrWhiteSpace(status) ? 0f : 40f;
-        List<string>? teamLines = CommanderTeamQueueService.Instance?.Lines;
-        bool hasTeam = teamLines != null && teamLines.Count > 0;
-
-        // The queue bar trades with the ship list, so a drag never pushes PURCHASE out.
-        // The team box takes the same height again, so the drag range halves when it shows.
-        float maxQueue = Mathf.Max(DefaultQueueHeight, (windowRect.height - y - footerHeight - statusHeight - 12f - 120f) / (hasTeam ? 2f : 1f));
-        float queueHeight = CommanderWindowScale.Section(WindowId, QueueSlot, DefaultQueueHeight, DefaultQueueHeight, maxQueue);
-        float teamHeight = CommanderDepotUi.TeamQueuesHeight(teamLines, queueHeight);
-        float listHeight = Mathf.Max(120f, windowRect.height - y - footerHeight - queueHeight - teamHeight - statusHeight - 12f);
-        DrawShipList(new Rect(12f, y, windowRect.width - 24f - detailWidth - 8f, listHeight), dockLevel);
-        DrawDetail(new Rect(windowRect.width - 12f - detailWidth, y, detailWidth, listHeight), dockLevel);
-        CommanderWindowScale.Splitter(
-            WindowId, DetailSlot, new Rect(windowRect.width - 20f - detailWidth, y, 8f, listHeight), alongX: true, inverted: true, detailWidth, 160f, windowRect.width - 200f);
-        y += listHeight + 8f;
-        CommanderWindowScale.Splitter(
-            WindowId, QueueSlot, new Rect(12f, y - 8f, windowRect.width - 24f, 8f), alongX: false, inverted: true, queueHeight, DefaultQueueHeight, maxQueue);
-        DrawBuildQueue(new Rect(12f, y, windowRect.width - 24f, queueHeight - 8f));
-        y += queueHeight;
-        if (hasTeam)
+    /// <summary>The picked ship: what it is, what it is for, and the button that buys it.</summary>
+    private void DrawDetail(Rect rect)
+    {
+        ShipDefinition? definition = service.SelectedDefinition;
+        if (definition == null)
         {
-            CommanderDepotUi.DrawTeamQueues(new Rect(12f, y, windowRect.width - 24f, teamHeight - 8f), teamLines!);
-            y += teamHeight;
+            return;
         }
 
-        ShipDefinition? selected = service.SelectedDefinition;
-        bool oldEnabled = GUI.enabled;
-        GUI.enabled = oldEnabled && selected != null && LockText(selected, dockLevel) == null;
-        string purchase = selected != null ? $"PURCHASE   {PriceLabel(selected)}" : "NO SHIPS AVAILABLE";
-        if (CommanderUiTheme.Press(new Rect(12f, y, windowRect.width - 24f, 38f), new GUIContent(purchase, "Shift+click queues 5."), CommanderUiTheme.PrimaryButton))
+        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
+        int held = CommanderNavalPurchaseService.GetReserve(hq, definition);
+        float y = CommanderShopDetail.DrawHead(rect, definition, definition.unitName, GroupOf(definition), 96f);
+        y = CommanderShopDetail.DrawFact(rect, y, "Good against", CommanderShopDetail.GoodAgainst(definition));
+        y = CommanderShopDetail.DrawFact(rect, y, "Weapons", CommanderShopDetail.WeaponsOf(definition));
+        int owned = CommanderShopDetail.CountOwned(definition);
+        string onMap = owned == 0 ? "none" : owned.ToString(CultureInfo.InvariantCulture);
+        y = CommanderShopDetail.DrawFact(rect, y, "You have", held > 0 ? $"{onMap}, {held} more in reserve" : onMap);
+        y = CommanderShopDetail.DrawFact(rect, y, "Build time", CommanderBuildTimes.Format(CommanderBuildTimes.For(definition, hq)));
+
+        const float footer = 118f;
+        if (!string.IsNullOrWhiteSpace(definition.description) && rect.yMax - footer - y > 40f)
         {
-            for (int n = Event.current.shift ? 5 : 1; n > 0; n--)
-            {
-                service.BeginPurchase();
-            }
+            GUI.Label(new Rect(rect.x, y + 6f, rect.width, rect.yMax - footer - y - 10f), definition.description, DescriptionStyle);
+        }
+
+        y = rect.yMax - footer;
+        howMany = CommanderShopDetail.DrawHowMany(rect, y + 6f, howMany, MostAtOnce);
+        string? reason = GetReason(definition, hq);
+        string note = reason == null ? service.StatusText
+            : CommanderNavalPurchaseService.DockLevel <= 0 ? "Build a naval dock on the shore first (BUILD)."
+            : char.ToUpperInvariant(reason[0]) + reason.Substring(1) + ".";
+        CommanderUiTheme.FitLineLabel(new Rect(rect.x, y + 40f, rect.width, 22f), note, reason != null ? CommanderUiTheme.WarningLabel : CommanderUiTheme.MutedLabel);
+        y += 68f;
+        float total = CommanderEconomyService.ShipPriceOf(definition, hq) * Mathf.Max(0, howMany - held);
+        GUI.Label(new Rect(rect.x, y, rect.width * 0.5f, 40f), CommanderEconomyService.FundsLabel(total), CommanderUiTheme.Figure);
+        bool oldEnabled = GUI.enabled;
+        GUI.enabled = oldEnabled && reason == null;
+        if (CommanderUiTheme.Press(new Rect(rect.xMax - 170f, y, 170f, 40f), "BUY ›", CommanderUiTheme.PrimaryButton))
+        {
+            Buy(howMany);
         }
 
         GUI.enabled = oldEnabled;
-        if (statusHeight > 0f)
-        {
-            GUI.Label(new Rect(12f, windowRect.height - statusHeight - 8f, windowRect.width - 24f, statusHeight), status, CommanderUiTheme.MutedLabel);
-        }
-
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
-        GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 72f, 28f));
     }
 
     /// <summary>Hulls waiting at the dock, as the depot window shows its queue: the first one
@@ -245,10 +357,9 @@ internal sealed class CommanderNavalPurchaseUi
     private void DrawBuildQueue(Rect rect)
     {
         GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
-        GUI.Label(new Rect(rect.x + 10f, rect.y + 2f, 120f, 18f), "BUILD QUEUE", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(rect.x + 10f, rect.y + 2f, 120f, 18f), "ON THE WAY", CommanderUiTheme.Caption);
         IReadOnlyList<ShipDefinition> queue = service.BuildQueue;
-        const float clearWidth = 80f;
-        if (CommanderUiTheme.Press(new Rect(rect.xMax - clearWidth - 8f, rect.y + 6f, clearWidth, 24f), new GUIContent("CLEAR", "Empties the build queue and refunds every hull in it."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(rect.xMax - 78f, rect.y, 78f, 19f), new GUIContent("CLEAR", "Empties the build queue and gives the money back."), CommanderUiTheme.ChromeButton))
         {
             service.ClearBuildQueue();
         }
@@ -263,13 +374,13 @@ internal sealed class CommanderNavalPurchaseUi
 
         if (queue.Count == 0 && !teamQueued)
         {
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 22f, rect.width - clearWidth - 26f, rect.height - 26f), "Nothing building. Pick a ship and press PURCHASE.", CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 22f, rect.width - 20f, rect.height - 26f), "Nothing on the way.", CommanderUiTheme.MutedLabel);
             return;
         }
 
         float x = rect.x + 10f;
-        float tileHeight = rect.height - 24f;
-        float limit = rect.xMax - clearWidth - 16f;
+        const float tileHeight = QueueTileHeight;
+        float limit = rect.xMax - 10f;
         if (!DrawOwnQueue(queue, ref x, rect.y, tileHeight, limit))
         {
             return;
@@ -325,94 +436,6 @@ internal sealed class CommanderNavalPurchaseUi
         }
 
         return true;
-    }
-
-    private void DrawShipList(Rect view, int dockLevel)
-    {
-        IReadOnlyList<ShipDefinition> ships = service.ShipDefinitions;
-        const float gap = CommanderUiTheme.CardGap;
-        float innerWidth = view.width - 14f;
-        float cardWidth = CommanderUiTheme.CardWidth(innerWidth, out int columns);
-        float cardHeight = CommanderUiTheme.CardHeight(cardWidth);
-        int rows = (ships.Count + columns - 1) / columns;
-        Rect inner = new(0f, 0f, innerWidth, Mathf.Max(view.height, (rows * (cardHeight + gap)) - gap));
-        scroll = GUI.BeginScrollView(view, scroll, inner);
-        Vector2 mouse = Event.current.mousePosition;
-        bool mouseInView = mouse.y >= scroll.y && mouse.y <= scroll.y + view.height;
-        if (Event.current.type == EventType.Repaint)
-        {
-            hoveredDefinition = null;
-        }
-
-        ShipDefinition? selected = service.SelectedDefinition;
-        for (int i = 0; i < ships.Count; i++)
-        {
-            Rect card = new((i % columns) * (cardWidth + gap), (i / columns) * (cardHeight + gap), cardWidth, cardHeight);
-            if (card.yMax < scroll.y || card.y > scroll.y + view.height)
-            {
-                continue;
-            }
-
-            ShipDefinition ship = ships[i];
-            if (mouseInView && card.Contains(mouse))
-            {
-                hoveredDefinition = ship;
-            }
-
-            // Locked hulls stay on the list, dimmed, so the dock ladder reads as something to
-            // build toward instead of a list that mysteriously grows.
-            if (CommanderUiTheme.DrawCard(
-                card,
-                ship,
-                ship.unitName,
-                PriceLabel(ship),
-                $"T{CommanderNavalPurchaseService.GetRequiredDockLevel(ship)}",
-                ReferenceEquals(ship, selected),
-                LockText(ship, dockLevel),
-                CommanderBuildTimes.Format(CommanderBuildTimes.For(ship, CommanderGameAccess.GetLocalHq()))))
-            {
-                service.SelectDefinition(i);
-                for (int n = Event.current.shift ? 5 : 0; n > 0; n--)
-                {
-                    service.BeginPurchase();
-                }
-            }
-        }
-
-        GUI.EndScrollView();
-    }
-
-    /// <summary>The hovered ship, or the selected one: its icon, what it costs, and what it is.</summary>
-    private void DrawDetail(Rect rect, int dockLevel)
-    {
-        GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
-        ShipDefinition? definition = hoveredDefinition ?? service.SelectedDefinition;
-        if (definition == null)
-        {
-            return;
-        }
-
-        Rect glyph = new(rect.x + 1f, rect.y + 1f, rect.width - 2f, Mathf.Min(84f, rect.height - 60f));
-        CommanderUnitGlyph.Draw(glyph, definition);
-        float y = glyph.yMax + 4f;
-        float x = rect.x + 10f;
-        float width = rect.width - 20f;
-        CommanderUiTheme.FitLabel(new Rect(x, y, width, 22f), definition.unitName, CommanderUiTheme.Header);
-        y += 22f;
-        GUI.Label(new Rect(x, y, width, 18f), definition.shipType.ToString().ToUpperInvariant(), CommanderUiTheme.Caption);
-        y += 24f;
-        y = DrawStat(x, y, width, "PRICE", PriceLabel(definition));
-        y = DrawStat(x, y, width, "DOCK LEVEL", CommanderNavalPurchaseService.GetRequiredDockLevel(definition).ToString(CultureInfo.InvariantCulture));
-        string? lockText = LockText(definition, dockLevel);
-        if (lockText != null)
-        {
-            y = DrawStat(x, y, width, "STATUS", lockText);
-        }
-
-        if (!string.IsNullOrWhiteSpace(definition.description) && rect.yMax - y > 40f)
-        {
-            GUI.Label(new Rect(x, y + 4f, width, rect.yMax - y - 8f), definition.description, DescriptionStyle);
-        }
     }
 
     private void EnsurePosition()

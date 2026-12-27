@@ -606,6 +606,34 @@ internal static class CommanderUiTheme
         DrawFlat(rect, Lift(background, 0.35f));
     }
 
+    /// <summary>The background of one line in a list: marked when picked, lit under the mouse, with a line below it.</summary>
+    internal static void DrawListRow(Rect rect, bool picked, bool hovered)
+    {
+        if (picked)
+        {
+            GUI.Box(rect, GUIContent.none, SelectedButton);
+            return;
+        }
+
+        if (hovered && GUI.enabled)
+        {
+            DrawFlat(rect, Lift(background, 0.06f));
+        }
+
+        DrawFlat(new Rect(rect.x, rect.yMax - 1f, rect.width, 1f), Lift(background, 0.10f));
+    }
+
+    /// <summary>The mark before a group's name: a minus while its lines show, a plus while they are folded.</summary>
+    internal static void DrawFoldMark(Rect rect, bool open)
+    {
+        Color grey = Lift(background, 0.5f);
+        DrawFlat(new Rect(rect.x, Mathf.Round(rect.center.y), 9f, 1f), grey);
+        if (!open)
+        {
+            DrawFlat(new Rect(rect.x + 4f, Mathf.Round(rect.center.y) - 4f, 1f, 9f), grey);
+        }
+    }
+
     /// <summary>A black strip along the top or bottom of the screen, with a line on its inner side.</summary>
     internal static void DrawStrip(Rect rect, bool lineOnTop = false)
     {

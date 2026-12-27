@@ -246,7 +246,7 @@ internal sealed class CommanderEconomyUi
             string help = "Buying pays for a blueprint: your repair vehicles (Jacknifes, bought at a depot) "
                 + "drive out and build it, and more of them build faster. With none nearby the "
                 + "blueprint waits. INCOME builds the fuel exchange, gas export terminal and gold mine. PRODUCTION builds factories "
-                + "(a ground vehicle, any aircraft, modded ones too, or a ship, which waits in reserve and launches free from the NAVAL window), "
+                + "(a ground vehicle, any aircraft, modded ones too, or a ship, which waits in reserve and launches free from BUY > SEA), "
                 + "naval docks, depots, hangars and the enrichment plant. DEFENCE sells radars, air defence, supply stores and the rest. "
                 + (CommanderEconomyService.ResearchEnabled
                     ? $"DEFENCE also has the research lab: more labs research faster, and the techs are picked in RESEARCH ({CommanderSettings.OpenResearch.MainKey}). "

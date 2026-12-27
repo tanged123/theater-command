@@ -721,17 +721,18 @@ internal sealed partial class CommanderAirCommandService
             return;
         }
 
-        LaunchMission(
-            hq,
-            option,
-            loadout,
-            airbase,
-            HangarFilter,
-            target,
-            GetMissionRadius(option.Mode),
-            SupportsTargetAltitude(option.Mode) ? SelectedTargetAltitude : 0f,
-            option.Mode == AirCommandMode.AirGuard && TargetOrdnance,
-            UsesSaturationAttack(option.Mode) && SaturationAttack);
+        WaitingFlight rest = new(hq, option, loadout.Clone(), airbase, target, LaunchCount - 1)
+        {
+            Hangar = HangarFilter,
+            Radius = GetMissionRadius(option.Mode),
+            Altitude = SupportsTargetAltitude(option.Mode) ? SelectedTargetAltitude : 0f,
+            TargetOrdnance = option.Mode == AirCommandMode.AirGuard && TargetOrdnance,
+            SaturationAttack = UsesSaturationAttack(option.Mode) && SaturationAttack,
+        };
+        if (LaunchMission(hq, option, loadout, airbase, rest.Hangar, target, rest.Radius, rest.Altitude, rest.TargetOrdnance, rest.SaturationAttack))
+        {
+            QueueRestOfFlight(rest);
+        }
     }
 
     /// <summary>
@@ -739,7 +740,7 @@ internal sealed partial class CommanderAirCommandService
     /// The host's LAUNCH and a guest's forwarded one both end here, which is why everything the
     /// window would otherwise supply is a parameter.
     /// </summary>
-    private void LaunchMission(
+    private bool LaunchMission(
         FactionHQ hq,
         AirMissionOption option,
         Loadout loadout,
@@ -770,7 +771,7 @@ internal sealed partial class CommanderAirCommandService
         if (hq == null || (hangar == null && !IsCompatibleAirbase(airbase, hq, option.Definition)))
         {
             RefuseLaunch("The selected airbase is no longer compatible.");
-            return;
+            return false;
         }
 
         if (hangar != null ? !hangar.CanSpawnAircraft(option.Definition) : !airbase.CanSpawnAircraft(option.Definition))
@@ -778,20 +779,20 @@ internal sealed partial class CommanderAirCommandService
             RefuseLaunch(hangar != null
                 ? "That hangar is busy. Retry once its doors have cycled."
                 : "The selected airbase is busy. Retry when a compatible hangar is free.");
-            return;
+            return false;
         }
 
         if (CommanderEconomyService.IsResearchLocked(hq, option.Definition)
             && CommanderEconomyService.GetRequiredTech(option.Definition) is CommanderTech tech)
         {
             RefuseLaunch($"Research {CommanderEconomyService.GetTechName(tech)} to fly the {GetAircraftLabel(option.Definition)}.");
-            return;
+            return false;
         }
 
         if (CommanderDraftService.IsDraftMission && hq.GetUnitSupply(option.Definition) <= 0)
         {
             RefuseLaunch($"DRAFT: no {GetAircraftLabel(option.Definition)} left in your air wing.");
-            return;
+            return false;
         }
 
         // The stores are paid for on every launch, stocked airframe or not: munitions cost money.
@@ -805,7 +806,7 @@ internal sealed partial class CommanderAirCommandService
                 RefuseLaunch(munitions > 0f
                     ? $"The faction cannot afford this aircraft and its munitions ({CommanderEconomyService.FundsLabel(airframe + munitions)})."
                     : "The faction cannot afford this aircraft.");
-                return;
+                return false;
             }
 
             hq.AddFunds(-airframe);
@@ -815,7 +816,7 @@ internal sealed partial class CommanderAirCommandService
         else if (hq.factionFunds < munitions)
         {
             RefuseLaunch($"The faction cannot afford this loadout ({CommanderEconomyService.FundsLabel(munitions)}).");
-            return;
+            return false;
         }
 
         hq.AddFunds(-munitions);
@@ -858,7 +859,7 @@ internal sealed partial class CommanderAirCommandService
             RefuseLaunch(string.IsNullOrEmpty(LastLaunchRefusal)
                 ? "The airbase rejected the spawn."
                 : $"Cannot launch here: {LastLaunchRefusal}.");
-            return;
+            return false;
         }
 
         // LaunchAiAircraft leaves supply exactly as it found it, so the stock comes off here: it
@@ -868,6 +869,7 @@ internal sealed partial class CommanderAirCommandService
         SetStatus($"{GetModeLabel(option.Mode)}: {GetAircraftLabel(option.Definition)} / {option.LoadoutName}"
             + (purchased ? $" for {CommanderEconomyService.FundsLabel(airframe + munitions)}." : " from stock.")
             + (!purchased && munitions > 0f ? $" Munitions {CommanderEconomyService.FundsLabel(munitions)}." : string.Empty));
+        return true;
     }
 
     private void TryAssignPendingAircraft(FactionHQ hq, Unit unit)
