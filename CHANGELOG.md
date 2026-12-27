@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.35.4
+
+- An AI commander replaces a builder that drives about without getting nearer to its building site for two minutes. Only one that stood still was replaced before, so some sites waited more than ten minutes and were given up.
+- Modpack Test RTS and its swapped version no longer hold AI armies at 100 vehicles. The unit cap is at its highest step, so supply sets the size of an army.
+
 ## Theater Command 0.35.1
 
 - Aces carry a small white spade at the corner of their mark instead of a gold ring, which looked like the ring round a jammed aircraft. It is the same on the map, over the world and in Forces.
