@@ -212,7 +212,7 @@ internal sealed partial class CommanderEconomyService
 
         for (int labs = 0; labs < 10; labs++)
         {
-            if (CommanderProgrammes.SpeedOf(labs + 1) <= CommanderProgrammes.SpeedOf(labs) || CommanderProgrammes.SpeedOf(labs) >= 2f)
+            if (CommanderProgrammes.SpeedOf(labs + 1) <= CommanderProgrammes.SpeedOf(labs) || CommanderProgrammes.SpeedOf(labs) >= CommanderProgrammes.TopSpeed)
             {
                 faults.Add($"the speed with {labs} labs is wrong");
             }

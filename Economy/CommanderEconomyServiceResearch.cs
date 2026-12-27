@@ -260,7 +260,7 @@ internal sealed partial class CommanderEconomyService
 
     private const float ResearchTickSeconds = 1f;
 
-    /// <summary>Research points a lab makes a second.</summary>
+    /// <summary>Research points the first lab makes a second.</summary>
     private const float PointsPerLabSecond = 1f;
 
     /// <summary>Points a second the pool pours into research before any lab; Research Efficiency multiplies the total.</summary>
@@ -1043,7 +1043,8 @@ internal sealed partial class CommanderEconomyService
     /// <summary>The rates for <paramref name="labs"/> labs, after Lab Automation and Research Efficiency.</summary>
     private static void GetResearchRates(FactionHQ? hq, int labs, out float made, out float flow)
     {
-        made = labs * PointsPerLabSecond * GetResearchFactor(hq, CommanderTech.LabAutomation)
+        // Like the tech tree: further labs help less and less.
+        made = (labs > 0 ? CommanderProgrammes.SpeedOf(labs) : 0f) * PointsPerLabSecond * GetResearchFactor(hq, CommanderTech.LabAutomation)
             * GetResearchFactor(hq, CommanderTech.NightShifts);
         flow = (FlowPerSecond + (labs * FlowPerLabSecond)) * GetResearchFactor(hq, CommanderTech.ResearchEfficiency)
             * If(hq, CommanderTech.IndustrialScience, 1.25f)
