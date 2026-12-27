@@ -27,6 +27,15 @@ internal sealed partial class CommanderOverlayUi
     /// <summary>What each page needed last time, so its scroll bar only shows when it is too tall.</summary>
     private readonly float[] settingsPageHeights = new float[SettingsPages.Length];
 
+    private enum SettingsPage
+    {
+        Game,
+        Camera,
+        Screen,
+        Keys,
+        Help,
+    }
+
     private static float DrawGamePage(float width)
     {
         float y = SettingsSection(0f, width, "THIS MATCH");
@@ -388,14 +397,5 @@ internal sealed partial class CommanderOverlayUi
         forcesUi.ResetPosition();
         CommanderAlertUi.Instance?.ResetPosition();
         CommanderTacticalMapService.Instance?.ResetLayoutPosition();
-    }
-
-    private enum SettingsPage
-    {
-        Game,
-        Camera,
-        Screen,
-        Keys,
-        Help,
     }
 }

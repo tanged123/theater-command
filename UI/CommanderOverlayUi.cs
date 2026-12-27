@@ -6,7 +6,6 @@ namespace GroundControlRts;
 
 internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommanderDeactivate, ICommanderTickActive, ICommanderResetSession
 {
-
     // The UNIT LIST (pins) window and its PINS launcher are hidden; the code
     // is kept. Set to true to bring them back.
 
