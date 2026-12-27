@@ -219,6 +219,14 @@ internal sealed class CommanderDepotUi
         };
     }
 
+    /// <summary>"2, 3 more in reserve": what is on the map and what waits to be sent out.</summary>
+    private static string DescribeOwned(VehicleDefinition definition, int held)
+    {
+        int owned = CommanderShopDetail.CountOwned(definition);
+        string onMap = owned == 0 ? "none" : owned.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return held > 0 ? $"{onMap}, {held} more in reserve" : onMap;
+    }
+
     private void Buy(VehicleDefinition definition, int count)
     {
         for (int n = count; n > 0; n--)
@@ -398,14 +406,6 @@ internal sealed class CommanderDepotUi
         }
 
         GUI.enabled = oldEnabled;
-    }
-
-    /// <summary>"2, 3 more in reserve": what is on the map and what waits to be sent out.</summary>
-    private static string DescribeOwned(VehicleDefinition definition, int held)
-    {
-        int owned = CommanderShopDetail.CountOwned(definition);
-        string onMap = owned == 0 ? "none" : owned.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        return held > 0 ? $"{onMap}, {held} more in reserve" : onMap;
     }
 
     private float GetDepotOrdersHeight()

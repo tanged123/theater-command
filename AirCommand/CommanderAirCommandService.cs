@@ -487,6 +487,15 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
         return nearest;
     }
 
+    internal static string GetAircraftLabel(AircraftDefinition definition)
+    {
+        return !string.IsNullOrWhiteSpace(definition.unitName)
+            ? definition.unitName
+            : !string.IsNullOrWhiteSpace(definition.code)
+                ? definition.code
+                : definition.name;
+    }
+
     internal static string GetModeLabel(AirCommandMode mode)
     {
         return mode switch
@@ -1015,15 +1024,6 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
             or AirCommandMode.Arad
             or AirCommandMode.StrategicStrike
             or AirCommandMode.Hybrid;
-    }
-
-    internal static string GetAircraftLabel(AircraftDefinition definition)
-    {
-        return !string.IsNullOrWhiteSpace(definition.unitName)
-            ? definition.unitName
-            : !string.IsNullOrWhiteSpace(definition.code)
-                ? definition.code
-                : definition.name;
     }
 
     private static string GetAirbaseName(Airbase airbase)
