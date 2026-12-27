@@ -574,20 +574,22 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
             + $" -> {CommanderEconomyService.FundsLabel(funds - cost)}";
     }
 
-    internal void SetUiVisible(bool visible)
+    /// <summary>The window opens, for one hangar or, with null, for the whole air force.</summary>
+    internal void Open(Hangar? hangar)
     {
-        IsUiVisible = visible;
-        if (visible)
-        {
-            // Each time the window opens the mission picks the preset again until a click says otherwise.
-            presetChosenByPlayer = false;
-            ForgetHangarLoadout();
-            RefreshOptions();
-        }
-        else
-        {
-            preferredAirbase = null;
-        }
+        IsUiVisible = true;
+
+        // Each time the window opens the mission picks the preset again until a click says otherwise.
+        presetChosenByPlayer = false;
+        ForgetHangarLoadout();
+        SetHangarFilter(hangar);
+    }
+
+    internal void Close()
+    {
+        IsUiVisible = false;
+        preferredAirbase = null;
+        SetHangarFilter(null);
     }
 
     /// <summary>
