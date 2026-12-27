@@ -864,6 +864,7 @@ internal sealed partial class CommanderAirCommandService
             return result;
         }
 
+        List<WeaponMount>? loads = null;
         for (int mountIndex = 0; mountIndex < firstOptions.Count; mountIndex++)
         {
             WeaponMount? mount = firstOptions[mountIndex];
@@ -886,10 +887,10 @@ internal sealed partial class CommanderAirCommandService
             {
                 if (mount.Cargo)
                 {
-                    foreach (WeaponMount choice in CommanderSupplyHeliService.GetCargoMounts(sets[indices[0]]))
+                    foreach (WeaponMount choice in loads ??= CommanderSupplyHeliService.GetCargoMounts(sets[indices[0]]))
                     {
                         if (CommanderSupplyHeliService.OriginalBay(choice) == mount
-                            && indices.TrueForAll(i => CommanderSupplyHeliService.ResolveAirStore(
+                            && indices.TrueForAll(i => i == indices[0] || CommanderSupplyHeliService.ResolveAirStore(
                                 sets[i], CommanderSupplyHeliService.ChoiceKey(choice)) == choice))
                         {
                             result.Add(choice);

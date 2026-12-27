@@ -100,8 +100,7 @@ internal sealed partial class CommanderAirCommandUi
         Visible = false;
         list.ReleaseKeyboard();
         EndRename();
-        service.SetUiVisible(false);
-        service.SetHangarFilter(null);
+        service.Close();
     }
 
     internal bool HandleMapKey()
@@ -185,8 +184,7 @@ internal sealed partial class CommanderAirCommandUi
     {
         bool wasVisible = Visible;
         Visible = true;
-        service.SetUiVisible(true);
-        service.SetHangarFilter(hangar);
+        service.Open(hangar);
         Supply?.SetUiVisible(true);
         Supply?.RefreshOptions();
         FitJobToAircraft();

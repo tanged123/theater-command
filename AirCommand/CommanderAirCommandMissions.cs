@@ -457,12 +457,7 @@ internal sealed partial class CommanderAirCommandService
                 continue;
             }
 
-            AirMissionOption? option = CreateVariableLoadoutOption(definition, hq, SelectedMode);
-            if (option == null)
-            {
-                continue;
-            }
-
+            // Asked before the weapons are gone through, which takes far longer.
             bool supported = hangar != null;
             if (hangar == null)
             {
@@ -476,7 +471,7 @@ internal sealed partial class CommanderAirCommandService
                 }
             }
 
-            if (supported)
+            if (supported && CreateVariableLoadoutOption(definition, hq, SelectedMode) is AirMissionOption option)
             {
                 options.Add(option);
             }
