@@ -12,6 +12,7 @@ namespace GroundControlRts;
 /// airframe or hull of that type, so a lost Kilo's name comes back. The host deals every name and
 /// sends the list to the guests, so a commander and their pilots mean the same aircraft by Tango. A
 /// guest shows the plain type name until the list reaches it; with an unmodded host it deals its own.
+/// Where Overwatch has a name for a unit of the player's side, that one is used instead.
 /// </summary>
 internal static class CommanderCallSigns
 {
@@ -50,6 +51,7 @@ internal static class CommanderCallSigns
         Slots.Clear();
         Orders.Clear();
         HostNames.Clear();
+        CommanderOverwatch.Reset();
         lastSent = string.Empty;
         nextFullSendAt = 0f;
         builtFrame = -1;
@@ -58,6 +60,11 @@ internal static class CommanderCallSigns
     /// <summary>The unit's call sign, empty on a guest the host has not named it to yet.</summary>
     internal static string Get(Unit unit)
     {
+        if (CommanderOverwatch.GetCallSign(unit) is string spoken)
+        {
+            return spoken;
+        }
+
         if (CommanderNetwork.HostHasMod)
         {
             return HostNames.TryGetValue(unit.persistentID.Id, out string hostName) ? hostName : string.Empty;

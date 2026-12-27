@@ -4,6 +4,7 @@
 
 - Ace squadrons from NO Aces High now come in matches that are commanded rather than flown, against either side. A side's own army earns them with its kills, at a quarter of what a human pilot's kills count; all of NO Aces High's settings hold. While a human flies for a side, NO Aces High decides about that side alone, as before.
 - Nobody commands an ace: AI commanders no longer send them on their own missions, the player can't order them, and they don't use up a side's aircraft limit.
+- With Overwatch installed, your own aircraft and ships carry Overwatch's call signs in lists, alerts and the kill feed, so the radio and the command view mean the same aircraft. Enemy units keep this mod's names.
 - You are told when enemy aces come for your aircraft and when a squadron joins your side.
 
 ## Theater Command 0.17.0
