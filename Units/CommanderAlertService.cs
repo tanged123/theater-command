@@ -13,6 +13,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
     private const float DamageThrottleSeconds = 0.5f;
     private const float AlertCooldownSeconds = 25f;
     private const float AlertLifetimeSeconds = 14f;
+
     /// <summary>Attacks and losses this close together are one line with a count.</summary>
     private const float JoinMeters = 5000f;
     private const float AttackerMemorySeconds = 20f;
