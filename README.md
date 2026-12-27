@@ -37,8 +37,9 @@ Settings > Keys lists every key and changes it.
 
 ## Command a transport
 
-- Open **Buy > Air** and pick a compatible aircraft. Look under **Loadouts** for **TRANSPORT** entries. **Choose weapons** lets you choose a payload by name for each compatible bay group. Mirrored bays share one selection.
-- Select the loaded aircraft and click **SET LZ**. Rotary aircraft default to **LAND**. Choose **FLY-BY** for parachute cargo. Fixed-wing transports use airdrops.
+- Open **Buy > Air** and pick a transport. Its task is **CARGO**. **LOAD** opens the cargo panel of NOWT beside the window: the bay from above, what is loaded, and everything that fits, with weight and price. Without NOWT the window shows a plain list instead.
+- Choose **AIRDROP** or **LAND** (helicopters and tiltrotors only) and an airfield, then **PICK THE DROP POINT** and click the map or the ground. Hold Shift on the click to send another run.
+- **RESCUE** sends a helicopter with a sling hook for downed pilots, yours or the enemy's.
 - Drag **ALTITUDE** in the selection bar. The value beside the order shows the lead aircraft’s measured height above ground. **AUTO** restores the mission default. Rotary aircraft accept cruise orders up to 3,000 m. Terrain avoidance and landing approaches can change actual height.
 
 ## Warhead production

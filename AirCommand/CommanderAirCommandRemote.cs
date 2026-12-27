@@ -231,7 +231,7 @@ internal sealed partial class CommanderAirCommandService
         SendLaunch(option, loadout, airbase, HangarFilter, target, CommanderRecoveryService.RecoveryMode.Off);
     }
 
-    /// <summary>The <c>air.launch</c> request itself, shared by LAUNCH and the TRANSPORT window's rescue.</summary>
+    /// <summary>The <c>air.launch</c> request itself, shared by LAUNCH and the AIR panel's rescue.</summary>
     private void SendLaunch(
         AirMissionOption option,
         Loadout loadout,

@@ -388,7 +388,6 @@ internal sealed partial class CommanderOverlayUi
     {
         positionsInitialized = false;
         CommanderWindowScale.ResetExtents();
-        supplyHeliUi.ResetPosition();
         airCommandUi.ResetPosition();
         navalPurchaseUi.ResetPosition();
         economyUi.ResetPosition();

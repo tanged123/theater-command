@@ -208,7 +208,6 @@ internal sealed partial class CommanderOverlayUi
             return;
         }
 
-        supplyHeliUi.Hide();
         economyUi.Hide();
         depotUi.Reset();
         airCommandService.PreferAirbaseOf(selectionService.SelectedUnits);
