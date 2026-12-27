@@ -17,7 +17,7 @@ internal sealed class CommanderBuildLines
     private readonly List<Group> groups = new();
     private readonly bool repairs;
 
-    /// <summary>Starts with no line.</summary>
+    /// <summary>Initializes a new instance of the <see cref="CommanderBuildLines"/> class.</summary>
     /// <param name="repairs">Lines over buildings a crew repairs, not over new ones.</param>
     internal CommanderBuildLines(bool repairs = false)
     {
