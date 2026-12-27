@@ -328,7 +328,7 @@ internal sealed class CommanderLaunchService : ICommanderTickPersistent, IComman
 
         hq.AddFunds(-PriceOf(load));
         readyAt[hq] = Now + CommanderStarFront.SecondsBetween(pad);
-        CommanderPlugin.Log.LogInfo($"{hq.faction?.name} launches a {NameOf(load).ToLowerInvariant()} for {CommanderEconomyService.FundsLabel(PriceOf(load))}.");
+        CommanderPlugin.Log.LogInfo($"{hq.faction?.name} launches: {NameOf(load)} for {CommanderEconomyService.FundsLabel(PriceOf(load))}.");
 
         // Every other side learns where it stands, so that its strike aircraft can go for it.
         if (CommanderStarFront.RocketOf(pad) is Unit rocket)
