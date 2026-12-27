@@ -11,6 +11,7 @@ namespace GroundControlRts;
 internal sealed partial class CommanderSupplyHeliService
 {
     private readonly CommanderLandingPick landingPick = new();
+    private readonly CommanderRunwayPick runwayPick = new();
     private readonly CommanderMapClickTracker destinationMapClicks = new();
     private readonly List<CommanderOrderMenu.Line> landingAnswers = new();
 
@@ -18,6 +19,11 @@ internal sealed partial class CommanderSupplyHeliService
 
     /// <summary>While the player reads the question, the rings it is about stay where they are.</summary>
     internal bool LandingQuestionOpen { private get; set; }
+
+    /// <summary>The selected aeroplane has an airfield to land at other than the one it starts from.</summary>
+    internal bool HasFieldToLandAt => SelectedAircraft != null
+        && CommanderGameAccess.GetLocalHq() is FactionHQ hq
+        && CommanderAirCommandService.FindUnloadField(hq, SelectedAircraft.Definition, default, SelectedAirbase) != null;
 
     /// <summary>The question the last click raised, handed out once.</summary>
     internal bool TakeLandingQuestion(out string heading, out IReadOnlyList<CommanderOrderMenu.Line> answers)
@@ -28,9 +34,15 @@ internal sealed partial class CommanderSupplyHeliService
         return heading.Length > 0;
     }
 
-    /// <summary>The ring under the mouse. False while no landing place is being picked in the world.</summary>
+    /// <summary>The ring or the runway for the place under the mouse. False while no landing place is being picked in the world.</summary>
     internal bool DrawLandingPick(Camera camera)
     {
+        if (runwayPick.HasPoint && PicksRunway(out AircraftDefinition? definition, out _, out _, out _))
+        {
+            runwayPick.Draw(camera, definition!);
+            return true;
+        }
+
         if (!landingPick.HasSpot || !PicksLanding(out _, out float radius, out _, out _))
         {
             return false;
@@ -64,7 +76,7 @@ internal sealed partial class CommanderSupplyHeliService
     {
         if (!AwaitingTargetSelection)
         {
-            landingPick.Clear();
+            ClearPicks();
             destinationMapClicks.Reset();
             return;
         }
@@ -84,18 +96,70 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         Vector2 mouse = Input.mousePosition;
-        if (overMap
-            || CommanderOverlayUi.Instance?.ContainsScreenPoint(mouse) == true
-            || !PicksLanding(out Aircraft? self, out float radius, out FactionHQ? hq, out _))
+        if (overMap || CommanderOverlayUi.Instance?.ContainsScreenPoint(mouse) == true)
         {
-            landingPick.Clear();
-            return;
+            ClearPicks();
         }
-
-        landingPick.Follow(mouse, radius, self, hq!);
+        else if (PicksRunway(out AircraftDefinition? definition, out FactionHQ? side, out Airbase? leaving, out _))
+        {
+            runwayPick.Follow(mouse, definition!, side!, leaving);
+        }
+        else if (PicksLanding(out Aircraft? self, out float radius, out FactionHQ? hq, out _))
+        {
+            landingPick.Follow(mouse, radius, self, hq!);
+        }
+        else
+        {
+            ClearPicks();
+        }
     }
 
-    /// <summary>True when the destination being picked is one to land at, not to drop on.</summary>
+    private void ClearPicks()
+    {
+        landingPick.Clear();
+        runwayPick.Clear();
+    }
+
+    /// <summary>True when an aeroplane is being sent that lands on a runway.</summary>
+    private bool PicksRunway(out AircraftDefinition? definition, out FactionHQ? hq, out Airbase? leaving, out bool canDrop)
+    {
+        definition = null;
+        hq = CommanderGameAccess.GetLocalHq();
+        leaving = null;
+        canDrop = false;
+        if (hq == null)
+        {
+            return false;
+        }
+
+        if (AwaitingLzSelection)
+        {
+            Aircraft self = pendingLzAircraft!;
+            definition = self.definition;
+            canDrop = !CommanderNetwork.IsGuest && CanDropCargoAboard(self);
+            if (CommanderAirCommandService.IsRotaryAirframe(self.definition)
+                || !assignedMissions.TryGetValue(self, out CargoMission mission)
+                || !mission.LandsOnRunway)
+            {
+                return false;
+            }
+
+            leaving = GetFieldLeaving(self, mission);
+            return true;
+        }
+
+        if (pendingTargetSelection == null)
+        {
+            return false;
+        }
+
+        definition = pendingTargetSelection.Aircraft.Definition;
+        leaving = pendingTargetSelection.Airbase;
+        canDrop = pendingTargetSelection.CanDrop;
+        return !pendingTargetSelection.Aircraft.Rotary && !pendingTargetSelection.Airdrop;
+    }
+
+    /// <summary>True when the destination being picked is a place for a helicopter to land at.</summary>
     private bool PicksLanding(out Aircraft? self, out float radius, out FactionHQ? hq, out bool canDrop)
     {
         self = null;
@@ -114,7 +178,7 @@ internal sealed partial class CommanderSupplyHeliService
 
             // The order a guest sends for a new LZ has no room for the way of delivery.
             canDrop = !CommanderNetwork.IsGuest;
-            return CargoRunCanLand(self) && !CargoRunIsAirdrop(self);
+            return CommanderAirCommandService.IsRotaryAirframe(self.definition) && !CargoRunIsAirdrop(self);
         }
 
         if (pendingTargetSelection == null)
@@ -130,6 +194,13 @@ internal sealed partial class CommanderSupplyHeliService
     private void PickDestination(GlobalPosition target)
     {
         bool another = CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier);
+        if (PicksRunway(out AircraftDefinition? definition, out FactionHQ? side, out Airbase? leaving, out bool mayDrop))
+        {
+            runwayPick.Look(target, definition!, side!, leaving);
+            AskAboutRunway(target, definition!, mayDrop, another);
+            return;
+        }
+
         if (!PicksLanding(out Aircraft? self, out float radius, out FactionHQ? hq, out bool canDrop))
         {
             SendTo(target, drop: false, another);
@@ -174,11 +245,43 @@ internal sealed partial class CommanderSupplyHeliService
         landingQuestion = reason.ToUpperInvariant();
     }
 
+    /// <summary>
+    /// Always asked: the aeroplane lands somewhere else than the point that was clicked, and on the
+    /// map nothing has shown where yet.
+    /// </summary>
+    private void AskAboutRunway(GlobalPosition target, AircraftDefinition definition, bool canDrop, bool another)
+    {
+        landingAnswers.Clear();
+        if (runwayPick.Field != null)
+        {
+            string anyway = runwayPick.Threat != null ? " anyway" : string.Empty;
+            landingAnswers.Add(new CommanderOrderMenu.Line(
+                $"Land at {GetAirbaseLabel(runwayPick.Field)}{anyway}",
+                () => SendTo(target, drop: false, another),
+                $"{CommanderRunwayPick.DistanceLabel(runwayPick.DriveMeters)} left to drive"));
+        }
+
+        if (canDrop)
+        {
+            landingAnswers.Add(new CommanderOrderMenu.Line("Airdrop here", () => SendTo(target, drop: true, another), "by parachute"));
+        }
+
+        if (landingAnswers.Count == 0)
+        {
+            CommanderNotice.Fail("No other runway of yours is long enough for this aircraft.");
+            return;
+        }
+
+        landingQuestion = runwayPick.Threat != null
+            ? $"COVERED BY {CommanderGameAccess.GetUnitLabel(runwayPick.Threat).ToUpperInvariant()}"
+            : definition.unitName.ToUpperInvariant();
+    }
+
     /// <summary>Gives the order: the new LZ, or the run waiting to be launched.</summary>
     private void SendTo(GlobalPosition target, bool drop, bool another)
     {
         landingAnswers.Clear();
-        landingPick.Clear();
+        ClearPicks();
         if (pendingLzAircraft != null)
         {
             CompleteLzRetarget(target, drop);

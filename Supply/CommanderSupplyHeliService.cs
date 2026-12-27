@@ -82,6 +82,9 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
     private PendingTargetSelection? pendingTargetSelection;
     private float terrainClearanceMeters = 250f;
     private bool airdropDelivery;
+
+    /// <summary>Of an aeroplane, which drops unless told otherwise.</summary>
+    private bool planeLanding;
     private bool uiVisible;
     private bool cargoRosterLogged;
     private float nextAirbaseRefreshAt;
@@ -128,13 +131,25 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
     }
 
     /// <summary>
-    /// Fly-by delivery. Compulsory for a fixed-wing transport, which has no way to put itself down
-    /// on open ground.
+    /// Fly-by delivery. An aeroplane does it unless told to land, a helicopter lands unless told to
+    /// drop, and cargo without a parachute is always landed.
     /// </summary>
     internal bool AirdropDelivery
     {
-        get => airdropDelivery || SelectedAircraft?.Rotary == false;
-        set => airdropDelivery = value && SelectedCargoSupportsAirdrop;
+        get => SelectedAircraft?.Rotary == false
+            ? !planeLanding && (SelectedCargoSupportsAirdrop || !HasSelectedCargo)
+            : airdropDelivery;
+        set
+        {
+            if (SelectedAircraft?.Rotary == false)
+            {
+                planeLanding = !value;
+            }
+            else
+            {
+                airdropDelivery = value && SelectedCargoSupportsAirdrop;
+            }
+        }
     }
 
     internal bool IncludeEcm { get; set; } = true;
@@ -243,6 +258,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
         SelectedAircraftIndex = 0;
         terrainClearanceMeters = 0f;
         airdropDelivery = false;
+        planeLanding = false;
         IncludeEcm = true;
         IncludeCountermeasures = true;
         FillRemainingHardpoints = false;
@@ -858,9 +874,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
         if (airdrop && !SelectedCargoSupportsAirdrop)
         {
             airdropDelivery = false;
-            SetStatus(aircraftOption.Rotary
-                ? "Airdrop is unavailable because selected cargo has no parachute system."
-                : "This transport has no rotary pilot, so it can only airdrop — and this cargo has no parachute.");
+            SetStatus("Airdrop is unavailable because selected cargo has no parachute system.");
             return;
         }
 
@@ -1379,7 +1393,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
                 : null;
             CommanderPlugin.Log.LogInfo(
                 $"Cargo roster: {option.Label} pilots {(prefab != null ? DescribePilotTypes(prefab) : "none")}, "
-                    + $"{(option.Rotary ? "rotary (lands at the LZ)" : "fixed-wing (airdrop only)")}, "
+                    + $"{(option.Rotary ? "rotary (lands at the LZ)" : "fixed-wing (airdrop, or landing at an airfield)")}, "
                     + $"{option.CargoSlots.Count} cargo bay(s), value {CommanderEconomyService.PriceOf(option.Definition)}.");
             foreach (CargoSlotOption slot in option.CargoSlots)
             {
