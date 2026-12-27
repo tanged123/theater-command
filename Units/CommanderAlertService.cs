@@ -40,6 +40,12 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         Kill,
         Arrival,
         Capture,
+
+        /// <summary>Ground won: a base taken.</summary>
+        Gain,
+
+        /// <summary>Ground lost, or about to be.</summary>
+        Setback,
         Supply,
     }
 
@@ -186,9 +192,9 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
     /// <see cref="CommanderSettings.CombatAlerts"/>, since it is the biggest event in a match. The toast
     /// carries no unit (an airbase is not a <see cref="Unit"/>), so clicking it just dismisses it.
     /// </summary>
-    internal void NotifyCapture(string text)
+    internal void NotifyCapture(string text, LogKind kind = LogKind.Capture)
     {
-        Raise(LogKind.Capture, text, null);
+        Raise(kind, text, null);
     }
 
     /// <summary>

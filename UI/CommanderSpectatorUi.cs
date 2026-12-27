@@ -25,7 +25,7 @@ internal static class CommanderSpectatorUi
         }
 
         Rect panel = new(CommanderUiScale.Width - Margin - Width, Top, Width, (Padding * 2f) + (SideHeight * sides.Count) - 14f);
-        GUI.Box(panel, string.Empty, CommanderUiTheme.Panel);
+        GUI.Box(panel, string.Empty, CommanderUiTheme.CutPanel);
         float y = panel.y + Padding;
         foreach (CommanderMatchRecord.Standing side in sides)
         {

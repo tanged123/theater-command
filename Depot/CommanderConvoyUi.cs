@@ -153,7 +153,7 @@ internal sealed class CommanderConvoyUi
 
     private static bool SideButton(Rect rect, ref float y, string label, string tip)
     {
-        bool clicked = GUI.Button(new Rect(rect.x, y, rect.width, 26f), new GUIContent(label, tip), CommanderUiTheme.Button);
+        bool clicked = CommanderUiTheme.Press(new Rect(rect.x, y, rect.width, 26f), new GUIContent(label, tip), CommanderUiTheme.Button);
         y += 30f;
         return clicked;
     }
@@ -167,7 +167,7 @@ internal sealed class CommanderConvoyUi
             y = 36f + CommanderUiTheme.DrawHelpOverlay(new Rect(12f, 36f, windowRect.width - 24f, 92f), help) + 10f;
         }
 
-        if (GUI.Button(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
         {
             Hide();
             return;
@@ -198,7 +198,7 @@ internal sealed class CommanderConvoyUi
     {
         GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
         float y = CommanderUiTheme.DrawSection(new Rect(rect.x + 10f, rect.y + 6f, rect.width - 20f, 18f), "SAVED PRESETS");
-        if (GUI.Button(new Rect(rect.x + 8f, y, rect.width - 16f, 28f), new GUIContent("+ NEW PRESET", "Clears the builder for a new group."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(rect.x + 8f, y, rect.width - 16f, 28f), new GUIContent("+ NEW PRESET", "Clears the builder for a new group."), CommanderUiTheme.Button))
         {
             editing = new CommanderConvoyService.ConvoyPreset();
             editingIndex = -1;
@@ -279,7 +279,7 @@ internal sealed class CommanderConvoyUi
 
         y += PaletteHeight + 6f;
         float half = (rect.width - 6f) / 2f;
-        if (GUI.Button(new Rect(x, y, half, 28f), new GUIContent(editingIndex >= 0 ? "SAVE CHANGES" : "SAVE AS NEW", "Keeps this group in your saved list, across matches."), CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(new Rect(x, y, half, 28f), new GUIContent(editingIndex >= 0 ? "SAVE CHANGES" : "SAVE AS NEW", "Keeps this group in your saved list, across matches."), CommanderUiTheme.PrimaryButton))
         {
             Save();
         }
@@ -289,7 +289,7 @@ internal sealed class CommanderConvoyUi
         GUIContent spawn = locked
             ? new GUIContent($"NEEDS LEVEL {level} DEPOT", "This depot is too low a level for some of these vehicles.")
             : new GUIContent("SPAWN THIS", "Buys and queues the group on the board at the selected depot, saved or not.");
-        if (GUI.Button(new Rect(x + half + 6f, y, half, 28f), spawn, CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x + half + 6f, y, half, 28f), spawn, CommanderUiTheme.Button))
         {
             Spawn(editing);
         }
@@ -391,7 +391,7 @@ internal sealed class CommanderConvoyUi
             GUI.Box(r, string.Empty, i == dragIndex || i == hit ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Panel);
             if (definition != null)
             {
-                CommanderUnitPreview.DrawStill(new Rect(r.x + 1f, r.y + 1f, r.width - 2f, r.height - 2f), definition);
+                CommanderUnitGlyph.Draw(new Rect(r.x + 1f, r.y + 1f, r.width - 2f, r.height - 2f), definition);
             }
             else
             {
@@ -408,7 +408,7 @@ internal sealed class CommanderConvoyUi
             Rect ghost = MarkerRect(board, pixelsPerMeter, Snap(mouseMeters), marker);
             Color previous = GUI.color;
             GUI.color = new Color(previous.r, previous.g, previous.b, 0.35f);
-            CommanderUnitPreview.DrawStill(ghost, brush);
+            CommanderUnitGlyph.Draw(ghost, brush);
             GUI.color = previous;
             CommanderUiTheme.DrawOutline(ghost);
         }
@@ -452,7 +452,7 @@ internal sealed class CommanderConvoyUi
         }
 
         GUI.enabled = editing.Slots.Count > 0;
-        if (GUI.Button(new Rect(rect.x, y, rect.width, 26f), new GUIContent("CLEAR", "Takes every vehicle off the board."), CommanderUiTheme.DangerButton))
+        if (CommanderUiTheme.Press(new Rect(rect.x, y, rect.width, 26f), new GUIContent("CLEAR", "Takes every vehicle off the board."), CommanderUiTheme.DangerButton))
         {
             editing.Slots.Clear();
         }
@@ -484,7 +484,7 @@ internal sealed class CommanderConvoyUi
             VehicleDefinition definition = catalog[i];
             Rect tile = new(i * (tileWidth + 4f), 0f, tileWidth, tileHeight);
             GUI.Box(tile, string.Empty, ReferenceEquals(definition, brush) ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Panel);
-            CommanderUnitPreview.DrawStill(new Rect(tile.x + 1f, tile.y + 1f, tile.width - 2f, tile.height - 18f), definition);
+            CommanderUnitGlyph.Draw(new Rect(tile.x + 1f, tile.y + 1f, tile.width - 2f, tile.height - 18f), definition);
             CommanderUiTheme.FitLineLabel(new Rect(tile.x + 3f, tile.yMax - 17f, tile.width - 6f, 16f), CommanderGameAccess.GetVehicleLabel(definition), CommanderUiTheme.Caption);
             string tip = $"{CommanderGameAccess.GetVehicleLabel(definition)}  {CommanderEconomyService.FundsLabel(CommanderFactionVehicleService.GetPurchaseCost(definition))}\nClick, then click the board to place it.";
             if (GUI.Button(tile, new GUIContent(string.Empty, tip), GUIStyle.none))

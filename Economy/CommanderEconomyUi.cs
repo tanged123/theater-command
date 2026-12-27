@@ -85,9 +85,11 @@ internal sealed class CommanderEconomyUi
 
     internal bool Visible { get; private set; }
 
+    internal Rect Area => CommanderWindowScale.Visual(WindowId, windowRect);
+
     private static Vector2 CommandersDefaultSize => new(Mathf.Min(540f, CommanderUiScale.Width - 24f), Mathf.Min(640f, CommanderUiScale.Height - 64f));
 
-    private static Vector2 DefaultSize => new(Mathf.Min(560f, CommanderUiScale.Width - 24f), Mathf.Min(760f, CommanderUiScale.Height - 64f));
+    private static Vector2 DefaultSize => CommanderPanelLayout.SideSize(560f);
 
     internal void Toggle()
     {
@@ -187,7 +189,7 @@ internal sealed class CommanderEconomyUi
 
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && funds >= cost;
-        if (GUI.Button(buttonRect, $"UPGRADE {CommanderEconomyService.FundsLabel(cost)}", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(buttonRect, $"UPGRADE {CommanderEconomyService.FundsLabel(cost)}", CommanderUiTheme.Button))
         {
             upgrade();
         }
@@ -268,7 +270,7 @@ internal sealed class CommanderEconomyUi
                 help) + 10f;
         }
 
-        if (GUI.Button(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
         {
             Close();
             return;
@@ -355,7 +357,7 @@ internal sealed class CommanderEconomyUi
 
     private void DrawTab(Rect rect, Tab value, string label)
     {
-        if (GUI.Button(rect, label, tab == value ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button)
+        if (CommanderUiTheme.PressTab(rect, label, tab == value)
             && tab != value)
         {
             tab = value;
@@ -420,7 +422,7 @@ internal sealed class CommanderEconomyUi
         string productLabel = production != null
             ? $"{CommanderGameAccess.GetVehicleLabel(production)}   ({CommanderEconomyService.GetProductCategory(production)})"
             : "Nothing available";
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(130f, y, windowRect.width - 142f, 28f),
             new GUIContent(
                 productLabel + (productionListOpen ? "   ^" : "   v"),
@@ -743,7 +745,7 @@ internal sealed class CommanderEconomyUi
                 continue;
             }
 
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(x, y, width - 4f, 24f),
                 category,
                 category == productionFilter ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button)
@@ -767,7 +769,7 @@ internal sealed class CommanderEconomyUi
 
         Rect picture = new(rect.x + 2f, rect.y + 1f, (rect.height - 2f) * 1.45f, rect.height - 2f);
         GUI.Box(picture, string.Empty, CommanderUiTheme.Inset);
-        CommanderUnitPreview.DrawStill(picture, option);
+        CommanderUnitGlyph.Draw(picture, option);
 
         const float priceWidth = 130f;
         GUI.Label(
@@ -920,7 +922,7 @@ internal sealed class CommanderEconomyUi
             new Rect(rect.x + 6f, rect.y + 8f, rect.width - buttonWidth - 16f, 22f),
             armed ? "CLICK AGAIN: THE PROGRESS IS LOST." : DescribeBlueprint(site),
             armed ? CommanderUiTheme.Header : CommanderUiTheme.Label);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(rect.xMax - buttonWidth, rect.y + 3f, buttonWidth - 4f, rect.height - 6f),
             armed ? "CONFIRM" : "CANCEL",
             armed ? CommanderUiTheme.DangerButton : CommanderUiTheme.Button))
@@ -953,7 +955,7 @@ internal sealed class CommanderEconomyUi
             new Rect(rect.x + 6f, rect.y + 8f, rect.width - 150f, 22f),
             $"{hired} OF {hireableBases.Count} BASES HAVE A COMMANDER",
             CommanderUiTheme.Label);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(rect.xMax - 128f, rect.y + 3f, 124f, rect.height - 6f),
             commandersVisible ? "CLOSE" : service.PendingRankUps() > 0 ? $"RANK UP ({service.PendingRankUps()})" : "OPEN",
             commandersVisible ? CommanderUiTheme.SelectedButton : service.PendingRankUps() > 0 ? CommanderUiTheme.PrimaryButton : CommanderUiTheme.Button))
@@ -968,7 +970,7 @@ internal sealed class CommanderEconomyUi
 
     private void DrawCommandersWindow(int windowId)
     {
-        if (GUI.Button(new Rect(commandersRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(commandersRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
         {
             commandersVisible = false;
             return;
@@ -1076,7 +1078,7 @@ internal sealed class CommanderEconomyUi
                 + "The fee is its starting budget, and it draws a wage every minute after.";
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && selectedCandidate != null && funds >= CommanderEconomyService.HireCost;
-        if (GUI.Button(new Rect(rect.xMax - buttonWidth, rect.y + 3f, buttonWidth - 4f, rect.height - 6f), new GUIContent(hireLabel, hireTip), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(rect.xMax - buttonWidth, rect.y + 3f, buttonWidth - 4f, rect.height - 6f), new GUIContent(hireLabel, hireTip), CommanderUiTheme.Button))
         {
             service.HireCommander(airbase, selectedCandidate!);
             selectedCandidate = null;
@@ -1097,7 +1099,7 @@ internal sealed class CommanderEconomyUi
             CommanderUiTheme.Label);
         bool picking = ReferenceEquals(rankUpBase, airbase) && hired.PendingRanks > 0;
         if (hired.PendingRanks > 0
-            && GUI.Button(
+            && CommanderUiTheme.Press(
                 new Rect(rect.xMax - 200f, rect.y + 4f, 104f, 22f),
                 new GUIContent(hired.PendingRanks > 1 ? $"RANK UP x{hired.PendingRanks}" : "RANK UP", "Pick the upgrade this rank buys."),
                 picking ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -1105,7 +1107,7 @@ internal sealed class CommanderEconomyUi
             rankUpBase = picking ? null : airbase;
         }
 
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(rect.xMax - 92f, rect.y + 4f, 84f, 22f),
             new GUIContent("DISMISS", "Dismiss the commander. The fee is not refunded."),
             CommanderUiTheme.DangerButton))
@@ -1143,7 +1145,7 @@ internal sealed class CommanderEconomyUi
 
         // Its share of your net income: PAY - 10% +
         GUI.Label(new Rect(x, y + 2f, 40f, 20f), "PAY", CommanderUiTheme.Caption);
-        if (GUI.Button(new Rect(x + 40f, y, 24f, 24f), "-", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x + 40f, y, 24f, 24f), "-", CommanderUiTheme.Button))
         {
             service.AdjustHiredShare(airbase, -CommanderEconomyService.HiredShareStep);
         }
@@ -1152,14 +1154,14 @@ internal sealed class CommanderEconomyUi
             new Rect(x + 66f, y + 2f, 44f, 20f),
             new GUIContent($"{hired.IncomePercent}%", "The share of your net income this commander may spend."),
             CommanderUiTheme.Header);
-        if (GUI.Button(new Rect(x + 110f, y, 24f, 24f), "+", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x + 110f, y, 24f, 24f), "+", CommanderUiTheme.Button))
         {
             service.AdjustHiredShare(airbase, CommanderEconomyService.HiredShareStep);
         }
 
         // Most units it may field at once: CAP - 20 +
         GUI.Label(new Rect(x + 150f, y + 2f, 40f, 20f), "CAP", CommanderUiTheme.Caption);
-        if (GUI.Button(new Rect(x + 190f, y, 24f, 24f), "-", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x + 190f, y, 24f, 24f), "-", CommanderUiTheme.Button))
         {
             service.AdjustHiredUnitCap(airbase, -CommanderEconomyService.HiredUnitCapStep);
         }
@@ -1168,7 +1170,7 @@ internal sealed class CommanderEconomyUi
             new Rect(x + 216f, y + 2f, 44f, 20f),
             new GUIContent(hired.UnitCap > 0 ? $"{hired.UnitCap}" : "NONE", "Most vehicles, ships and aircraft this commander fields at once. It stops buying at the cap."),
             CommanderUiTheme.Header);
-        if (GUI.Button(new Rect(x + 260f, y, 24f, 24f), "+", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x + 260f, y, 24f, 24f), "+", CommanderUiTheme.Button))
         {
             service.AdjustHiredUnitCap(airbase, CommanderEconomyService.HiredUnitCapStep);
         }
@@ -1205,7 +1207,7 @@ internal sealed class CommanderEconomyUi
 
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && ships > 0;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(rect.xMax - 326f, rect.y, 220f, rect.height),
             new GUIContent(ships > 0 ? $"ASSIGN {ships} SELECTED SHIPS" : "SELECT SHIPS TO ASSIGN", "Put the selected ships under this carrier's commander."),
             CommanderUiTheme.Button))
@@ -1214,7 +1216,7 @@ internal sealed class CommanderEconomyUi
         }
 
         GUI.enabled = oldEnabled && hired.FleetSize > 0;
-        if (GUI.Button(new Rect(rect.xMax - 100f, rect.y, 100f, rect.height), new GUIContent("RELEASE", "Hand every assigned ship back to you where it stands."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(rect.xMax - 100f, rect.y, 100f, rect.height), new GUIContent("RELEASE", "Hand every assigned ship back to you where it stands."), CommanderUiTheme.Button))
         {
             service.ReleaseFleet(airbase);
         }
@@ -1234,7 +1236,7 @@ internal sealed class CommanderEconomyUi
             int step = CommanderEconomyService.GetTraitStep(trait, own);
             string tip = $"{CommanderEconomyService.GetTraitName(trait)}: {CommanderEconomyService.DescribeBonus(trait, step)} more"
                 + (own ? " (its own trait: the full step)." : ".");
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(rect.x + (i * (buttonWidth + 4f)), rect.y, buttonWidth, rect.height),
                 new GUIContent($"{CommanderEconomyService.GetTraitName(trait)} +{step}%", tip),
                 own ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -1266,7 +1268,7 @@ internal sealed class CommanderEconomyUi
 
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && funds >= CommanderRepairService.CrewCost;
-        if (GUI.Button(buttonRect, "SEND CREW", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(buttonRect, "SEND CREW", CommanderUiTheme.Button))
         {
             repairService.SendRepairCrew(building);
         }
@@ -1320,7 +1322,7 @@ internal sealed class CommanderEconomyUi
         }
 
         Vector2 size = CommanderWindowScale.Size(WindowId, DefaultSize, MinSize);
-        windowRect = new Rect(12f, 52f, size.x, size.y);
+        windowRect = CommanderPanelLayout.Left(size);
         positionInitialized = true;
     }
 }

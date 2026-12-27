@@ -6,16 +6,17 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// The command bar docked at the top of the screen: the treasury on the left, one tab per window
-/// with its hotkey, settings on the right (game speed is in the SETTINGS title bar). It replaces a
+/// The command bar across the top of the screen: the treasury on the left, one tab per window with
+/// its hotkey in the middle, settings on the right (game speed is in the SETTINGS title bar). It replaces a
 /// floating CMD button that opened a panel of buttons that opened windows: every window is now one
 /// click, or one key, away, and the balance being spent is always in view.
 /// </summary>
 internal sealed partial class CommanderOverlayUi
 {
     private const float TopBarHeight = 40f;
-    private const float TopBarTabWidth = 106f;
+    private const float TopBarTabWidth = 116f;
     private const float TopBarFundsWidth = 244f;
+    private const float TopBarMargin = 20f;
     private const float TopBarSpeedWidth = 40f;
 
     private static readonly AccessTools.FieldRef<MessageUI, TextMeshProUGUI> KillFeedText =
@@ -29,6 +30,8 @@ internal sealed partial class CommanderOverlayUi
 
     private Rect topBarRect;
     private Rect topBarHintRect;
+    private float topBarTabsX;
+    private float topBarSettingsX;
     private string topBarIncome = string.Empty;
     private float nextTopBarIncomeAt;
     private string topBarReserve = string.Empty;
@@ -65,12 +68,19 @@ internal sealed partial class CommanderOverlayUi
     {
         Rect rect = new(x, y, TopBarTabWidth - 4f, height);
         x += TopBarTabWidth;
-        bool clicked = GUI.Button(rect, new GUIContent(label, tooltip), open ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button);
+        bool clicked = CommanderUiTheme.Press(rect, new GUIContent(label, tooltip), open ? CommanderUiTheme.OpenTab : CommanderUiTheme.Tab);
+        if (open)
+        {
+            CommanderUiTheme.DrawAccentLine(new Rect(rect.x + 8f, rect.yMax + 3f, rect.width - 16f, 2f));
+        }
+
         if (key != KeyCode.None)
         {
+            // Just after the name, wherever that ends: at the tab's edge a long name ran into it.
+            float nameEnd = rect.center.x + (CommanderUiTheme.Tab.CalcSize(new GUIContent(label)).x * 0.5f);
             Color previous = GUI.contentColor;
             GUI.contentColor = new Color(1f, 1f, 1f, GUI.enabled ? 0.6f : 0.25f);
-            GUI.Label(new Rect(rect.xMax - 15f, rect.y, 12f, rect.height), KeyName(key), CommanderUiTheme.Caption);
+            GUI.Label(new Rect(nameEnd + 6f, rect.y, 14f, rect.height), KeyName(key), CommanderUiTheme.Caption);
             GUI.contentColor = previous;
         }
 
@@ -89,7 +99,7 @@ internal sealed partial class CommanderOverlayUi
         for (int i = 0; i < TimeScaleSteps.Length; i++)
         {
             float scale = TimeScaleSteps[i];
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(x, y, TopBarSpeedWidth, height),
                 new GUIContent($"{scale:0}x", host ? "Game speed." : "Game speed: 1x in multiplayer."),
                 Mathf.Approximately(live, scale) ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -105,21 +115,20 @@ internal sealed partial class CommanderOverlayUi
 
     private void LayoutTopBar()
     {
-        float tabs = CommanderEconomyService.ResearchEnabled ? 8f : 7f;
-        float width = TopBarFundsWidth + 12f + (TopBarTabWidth * tabs) + 12f + 96f + 32f + 20f + (DiplomacyShown ? 144f : 0f);
-        width = Mathf.Min(width, CommanderUiScale.Width - 24f);
-        topBarRect = new Rect(Mathf.Round((CommanderUiScale.Width - width) * 0.5f), 0f, width, TopBarHeight);
+        topBarRect = new Rect(0f, 0f, CommanderUiScale.Width, TopBarHeight);
+        float tabs = TopBarTabWidth * (CommanderEconomyService.ResearchEnabled ? 8f : 7f);
+        float money = showFactionMoney ? TopBarFundsWidth + 12f : 0f;
+        topBarTabsX = Mathf.Max(TopBarMargin + money, Mathf.Round((CommanderUiScale.Width - tabs) * 0.5f));
+        float right = 96f + 4f + 28f + (DiplomacyShown ? 144f : 0f);
+        topBarSettingsX = Mathf.Max(topBarTabsX + (showCommandButton ? tabs + 12f : 0f), CommanderUiScale.Width - TopBarMargin - right);
     }
 
     private void DrawTopBar()
     {
         bool advanced = CommanderFeatureGate.AdvancedFeaturesEnabled;
-        GUI.Box(topBarRect, string.Empty, CommanderUiTheme.Panel);
+        CommanderUiTheme.DrawStrip(topBarRect);
 
-        // The accent line under the bar, the same line that tops every window.
-        CommanderUiTheme.DrawAccentLine(new Rect(topBarRect.x, topBarRect.yMax - 2f, topBarRect.width, 2f));
-
-        float x = topBarRect.x + 12f;
+        float x = topBarRect.x + TopBarMargin;
         float y = topBarRect.y + 5f;
         float height = TopBarHeight - 12f;
         bool draft = advanced && CommanderDraftService.IsDraftMission;
@@ -128,9 +137,6 @@ internal sealed partial class CommanderOverlayUi
             // A draft has no money: the bar counts the drafted reserve instead.
             GUI.Label(new Rect(x, topBarRect.y, 70f, TopBarHeight - 2f), CommanderDraftService.IsDrafting ? "POINTS" : "RESERVE", CommanderUiTheme.Caption);
             GUI.Label(new Rect(x + 70f, topBarRect.y, TopBarFundsWidth - 70f, TopBarHeight - 2f), GetDraftReserveLabel(), CommanderUiTheme.Figure);
-            x += TopBarFundsWidth;
-            DrawTopBarDivider(x);
-            x += 12f;
         }
         else if (showFactionMoney)
         {
@@ -140,11 +146,9 @@ internal sealed partial class CommanderOverlayUi
             incomeStyle ??= new GUIStyle(CommanderUiTheme.MutedLabel) { wordWrap = false, clipping = TextClipping.Clip };
             GUI.Label(new Rect(x + 146f, topBarRect.y, TopBarFundsWidth - 146f, TopBarHeight - 2f), income, incomeStyle);
             DrawIncomeTick(new Rect(x + 146f, topBarRect.yMax - 8f, Mathf.Min(incomeStyle.CalcSize(new GUIContent(income)).x, TopBarFundsWidth - 146f), 2f));
-            x += TopBarFundsWidth;
-            DrawTopBarDivider(x);
-            x += 12f;
         }
 
+        x = topBarTabsX;
         bool oldEnabled = GUI.enabled;
         if (showCommandButton)
         {
@@ -208,11 +212,11 @@ internal sealed partial class CommanderOverlayUi
             }
 
             GUI.enabled = oldEnabled;
-            DrawTopBarDivider(x + 4f);
-            x += 14f;
         }
 
-        if (GUI.Button(new Rect(x, y, 96f, height), "SETTINGS", settingsVisible ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        x = topBarSettingsX;
+
+        if (CommanderUiTheme.Press(new Rect(x, y, 96f, height), "SETTINGS", settingsVisible ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             settingsVisible = !settingsVisible;
             bindingCapture = null;
@@ -221,7 +225,7 @@ internal sealed partial class CommanderOverlayUi
         x += 100f;
 
         // In core mode the old COMMANDER panel is where ALL FEATURES is unlocked, so "?" opens it.
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x, y, 28f, height),
             new GUIContent("?", advanced ? "How to command." : "How to command, and ALL FEATURES for this mission."),
             panelVisible ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -325,14 +329,6 @@ internal sealed partial class CommanderOverlayUi
         }
 
         GUI.enabled = oldEnabled;
-    }
-
-    private void DrawTopBarDivider(float x)
-    {
-        Color previous = GUI.color;
-        GUI.color = new Color(1f, 1f, 1f, 0.12f);
-        GUI.DrawTexture(new Rect(x, topBarRect.y + 8f, 1f, TopBarHeight - 18f), Texture2D.whiteTexture);
-        GUI.color = previous;
     }
 
     private string GetDraftReserveLabel()

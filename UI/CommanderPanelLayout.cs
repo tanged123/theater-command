@@ -1,0 +1,51 @@
+using UnityEngine;
+
+namespace GroundControlRts;
+
+/// <summary>
+/// Where the panels of the command view stand until the player drags them: what you buy and build down
+/// the left side, the map with the alerts under it on the right, the selection between them at the
+/// bottom, and a black strip along the top and bottom edge. The middle stays free for the battlefield.
+/// </summary>
+internal static class CommanderPanelLayout
+{
+    /// <summary>The gap between a panel and the screen's edge, a strip or another panel.</summary>
+    internal const float Margin = 12f;
+
+    internal const float TopStripHeight = 40f;
+    internal const float BottomStripHeight = 40f;
+
+    /// <summary>The first row a panel may use, under the top strip.</summary>
+    internal const float Top = TopStripHeight + Margin;
+
+    /// <summary>The last row a panel may use, above the bottom strip.</summary>
+    internal static float Bottom => CommanderUiScale.Height - BottomStripHeight - Margin;
+
+    internal static float Height => Bottom - Top;
+
+    /// <summary>A side panel's size: <paramref name="width"/> as far as the screen allows, from strip to strip.</summary>
+    internal static Vector2 SideSize(float width)
+    {
+        return new Vector2(Mathf.Min(width, CommanderUiScale.Width - (Margin * 2f)), Height);
+    }
+
+    /// <summary>Where a side panel of <paramref name="size"/> opens.</summary>
+    internal static Rect Left(Vector2 size)
+    {
+        return new Rect(Margin, Top, size.x, size.y);
+    }
+
+    /// <summary>
+    /// The span of the selection panel: centred on the screen, moved aside and then narrowed as far as
+    /// the panel on the left (<paramref name="left"/>, its right edge) and the map (<paramref name="right"/>,
+    /// its left edge) make it, but never under <paramref name="minimum"/>.
+    /// </summary>
+    internal static (float X, float Width) Between(float left, float right, float wanted, float minimum)
+    {
+        float from = left + Margin;
+        float to = right - Margin;
+        float width = Mathf.Clamp(to - from, minimum, Mathf.Max(minimum, wanted));
+        float x = Mathf.Clamp((CommanderUiScale.Width - width) * 0.5f, from, Mathf.Max(from, to - width));
+        return (Mathf.Clamp(x, Margin, Mathf.Max(Margin, CommanderUiScale.Width - width - Margin)), width);
+    }
+}

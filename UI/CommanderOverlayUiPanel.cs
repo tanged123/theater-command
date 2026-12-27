@@ -119,7 +119,7 @@ internal sealed partial class CommanderOverlayUi
     /// </summary>
     private void DrawPanelWindow(int windowId)
     {
-        if (GUI.Button(new Rect(panelRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(panelRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
         {
             panelVisible = false;
         }
@@ -140,7 +140,7 @@ internal sealed partial class CommanderOverlayUi
             {
                 GUI.Label(new Rect(12f, y, width, 34f), "Only the host can unlock all features. They then unlock for everyone.", CommanderUiTheme.MutedLabel);
             }
-            else if (GUI.Button(
+            else if (CommanderUiTheme.Press(
                 new Rect(12f, y, width, 34f),
                 new GUIContent(
                     advancedUnlockConfirmation ? "ARE YOU SURE? UNLOCK ALL FEATURES" : "UNLOCK ALL FEATURES",

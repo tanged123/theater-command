@@ -51,6 +51,8 @@ internal sealed class CommanderUnitListUi
 
     internal bool Visible { get; private set; }
 
+    internal Rect Area => CommanderWindowScale.Visual(WindowId, windowRect);
+
     private static GUIStyle RightCaption => rightCaption ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight };
 
     internal void Toggle()
@@ -86,13 +88,13 @@ internal sealed class CommanderUnitListUi
 
         Vector2 size = CommanderWindowScale.Size(
             WindowId,
-            new Vector2(Mathf.Min(520f, CommanderUiScale.Width - 24f), Mathf.Min(620f, CommanderUiScale.Height - 24f)),
+            CommanderPanelLayout.SideSize(520f),
             new Vector2(340f, 260f));
         float width = size.x;
         float height = size.y;
         if (!positionInitialized)
         {
-            windowRect = new Rect(Mathf.Max(12f, 486f), Mathf.Max(12f, (CommanderUiScale.Height * 0.5f) - (height * 0.5f)), width, height);
+            windowRect = CommanderPanelLayout.Left(size);
             positionInitialized = true;
         }
         else
@@ -117,18 +119,6 @@ internal sealed class CommanderUnitListUi
         }
 
         windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "ORDER OF BATTLE");
-    }
-
-    private static Color GetLogColor(CommanderAlertService.LogKind kind)
-    {
-        return kind switch
-        {
-            CommanderAlertService.LogKind.Kill => new Color(0.6f, 1f, 0.65f, 1f),
-            CommanderAlertService.LogKind.Arrival => new Color(0.7f, 0.88f, 1f, 1f),
-            CommanderAlertService.LogKind.Loss => new Color(1f, 0.6f, 0.5f, 1f),
-            CommanderAlertService.LogKind.Capture => new Color(1f, 0.9f, 0.35f, 1f),
-            _ => new Color(1f, 0.82f, 0.5f, 1f),
-        };
     }
 
     private static string GetTypeLabel(Unit unit)
@@ -213,7 +203,7 @@ internal sealed class CommanderUnitListUi
             float rowY = 2f + (i * 26f);
             GUI.Label(new Rect(6f, rowY, 60f, 22f), entry.Timestamp, CommanderUiTheme.MutedLabel);
             Color previous = GUI.color;
-            GUI.color = GetLogColor(entry.Kind);
+            GUI.color = CommanderUiTheme.EventColor(entry.Kind);
             if (entry.Unit != null && !entry.Unit.disabled)
             {
                 if (GUI.Button(new Rect(68f, rowY, inner.width - 74f, 22f), entry.Text, CommanderUiTheme.Button))
@@ -354,7 +344,7 @@ internal sealed class CommanderUnitListUi
             Rect row = new(2f, rowY, inner.width - 4f, RowHeight - 4f);
             bool clicked = GUI.Button(row, GUIContent.none, selected ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button);
             Rect picture = new(row.x + 2f, row.y + 2f, (row.height - 4f) * 1.5f, row.height - 4f);
-            CommanderUnitPreview.DrawStill(picture, unit.definition);
+            CommanderUnitGlyph.Draw(picture, unit.definition);
             string line = i < entryLabels.Count ? entryLabels[i] : CommanderGameAccess.GetUnitLabel(unit);
             int split = line.IndexOf("   |   ", System.StringComparison.Ordinal);
             float textX = picture.xMax + 10f;
@@ -382,7 +372,7 @@ internal sealed class CommanderUnitListUi
 
     private void DrawFilterTab(Rect rect, string label, Filter value)
     {
-        if (GUI.Button(rect, label, filter == value ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        if (CommanderUiTheme.PressTab(rect, label, filter == value))
         {
             filter = value;
             scroll = Vector2.zero;

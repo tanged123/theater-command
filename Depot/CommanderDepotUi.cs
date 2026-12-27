@@ -46,6 +46,8 @@ internal sealed class CommanderDepotUi
 
     internal bool Visible { get; private set; }
 
+    internal Rect Area => CommanderWindowScale.Visual(WindowId, windowRect);
+
     private static GUIStyle RightCaption => rightCaption ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight };
 
     private static GUIStyle RightLabel => rightLabel ??= new GUIStyle(CommanderUiTheme.Label) { alignment = TextAnchor.MiddleRight, wordWrap = false };
@@ -73,7 +75,7 @@ internal sealed class CommanderDepotUi
         }
 
         GUI.Box(tile, GUIContent.none, CommanderUiTheme.Panel);
-        CommanderUnitPreview.DrawStill(tile, definition);
+        CommanderUnitGlyph.Draw(tile, definition);
         if (count > 1)
         {
             GUI.Label(new Rect(tile.x, tile.yMax - 17f, tile.width - 4f, 16f), $"x{count}", RightCaption);
@@ -154,11 +156,11 @@ internal sealed class CommanderDepotUi
 
         Vector2 size = CommanderWindowScale.Size(
             WindowId,
-            new Vector2(Mathf.Min(640f, CommanderUiScale.Width - 24f), Mathf.Min(720f, CommanderUiScale.Height - 64f)),
+            CommanderPanelLayout.SideSize(640f),
             MinSize);
         if (!positionInitialized)
         {
-            windowRect = new Rect(12f, 52f, size.x, size.y);
+            windowRect = CommanderPanelLayout.Left(size);
             positionInitialized = true;
         }
         else
@@ -199,7 +201,7 @@ internal sealed class CommanderDepotUi
 
     private static void DrawCategoryButton(string label, bool active, ref float x, float y, float width, Action action)
     {
-        if (GUI.Button(new Rect(x, y, width, 26f), label, active ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x, y, width, 26f), label, active ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             action();
         }
@@ -225,7 +227,7 @@ internal sealed class CommanderDepotUi
             y = 36f + CommanderUiTheme.DrawHelpOverlay(new Rect(12f, 36f, windowRect.width - 24f, 92f), help) + 10f;
         }
 
-        if (GUI.Button(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
         {
             Visible = false;
             return;
@@ -248,18 +250,18 @@ internal sealed class CommanderDepotUi
         // GROUP PRESETS sits with the other buttons about what this depot builds; nothing is bought in a draft.
         int columns = draft ? 3 : 4;
         float third = (windowRect.width - 24f - (4f * (columns - 1))) / columns;
-        if (GUI.Button(new Rect(12f, y, third, 28f), new GUIContent("SET RALLY", "Click, then click where this depot's new units should gather. A right click with the depot selected does the same."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(12f, y, third, 28f), new GUIContent("SET RALLY", "Click, then click where this depot's new units should gather. A right click with the depot selected does the same."), CommanderUiTheme.Button))
         {
             spawnService.BeginRallyPointSelection();
         }
 
-        if (GUI.Button(new Rect(16f + third, y, third, 28f), new GUIContent("CLEAR RALLY", "New units wait beside the depot."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(16f + third, y, third, 28f), new GUIContent("CLEAR RALLY", "New units wait beside the depot."), CommanderUiTheme.Button))
         {
             spawnService.ClearRallyPoint();
         }
 
         int reinforceGroup = spawnService.GetReinforceGroup();
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(20f + (third * 2f), y, third, 28f),
             new GUIContent(reinforceGroup == 0 ? "REINFORCE: OFF" : $"REINFORCE: GROUP {reinforceGroup}", "Puts every unit this depot builds into that control group. Click to cycle."),
             reinforceGroup == 0 ? CommanderUiTheme.Button : CommanderUiTheme.SelectedButton))
@@ -274,7 +276,7 @@ internal sealed class CommanderDepotUi
             }
         }
 
-        if (!draft && GUI.Button(
+        if (!draft && CommanderUiTheme.Press(
             new Rect(24f + (third * 3f), y, third, 28f),
             new GUIContent("GROUP PRESETS", "Save a group of vehicles with where each one stands, and buy the whole group in one click."),
             convoyUi.Visible ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -412,7 +414,7 @@ internal sealed class CommanderDepotUi
         }
     }
 
-    /// <summary>The hovered vehicle, larger: its turning model, what it costs, and what it is.</summary>
+    /// <summary>The hovered vehicle, larger: its icon, what it costs, and what it is.</summary>
     private void DrawDetail(Rect rect)
     {
         GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
@@ -422,12 +424,12 @@ internal sealed class CommanderDepotUi
             return;
         }
 
-        Rect model = new(rect.x + 1f, rect.y + 1f, rect.width - 2f, Mathf.Min(rect.width * 0.8f, rect.height - 60f));
-        CommanderUnitPreview.DrawLive(model, definition, 1);
-        float y = model.yMax + 4f;
+        Rect glyph = new(rect.x + 1f, rect.y + 1f, rect.width - 2f, Mathf.Min(84f, rect.height - 60f));
+        CommanderUnitGlyph.Draw(glyph, definition);
+        float y = glyph.yMax + 4f;
         float x = rect.x + 10f;
         float width = rect.width - 20f;
-        CommanderUiTheme.FitLabel(new Rect(x, y, width, 22f), CommanderGameAccess.GetVehicleLabel(definition), CommanderUiTheme.Header);
+        CommanderUiTheme.FitLabel(new Rect(x, y, width, 22f), CommanderGameAccess.GetVehicleLabel(definition), CommanderUiTheme.Figure);
         y += 22f;
         GUI.Label(new Rect(x, y, width, 18f), CommanderGameAccess.GetVehicleCategoryLabel(definition).ToUpperInvariant(), CommanderUiTheme.Caption);
         y += 24f;
@@ -465,14 +467,14 @@ internal sealed class CommanderDepotUi
     {
         GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
         GUI.Label(new Rect(rect.x + 10f, rect.y + 2f, 80f, 18f), "QUEUE", CommanderUiTheme.Caption);
-        if (GUI.Button(new Rect(rect.xMax - QueueButtonWidth - 8f, rect.y + 6f, QueueButtonWidth, 24f), new GUIContent("CLEAR", "Empties this depot's queue and refunds every unit in it."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(rect.xMax - QueueButtonWidth - 8f, rect.y + 6f, QueueButtonWidth, 24f), new GUIContent("CLEAR", "Empties this depot's queue and refunds every unit in it."), CommanderUiTheme.Button))
         {
             spawnService.ClearQueue();
         }
 
         int reserve = spawnService.CountUnqueuedReserve();
         GUI.enabled = reserve > 0;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(rect.xMax - QueueButtonWidth - 8f, rect.y + 36f, QueueButtonWidth - 62f, 24f),
             new GUIContent($"RESERVE ({reserve})", "Queues every vehicle in your reserve (factory output and the like) at this depot, free. They follow this depot's rally point, AUTO ATTACK and REINFORCE."),
             CommanderUiTheme.Button))
@@ -482,7 +484,7 @@ internal sealed class CommanderDepotUi
 
         GUI.enabled = true;
         bool auto = spawnService.IsAutoReserveDepotSelected();
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(rect.xMax - 64f, rect.y + 36f, 56f, 24f),
             new GUIContent("AUTO", "On (highlighted): keeps sending new reserve vehicles out of this depot as factories and the like deliver them. One depot at a time."),
             auto ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))

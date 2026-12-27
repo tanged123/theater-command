@@ -163,7 +163,7 @@ internal sealed partial class CommanderOverlayUi
         float y = 30f;
         bool oldEnabled = GUI.enabled;
 
-        if (GUI.Button(new Rect(width - 34f, 4f, 26f, 22f), new GUIContent("X", "Hides the window until GROUP opens it again."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(width - 34f, 4f, 26f, 22f), new GUIContent("X", "Hides the window until GROUP opens it again."), CommanderUiTheme.Button))
         {
             SetGroupWindowShown(false);
         }
@@ -184,7 +184,7 @@ internal sealed partial class CommanderOverlayUi
         y += 26f;
         float third = (inner - 12f) / 3f;
         bool picking = CommanderGroupControl.AwaitingTarget;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x, y, third, 32f),
             new GUIContent(picking ? "CLICK ENEMY" : "PICK TARGET", "Click, then click an enemy in the world, or near one on the map. Shift-click adds more targets and keeps picking; the volley is shared out over them. Right-click cancels."),
             picking ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -200,7 +200,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         GUI.enabled = oldEnabled && target != null;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x + third + 6f, y, third, 32f),
             new GUIContent("ATTACK", "Every selected unit gets an attack order on the target: they close in and every gun and turret focuses it."),
             CommanderUiTheme.PrimaryButton))
@@ -213,7 +213,7 @@ internal sealed partial class CommanderOverlayUi
             }
         }
 
-        if (GUI.Button(new Rect(x + ((third + 6f) * 2f), y, third, 32f), "CLEAR", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x + ((third + 6f) * 2f), y, third, 32f), "CLEAR", CommanderUiTheme.Button))
         {
             CommanderGroupControl.ClearTarget();
         }
@@ -266,7 +266,7 @@ internal sealed partial class CommanderOverlayUi
         GUI.enabled = oldEnabled && (moveService.HasCommandableSelection || moveService.HasSelectedAircraft);
         for (int i = 0; i < Stances.Length; i++)
         {
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(x + (i * (third + 6f)), y, third, 30f),
                 StanceLabels[i],
                 stance == Stances[i] ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -291,7 +291,7 @@ internal sealed partial class CommanderOverlayUi
         {
             bool isPreset = i == FormationLabels.Length;
             bool selected = isPreset ? preset : !preset && (int)CommanderMoveService.Formation == i;
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(x + (i * (cell + 6f)), y, cell, 30f),
                 isPreset ? "PRESET" : FormationLabels[i],
                 selected ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))

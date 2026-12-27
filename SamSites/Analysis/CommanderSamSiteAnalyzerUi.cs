@@ -116,7 +116,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
                 "WORK IN PROGRESS: This window is primarily built for development and debugging. It scans terrain for radar-site candidates, filters and ranks them by visibility, operational relevance and exposure, then previews or starts construction. MIN/MAX selects whether each filter is a lower or upper limit. AI LOCAL PASS tests a nearby alternative from the best 30%.");
         }
 
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(windowRect.width - 34f, 3f, 26f, 22f),
             "X",
             CommanderUiTheme.ChromeButton))
@@ -153,7 +153,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
         bool filterPopupOpen = openFilterDropdown >= 0;
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && !filterPopupOpen;
-        if (GUI.Button(new Rect(12f, y, windowRect.width - 24f, 32f), "REBUILD", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(12f, y, windowRect.width - 24f, 32f), "REBUILD", CommanderUiTheme.Button))
         {
             service.RebuildAnalysis();
         }
@@ -161,7 +161,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
         y += 40f;
 
         GUI.enabled = oldEnabled && !filterPopupOpen && service.SuggestedSites.Count > 0;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(12f, y, windowRect.width - 24f, 32f),
             service.ShowProposalMarkers ? "SHOW 12 SITE MARKERS: ON" : "SHOW 12 SITE MARKERS: OFF",
             service.ShowProposalMarkers ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
@@ -193,7 +193,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
 
         float testButtonWidth = (windowRect.width - 28f) / 2f;
         GUI.enabled = oldEnabled && !filterPopupOpen && service.ActiveSiteReady;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(12f, y, testButtonWidth, 34f),
             "DEBUG: SPAWN COMPLETE",
             CommanderUiTheme.Button))
@@ -202,7 +202,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
         }
 
         GUI.enabled = oldEnabled && !filterPopupOpen && service.IsReady;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(16f + testButtonWidth, y, testButtonWidth, 34f),
             "AI: BUILD COMPLETE",
             CommanderUiTheme.PrimaryButton))
@@ -216,7 +216,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
         GUI.enabled = oldEnabled
             && !filterPopupOpen
             && (siteService.HasActiveConstructionSite || service.ActiveSiteReady);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(12f, y, windowRect.width - 24f, 34f),
             siteService.HasActiveConstructionSite ? "REMOVE ACTIVE SITE" : "START SITE DELIVERY",
             siteService.HasActiveConstructionSite ? CommanderUiTheme.DangerButton : CommanderUiTheme.PrimaryButton))
@@ -234,7 +234,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
 
         if (siteService.TryGetPlatformTarget(out GlobalPosition platformTarget))
         {
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(12f, y, windowRect.width - 24f, 34f),
                 "REQUEST CARGO RUN",
                 CommanderUiTheme.PrimaryButton))
@@ -283,7 +283,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
                 new Rect(6f, 4f + (i * 62f), viewRect.width - 86f, 56f),
                 label,
                 i == 0 ? CommanderUiTheme.Header : CommanderUiTheme.Label);
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(viewRect.width - 76f, 12f + (i * 62f), 68f, 36f),
                 service.ActiveSiteIndex == i ? "HIDE" : "JUMP",
                 service.ActiveSiteIndex == i ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
@@ -308,7 +308,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
         GUIStyle nearbyStyle = service.ListMode == CommanderSamSiteAnalyzerService.CandidateListMode.Nearby
             ? CommanderUiTheme.SelectedButton
             : CommanderUiTheme.Button;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(12f, y, tabWidth, 30f),
             "NEARBY",
             nearbyStyle))
@@ -320,7 +320,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
         GUIStyle rankedStyle = service.ListMode == CommanderSamSiteAnalyzerService.CandidateListMode.Ranked
             ? CommanderUiTheme.SelectedButton
             : CommanderUiTheme.Button;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(16f + tabWidth, y, tabWidth, 30f),
             "RANKED",
             rankedStyle))
@@ -346,7 +346,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
             float width = (windowRect.width - 34f) / modes.Length;
             for (int i = 0; i < modes.Length; i++)
             {
-                if (GUI.Button(
+                if (CommanderUiTheme.Press(
                     new Rect(12f + (i * (width + 2f)), y, width, 28f),
                     labels[i],
                     service.SortMode == modes[i] ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -401,7 +401,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
             service.MinimumForwardCoverage,
             service.ForwardComparison);
         GUI.enabled = enabled && openFilterDropdown < 0;
-        if (GUI.Button(new Rect(20f + (width * 2f), y, width, 30f), "RESET FILTERS", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(20f + (width * 2f), y, width, 30f), "RESET FILTERS", CommanderUiTheme.Button))
         {
             service.ResetCandidateFilters();
         }
@@ -421,7 +421,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
         const float operatorWidth = 46f;
         Rect operatorRect = new(rect.x, rect.y, operatorWidth, rect.height);
         Rect valueRect = new(rect.x + operatorWidth + 2f, rect.y, rect.width - operatorWidth - 2f, rect.height);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             operatorRect,
             comparison == CommanderSamSiteAnalyzerService.FilterComparison.Minimum ? "MIN" : "MAX",
             CommanderUiTheme.SelectedButton))
@@ -434,7 +434,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
                 nextComparison);
         }
 
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             valueRect,
             $"{label}  {(range ? FormatRange(value) : FormatPercent(value, comparison))}  v",
             openFilterDropdown == index ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -498,7 +498,7 @@ internal sealed class CommanderSamSiteAnalyzerUi
                 0 => FormatRange(value),
                 _ => FormatPercent(value, GetFilterComparison(openFilterDropdown)),
             };
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(popup.x + 4f, popup.y + 4f + (i * rowHeight), popup.width - 8f, rowHeight - 2f),
                 label,
                 CommanderUiTheme.Button))

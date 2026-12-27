@@ -109,16 +109,18 @@ internal static class CommanderAlertPatches
         }
 
         CommanderCaptureSpoils.HandOver(__instance, __state);
-        CommanderAlertService.Instance?.NotifyCapture(CaptureText(__instance, __state));
+        CommanderAlertService.Instance?.NotifyCapture(CaptureText(__instance, __state, out CommanderAlertService.LogKind kind), kind);
     }
 
-    private static string CaptureText(Airbase airbase, FactionHQ? previous)
+    private static string CaptureText(Airbase airbase, FactionHQ? previous, out CommanderAlertService.LogKind kind)
     {
+        kind = CommanderAlertService.LogKind.Setback;
         string label = CommanderCaptureService.GetAirbaseLabel(airbase).ToUpperInvariant();
         FactionHQ? local = CommanderGameAccess.GetLocalHq();
         FactionHQ? owner = airbase.CurrentHQ;
         if (owner != null && ReferenceEquals(owner, local))
         {
+            kind = CommanderAlertService.LogKind.Gain;
             return $"CAPTURED {label}";
         }
 
@@ -127,9 +129,13 @@ internal static class CommanderAlertPatches
             return $"LOST {label}";
         }
 
-        return owner == null
-            ? $"{label} IS NEUTRAL"
-            : $"{FactionName(owner)} TOOK {label}";
+        if (owner == null)
+        {
+            kind = CommanderAlertService.LogKind.Capture;
+            return $"{label} IS NEUTRAL";
+        }
+
+        return $"{FactionName(owner)} TOOK {label}";
     }
 
     private static string FactionName(FactionHQ hq)

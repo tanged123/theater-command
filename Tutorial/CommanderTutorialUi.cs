@@ -85,7 +85,7 @@ internal sealed class CommanderTutorialUi
         }
 
         reopenRect = new Rect(12f, 110f, 120f, 30f);
-        if (GUI.Button(reopenRect, "TUTORIAL", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(reopenRect, "TUTORIAL", CommanderUiTheme.Button))
         {
             tutorial.Dismissed = false;
         }
@@ -115,7 +115,7 @@ internal sealed class CommanderTutorialUi
 
         if (tutorial.Finished)
         {
-            if (GUI.Button(new Rect(Pad, y, width, 30f), "CLOSE", CommanderUiTheme.PrimaryButton))
+            if (CommanderUiTheme.Press(new Rect(Pad, y, width, 30f), "CLOSE", CommanderUiTheme.PrimaryButton))
             {
                 tutorial.Dismissed = true;
             }
@@ -123,14 +123,14 @@ internal sealed class CommanderTutorialUi
         else
         {
             GUI.Label(new Rect(Pad, y, width - 120f, 30f), "Do it and the next step follows by itself.", CommanderUiTheme.MutedLabel);
-            if (GUI.Button(new Rect(windowRect.width - Pad - 110f, y, 110f, 30f), "SKIP STEP", CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(windowRect.width - Pad - 110f, y, 110f, 30f), "SKIP STEP", CommanderUiTheme.Button))
             {
                 tutorial.Skip();
             }
         }
 
         // Hides the card, not the tutorial: steps still pass, and the TUTORIAL tab brings it back.
-        if (GUI.Button(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
         {
             tutorial.Dismissed = true;
         }

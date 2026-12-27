@@ -70,7 +70,7 @@ internal sealed partial class CommanderOverlayUi
     /// docked while it grows or shrinks. Its layout stays in unscaled units; hit tests go through
     /// <see cref="ToSelectionSpace"/>.
     /// </summary>
-    private Vector2 SelectionPivot => new((selectionPortraitRect.x + selectionBarRect.xMax) * 0.5f, selectionBarRect.yMax);
+    private Vector2 SelectionPivot => new(selectionBarRect.center.x, selectionBarRect.yMax);
 
     /// <summary>Top of the per-unit detail block: below the header, below the loadout rows.</summary>
     private float ContentY => selectionBarRect.y + 68f + LoadoutHeight;
@@ -130,7 +130,7 @@ internal sealed partial class CommanderOverlayUi
 
     private static void DrawSupplyBar(Rect rect, string label, float fraction)
     {
-        // A caption and a thin gauge under it, the same bar the portrait's condition uses.
+        // A caption and a thin gauge under it, the same bar the unit's condition uses.
         GUI.Label(new Rect(rect.x, rect.y, rect.width, rect.height - 6f), $"{label}  {fraction * 100f:0}%", CommanderUiTheme.Caption);
         Color fill = fraction <= 0.25f ? CommanderUiTheme.StatusColor(fraction <= 0.01f ? 0f : 0.5f) : CommanderUiTheme.StatusColor(1f);
         CommanderUiTheme.DrawBar(new Rect(rect.x, rect.yMax - 5f, rect.width, 4f), fraction, fill);
@@ -354,8 +354,8 @@ internal sealed partial class CommanderOverlayUi
 
     private void DrawSelectionBarContent(int count)
     {
-        GUI.Box(selectionBarRect, string.Empty, CommanderUiTheme.Panel);
-        DrawSelectionPortrait(count);
+        GUI.Box(selectionBarRect, string.Empty, CommanderUiTheme.CutPanel);
+        DrawSelectionGlyph();
         GUI.Label(new Rect(selectionBarRect.x + 12f, selectionBarRect.y + 3f, 150f, 24f), "SELECTION", CommanderUiTheme.Caption);
 
         // One line only: a wrapped status is centred on the row and cut in half.
@@ -363,7 +363,7 @@ internal sealed partial class CommanderOverlayUi
             new Rect(selectionBarRect.x + 166f, selectionBarRect.y + 3f, selectionBarRect.width - 210f, 24f),
             GetSelectionCardText(),
             selectionCardWarning ? CommanderUiTheme.WarningLabel : CommanderUiTheme.MutedLabel);
-        if (GUI.Button(new Rect(selectionBarRect.xMax - 34f, selectionBarRect.y + 3f, 26f, 22f), "?", CommanderUiTheme.HelpButton))
+        if (CommanderUiTheme.Press(new Rect(selectionBarRect.xMax - 34f, selectionBarRect.y + 3f, 26f, 22f), "?", CommanderUiTheme.HelpButton))
         {
             selectionHelpVisible = !selectionHelpVisible;
         }
@@ -384,7 +384,7 @@ internal sealed partial class CommanderOverlayUi
             label += $"  |  UPKEEP {CommanderEconomyService.FundsLabel(upkeep)}/min";
         }
 
-        GUI.Label(new Rect(selectionBarRect.x + 14f, selectionBarRect.y + 37f, selectionBarRect.width - 284f, 24f), label, CommanderUiTheme.Header);
+        CommanderUiTheme.FitLineLabel(new Rect(selectionBarRect.x + 66f, selectionBarRect.y + 35f, selectionBarRect.width - 336f, 26f), label, CommanderUiTheme.Figure);
         if (count > 1)
         {
             DrawSelectionChips();
@@ -403,7 +403,7 @@ internal sealed partial class CommanderOverlayUi
         bool oldEnabled = GUI.enabled;
         bool advanced = CommanderFeatureGate.AdvancedFeaturesEnabled;
         if (GroupControlAvailable
-            && GUI.Button(
+            && CommanderUiTheme.Press(
             new Rect(selectionBarRect.xMax - 260f, selectionBarRect.y + 32f, 78f, 34f),
             new GUIContent("GROUP", "Shows or hides GROUP CONTROL for this selection: a shared target, volley FIRE per missile, rocket and bomb type across the whole selection, stance and formation. It stays open across new selections until closed."),
             GroupWindowShown ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -412,7 +412,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         GUI.enabled = oldEnabled && moveService.HasCommandableSelection;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(selectionBarRect.xMax - 176f, selectionBarRect.y + 32f, 78f, 34f),
             new GUIContent("STOP", $"Cancels orders and holds the selection where it stands ({CommanderSettings.StopOrder})."),
             CommanderUiTheme.Button))
@@ -421,7 +421,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         GUI.enabled = oldEnabled;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(selectionBarRect.xMax - 92f, selectionBarRect.y + 32f, 78f, 34f),
             new GUIContent(
                 selectionMoreVisible ? "MORE  ^" : "MORE  v",
@@ -458,25 +458,19 @@ internal sealed partial class CommanderOverlayUi
         CommanderUiTheme.DrawTooltip(Rect.MinMaxRect(screenMin.x, screenMin.y, screenMax.x, screenMax.y));
     }
 
-    /// <summary>The focused unit's turning model, with the head count of a group under it.</summary>
-    private void DrawSelectionPortrait(int count)
+    /// <summary>The focused unit's map icon left of its name, with its condition in a thin line under it.</summary>
+    private void DrawSelectionGlyph()
     {
-        GUI.Box(selectionPortraitRect, string.Empty, CommanderUiTheme.Inset);
         Unit? focused = selectionService.FocusedSelection;
-        if (focused != null)
+        if (focused == null)
         {
-            CommanderUnitPreview.DrawLive(
-                new Rect(selectionPortraitRect.x + 1f, selectionPortraitRect.y + 1f, selectionPortraitRect.width - 2f, selectionPortraitRect.height - 2f),
-                focused.definition);
+            return;
         }
 
-        float condition = focused != null ? CommanderGameAccess.GetUnitCondition(focused) : 0f;
-        Rect bar = new(selectionPortraitRect.x + 8f, selectionPortraitRect.yMax - 10f, selectionPortraitRect.width - 16f, 4f);
-        CommanderUiTheme.DrawBar(bar, condition, CommanderUiTheme.StatusColor(condition));
-        if (count > 1)
-        {
-            GUI.Label(new Rect(selectionPortraitRect.x + 8f, selectionPortraitRect.y + 4f, 80f, 22f), $"x{count}", CommanderUiTheme.Figure);
-        }
+        Rect room = new(selectionBarRect.x + 12f, selectionBarRect.y + 30f, 44f, 30f);
+        CommanderUnitGlyph.Draw(room, focused.definition);
+        float condition = CommanderGameAccess.GetUnitCondition(focused);
+        CommanderUiTheme.DrawBar(new Rect(room.x, room.yMax + 3f, room.width, 3f), condition, CommanderUiTheme.StatusColor(condition));
     }
 
     /// <summary>The orders most players rarely need, one click away instead of always on screen.</summary>
@@ -709,7 +703,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         bool armed = CommanderAreaFire.AwaitingTarget;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             placeRect,
             new GUIContent(
                 armed ? "CLICK AREA" : "MOVE AREA",
@@ -736,7 +730,7 @@ internal sealed partial class CommanderOverlayUi
     {
         bool deleteArmed = Time.unscaledTime <= deleteArmedUntil;
         GUI.enabled = oldEnabled && selectionService.CanDeleteSelection;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             rect,
             new GUIContent(
                 deleteArmed ? "CONFIRM" : "DELETE",
@@ -791,7 +785,7 @@ internal sealed partial class CommanderOverlayUi
 
         GUI.enabled = oldEnabled && (commandable || hasAircraft) && moveService.CanSelectionPatrol;
         bool patrolling = moveService.IsSelectionPatrolling;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x, rowY, buttonWidth, 34f),
             new GUIContent(patrolling ? "PATROL ON" : "PATROL", "Turns a multi-point route into a loop the units keep driving or flying while you are away."),
             patrolling ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -801,7 +795,7 @@ internal sealed partial class CommanderOverlayUi
 
         GUI.enabled = oldEnabled && (commandable || hasAircraft);
         CommanderStance stance = moveService.SelectionStance;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x + step, rowY, buttonWidth, 34f),
             new GUIContent(
                 GetStanceLabel(stance) + " >",
@@ -812,7 +806,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         GUI.enabled = oldEnabled;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x + (step * 2f), rowY, buttonWidth, 34f),
             new GUIContent(
                 CommanderMoveService.FormationLabel + " >",
@@ -823,7 +817,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         GUI.enabled = oldEnabled && commandable;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x + (step * 3f), rowY, buttonWidth, 34f),
             new GUIContent("RETREAT", "Sends the selection to the nearest friendly vehicle that can repair or rearm it."),
             CommanderUiTheme.Button))
@@ -836,7 +830,7 @@ internal sealed partial class CommanderOverlayUi
         // Only drawn for a selection with aircraft in it: a permanently dead button is worse than a
         // row that changes width.
         if (hasAircraft
-            && GUI.Button(
+            && CommanderUiTheme.Press(
                 new Rect(x + (step * 4f), rowY, buttonWidth, 34f),
                 new GUIContent("RESUPPLY", "Sends the selected aircraft to the nearest airbase the faction holds, lands them, and refuels and rearms them out of a supply depot before they fly back out on the same mission. A depot with nothing left leaves them parked and says so."),
                 CommanderUiTheme.Button))
@@ -845,7 +839,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         if (hasAircraft
-            && GUI.Button(
+            && CommanderUiTheme.Press(
                 new Rect(x + (step * 5f), rowY, buttonWidth, 34f),
                 new GUIContent("RESERVE", "Sends the selected aircraft to the nearest airbase the faction holds and lands them, where the crew ejects and the aircraft goes back into reserve, ready to launch again. Aircraft already on that field do it where they stand."),
                 CommanderUiTheme.Button))
@@ -857,7 +851,7 @@ internal sealed partial class CommanderOverlayUi
         if (hasArtillery)
         {
             bool armed = CommanderAreaFire.AwaitingTarget;
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(x + (step * next), rowY, buttonWidth, 34f),
                 new GUIContent(
                     armed ? "CLICK AREA" : "AREA FIRE",
@@ -882,7 +876,7 @@ internal sealed partial class CommanderOverlayUi
             // Every selected IR SAM follows the first one's new state, so a mixed selection ends up in step.
             bool missileOnly = CommanderMoveService.IsMissileOnly(irSam);
             GUI.enabled = oldEnabled && commandable;
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(x + (step * next), rowY, buttonWidth, 34f),
                 new GUIContent(
                     missileOnly ? "MISSILES ONLY" : "TARGETS: ALL",
@@ -1302,7 +1296,7 @@ internal sealed partial class CommanderOverlayUi
 
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && !disabled && types > 0;
-        if (GUI.Button(new Rect(x, y, width, 32f), "SPAWN AIRCRAFT HERE", CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(new Rect(x, y, width, 32f), "SPAWN AIRCRAFT HERE", CommanderUiTheme.PrimaryButton))
         {
             ShowAirCommandForHangar(hangar);
         }
@@ -1332,7 +1326,7 @@ internal sealed partial class CommanderOverlayUi
             new Rect(x, y, width - autoWidth - 8f, 22f),
             autoAttack ? "NEW UNITS ATTACK:  nearest enemy base" : $"NEW UNITS GATHER:  {spawnService.GetRallyLabel()}",
             CommanderUiTheme.MutedLabel);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x + width - autoWidth, y - 2f, autoWidth, 24f),
             new GUIContent(
                 autoAttack ? "AUTO ATTACK: ON" : "AUTO ATTACK: OFF",
@@ -1345,7 +1339,7 @@ internal sealed partial class CommanderOverlayUi
         y += 24f;
 
         bool armed = spawnService.AwaitingRallyPointSelection;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x, y, half, 32f),
             new GUIContent(
                 armed ? "CLICK THE SPOT  (CANCEL)" : "SET RALLY POINT",
@@ -1362,7 +1356,7 @@ internal sealed partial class CommanderOverlayUi
             }
         }
 
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x + half + 8f, y, half, 32f),
             new GUIContent("RESET RALLY POINT", "New units park on open ground beside the depot again."),
             CommanderUiTheme.Button))
@@ -1384,7 +1378,7 @@ internal sealed partial class CommanderOverlayUi
         float cost = CommanderEconomyService.GetDepotUpgradeCost(level);
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && depot != null && hq != null && hq.factionFunds >= cost;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x, y, width, 32f),
             new GUIContent(
                 $"UPGRADE DEPOT TO LEVEL {level + 1}   {CommanderEconomyService.FundsLabel(cost)}",
@@ -1423,7 +1417,7 @@ internal sealed partial class CommanderOverlayUi
 
         bool oldEnabled = GUI.enabled;
         bool armed = supplyHeliService.AwaitingLzSelection;
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x, y, half, 32f),
             armed ? "CLICK THE NEW LZ" : "SET LZ",
             armed ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
@@ -1445,7 +1439,7 @@ internal sealed partial class CommanderOverlayUi
 
         // Land or fly by belongs to a run, so with no LZ yet the button waits for SET LZ.
         GUI.enabled = oldEnabled && canLand && supplyHeliService.IsCargoRunAircraft(unit);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x + half + 8f, y, half, 32f),
             !canLand ? "FLY-BY ONLY" : airdrop ? "FLY-BY DROP" : "LAND AT LZ",
             airdrop ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -1480,7 +1474,7 @@ internal sealed partial class CommanderOverlayUi
         for (int i = 0; i < RecoveryButtons.Length; i++)
         {
             CommanderRecoveryService.RecoveryMode mode = (CommanderRecoveryService.RecoveryMode)i;
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(x + (i * (quarter + 4f)), y, quarter, 28f),
                 RecoveryButtons[i],
                 current == mode ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -1502,7 +1496,7 @@ internal sealed partial class CommanderOverlayUi
         if (!sling.IsLifting(helo))
         {
             bool armed = sling.IsArmedFor(helo);
-            if (GUI.Button(
+            if (CommanderUiTheme.Press(
                 new Rect(x, y, width, 32f),
                 armed ? "CLICK THE VEHICLE (CANCEL)" : "SLING LIFT",
                 armed ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
@@ -1523,7 +1517,7 @@ internal sealed partial class CommanderOverlayUi
         // SET LZ is the cargo run's button: the lift starts without one, and the LZ can come any time.
         float half = (width - 8f) * 0.5f;
         bool lzArmed = sling.IsLzArmedFor(helo);
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x, y, half, 32f),
             lzArmed ? "CLICK THE LZ" : "SET LZ",
             lzArmed ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
@@ -1538,7 +1532,7 @@ internal sealed partial class CommanderOverlayUi
             }
         }
 
-        if (GUI.Button(
+        if (CommanderUiTheme.Press(
             new Rect(x + half + 8f, y, half, 32f),
             sling.IsCarrying(helo) ? "SET IT DOWN HERE" : "CANCEL LIFT",
             CommanderUiTheme.Button))
