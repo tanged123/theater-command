@@ -3,8 +3,19 @@
 ## Theater Command 0.34.0
 
 - Supply. Ground, air and sea each have one, every unit takes some, and Buy and Build show how many more of a unit you can support. Bases, vehicle depots, naval docks, hangars, shelters and helipads raise it, without an upper end. It replaces the limit for radar-guided SAM launchers, and AI commanders play by the same rule.
+- The Supply Depot is new under Build > New ($150m): 20 ground supply, and as much again for each of two upgrades ($250m, $350m). The containers beside its door show its level.
+- AI commanders and your assist raise a supply before it runs out: they level up what they have first, then build. They strike the enemy's Supply Depots and docks right after its income.
 - A lost building or base takes its supply along. Your units stay, but what is over the limit costs double upkeep.
 - At most 20 aircraft per side for the frame rate, players included (`Performance / AircraftPerSide`, 0 for no limit). It replaces `AiAircraftPerSide`.
+
+## Theater Command 0.33.0
+
+- Orbital rockets, with the Star Front mod installed. Research the Orbital Programme (STRATEGIC, after the Superweapon Programme), build a Launch Site under Build > New and launch from Build > Yours.
+- A radar satellite shows the enemy's aircraft and ships it passes over, for 20 minutes and one at a time. A strike satellite hits one enemy base once. A side can launch every 30 minutes.
+- Both sides are told of a rocket on its pad, its liftoff and the base a strike is aimed at. The rocket stands on the pad for 7 minutes and can be destroyed there. The price is not paid back.
+- AI commanders research it, buy launches and attack the enemy's rocket on its pad.
+- Star Front's own free launches are off for these pads only. Without the mod, or after an update that changes it, the launch site and its research are left out and the log says so once.
+- Research that opens units names them, such as the superplanes and ships of the Superweapon Programme. The tooltip lists every one.
 
 ## Theater Command 0.32.2
 
@@ -56,6 +67,7 @@
 - On the map, radar rings and the land are dimmer so that the units stand out, and the game's tiny speed and height texts are hidden.
 - A list drops the price of something locked rather than shrinking its name until it can't be read.
 - Build > Commanders is called BASE COMMANDERS and says where the assist for the whole side is.
+
 ## Theater Command 0.29.1
 
 - A drag with the right mouse button turns the view everywhere, not only while following a unit. A short right click is still the order and holding it still the list. The middle button keeps working.
@@ -421,6 +433,7 @@ First version under this name, from legally-distinct-control 1.0.0.9. Not played
 - Ballistic launchers given a target now launch locked on to it instead of at the spot it stood, and on an area they lock on to a known enemy inside it when there is one.
 - A ballistic launcher's erector no longer freezes half raised when it is told to stow and raise again close together, so it finishes setting up and can fire.
 - AI commander: a dry StratoLance (or any home-guard defender) now waits on its post while a munitions truck drives out to rearm it, instead of driving itself to a bunker. The AI buys a munitions truck for every SAM site that has none, builds a munitions bunker near each manned site, and its empty trucks (base and convoy) drive to the nearest bunker to refill. StratoLances never leave their site to restock. AI fuel and ammo shelves are now restocked whenever they drop under 30%; the AI no longer buys ammo or fuel straight into a truck or dump where it stands.
+
 ## 1.0.0.2
 
 ### Added

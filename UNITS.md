@@ -53,6 +53,10 @@ end. The rule is the same for players and AI commanders.
 Supply trucks, builders, aces and the standing weapons a map starts with take nothing. A side that starts with more units
 than its supply gets the difference for the whole match.
 
+A Supply Depot costs $150m, its second level $250m and its third $350m. It holds nothing else: no ammunition, no fuel.
+AI commanders and the assist raise a supply once less than 15% of it is free, and strike the enemy's Supply Depots and
+naval docks right after its income.
+
 A lost building or base takes its supply along, but no unit. A side over its limit buys nothing more of that kind, and what
 is over costs double upkeep.
 

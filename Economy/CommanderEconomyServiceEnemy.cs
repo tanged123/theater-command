@@ -307,6 +307,13 @@ internal sealed partial class CommanderEconomyService
             return upgrade;
         }
 
+        // Room for the army before anything that only makes more of it.
+        float room = service.GetEnemySupplyCost(hq);
+        if (room > 0f)
+        {
+            return room;
+        }
+
         bool duel = CommanderEnemyCommanderService.IsDuelMission;
 
         // Home economy before the frontier: the dock, the opening mines, then the dock's first upgrade,
@@ -370,6 +377,12 @@ internal sealed partial class CommanderEconomyService
         if (enrichment > 0f)
         {
             return enrichment;
+        }
+
+        float launchSite = service.GetEnemyLaunchSiteCost(hq, out _, out _);
+        if (launchSite > 0f)
+        {
+            return launchSite;
         }
 
         // Income after every base can field and arm what it buys: seven mines ahead of these left
@@ -842,6 +855,7 @@ internal sealed partial class CommanderEconomyService
             && unit is Building
             && unit.definition is BuildingDefinition definition
             && definition.buildingType == type
+            && !IsSupplyDepot(unit)
             && FastMath.InRange(unit.transform.GlobalPosition(), position, radius);
     }
 
@@ -882,7 +896,8 @@ internal sealed partial class CommanderEconomyService
                 && !unit.disabled
                 && unit is Building
                 && unit.definition is BuildingDefinition definition
-                && definition.buildingType == type)
+                && definition.buildingType == type
+                && !IsSupplyDepot(unit))
             {
                 count++;
             }
@@ -1217,6 +1232,11 @@ internal sealed partial class CommanderEconomyService
             return true;
         }
 
+        if (TryRaiseEnemySupply(hq))
+        {
+            return true;
+        }
+
         bool duel = CommanderEnemyCommanderService.IsDuelMission;
 
         // Home before the frontier, as in GetEnemyBuildReserve: the dock, the mines, its upgrade.
@@ -1258,7 +1278,7 @@ internal sealed partial class CommanderEconomyService
             return true;
         }
 
-        if (TryBuildEnemyEnrichment(hq))
+        if (TryBuildEnemyEnrichment(hq) || TryBuildEnemyLaunchSite(hq))
         {
             return true;
         }

@@ -173,7 +173,7 @@ internal sealed partial class CommanderEconomyService
             ConstructionSite site = service.constructionSites[i];
             if (!ReferenceEquals(site.Hq, hq)
                 || IsIncomeKind(site.Kind)
-                || site.Kind == CommanderBuildKind.Factory
+                || site.Kind is CommanderBuildKind.Factory or CommanderBuildKind.SupplyDepot
                 || site.Definition.buildingType != type)
             {
                 continue;
@@ -1502,6 +1502,14 @@ internal sealed partial class CommanderEconomyService
             case CommanderBuildKind.ResearchLab:
                 built = SpawnResearchLab(hq, site.Site, site.Rotation);
                 StatusText = $"Research lab built. {CountResearchLabs(hq)} lab(s) now research at {CountResearchLabs(hq)}x speed.";
+                break;
+            case CommanderBuildKind.SupplyDepot:
+                built = SpawnSupplyDepot(hq, site.Site, site.Rotation);
+                StatusText = $"Supply Depot built. +{CommanderSupply.SupplyDepotGives} ground supply.";
+                break;
+            case CommanderBuildKind.LaunchSite:
+                built = SpawnLaunchSite(hq, site.Site, site.Rotation);
+                StatusText = "Launch site built. Rockets can be launched from it.";
                 break;
             case CommanderBuildKind.Factory:
                 // Checked non-null at the click, which is also where the product was chosen.

@@ -110,6 +110,11 @@ internal sealed partial class CommanderEconomyService
     /// </summary>
     internal static string GetDoctrineBlock(FactionHQ? hq, CommanderTech tech)
     {
+        if (!IsTechOffered(tech))
+        {
+            return "Needs the Star Front mod.";
+        }
+
         List<CommanderTech> needed = new();
         CollectOpenDoctrines(hq, tech, needed);
         foreach (CommanderTech doctrine in needed)

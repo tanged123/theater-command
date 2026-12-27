@@ -76,7 +76,9 @@ internal sealed partial class CommanderEconomyUi
         float y = 0f;
         y = DrawBlueprints(view, y, hq);
         y = DrawDamaged(view, y, funds);
+        y = DrawLaunches(view, y, funds);
         y = DrawIncomeBuildings(view, y, funds);
+        y = DrawSupplyDepots(view, y, funds);
         y = DrawFactories(view, y, funds);
         y = DrawDocks(view, y, funds);
         if (y <= 0f)
@@ -203,6 +205,41 @@ internal sealed partial class CommanderEconomyUi
             if (DrawUpgradeRow(ref y, view.width, building, CommanderEconomyService.GetIncomeName(kind), note, level, CommanderEconomyService.MaxLevel, service.GetIncomeUpgradeCost(building), funds))
             {
                 service.UpgradeIncome(building);
+            }
+        }
+
+        return y + 8f;
+    }
+
+    private float DrawSupplyDepots(Rect view, float y, float funds)
+    {
+        if (service.SupplyDepots.Count == 0)
+        {
+            return y;
+        }
+
+        y = DrawSection(view, y, "SUPPLY DEPOTS", service.SupplyDepots.Count, string.Empty);
+        for (int i = 0; i < service.SupplyDepots.Count; i++)
+        {
+            Unit depot = service.SupplyDepots[i];
+            if (depot == null)
+            {
+                continue;
+            }
+
+            int level = service.GetSupplyDepotLevel(depot);
+            if (DrawUpgradeRow(
+                ref y,
+                view.width,
+                depot,
+                "Supply Depot",
+                $"level {level}, +{CommanderSupply.SupplyDepotGives * level} ground supply",
+                level,
+                CommanderEconomyService.MaxLevel,
+                CommanderEconomyService.GetSupplyDepotUpgradeCost(level),
+                funds))
+            {
+                service.UpgradeSupplyDepot(depot);
             }
         }
 
