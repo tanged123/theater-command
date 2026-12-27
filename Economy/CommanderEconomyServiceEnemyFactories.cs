@@ -240,8 +240,8 @@ internal sealed partial class CommanderEconomyService
             int fewest = int.MaxValue;
             ConsiderFactoryKind(kinds.Air, air, CommanderUnitCap.FactoriesPerBase(EnemyAirFactoriesPerBase), ref baseOptions, ref fewest);
 
-            // Ground plants wait with the army, for a base near enough to attack from.
-            if (!airOnly && CommanderCaptureService.HasForwardBase(hq))
+            // Ground plants wait with the army.
+            if (!airOnly && CommanderCaptureService.CanAttack(hq))
             {
                 ConsiderFactoryKind(
                     kinds.Ground, ground, CommanderUnitCap.FactoriesPerBase(EnemyGroundFactoriesPerBase), ref baseOptions, ref fewest);
