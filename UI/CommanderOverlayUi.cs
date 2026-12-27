@@ -387,6 +387,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         // Drawn before the Air Command early-out: the balance is what the player spends in that window.
         DrawTopBar();
         DrawFooter();
+        DrawFollowSign();
         if (AssistWidth > 0f)
         {
             assistUi.Draw(topBarRect.yMax + 6f);

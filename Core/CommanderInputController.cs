@@ -192,14 +192,8 @@ internal sealed class CommanderInputController
             {
                 if (overMap ? dynamicMap!.TryGetCursorCoordinates(out GlobalPosition rallyPoint) : CommanderGameAccess.TryRaycastWorldPosition(mousePosition, out rallyPoint))
                 {
-                    if (depot)
-                    {
-                        spawnService.SetRallyPoint(rallyPoint);
-                    }
-                    else
-                    {
-                        dock!.SetRallyPoint(rallyPoint);
-                    }
+                    // Given on release: while the camera follows a unit the same button also turns the view.
+                    rightClick.Press(mousePosition, overMap ? dynamicMap : null, () => SetRally(dock, rallyPoint));
                 }
             }
             else
@@ -361,6 +355,20 @@ internal sealed class CommanderInputController
             && ReferenceEquals(selectionService.SelectedUnits[0], naval.SelectedDock)
             ? naval
             : null;
+    }
+
+    /// <param name="dock">The dock that is selected, null for a depot.</param>
+    /// <param name="point">Where what it builds goes first.</param>
+    private void SetRally(CommanderNavalPurchaseService? dock, GlobalPosition point)
+    {
+        if (dock != null)
+        {
+            dock.SetRallyPoint(point);
+        }
+        else
+        {
+            spawnService.SetRallyPoint(point);
+        }
     }
 
     private bool IsPlacementArmed()

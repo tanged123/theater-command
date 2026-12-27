@@ -290,17 +290,10 @@ internal static class CommanderCameraPatches
         private static float lastGroundHeight;
         private static bool groundHeightValid;
 
-        /// <summary>
-        /// True when the player drove the camera this frame. The follow service uses it to abandon
-        /// an auto-frame glide the moment the player takes the camera back.
-        /// </summary>
-        internal static bool PlayerMovedCameraThisFrame { get; private set; }
-
         internal static void ResetCustomMotion()
         {
             customVelocity = Vector3.zero;
             groundHeightValid = false;
-            PlayerMovedCameraThisFrame = false;
         }
 
         /// <summary>Terrain height under the camera, the same probe the Basegame uses for its own clamp.</summary>
@@ -321,7 +314,6 @@ internal static class CommanderCameraPatches
         private static void Prefix(CameraFreeState __instance, CameraStateManager cam, out CameraInputState __state)
         {
             __state = default;
-            PlayerMovedCameraThisFrame = false;
             if (!CommanderCameraController.CustomInputActive)
             {
                 return;
@@ -342,8 +334,17 @@ internal static class CommanderCameraPatches
             // Rewired's aircraft bindings from moving it.
             cam.allowInputs = false;
             cam.cameraVelocity = Vector3.zero;
-            if (CommanderTacticalMapService.Instance?.IsFullscreenOpen == true
-                || CommanderShortcutInput.IsTyping)
+            __state.ControlsRest = CommanderTacticalMapService.Instance?.IsFullscreenOpen == true
+                || CommanderShortcutInput.IsTyping;
+            if (CommanderCameraFollowService.IsOrbiting)
+            {
+                // The postfix places it. None of the free camera's motion may carry over to when it ends.
+                customVelocity = Vector3.zero;
+                groundHeightValid = false;
+                return;
+            }
+
+            if (__state.ControlsRest)
             {
                 customVelocity = Vector3.zero;
                 return;
@@ -388,9 +389,9 @@ internal static class CommanderCameraPatches
         /// </summary>
         private static void GroundMotion(CameraStateManager cam, float speedScale)
         {
-            float longitudinal = Axis(CommanderSettings.CameraForward, CommanderSettings.CameraBackward);
-            float lateral = Axis(CommanderSettings.CameraRight, CommanderSettings.CameraLeft);
-            float vertical = Axis(CommanderSettings.CameraUp, CommanderSettings.CameraDown);
+            float longitudinal = CommanderShortcutInput.Axis(CommanderSettings.CameraForward, CommanderSettings.CameraBackward);
+            float lateral = CommanderShortcutInput.Axis(CommanderSettings.CameraRight, CommanderSettings.CameraLeft);
+            float vertical = CommanderShortcutInput.Axis(CommanderSettings.CameraUp, CommanderSettings.CameraDown);
             ApplyEdgeScroll(ref longitudinal, ref lateral);
 
             Vector3 flatForward = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
@@ -421,11 +422,6 @@ internal static class CommanderCameraPatches
             }
 
             cam.transform.position += customVelocity * Time.unscaledDeltaTime;
-            PlayerMovedCameraThisFrame |= hasMovementInput;
-            if (hasMovementInput)
-            {
-                CommanderCameraFollowService.Instance?.StopFollowing();
-            }
         }
 
         /// <summary>Classic RTS screen-edge push, off by default because the mod's windows crowd the edges.</summary>
@@ -509,7 +505,6 @@ internal static class CommanderCameraPatches
             Vector3 moved = position + (direction * step);
             moved.y = Mathf.Min(moved.y, CommanderCameraTuning.MaxAltitude);
             cam.transform.position = moved;
-            PlayerMovedCameraThisFrame = true;
         }
 
         /// <summary>
@@ -526,14 +521,9 @@ internal static class CommanderCameraPatches
             float fovScale = Mathf.Min(cam.mainCamera.fieldOfView / 20f, 1f);
             float sensitivity = MouseLookScale * Mathf.Max(CommanderSettings.CameraLookSensitivity, 0.05f);
             float pitchDirection = PlayerSettings.viewInvertPitch ? 1f : -1f;
-            float oldPan = state.Pan;
-            float oldTilt = CommanderCameraTuning.ClampPitch(state.Tilt);
             state.Pan += fovScale * Input.GetAxisRaw("Mouse X") * sensitivity;
             state.Tilt = CommanderCameraTuning.ClampPitch(
-                oldTilt + (pitchDirection * fovScale * Input.GetAxisRaw("Mouse Y") * sensitivity));
-
-            PlayerMovedCameraThisFrame |= !Mathf.Approximately(state.Pan, oldPan)
-                || !Mathf.Approximately(state.Tilt, oldTilt);
+                CommanderCameraTuning.ClampPitch(state.Tilt) + (pitchDirection * fovScale * Input.GetAxisRaw("Mouse Y") * sensitivity));
         }
 
         /// <summary>
@@ -561,9 +551,9 @@ internal static class CommanderCameraPatches
         /// <summary>POV rides inside a unit, so it keeps the old view-relative nudge and no RTS aids.</summary>
         private static void PovMotion(CameraStateManager cam, ref CameraInputState state)
         {
-            float longitudinal = Axis(CommanderSettings.CameraForward, CommanderSettings.CameraBackward);
-            float lateral = Axis(CommanderSettings.CameraRight, CommanderSettings.CameraLeft);
-            float vertical = Axis(CommanderSettings.CameraUp, CommanderSettings.CameraDown);
+            float longitudinal = CommanderShortcutInput.Axis(CommanderSettings.CameraForward, CommanderSettings.CameraBackward);
+            float lateral = CommanderShortcutInput.Axis(CommanderSettings.CameraRight, CommanderSettings.CameraLeft);
+            float vertical = CommanderShortcutInput.Axis(CommanderSettings.CameraUp, CommanderSettings.CameraDown);
             Vector3 direction = (cam.transform.forward * longitudinal)
                 + (cam.transform.right * lateral)
                 + (Vector3.up * vertical);
@@ -587,13 +577,20 @@ internal static class CommanderCameraPatches
 
             cam.allowInputs = __state.AllowInputs;
             cam.cameraVelocity = __state.ReportedVelocity;
-            PanViewField?.SetValue(__instance, __state.Pan);
-            TiltViewField?.SetValue(__instance, __state.Tilt);
             cam.mainCamera.fieldOfView = __state.FieldOfView;
             if (__state.FovAdjustment != null)
             {
                 FovAdjustmentField?.SetValue(__instance, __state.FovAdjustment);
             }
+
+            if (CommanderCameraFollowService.IsOrbiting)
+            {
+                CommanderCameraFollowService.PlaceOrbit(cam, __state.ControlsRest);
+                return;
+            }
+
+            PanViewField?.SetValue(__instance, __state.Pan);
+            TiltViewField?.SetValue(__instance, __state.Tilt);
 
             // Erase any Basegame Free Look input applied by the original method. POV rebuilds its
             // complete attached rotation in the camera LateUpdate postfix.
@@ -634,12 +631,6 @@ internal static class CommanderCameraPatches
             return true;
         }
 
-        private static float Axis(BepInEx.Configuration.KeyboardShortcut positive, BepInEx.Configuration.KeyboardShortcut negative)
-        {
-            return (CommanderShortcutInput.IsPressed(positive) ? 1f : 0f)
-                - (CommanderShortcutInput.IsPressed(negative) ? 1f : 0f);
-        }
-
         private static float GetAngle(FieldInfo? field, CameraFreeState state, float fallback)
         {
             return field?.GetValue(state) is float value ? value : fallback;
@@ -649,6 +640,7 @@ internal static class CommanderCameraPatches
         {
             internal bool Active;
             internal bool AllowInputs;
+            internal bool ControlsRest;
             internal float Pan;
             internal float Tilt;
             internal float FieldOfView;
