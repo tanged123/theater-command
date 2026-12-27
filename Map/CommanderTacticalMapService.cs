@@ -95,6 +95,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
             dragging = false;
             SuppressMapFollow = false;
             activeMap = null;
+            CommanderMapStacks.Clear();
             return;
         }
 
@@ -118,6 +119,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
 
         HideFullMapPanels();
         SyncCoverageLayer();
+        CommanderMapStacks.Tick(activeMap);
     }
 
     public void ResetSession()
@@ -132,6 +134,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         suppressExtraUiFrame = -1;
         lastAppliedUiScale = -1f;
         lastAppliedRect = default;
+        CommanderMapStacks.Clear();
         DestroyCoverageLayer();
     }
 
@@ -152,6 +155,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
     {
         Image? image = icon.iconImage;
         if (image == null
+            || CommanderMapStacks.IsFolded(icon)
             || !RectTransformUtility.RectangleContainsScreenPoint(image.rectTransform, screenPoint, null))
         {
             return float.PositiveInfinity;
@@ -294,6 +298,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
             dynamicMap.Minimize();
         }
 
+        CommanderMapStacks.Clear();
         tacticalOpen = false;
         large = false;
         dragging = false;

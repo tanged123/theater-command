@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.34.1
+
+- The map no longer piles up marks. Units of one side that stand close together share a small block with one mark per kind and the number of units. Zooming in takes it apart. A click on a mark with a number selects all its units. Flying aircraft keep their own marks.
+- Buildings have smaller marks on the command view's map.
+
 ## Theater Command 0.34.0
 
 - Supply. Ground, air and sea each have one, every unit takes some, and Buy and Build show how many more of a unit you can support. Bases, vehicle depots, naval docks, hangars, shelters and helipads raise it, without an upper end. It replaces the limit for radar-guided SAM launchers, and AI commanders play by the same rule.
