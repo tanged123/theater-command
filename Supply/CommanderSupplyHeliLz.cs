@@ -271,6 +271,13 @@ internal sealed partial class CommanderSupplyHeliService
             && CommanderAirCommandService.Instance?.IsCommandedAircraft(aircraft) == false;
     }
 
+    private static void LogRotaryFinish(Aircraft aircraft, CargoMission mission)
+    {
+        CommanderPlugin.Log.LogInfo(
+            $"{CommanderGameAccess.GetUnitLabel(aircraft)} finished its cargo run with "
+                + $"{mission.ReleasedCargoCount} load(s) {(mission.Airdrop ? "dropped" : "unloaded")}.");
+    }
+
     private static bool IsPlayerLed(Aircraft aircraft)
     {
         return CommanderAirCommandService.IsHumanLed(aircraft.NetworkHQ, CommanderGameAccess.GetLocalHq());
@@ -681,13 +688,6 @@ internal sealed partial class CommanderSupplyHeliService
         CommanderPlugin.Log.LogInfo(
             $"{CommanderGameAccess.GetUnitLabel(aircraft)} finished its cargo run with "
                 + $"{mission.ReleasedCargoCount} load(s) {(mission.Airdrop ? "dropped" : "unloaded")}; it is an ordinary aircraft again.");
-    }
-
-    private static void LogRotaryFinish(Aircraft aircraft, CargoMission mission)
-    {
-        CommanderPlugin.Log.LogInfo(
-            $"{CommanderGameAccess.GetUnitLabel(aircraft)} finished its cargo run with "
-                + $"{mission.ReleasedCargoCount} load(s) {(mission.Airdrop ? "dropped" : "unloaded")}.");
     }
 
     /// <summary>

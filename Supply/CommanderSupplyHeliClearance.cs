@@ -102,55 +102,6 @@ internal sealed partial class CommanderSupplyHeliService
     }
 
     /// <summary>
-    /// The transport state goes down by asking <c>Autopilot.Hover</c> for a height 100 m under the
-    /// ground, from up to 100 m out and still moving. This waits over the spot first, then asks for a
-    /// height just below the helicopter, which the autopilot turns into a steady sink.
-    /// </summary>
-    private static void HoldLandingSink(Aircraft aircraft, CargoMission mission, GlobalPosition destination, ref float altitudeHold)
-    {
-        if (mission.Airdrop || mission.RouteTransitActive || altitudeHold >= 0f)
-        {
-            return;
-        }
-
-        float distance = CommanderGameAccess.HorizontalDistance(aircraft.transform.position, destination.ToLocalPosition());
-        if (distance > LandingRestartMeters)
-        {
-            mission.LandingSinks = false;
-            mission.OverLandingSpotSince = -1f;
-        }
-        else if (mission.OverLandingSpotSince < 0f)
-        {
-            mission.OverLandingSpotSince = Time.timeSinceLevelLoad;
-        }
-
-        if (!mission.LandingSinks && mission.OverLandingSpotSince >= 0f)
-        {
-            Vector3 track = aircraft.rb.velocity;
-            track.y = 0f;
-            mission.LandingSinks = (distance < LandingSteadyMeters && track.magnitude < LandingSteadySpeed)
-                || Time.timeSinceLevelLoad - mission.OverLandingSpotSince > LandingSteadyTimeoutSeconds;
-        }
-
-        if (!mission.LandingSinks)
-        {
-            altitudeHold = HoverObstacleClearanceMeters;
-            return;
-        }
-
-        if (!mission.TouchdownLogged && aircraft.radarAlt < 1.5f)
-        {
-            mission.TouchdownLogged = true;
-            CommanderPlugin.Log.LogInfo(
-                $"{CommanderGameAccess.GetUnitLabel(aircraft)} touches down at {-aircraft.rb.velocity.y:0.0} m/s, {distance:0} m from its spot.");
-        }
-
-        // Hover adds altitudeHold to this height error, and settles where the sink speed equals the sum.
-        float error = Mathf.Max(destination.y - aircraft.GlobalPosition().y, -aircraft.radarAlt);
-        altitudeHold = -LandingSinkSpeed - error;
-    }
-
-    /// <summary>
     /// The transport state only unloads, and only counts down to its takeoff, below 2 m of radar
     /// altitude, so a helicopter set on unloading from the hover is run here: one load per
     /// <c>DeployNextAssignedCargo</c> call, as on the ground, then the base game's own takeoff once
@@ -210,6 +161,55 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         return high - low;
+    }
+
+    /// <summary>
+    /// The transport state goes down by asking <c>Autopilot.Hover</c> for a height 100 m under the
+    /// ground, from up to 100 m out and still moving. This waits over the spot first, then asks for a
+    /// height just below the helicopter, which the autopilot turns into a steady sink.
+    /// </summary>
+    private static void HoldLandingSink(Aircraft aircraft, CargoMission mission, GlobalPosition destination, ref float altitudeHold)
+    {
+        if (mission.Airdrop || mission.RouteTransitActive || altitudeHold >= 0f)
+        {
+            return;
+        }
+
+        float distance = CommanderGameAccess.HorizontalDistance(aircraft.transform.position, destination.ToLocalPosition());
+        if (distance > LandingRestartMeters)
+        {
+            mission.LandingSinks = false;
+            mission.OverLandingSpotSince = -1f;
+        }
+        else if (mission.OverLandingSpotSince < 0f)
+        {
+            mission.OverLandingSpotSince = Time.timeSinceLevelLoad;
+        }
+
+        if (!mission.LandingSinks && mission.OverLandingSpotSince >= 0f)
+        {
+            Vector3 track = aircraft.rb.velocity;
+            track.y = 0f;
+            mission.LandingSinks = (distance < LandingSteadyMeters && track.magnitude < LandingSteadySpeed)
+                || Time.timeSinceLevelLoad - mission.OverLandingSpotSince > LandingSteadyTimeoutSeconds;
+        }
+
+        if (!mission.LandingSinks)
+        {
+            altitudeHold = HoverObstacleClearanceMeters;
+            return;
+        }
+
+        if (!mission.TouchdownLogged && aircraft.radarAlt < 1.5f)
+        {
+            mission.TouchdownLogged = true;
+            CommanderPlugin.Log.LogInfo(
+                $"{CommanderGameAccess.GetUnitLabel(aircraft)} touches down at {-aircraft.rb.velocity.y:0.0} m/s, {distance:0} m from its spot.");
+        }
+
+        // Hover adds altitudeHold to this height error, and settles where the sink speed equals the sum.
+        float error = Mathf.Max(destination.y - aircraft.GlobalPosition().y, -aircraft.radarAlt);
+        altitudeHold = -LandingSinkSpeed - error;
     }
 
     /// <summary>
