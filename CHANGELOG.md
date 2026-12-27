@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.31.1
+
+- Forces lists the ace squadrons that are up on either side: name, aircraft and how many are left. A click selects them, a double click follows. Enemy aces can be clicked only while your side sees them.
+- Under ENEMY in Forces, the unit symbols are in the enemy's colour.
+
 ## Theater Command 0.31.0
 
 - Tanks, troop carriers and light vehicles cost about twice as much as before, ships and submarines about 30% less and superguns half.
