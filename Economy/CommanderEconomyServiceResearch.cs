@@ -1324,7 +1324,7 @@ internal sealed partial class CommanderEconomyService
 
             int labs = CountResearchLabs(hq);
             bool ai = aiResearch && CommanderEnemyCommanderService.IsAiFaction(hq, localHq);
-            if (ai || (aiResearch && CommanderAssist.Runs(hq) && CommanderAssist.May(CommanderAssist.Area.Research)))
+            if (ai || (CommanderAssist.May(CommanderAssist.Area.Research) && CommanderAssist.Runs(hq)))
             {
                 PickAiProgramme(hq);
             }

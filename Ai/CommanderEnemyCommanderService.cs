@@ -524,7 +524,15 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     /// <summary>The plan <paramref name="hq"/>'s commander plays, for its research; RECON SCREEN before its first review.</summary>
     internal static EnemyPlan GetPlan(FactionHQ hq)
     {
-        return Instance != null && Instance.states.TryGetValue(hq, out CommanderState state) ? state.Plan : EnemyPlan.ReconScreen;
+        if (Instance != null && Instance.states.TryGetValue(hq, out CommanderState state))
+        {
+            return state.Plan;
+        }
+
+        // The assist's state is among the others only during its own turn.
+        return CommanderAssist.Commander is { } assist && ReferenceEquals(assist.Hq, hq) && assist.AiState is CommanderState own
+            ? own.Plan
+            : EnemyPlan.ReconScreen;
     }
 
     /// <summary>Opposing factions left to their players by <see cref="IsAiFaction"/>, for the settings readout.</summary>
