@@ -74,7 +74,7 @@ internal static class CommanderWindowScale
     {
         float before = Get(id);
         float after = Mathf.Clamp(Mathf.Round((before + delta) * 10f) / 10f, MinScale, MaxScale);
-        Scales[ScaleKey(id)] = after;
+        Scales[id] = after;
         if (MinSizes.ContainsKey(id) && Rects.TryGetValue(id, out Rect rect))
         {
             Extents[(id, WidthSlot)] = rect.width * before / after;
@@ -87,7 +87,7 @@ internal static class CommanderWindowScale
     internal static float Get(int id)
     {
         Load();
-        return Scales.TryGetValue(ScaleKey(id), out float scale) ? scale : 1f;
+        return Scales.TryGetValue(id, out float scale) ? scale : 1f;
     }
 
     /// <summary>
@@ -220,12 +220,6 @@ internal static class CommanderWindowScale
         DrawGrip(id, grip);
     }
 
-    /// <summary>TRANSPORT is opened from AIR COMMAND, so it zooms with it: one scale for both.</summary>
-    private static int ScaleKey(int id)
-    {
-        return id == CommanderSupplyHeliUi.WindowId ? CommanderAirCommandUi.WindowId : id;
-    }
-
     /// <summary>
     /// The grip sits in the bottom corner that faces the middle of the screen, so it never ends up in
     /// a screen corner: a window on the right half gets it bottom-left and grows leftward. It follows
@@ -271,7 +265,7 @@ internal static class CommanderWindowScale
                     float fx = (start.x + delta.x) / start.x;
                     float fy = (start.y + delta.y) / start.y;
                     float factor = Mathf.Abs(fx - 1f) >= Mathf.Abs(fy - 1f) ? fx : fy;
-                    Scales[ScaleKey(id)] = Mathf.Clamp(resizeStartScale * factor, MinScale, MaxScale);
+                    Scales[id] = Mathf.Clamp(resizeStartScale * factor, MinScale, MaxScale);
                 }
             }
 
@@ -454,7 +448,7 @@ internal static class CommanderWindowScale
 
         if (current.button == 1)
         {
-            Scales.Remove(ScaleKey(id));
+            Scales.Remove(id);
             Extents.Remove((id, WidthSlot));
             Extents.Remove((id, HeightSlot));
             Save();

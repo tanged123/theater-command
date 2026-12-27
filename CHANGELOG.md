@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.24.0
+
+- The separate transport window is gone. Pick a transport in Buy > Air and its task is CARGO; RESCUE is a task beside it. Aircraft, airfields, price and launch button are where they are for every other flight.
+- With a NOWT that has it, LOAD opens NOWT's cargo panel beside the window, the one from its hangar: the bay drawn from above, units in groups with their symbol, weight and price, and the reason when one can't come along. Without it, each bay has a plain list.
+- Where the screen is too narrow for both, the map makes room while the cargo panel is open.
+
 ## Theater Command 0.23.0
 
 What the first commanded match on 0.19.0 showed.
