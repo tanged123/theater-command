@@ -4,7 +4,7 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// The lines over building sites in the 3D view. Sites whose lines would cover each other share one that counts them.
+/// The lines over building sites, or over repairs, in the 3D view. Sites whose lines would cover each other share one that counts them.
 /// </summary>
 internal sealed class CommanderBuildLines
 {
@@ -15,6 +15,14 @@ internal sealed class CommanderBuildLines
     internal const float JoinDown = 90f;
 
     private readonly List<Group> groups = new();
+    private readonly bool repairs;
+
+    /// <summary>Starts with no line.</summary>
+    /// <param name="repairs">Lines over buildings a crew repairs, not over new ones.</param>
+    internal CommanderBuildLines(bool repairs = false)
+    {
+        this.repairs = repairs;
+    }
 
     /// <summary>How many lines there are to draw.</summary>
     internal int Count => groups.Count;
@@ -69,6 +77,12 @@ internal sealed class CommanderBuildLines
     internal string TextOf(int index)
     {
         Group group = groups[index];
+        if (repairs)
+        {
+            string left = CommanderBuildTimes.Format(group.Soonest);
+            return group.Sites == 1 ? $"REPAIRING  {left}" : $"{group.Sites} REPAIRS, FIRST DONE IN {left}";
+        }
+
         if (group.Sites == 1)
         {
             return group.Building > 0 ? $"BUILDING  {CommanderBuildTimes.Format(group.Soonest)}"
