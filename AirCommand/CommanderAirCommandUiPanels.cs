@@ -8,7 +8,7 @@ namespace GroundControlRts;
 /// </summary>
 internal sealed partial class CommanderAirCommandUi
 {
-    private const float LoadoutBoxHeight = 128f;
+    private const float LoadoutBoxHeight = 50f;
 
     /// <summary>The panel of NOWT that is open beside this one.</summary>
     private CommanderHangarPanel? hangarPanel;
@@ -144,8 +144,7 @@ internal sealed partial class CommanderAirCommandUi
     /// <returns>The y under it.</returns>
     private float DrawLoadoutBox(Rect rect)
     {
-        GUI.Label(new Rect(rect.x, rect.y, rect.width, 18f), "LOADOUT", CommanderUiTheme.Caption);
-        Rect box = new(rect.x, rect.y + 20f, rect.width, LoadoutBoxHeight);
+        Rect box = new(rect.x, rect.y, rect.width, LoadoutBoxHeight);
         if (Event.current.type == EventType.Repaint)
         {
             CommanderUiTheme.DrawListRow(box, true, hovered: false);
@@ -154,9 +153,12 @@ internal sealed partial class CommanderAirCommandUi
 
         (string name, string weapons) = service.DescribeChosenLoadout();
         bool empty = weapons == "empty";
-        CommanderUiTheme.FitLineLabel(new Rect(box.x + 12f, box.y + 8f, box.width - 136f, 28f), empty ? "Empty" : name.Length > 0 ? name : "Own choice", CommanderUiTheme.Label);
-        GUI.Label(new Rect(box.x + 12f, box.y + 42f, box.width - 24f, box.height - 48f), empty ? "Pick what it carries." : weapons, CommanderUiTheme.MutedLabel);
-        if (CommanderUiTheme.Press(new Rect(box.xMax - 116f, box.y + 8f, 106f, 30f), hangarPanel != null ? "CLOSE" : "CHANGE", CommanderUiTheme.SelectedButton))
+        CommanderUiTheme.FitLineLabel(new Rect(box.x + 10f, box.y + 3f, box.width - 116f, 24f), empty ? "No weapons" : name.Length > 0 ? name : "Own choice", CommanderUiTheme.Label);
+        string line = empty ? "Pick what it carries." : weapons.Replace("\n", ", ");
+        Rect words = new(box.x + 10f, box.y + 26f, box.width - 20f, box.height - 28f);
+        CommanderUiTheme.ClipLineLabel(words, line, CommanderUiTheme.MutedLabel);
+        GUI.Label(words, new GUIContent(string.Empty, empty ? string.Empty : weapons));
+        if (CommanderUiTheme.Press(new Rect(box.xMax - 98f, box.y + 3f, 94f, 24f), hangarPanel != null ? "CLOSE" : "CHANGE", CommanderUiTheme.SelectedButton))
         {
             if (hangarPanel != null)
             {
@@ -168,6 +170,6 @@ internal sealed partial class CommanderAirCommandUi
             }
         }
 
-        return box.yMax + 8f;
+        return box.yMax + 6f;
     }
 }

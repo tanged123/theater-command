@@ -3,17 +3,20 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// Where the panels of the command view stand until the player drags them: what you buy and build down
-/// the left side, the map with the alerts under it on the right, the selection between them at the
-/// bottom, and a black strip along the top and bottom edge. The middle stays free for the battlefield.
+/// Where the panels of the command view stand until the player drags them: what you buy and build at
+/// the top left, each only as tall as its content, the map with the alerts under it on the right, the selection between them at the
+/// bottom, a black strip along the top edge and the key hints in the bottom left corner. The middle stays free for the battlefield.
 /// </summary>
 internal static class CommanderPanelLayout
 {
     /// <summary>The gap between a panel and the screen's edge, a strip or another panel.</summary>
     internal const float Margin = 12f;
 
-    internal const float TopStripHeight = 40f;
-    internal const float BottomStripHeight = 40f;
+    internal const float TopStripHeight = 34f;
+    internal const float BottomStripHeight = 32f;
+
+    /// <summary>A side panel grows with its content up to here, and its list scrolls from there on.</summary>
+    internal const float MostSideHeight = 640f;
 
     /// <summary>The first row a panel may use, under the top strip.</summary>
     internal const float Top = TopStripHeight + Margin;
@@ -23,10 +26,13 @@ internal static class CommanderPanelLayout
 
     internal static float Height => Bottom - Top;
 
-    /// <summary>A side panel's size: <paramref name="width"/> as far as the screen allows, from strip to strip.</summary>
-    internal static Vector2 SideSize(float width)
+    /// <summary>
+    /// A side panel's size: <paramref name="width"/> as far as the screen allows, and no taller than
+    /// <paramref name="content"/> needs, so that what it doesn't use stays battlefield.
+    /// </summary>
+    internal static Vector2 SideSize(float width, float content, float most = MostSideHeight)
     {
-        return new Vector2(Mathf.Min(width, CommanderUiScale.Width - (Margin * 2f)), Height);
+        return new Vector2(Mathf.Min(width, CommanderUiScale.Width - (Margin * 2f)), Mathf.Clamp(content, 120f, Mathf.Min(most, Height)));
     }
 
     /// <summary>Where a side panel of <paramref name="size"/> opens.</summary>

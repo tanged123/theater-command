@@ -7,10 +7,10 @@ namespace GroundControlRts;
 internal sealed class CommanderNavalPurchaseUi
 {
     private const int WindowId = 0x434F4D4E;
-    private const int DetailSlot = 2;
-    private const float DefaultDetailWidth = 372f;
-    private const float MinDetailWidth = 330f;
-    private const float QueueTileHeight = 54f;
+    private const float Inset = 10f;
+    private const float QueueTileHeight = 38f;
+    private const float QueueHeight = QueueTileHeight + 25f;
+    private const float MinListHeight = 110f;
     private const int MostAtOnce = 10;
 
     /// <summary>The groups of the list, largest ships first.</summary>
@@ -23,10 +23,7 @@ internal sealed class CommanderNavalPurchaseUi
         "LANDING CRAFT",
     };
 
-    private static readonly Vector2 MinSize = new(720f, 620f);
-
-    private static GUIStyle? rightCaption;
-    private static GUIStyle? descriptionStyle;
+    private static readonly Vector2 MinSize = new(360f, 360f);
 
     private readonly CommanderNavalPurchaseService service;
     private readonly CommanderShopList list = new("sea");
@@ -38,6 +35,10 @@ internal sealed class CommanderNavalPurchaseUi
     private int howMany = 1;
     private bool revealed;
 
+    /// <summary>How tall the picked ship's part and the whole panel came out when they were last drawn.</summary>
+    private float detailHeight = 160f;
+    private float wantedHeight = CommanderPanelLayout.MostSideHeight;
+
     internal CommanderNavalPurchaseUi(CommanderNavalPurchaseService service)
     {
         this.service = service;
@@ -47,11 +48,7 @@ internal sealed class CommanderNavalPurchaseUi
 
     internal Rect Area => CommanderWindowScale.Visual(WindowId, windowRect);
 
-    private static GUIStyle RightCaption => rightCaption ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight };
-
-    private static GUIStyle DescriptionStyle => descriptionStyle ??= new GUIStyle(CommanderUiTheme.MutedLabel) { alignment = TextAnchor.UpperLeft, clipping = TextClipping.Clip };
-
-    private static Vector2 DefaultSize => CommanderPanelLayout.SideSize(CommanderBuyTabs.PanelWidth);
+    private Vector2 DefaultSize => CommanderPanelLayout.SideSize(CommanderBuyTabs.PanelWidth, wantedHeight);
 
     internal void Toggle()
     {
@@ -236,11 +233,12 @@ internal sealed class CommanderNavalPurchaseUi
 
     private void DrawWindow(int windowId)
     {
-        float y = 36f;
+        float y = 34f;
+        CommanderBuyTabs.Draw(CommanderBuyTabs.Kind.Sea);
         if (CommanderUiTheme.DrawHelpButton(windowRect.width, ref helpVisible))
         {
-            y = 36f + 10f + CommanderUiTheme.DrawHelpOverlay(
-                new Rect(12f, 36f, windowRect.width - 24f, 92f),
+            y += 8f + CommanderUiTheme.DrawHelpOverlay(
+                new Rect(Inset, y, windowRect.width - (Inset * 2f), 92f),
                 "Ships need a naval dock. Build one at the water's edge near a base you hold; each of its three levels opens larger ships. Pick a ship and press BUY, or click it twice. Shift and click buys five. A finished ship launches beside the dock and sails to the rally point.");
         }
 
@@ -261,19 +259,28 @@ internal sealed class CommanderNavalPurchaseUi
             service.SelectedDock = docks[0];
         }
 
+        float width = windowRect.width - (Inset * 2f);
         CommanderBuySource.Draw(
-            new Rect(330f, y, windowRect.width - 342f, CommanderBuySource.Height),
+            new Rect(Inset, y, width, CommanderBuySource.Height),
             docks,
             service.SelectedDock,
             $"level {CommanderNavalPurchaseService.DockLevel} of {CommanderEconomyService.MaxLevel}",
             dock => service.SelectedDock = dock);
-        y = CommanderBuyTabs.Draw(y, windowRect.width, CommanderBuyTabs.Kind.Sea);
+        y += CommanderBuySource.Height + 6f;
 
-        float maxDetail = windowRect.width - 340f;
-        float detailWidth = CommanderWindowScale.Section(WindowId, DetailSlot, DefaultDetailWidth, MinDetailWidth, maxDetail);
-        float height = windowRect.height - y - 14f;
+        List<string>? teamLines = CommanderTeamQueueService.Instance?.Lines;
+        float teamHeight = teamLines == null || teamLines.Count == 0 ? 0f : 28f + (Mathf.Min(teamLines.Count, 3) * CommanderDepotUi.TeamLineHeight);
+        float queueHeight = IsAnythingQueued() ? QueueHeight : 0f;
+        const float rallyHeight = 28f;
+        float lower = detailHeight + 6f
+            + (queueHeight > 0f ? queueHeight + 6f : 0f)
+            + (teamHeight > 0f ? teamHeight + 6f : 0f)
+            + rallyHeight + Inset;
+        wantedHeight = y + Mathf.Max(MinListHeight, list.WantedHeight) + 6f + lower;
+
+        float listHeight = Mathf.Max(MinListHeight, windowRect.height - y - 6f - lower);
         CommanderShopList.Row? clicked = list.Draw(
-            new Rect(12f, y, windowRect.width - 24f - detailWidth - 14f, height), service.SelectedDefinition, "There are no ships to buy in this mission.");
+            new Rect(Inset, y, width, listHeight), service.SelectedDefinition, "There are no ships to buy in this mission.");
         if (clicked != null)
         {
             Select(clicked.Definition);
@@ -283,41 +290,30 @@ internal sealed class CommanderNavalPurchaseUi
             }
         }
 
-        Rect right = new(windowRect.width - 12f - detailWidth, y, detailWidth, height);
-        CommanderWindowScale.Splitter(WindowId, DetailSlot, new Rect(right.x - 11f, y, 8f, height), alongX: true, inverted: true, detailWidth, MinDetailWidth, maxDetail);
-        const float queueHeight = QueueTileHeight + 26f;
-        const float rallyHeight = 24f + 28f;
-        List<string>? teamLines = CommanderTeamQueueService.Instance?.Lines;
-        float teamHeight = teamLines == null || teamLines.Count == 0 ? 0f : 28f + (Mathf.Min(teamLines.Count, 3) * CommanderDepotUi.TeamLineHeight);
-        float lower = queueHeight + 8f + rallyHeight + (teamHeight > 0f ? teamHeight + 8f : 0f);
-        DrawDetail(new Rect(right.x, right.y, right.width, right.height - lower - 8f));
-        float lowerY = right.yMax - lower;
-        DrawBuildQueue(new Rect(right.x, lowerY, right.width, queueHeight));
-        lowerY += queueHeight + 8f;
+        y += listHeight + 6f;
+        DrawDetail(new Rect(Inset, y, width, detailHeight));
+        y += detailHeight + 6f;
+        if (queueHeight > 0f)
+        {
+            DrawBuildQueue(new Rect(Inset, y, width, queueHeight));
+            y += queueHeight + 6f;
+        }
+
         if (teamHeight > 0f)
         {
-            CommanderDepotUi.DrawTeamQueues(new Rect(right.x, lowerY, right.width, teamHeight), teamLines!);
-            lowerY += teamHeight + 8f;
+            CommanderDepotUi.DrawTeamQueues(new Rect(Inset, y, width, teamHeight), teamLines!);
+            y += teamHeight + 6f;
         }
 
-        DrawRally(new Rect(right.x, lowerY, right.width, rallyHeight));
+        CommanderShopDetail.DrawRally(
+            new Rect(Inset, y, width * 0.5f, rallyHeight),
+            service.GetRallyLabel(),
+            service.TryGetSelectedRallyPoint(out _),
+            service.AwaitingRallySelection,
+            service.AwaitingRallySelection ? service.CancelRallySelection : service.BeginRallySelection,
+            service.ClearRallyPoint);
         CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
         GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 72f, 28f));
-    }
-
-    private void DrawRally(Rect rect)
-    {
-        CommanderUiTheme.FitLineLabel(new Rect(rect.x, rect.y, rect.width, 22f), $"New ships gather at: {service.GetRallyLabel()}", CommanderUiTheme.MutedLabel);
-        float half = (rect.width - 6f) * 0.5f;
-        if (CommanderUiTheme.Press(new Rect(rect.x, rect.y + 24f, half, 28f), new GUIContent("SET RALLY POINT", "Click, then click the water where this dock's new ships should gather. Each one gets a place of its own."), CommanderUiTheme.Button))
-        {
-            service.BeginRallySelection();
-        }
-
-        if (CommanderUiTheme.Press(new Rect(rect.x + half + 6f, rect.y + 24f, half, 28f), new GUIContent("CLEAR RALLY POINT", "New ships wait beside the dock."), CommanderUiTheme.Button))
-        {
-            service.ClearRallyPoint();
-        }
     }
 
     /// <summary>The picked ship: what it is, what it is for, and the button that buys it.</summary>
@@ -331,45 +327,65 @@ internal sealed class CommanderNavalPurchaseUi
 
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
         int held = CommanderNavalPurchaseService.GetReserve(hq, definition);
-        float y = CommanderShopDetail.DrawHead(rect, definition, definition.unitName, GroupOf(definition), 96f);
+        float y = CommanderShopDetail.DrawHead(rect, definition.unitName, GroupOf(definition), definition.description);
         y = CommanderShopDetail.DrawFact(rect, y, "Good against", CommanderShopDetail.GoodAgainst(definition));
         y = CommanderShopDetail.DrawFact(rect, y, "Weapons", CommanderShopDetail.WeaponsOf(definition));
         int owned = CommanderShopDetail.CountOwned(definition);
         string onMap = owned == 0 ? "none" : owned.ToString(CultureInfo.InvariantCulture);
-        y = CommanderShopDetail.DrawFact(rect, y, "You have", held > 0 ? $"{onMap}, {held} more in reserve" : onMap);
-        y = CommanderShopDetail.DrawFact(rect, y, "Build time", CommanderBuildTimes.Format(CommanderBuildTimes.For(definition, hq)));
+        string have = held > 0 ? $"{onMap}, {held} more in reserve" : onMap;
+        y = CommanderShopDetail.DrawFact(rect, y, "You have", $"{have}. Built in {CommanderBuildTimes.Format(CommanderBuildTimes.For(definition, hq))}");
 
-        const float footer = 118f;
-        if (!string.IsNullOrWhiteSpace(definition.description) && rect.yMax - footer - y > 40f)
-        {
-            GUI.Label(new Rect(rect.x, y + 6f, rect.width, rect.yMax - footer - y - 10f), definition.description, DescriptionStyle);
-        }
-
-        y = rect.yMax - footer;
-        howMany = CommanderShopDetail.DrawHowMany(rect, y + 6f, howMany, MostAtOnce);
         string? reason = GetReason(definition, hq);
+        bool research = CommanderEconomyService.IsResearchLocked(hq, definition);
         string note = reason == null ? service.StatusText
             : CommanderNavalPurchaseService.DockLevel <= 0 ? "Build a naval dock on the shore first (BUILD)."
-            : CommanderEconomyService.IsResearchLocked(hq, definition) ? CommanderResearchNeed.Describe(hq, definition)
-            : char.ToUpperInvariant(reason[0]) + reason.Substring(1) + ".";
-        CommanderUiTheme.FitLineLabel(new Rect(rect.x, y + 40f, rect.width, 22f), note, reason != null ? CommanderUiTheme.WarningLabel : CommanderUiTheme.MutedLabel);
-        y += 68f;
+            : research ? CommanderResearchNeed.Describe(hq, definition)
+            : CommanderShopDetail.Sentence(reason);
+        y = CommanderShopDetail.DrawNote(rect, y, note, reason != null) + 3f;
+        howMany = CommanderShopDetail.DrawHowMany(rect.x, y, CommanderShopDetail.BuyRowHeight, howMany, MostAtOnce);
+        const float buttonWidth = 160f;
+        Rect button = new(rect.xMax - buttonWidth, y, buttonWidth, CommanderShopDetail.BuyRowHeight);
+        float priceX = rect.x + CommanderShopDetail.HowManyWidth + 12f;
         float total = CommanderEconomyService.ShipPriceOf(definition, hq) * Mathf.Max(0, howMany - held);
-        GUI.Label(new Rect(rect.x, y, rect.width * 0.5f, 40f), CommanderEconomyService.FundsLabel(total), CommanderUiTheme.Figure);
-        if (CommanderEconomyService.IsResearchLocked(hq, definition))
+        GUI.Label(new Rect(priceX, y, button.x - priceX - 8f, button.height), CommanderEconomyService.FundsLabel(total), CommanderUiTheme.Figure);
+        if (Event.current.type == EventType.Repaint)
         {
-            CommanderResearchNeed.DrawButton(new Rect(rect.xMax - 190f, y, 190f, 40f), hq, definition);
+            detailHeight = button.yMax - rect.y;
+        }
+
+        if (research)
+        {
+            CommanderResearchNeed.DrawButton(button, hq, definition);
             return;
         }
 
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && reason == null;
-        if (CommanderUiTheme.Press(new Rect(rect.xMax - 170f, y, 170f, 40f), "BUY ›", CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(button, "BUY ›", CommanderUiTheme.PrimaryButton))
         {
             Buy(howMany);
         }
 
         GUI.enabled = oldEnabled;
+    }
+
+    private bool IsAnythingQueued()
+    {
+        if (service.BuildQueue.Count > 0)
+        {
+            return true;
+        }
+
+        List<CommanderTeamQueueService.TeamRun>? teamRuns = CommanderTeamQueueService.Instance?.Runs;
+        for (int i = 0; service.SelectedDock != null && teamRuns != null && i < teamRuns.Count; i++)
+        {
+            if (ReferenceEquals(teamRuns[i].Depot, service.SelectedDock))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Hulls waiting at the dock, as the depot window shows its queue: the first one
@@ -386,18 +402,6 @@ internal sealed class CommanderNavalPurchaseUi
 
         List<CommanderTeamQueueService.TeamRun>? teamRuns = CommanderTeamQueueService.Instance?.Runs;
         Unit? dock = service.SelectedDock;
-        bool teamQueued = false;
-        for (int i = 0; dock != null && teamRuns != null && i < teamRuns.Count && !teamQueued; i++)
-        {
-            teamQueued = ReferenceEquals(teamRuns[i].Depot, dock);
-        }
-
-        if (queue.Count == 0 && !teamQueued)
-        {
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 22f, rect.width - 20f, rect.height - 26f), "Nothing on the way.", CommanderUiTheme.MutedLabel);
-            return;
-        }
-
         float x = rect.x + 10f;
         const float tileHeight = QueueTileHeight;
         float limit = rect.xMax - 10f;

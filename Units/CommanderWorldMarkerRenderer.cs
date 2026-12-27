@@ -63,7 +63,7 @@ internal sealed class CommanderWorldMarkerRenderer
     private static bool IsSceneHiddenByMap =>
         DynamicMap.mapMaximized && CommanderTacticalMapService.Instance?.IsOpen != true;
 
-    /// <summary>Where a place is on screen. False when it is off screen or behind the map box, where a mark read as one on the map.</summary>
+    /// <summary>Where a place is on screen. False when it is off screen or behind the map or another panel, where a mark read as one on it.</summary>
     internal static bool TryGetScenePoint(Camera camera, GlobalPosition position, out Vector2 point)
     {
         point = default;
@@ -74,7 +74,7 @@ internal sealed class CommanderWorldMarkerRenderer
         }
 
         point = CommanderUiScale.ScreenToGui(screen);
-        return CommanderTacticalMapService.Instance?.TryGetOpenMapRect(out Rect map) != true || !map.Contains(point);
+        return !CommanderScreenCover.Hides(point);
     }
 
     internal void Draw(bool supplyWindowVisible)
@@ -90,6 +90,7 @@ internal sealed class CommanderWorldMarkerRenderer
             return;
         }
 
+        CommanderScreenCover.Refresh();
         ScenePoints.Clear();
         MapPoints.Clear();
         CommanderOrderPing.Draw(camera);
@@ -353,7 +354,7 @@ internal sealed class CommanderWorldMarkerRenderer
                 Vector3 screenB = camera.WorldToScreenPoint(b.ToLocalPosition());
                 if (screenA.z > 0f && screenB.z > 0f)
                 {
-                    CommanderUiTheme.DrawLine(CommanderUiScale.ScreenToGui(screenA), CommanderUiScale.ScreenToGui(screenB), ResupplyColor);
+                    CommanderScreenCover.DrawLine(CommanderUiScale.ScreenToGui(screenA), CommanderUiScale.ScreenToGui(screenB), ResupplyColor);
                 }
             }
 
@@ -434,7 +435,7 @@ internal sealed class CommanderWorldMarkerRenderer
         // Clamped to the screen so a route that runs off the edge still shows which way it goes.
         guiPoint.x = Mathf.Clamp(guiPoint.x, 16f, Mathf.Max(16f, CommanderUiScale.Width - 16f));
         guiPoint.y = Mathf.Clamp(guiPoint.y, 16f, Mathf.Max(16f, CommanderUiScale.Height - 12f));
-        if (!IsCrowded(ScenePoints, guiPoint))
+        if (!CommanderScreenCover.Hides(guiPoint) && !IsCrowded(ScenePoints, guiPoint))
         {
             CommanderUiTheme.DrawWorldMarker(guiPoint, label, color, size, below);
         }
@@ -655,7 +656,7 @@ internal sealed class CommanderWorldMarkerRenderer
         {
             if (TryGetRouteSegment(camera, routePoints[i - 1], routePoints[i], out Vector2 from, out Vector2 to))
             {
-                CommanderUiTheme.DrawLine(from, to, color, 2f);
+                CommanderScreenCover.DrawLine(from, to, color, 2f);
             }
         }
     }

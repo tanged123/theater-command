@@ -36,8 +36,6 @@ internal static class CommanderUiTheme
     private static readonly Color TextColor = Color.white;
     private static readonly Color MutedText = new(0.549f, 0.565f, 0.588f, 1f);
     private static readonly Color DarkText = new(0.07f, 0.06f, 0.03f, 1f);
-    private static readonly Color GreenFill = new(0.15f, 0.40f, 0.29f, 1f);
-    private static readonly Color GreenEdge = new(0.34f, 0.68f, 0.51f, 1f);
     private static readonly Color RedFill = new(0.20f, 0.09f, 0.06f, 1f);
     private static readonly Color RedEdge = new(0.878f, 0.416f, 0.227f, 1f);
 
@@ -65,7 +63,6 @@ internal static class CommanderUiTheme
     private static Texture2D? buttonActiveTexture;
     private static Texture2D? primaryTexture;
     private static Texture2D? primaryHoverTexture;
-    private static Texture2D? goodTexture;
     private static Texture2D? selectedTexture;
     private static Texture2D? dangerTexture;
     private static Texture2D? dangerHoverTexture;
@@ -124,9 +121,6 @@ internal static class CommanderUiTheme
 
     /// <summary>The refusal banner: a red plate the player cannot mistake for a status line.</summary>
     internal static GUIStyle Alert { get; private set; } = null!;
-
-    /// <summary>The <see cref="Alert"/> banner in green, for good news the player must act on.</summary>
-    internal static GUIStyle GoodAlert { get; private set; } = null!;
 
     /// <summary>Plateless label for markers drawn over the 3D scene. It carries its own dark
     /// halo instead of a background box, because a box big enough to read is a box big enough
@@ -225,7 +219,6 @@ internal static class CommanderUiTheme
         buttonActiveTexture = MakeSlice(background, neon);
         primaryTexture = MakeSlice(neon, neon);
         primaryHoverTexture = MakeSlice(Color.Lerp(neon, Color.white, 0.3f), Color.Lerp(neon, Color.white, 0.6f));
-        goodTexture = MakeSlice(GreenFill, GreenEdge);
         selectedTexture = MakeSelectedSlice();
         dangerTexture = MakeSlice(RedFill, Color.Lerp(RedFill, RedEdge, 0.6f));
         dangerHoverTexture = MakeSlice(Color.Lerp(RedFill, RedEdge, 0.35f), RedEdge);
@@ -374,7 +367,6 @@ internal static class CommanderUiTheme
             fontSize = 17 + bump,
             alignment = TextAnchor.MiddleCenter,
         };
-        GoodAlert = new GUIStyle(Alert) { normal = { background = goodTexture, textColor = Ink(Color.white) } };
         HelpButton = new GUIStyle(ChromeButton);
         Tab = new GUIStyle(ChromeButton)
         {

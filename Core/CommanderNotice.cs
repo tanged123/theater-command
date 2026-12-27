@@ -3,7 +3,7 @@
 namespace GroundControlRts;
 
 /// <summary>
-/// The one refusal banner: red, centred and large, so a refused spawn or repair never looks like a
+/// The one refusal banner: red, in the free middle of the screen, so a refused spawn or repair never looks like a
 /// dead button.
 /// </summary>
 internal static class CommanderNotice
@@ -12,7 +12,6 @@ internal static class CommanderNotice
 
     private static string text = string.Empty;
     private static float until;
-    private static bool good;
 
     /// <summary>Something the player asked for did not happen, and this is why.</summary>
     internal static void Fail(string message)
@@ -29,16 +28,9 @@ internal static class CommanderNotice
             return;
         }
 
-        Show(message, false);
-    }
-
-    /// <summary>Good news the player has to act on, such as a rank to claim: the same banner in green.</summary>
-    internal static void Info(string message)
-    {
-        if (!string.IsNullOrWhiteSpace(message))
-        {
-            Show(message, true);
-        }
+        text = message;
+        CommanderSounds.Refused();
+        until = Time.unscaledTime + DurationSeconds;
     }
 
     internal static void Clear()
@@ -56,26 +48,15 @@ internal static class CommanderNotice
 
         CommanderUiTheme.Ensure();
         string message = text;
-        GUIStyle style = good ? CommanderUiTheme.GoodAlert : CommanderUiTheme.Alert;
-        float width = Mathf.Min(760f, CommanderUiScale.Width - 40f);
+        GUIStyle style = CommanderUiTheme.Alert;
+
+        // Between the open windows, not across them, and under the line that says what to click.
+        (float x, float width) = CommanderOverlayUi.Instance?.FreeSpan(560f) ?? (20f, CommanderUiScale.Width - 40f);
 
         // The plate grows to however many lines the message takes.
-        float height = CommanderUiTheme.RowHeight(style, width, message, 54f);
+        float height = CommanderUiTheme.RowHeight(style, width, message, 40f);
 
-        // Below the funds box, which sits at the top centre.
-        Rect rect = new((CommanderUiScale.Width - width) * 0.5f, 96f, width, height);
+        Rect rect = new(x, CommanderPanelLayout.Top + 36f, width, height);
         GUI.Box(rect, message, style);
-    }
-
-    private static void Show(string message, bool isGood)
-    {
-        text = message;
-        good = isGood;
-        if (!isGood)
-        {
-            CommanderSounds.Refused();
-        }
-
-        until = Time.unscaledTime + (isGood ? DurationSeconds * 1.5f : DurationSeconds);
     }
 }
