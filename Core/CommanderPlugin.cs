@@ -87,6 +87,7 @@ public sealed class CommanderPlugin : BaseUnityPlugin
         CommanderOverwatch.SelfCheck();
         CommanderAlertBook.SelfCheck();
         CommanderMarkerService.SelfCheck();
+        CommanderContactMemory.SelfCheck();
         CommanderSiteNames.SelfCheck();
         CommanderNetwork.SelfCheck();
         CommanderEnemyCommanderService.SelfCheck();

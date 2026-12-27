@@ -14,6 +14,9 @@ internal sealed class CommanderMarkerView
 
     private const float SelectedScale = 1.2f;
 
+    /// <summary>How long a mark takes from nothing to full strength when its unit comes into sight.</summary>
+    private const float FadeInSeconds = 0.5f;
+
     private static bool statusSpritesLoaded;
     private static Sprite? ammoStatusSprite;
     private static Sprite? reconStatusSprite;
@@ -38,6 +41,8 @@ internal sealed class CommanderMarkerView
     private Vector2 sum;
     private int together;
     private float strongest;
+    private float shownStrength;
+    private bool lost;
     private Image? ammoStatusImage;
     private Image? reconStatusImage;
     private bool visible;
@@ -93,20 +98,31 @@ internal sealed class CommanderMarkerView
 
     private float Alpha { get; set; }
 
+    private bool FoundAgain { get; set; }
+
     /// <summary>Finds a symbol's place on the screen. Drawn by <see cref="Draw"/>, once every unit has its place.</summary>
     internal void Locate(Camera camera, bool selected)
     {
         Selected = selected;
-        Alpha = GetDatalinkAlpha();
+        Alpha = FollowStrength();
         GlobalPosition position = friendly || trackingInfo == null ? unit.GlobalPosition() : trackingInfo.GetPosition();
         OnScreen = Alpha > 0f && CommanderGameAccess.TryGetWorldMarkerState(position, camera, out Vector3 place, out _) && Remember(place);
         sum = default;
         together = 0;
         strongest = 0f;
-        if (OnScreen && unit is Aircraft && unit.definition.mapOrient)
+        // A lost aircraft keeps the heading it was last seen with.
+        if (OnScreen && !lost && unit is Aircraft && unit.definition.mapOrient)
         {
             TurnAlong(camera, position);
         }
+    }
+
+    /// <summary>True once after a unit that was lost comes into sight again. Before 0.36.8 each of these was a mark popping up.</summary>
+    internal bool TakeFoundAgain()
+    {
+        bool found = FoundAgain;
+        FoundAgain = false;
+        return found;
     }
 
     /// <summary>Counts a unit into the group that this mark stands for.</summary>
@@ -155,7 +171,7 @@ internal sealed class CommanderMarkerView
     /// <summary>Places and draws a mark that keeps the game's frame.</summary>
     internal void Update(Camera camera, bool selected)
     {
-        float alpha = GetDatalinkAlpha();
+        float alpha = FollowStrength();
         GlobalPosition markerPosition = friendly || trackingInfo == null ? unit.GlobalPosition() : trackingInfo.GetPosition();
         if (sprite == null || alpha <= 0f || !CommanderGameAccess.TryGetWorldMarkerState(markerPosition, camera, out Vector3 screenPosition, out float distanceScale))
         {
@@ -327,7 +343,8 @@ internal sealed class CommanderMarkerView
         }
     }
 
-    private float GetDatalinkAlpha()
+    /// <summary>The strength to draw with now. An enemy's rises over a moment instead of jumping, and falls as the contact ages.</summary>
+    private float FollowStrength()
     {
         if (friendly)
         {
@@ -339,13 +356,13 @@ internal sealed class CommanderMarkerView
             return 0f;
         }
 
-        float timeAfterBaseTracking = Time.timeSinceLevelLoad - trackingInfo.lastSpottedTime - 4f;
-        if (timeAfterBaseTracking <= 1f)
-        {
-            return 1f;
-        }
-
-        return 1f - Mathf.Clamp01((timeAfterBaseTracking - 1f) / 3f);
+        float age = Time.timeSinceLevelLoad - trackingInfo.lastSpottedTime;
+        bool nowLost = age > CommanderContactMemory.LostSeconds;
+        FoundAgain |= lost && !nowLost;
+        lost = nowLost;
+        float wanted = CommanderContactMemory.StrengthOf(unit, age);
+        shownStrength = Mathf.Min(wanted, shownStrength + (Time.unscaledDeltaTime / FadeInSeconds));
+        return shownStrength;
     }
 
     private void UpdateFireControlStatus()

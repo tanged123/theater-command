@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.8
+
+- Enemy marks in the command view no longer blink. A mark used to vanish eight seconds after your side lost sight of the unit and pop up again with the next sighting, so units at the edge of detection flashed. It now stays, dimmed, where the unit was last seen: for a minute, or for good if it is a building. A dimmed mark can be attacked but not selected.
+- The log counts how often enemies were lost and found again.
+
 ## Theater Command 0.36.7
 
 - FQ-102 Hydras leave shelters and hangars again. Their rocket sled waits for the doors to open, and the drone's pilot often gave up in those seconds because it stood still.
