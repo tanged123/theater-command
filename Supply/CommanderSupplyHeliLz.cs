@@ -683,6 +683,13 @@ internal sealed partial class CommanderSupplyHeliService
                 + $"{mission.ReleasedCargoCount} load(s) {(mission.Airdrop ? "dropped" : "unloaded")}; it is an ordinary aircraft again.");
     }
 
+    private static void LogRotaryFinish(Aircraft aircraft, CargoMission mission)
+    {
+        CommanderPlugin.Log.LogInfo(
+            $"{CommanderGameAccess.GetUnitLabel(aircraft)} finished its cargo run with "
+                + $"{mission.ReleasedCargoCount} load(s) {(mission.Airdrop ? "dropped" : "unloaded")}.");
+    }
+
     /// <summary>
     /// A rotary run that never leaves its pad logs nothing after "Cargo run assigned", so an
     /// airdrop that sat on a helipad for two minutes left no trace at all. The first minute of

@@ -41,6 +41,22 @@ internal sealed partial class CommanderSupplyHeliService
     private const float LandingCommitMeters = 60f;
     private const int MaxFailedLandingSpots = 4;
 
+    /// <summary>A landing starts down only this close to its spot and this slow, and then sinks at
+    /// <see cref="LandingSinkSpeed"/>.</summary>
+    private const float LandingSteadyMeters = 12f;
+
+    private const float LandingSteadySpeed = 3f;
+
+    /// <summary>Not steady over the spot after this long, it starts down from where it is.</summary>
+    private const float LandingSteadyTimeoutSeconds = 15f;
+
+    /// <summary>Metres per second. The base game asks for 4, where its rotors begin to lose their lift
+    /// in their own wash (<c>RotorShaft.VRSThreshold</c>): an Ibis hit the ground at 13 on full throttle.</summary>
+    private const float LandingSinkSpeed = 2f;
+
+    /// <summary>Blown further off than this, a landing settles over its spot again before it goes on.</summary>
+    private const float LandingRestartMeters = 40f;
+
     /// <summary>
     /// <c>AIHeloTransportState</c> cuts its terrain-following height to 30 % inside 1500 m of the
     /// touchdown and to nothing inside 200 m, a profile for flat ground. A cargo run keeps the full
@@ -81,6 +97,57 @@ internal sealed partial class CommanderSupplyHeliService
         {
             altitudeHold = Mathf.Max(altitudeHold, clearTop + HoverObstacleClearanceMeters - destination.y);
         }
+
+        HoldLandingSink(aircraft!, mission!, destination, ref altitudeHold);
+    }
+
+    /// <summary>
+    /// The transport state goes down by asking <c>Autopilot.Hover</c> for a height 100 m under the
+    /// ground, from up to 100 m out and still moving. This waits over the spot first, then asks for a
+    /// height just below the helicopter, which the autopilot turns into a steady sink.
+    /// </summary>
+    private static void HoldLandingSink(Aircraft aircraft, CargoMission mission, GlobalPosition destination, ref float altitudeHold)
+    {
+        if (mission.Airdrop || mission.RouteTransitActive || altitudeHold >= 0f)
+        {
+            return;
+        }
+
+        float distance = CommanderGameAccess.HorizontalDistance(aircraft.transform.position, destination.ToLocalPosition());
+        if (distance > LandingRestartMeters)
+        {
+            mission.LandingSinks = false;
+            mission.OverLandingSpotSince = -1f;
+        }
+        else if (mission.OverLandingSpotSince < 0f)
+        {
+            mission.OverLandingSpotSince = Time.timeSinceLevelLoad;
+        }
+
+        if (!mission.LandingSinks && mission.OverLandingSpotSince >= 0f)
+        {
+            Vector3 track = aircraft.rb.velocity;
+            track.y = 0f;
+            mission.LandingSinks = (distance < LandingSteadyMeters && track.magnitude < LandingSteadySpeed)
+                || Time.timeSinceLevelLoad - mission.OverLandingSpotSince > LandingSteadyTimeoutSeconds;
+        }
+
+        if (!mission.LandingSinks)
+        {
+            altitudeHold = HoverObstacleClearanceMeters;
+            return;
+        }
+
+        if (!mission.TouchdownLogged && aircraft.radarAlt < 1.5f)
+        {
+            mission.TouchdownLogged = true;
+            CommanderPlugin.Log.LogInfo(
+                $"{CommanderGameAccess.GetUnitLabel(aircraft)} touches down at {-aircraft.rb.velocity.y:0.0} m/s, {distance:0} m from its spot.");
+        }
+
+        // Hover adds altitudeHold to this height error, and settles where the sink speed equals the sum.
+        float error = Mathf.Max(destination.y - aircraft.GlobalPosition().y, -aircraft.radarAlt);
+        altitudeHold = -LandingSinkSpeed - error;
     }
 
     /// <summary>
@@ -112,6 +179,7 @@ internal sealed partial class CommanderSupplyHeliService
             && pilot.AIHeloTakeoffState != null)
         {
             mission.HoverUnload = false;
+            LogRotaryFinish(aircraft, mission);
             pilot.SwitchState(pilot.AIHeloTakeoffState);
         }
     }
@@ -211,6 +279,8 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         mission.LandingSpot = null;
+        mission.LandingSinks = false;
+        mission.OverLandingSpotSince = -1f;
     }
 
     /// <summary>What is wrong with the spot by now, or null. Once a load is out the spot is final:

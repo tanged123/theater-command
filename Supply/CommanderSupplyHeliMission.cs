@@ -2362,6 +2362,14 @@ internal sealed partial class CommanderSupplyHeliService
 
         internal bool HoverUnload { get; set; }
 
+        /// <summary>It has settled over its landing spot and is on its way down.</summary>
+        internal bool LandingSinks { get; set; }
+
+        internal bool TouchdownLogged { get; set; }
+
+        /// <summary>When it came near its landing spot; -1 while it is still on the way.</summary>
+        internal float OverLandingSpotSince { get; set; } = -1f;
+
         /// <summary>When it came over its LZ with cargo still to unload; -1 before that.</summary>
         internal float OverLzSince { get; set; } = -1f;
 
