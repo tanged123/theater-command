@@ -54,15 +54,6 @@ internal static class CommanderUnitCap
     /// <summary>Aircraft each side may have up, 0 for no limit. Like <see cref="ShipCap"/>.</summary>
     internal static int AircraftCap => UnityEngine.Mathf.Clamp(CommanderMapSettings.OverrideInt(CommanderMapSettings.AircraftCapPrefix) ?? 0, 0, MaxKindCap);
 
-    /// <summary>Radar SAM launchers <paramref name="hq"/> may field, 0 for no limit. It grows with the bases held, and a
-    /// side that loses a base keeps the launchers it has. Only where the RTS rules are on.</summary>
-    internal static int RadarSamCap(FactionHQ? hq)
-    {
-        return hq == null || !CommanderFeatureGate.AdvancedFeaturesEnabled
-            ? 0
-            : UnityEngine.Mathf.Clamp(CommanderVictoryService.CountBases(hq) * RadarSamsPerBase, RadarSamsPerBase, MaxRadarSams);
-    }
-
     /// <summary>On a guest, the host's mode, -1 for off. A host without the mod sends nothing, and has no cap.</summary>
     internal static int HostMode { get; set; } = -1;
 
@@ -87,6 +78,15 @@ internal static class CommanderUnitCap
 
     /// <summary>Free builders the Champions deal hands an AI side under the cap: a tenth of it.</summary>
     internal static int BuilderCap => Cap / 10;
+
+    /// <summary>Radar SAM launchers <paramref name="hq"/> may field, 0 for no limit. It grows with the bases held, and a
+    /// side that loses a base keeps the launchers it has. Only where the RTS rules are on.</summary>
+    internal static int RadarSamCap(FactionHQ? hq)
+    {
+        return hq == null || !CommanderFeatureGate.AdvancedFeaturesEnabled
+            ? 0
+            : UnityEngine.Mathf.Clamp(CommanderVictoryService.CountBases(hq) * RadarSamsPerBase, RadarSamsPerBase, MaxRadarSams);
+    }
 
     internal static int GetCap(int mode)
     {
