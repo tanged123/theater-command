@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## Theater Command 0.12.0
+
+- The right mouse button gives the order that fits what is under it: move, attack, guard, capture or build. Hold it for a list of the other orders for that spot, such as moving without firing, patrolling to there and back, shelling the area or calling an air strike.
+- The selection box always has the same six buttons in the same place: STOP, HOLD FIRE, PATROL, formation, REPAIR and MORE. MORE shows only what the selected units can do.
+- A mixed selection shows a card per type with its map symbol, number, condition and ammunition. Click a card to keep only that type.
+- What a unit is doing is written in words.
+- FIRE BY HAND takes the place of GROUP CONTROL: a target, and FIRE per missile, rocket and bomb type.
+- Gone: the pinned list, which was switched off, and the button that set an action for the next travel point. That action is in the order list now.
+- For other mods: `GroundControlRts.CommandFeed.Raised` says what happens in the command view, such as an order given, a base captured or a unit ready.
+
 ## Theater Command 0.11.1 (and 0.8.2)
 
 - At most 16 aircraft per side for the AI, parked and taxiing ones included (`Performance / AiAircraftPerSide`, 0 for no limit). A match that grew to 62 aircraft ran at 6 frames a second. At the limit a commander puts the money into vehicles and ships, and a rich one leans to better aircraft. Two of the places are kept for transports.

@@ -452,7 +452,6 @@ internal sealed partial class CommanderAirCommandService
         {
             mission = new AirMission(hq, mode, center, radius, 0f, false, false, false, 0f);
             missions[aircraft] = mission;
-            CommanderSelectionService.PinMissionUnit(aircraft, "AIR COMMAND", GetModeLabel(mode));
         }
         else if (mission.Mode != mode
             || !Mathf.Approximately(mission.Radius, radius)

@@ -1061,6 +1061,7 @@ internal sealed partial class CommanderEconomyService
     {
         state.Levels[(int)tech]++;
         NotifyResearch(hq, message);
+        CommandFeed.Raise(CommandFeed.ResearchDone, null, Vector3.zero, hq);
         if (tech == CommanderTech.TacticalClearance || tech == CommanderTech.StrategicClearance)
         {
             CommanderEscalationPatches.OnClearanceResearched(hq, tech == CommanderTech.StrategicClearance);

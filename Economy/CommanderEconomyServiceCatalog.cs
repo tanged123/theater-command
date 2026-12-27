@@ -115,6 +115,7 @@ internal sealed partial class CommanderEconomyService
 
         if (hq.factionFunds < BuildPriceFor(hq, GetStructureCost(definition)))
         {
+            CommandFeed.RaiseMoneyShort();
             StatusText = $"Insufficient faction funds for a {GetStructureLabel(definition)}.";
             return;
         }

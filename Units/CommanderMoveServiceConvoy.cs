@@ -21,10 +21,10 @@ internal sealed partial class CommanderMoveService
     /// <summary>Convoys keep their own spots; off, they take the chosen shape like any group.</summary>
     internal static bool ConvoyPreset { get; set; } = true;
 
-    /// <summary>The formation button's label: PRESET while it applies to the selection.</summary>
+    /// <summary>The formation button's label. A group bought from a preset can also keep the spots it was built with.</summary>
     internal static string FormationLabel => ConvoyPreset && Instance?.SelectionIsConvoy() == true
-        ? "PRESET"
-        : Formation.ToString().ToUpperInvariant();
+        ? "AS BUILT"
+        : $"IN {Formation.ToString().ToUpperInvariant()}";
 
     /// <summary>True when two or more selected vehicles share a convoy, so PRESET can apply.</summary>
     internal bool SelectionIsConvoy()

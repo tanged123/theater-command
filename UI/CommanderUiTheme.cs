@@ -725,7 +725,7 @@ internal static class CommanderUiTheme
         Vector2 anchor = new(point.x, top - 2f);
         if (CommanderTacticalMapService.Instance?.TryGetOpenMapRect(out Rect map) == true && map.Contains(point))
         {
-            label = ShortenLabel(label, map.width - 8f);
+            label = ShortenLabel(label, map.width - 8f, WorldLabel);
             Vector2 text = WorldLabel.CalcSize(new GUIContent(label));
             anchor.x = Mathf.Clamp(anchor.x, map.x + 4f + (text.x * 0.5f), map.xMax - 4f - (text.x * 0.5f));
             anchor.y = Mathf.Max(anchor.y, map.y + text.y);
@@ -845,6 +845,16 @@ internal static class CommanderUiTheme
 
         GUI.Label(rect, content, style);
         style.fontSize = restore;
+        style.wordWrap = wrap;
+    }
+
+    /// <summary>One line at its full size, cut short with dots where it does not fit: for lists, where a shrunk line is unreadable.</summary>
+    internal static void ClipLineLabel(Rect rect, string text, GUIStyle style)
+    {
+        Ensure();
+        bool wrap = style.wordWrap;
+        style.wordWrap = false;
+        GUI.Label(rect, ShortenLabel(text, rect.width, style), style);
         style.wordWrap = wrap;
     }
 
@@ -995,11 +1005,11 @@ internal static class CommanderUiTheme
         GUI.color = previous;
     }
 
-    /// <summary>A world label cut short with dots until it is at most <paramref name="width"/> wide.</summary>
-    private static string ShortenLabel(string label, float width)
+    /// <summary>A label cut short with dots until it is at most <paramref name="width"/> wide.</summary>
+    private static string ShortenLabel(string label, float width, GUIStyle style)
     {
         string fitted = label;
-        for (int length = label.Length - 1; length > 0 && WorldLabel.CalcSize(new GUIContent(fitted)).x > width; length--)
+        for (int length = label.Length - 1; length > 0 && style.CalcSize(new GUIContent(fitted)).x > width; length--)
         {
             fitted = label.Substring(0, length).TrimEnd() + "...";
         }

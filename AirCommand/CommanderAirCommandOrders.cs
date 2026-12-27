@@ -527,7 +527,6 @@ internal sealed partial class CommanderAirCommandService
         mission.IgnoreLowFuel = aircraft.GetFuelLevel() < ResupplyFuelFloor;
         DestroyMissionMapVisual(mission);
         RefreshMissionMapVisuals();
-        CommanderSelectionService.PinMissionUnit(aircraft, "AIR COMMAND", "ESCORT");
         SetStatus($"{CommanderGameAccess.GetUnitLabel(aircraft)} escorting "
             + $"{CommanderGameAccess.GetUnitLabel(escortTarget)}.");
         return true;
@@ -860,7 +859,6 @@ internal sealed partial class CommanderAirCommandService
             }
 
             RemoveMission(aircraft);
-            CommanderSelectionService.Instance?.RemovePinnedUnit(aircraft);
             ReturnToCombatState(aircraft);
             SetStatus($"{CommanderGameAccess.GetUnitLabel(aircraft)} released to autopilot.");
             return true;
@@ -931,7 +929,6 @@ internal sealed partial class CommanderAirCommandService
         mission.RtbIssued = false;
         DestroyMissionMapVisual(mission);
         RefreshMissionMapVisuals();
-        CommanderSelectionService.PinMissionUnit(aircraft, "AIR COMMAND", GetModeLabel(mode));
         return true;
     }
 

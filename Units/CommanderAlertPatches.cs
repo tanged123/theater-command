@@ -110,6 +110,41 @@ internal static class CommanderAlertPatches
 
         CommanderCaptureSpoils.HandOver(__instance, __state);
         CommanderAlertService.Instance?.NotifyCapture(CaptureText(__instance, __state, out CommanderAlertService.LogKind kind), kind);
+        ReportCapture(__instance, __state);
+    }
+
+    [HarmonyPatch(typeof(GameManager), nameof(GameManager.FinishGame))]
+    [HarmonyPrefix]
+    private static void FinishGamePrefix(GameResolution resolution)
+    {
+        // The game ignores a second result, and so does the feed.
+        if (GameManager.gameResolution == GameResolution.Ongoing && resolution != GameResolution.Ongoing)
+        {
+            CommandFeed.Raise(
+                resolution == GameResolution.Victory ? CommandFeed.MatchWon : CommandFeed.MatchLost,
+                null,
+                UnityEngine.Vector3.zero,
+                CommanderGameAccess.GetLocalHq());
+        }
+    }
+
+    private static void ReportCapture(Airbase airbase, FactionHQ? previous)
+    {
+        FactionHQ? local = CommanderGameAccess.GetLocalHq();
+        if (local == null)
+        {
+            return;
+        }
+
+        UnityEngine.Vector3 place = airbase.center != null ? airbase.center.position : airbase.transform.position;
+        if (ReferenceEquals(airbase.CurrentHQ, local))
+        {
+            CommandFeed.Raise(CommandFeed.BaseCaptured, null, place, local);
+        }
+        else if (ReferenceEquals(previous, local))
+        {
+            CommandFeed.Raise(CommandFeed.BaseLost, null, place, local);
+        }
     }
 
     private static string CaptureText(Airbase airbase, FactionHQ? previous, out CommanderAlertService.LogKind kind)

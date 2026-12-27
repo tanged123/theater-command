@@ -323,7 +323,11 @@ internal static class CommanderAreaFire
         if (given == 0)
         {
             CommanderNotice.Fail("AREA FIRE: the area is out of reach of every selected gun.");
+            CommandFeed.Raise(CommandFeed.OrderFailed, selection[0]);
+            return;
         }
+
+        CommandFeed.Raise(CommandFeed.OrderShell, selection[0], center.ToLocalPosition(), hq);
     }
 
     /// <summary>A guest's order, ownership-checked, then the same path as the host's own.</summary>

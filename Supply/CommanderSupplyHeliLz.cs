@@ -485,8 +485,6 @@ internal sealed partial class CommanderSupplyHeliService
 
         CommanderAirCommandService.Instance?.ReleaseForCargoRun(aircraft);
         SetCargoRunTarget(aircraft, mission, target);
-        CommanderSelectionService.PinMissionUnit(
-            aircraft, "SUPPLY", mission.Airdrop ? $"Airdrop: {mission.CargoLabel}" : $"Cargo Delivery: {mission.CargoLabel}");
         if (!CommanderNetwork.IsHandlingGuest)
         {
             SetStatus($"{CommanderGameAccess.GetUnitLabel(aircraft)} landing zone set.");
@@ -559,7 +557,6 @@ internal sealed partial class CommanderSupplyHeliService
                 mission.DropRunComplete = true;
                 mission.DeliveryCompleted = true;
                 CloseCargoDoors(mission);
-                CommanderSelectionService.PinMissionUnit(aircraft, "SUPPLY", "Cargo delivered");
                 completedFixedWingRuns.Add(aircraft);
                 runsGoingToReserve.Add(aircraft);
                 CommanderPlugin.Log.LogInfo(

@@ -308,6 +308,7 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
                 paid = CommanderEconomyService.ShipPriceOf(definition!, hq);
                 if (!CommanderGameAccess.TrySpend(hq!, paid))
                 {
+                    CommandFeed.RaiseMoneyShort();
                     SetStatus($"Insufficient faction funds for {definition!.unitName}.");
                     CommanderNotice.Fail(statusText);
                     return;
@@ -973,6 +974,7 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
 
         if (!prepaid && GetReserve(hq, definition) <= 0 && hq.factionFunds < CommanderEconomyService.ShipPriceOf(definition, hq))
         {
+            CommandFeed.RaiseMoneyShort();
             SetStatus($"Insufficient faction funds for {definition.unitName}.");
             return false;
         }
@@ -1425,6 +1427,7 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
 
         queue.Ships.Add(definition);
         queue.Paid.Add(paid);
+        CommandFeed.Raise(CommandFeed.UnitBought, dock);
         SetStatus($"{definition.unitName} queued at the naval dock.");
     }
 
@@ -1440,6 +1443,7 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
             }
             else
             {
+                CommandFeed.RaiseMoneyShort();
                 SetStatus($"Insufficient faction funds for {definition.unitName}.");
             }
         });

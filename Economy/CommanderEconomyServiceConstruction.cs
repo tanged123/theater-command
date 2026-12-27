@@ -396,6 +396,12 @@ internal sealed partial class CommanderEconomyService
         return true;
     }
 
+    /// <summary>What this commander plans to build there, or null.</summary>
+    internal string? GetBlueprintLabel(GlobalPosition point)
+    {
+        return FindSiteAt(point, CommanderGameAccess.GetLocalHq())?.Label;
+    }
+
     /// <summary>The cancel key over the world or the map: this commander's blueprint under the cursor.</summary>
     internal bool TryCancelBlueprintAt(GlobalPosition point)
     {
@@ -836,6 +842,7 @@ internal sealed partial class CommanderEconomyService
         }
 
         constructionSites.Add(site);
+        CommandFeed.Raise(CommandFeed.BuildStarted, null, site.Site.ToLocalPosition(), hq);
         AddBlocker(site);
         ReviewBuilders();
 
@@ -1434,6 +1441,10 @@ internal sealed partial class CommanderEconomyService
         if (!local)
         {
             CommanderPlugin.Log.LogInfo($"{hq.faction?.name} finished building a {site.Label}.");
+        }
+        else
+        {
+            CommandFeed.Raise(CommandFeed.BuildFinished, built);
         }
 
         GhostBuilders(built, site.Builders);

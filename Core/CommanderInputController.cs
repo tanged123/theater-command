@@ -19,6 +19,7 @@ internal sealed class CommanderInputController
     private readonly CommanderAirCommandService airCommandService;
     private readonly CommanderEconomyService economyService;
     private readonly CommanderBoxSelectService boxSelectService;
+    private readonly CommanderRightClick rightClick;
     private CommanderPovCrewUi? povCrewUi;
     private Unit? lastClickedUnit;
     private float lastClickAt;
@@ -41,7 +42,8 @@ internal sealed class CommanderInputController
         CommanderSupplyHeliService supplyHeliService,
         CommanderAirCommandService airCommandService,
         CommanderEconomyService economyService,
-        CommanderBoxSelectService boxSelectService)
+        CommanderBoxSelectService boxSelectService,
+        CommanderRightClick rightClick)
     {
         this.overlayUi = overlayUi;
         this.selectionService = selectionService;
@@ -53,6 +55,7 @@ internal sealed class CommanderInputController
         this.airCommandService = airCommandService;
         this.economyService = economyService;
         this.boxSelectService = boxSelectService;
+        this.rightClick = rightClick;
     }
 
     /// <summary>
@@ -89,6 +92,13 @@ internal sealed class CommanderInputController
         return unit != null;
     }
 
+    /// <summary>The command view closes: an open list of orders must not wait for the next visit.</summary>
+    internal void Cancel()
+    {
+        rightClick.Cancel();
+        PlacementActive = false;
+    }
+
     internal void SetPovCrewUi(CommanderPovCrewUi ui)
     {
         povCrewUi = ui;
@@ -107,7 +117,7 @@ internal sealed class CommanderInputController
         // map still clears it rather than eating the next click.
         bool placementActive = spawnService.IsMapInteractionActive()
             || IsPlacementArmed();
-        PlacementActive = placementActive;
+        PlacementActive = placementActive || rightClick.OwnsMouse;
         suppressPrimaryRelease |= placementActive
             && CommanderShortcutInput.IsDown(CommanderSettings.PrimaryAction);
         bool consumedPress = false;
@@ -124,6 +134,15 @@ internal sealed class CommanderInputController
         }
 
         Vector2 mousePosition = Input.mousePosition;
+        if (rightClick.OwnsMouse)
+        {
+            // The click that picks an order must not select what lies under the list as well.
+            suppressPrimaryRelease |= CommanderShortcutInput.IsPressed(CommanderSettings.PrimaryAction);
+            boxSelectService.Cancel();
+            rightClick.Tick(mousePosition);
+            return;
+        }
+
         DynamicMap? dynamicMap = SceneSingleton<DynamicMap>.i;
         bool overMap = dynamicMap != null
             && DynamicMap.mapMaximized
@@ -183,13 +202,9 @@ internal sealed class CommanderInputController
                     }
                 }
             }
-            else if (overMap)
-            {
-                HandleMapOrder(dynamicMap!);
-            }
             else
             {
-                moveService.TryIssueMoveOrder(mousePosition);
+                rightClick.Press(mousePosition, overMap ? dynamicMap : null);
             }
         }
 
@@ -506,42 +521,5 @@ internal sealed class CommanderInputController
         }
 
         selectionService.SelectUnit(clicked, additive);
-    }
-
-    /// <summary>
-    /// Right click on the tactical or fullscreen map. A hostile icon becomes an attack order,
-    /// a friendly one a guard order, and anything else a travel point.
-    /// </summary>
-    private void HandleMapOrder(DynamicMap dynamicMap)
-    {
-        if (!dynamicMap.TryGetCursorCoordinates(out GlobalPosition position))
-        {
-            return;
-        }
-
-        // Builders on a blueprint build it, even when a unit icon (often a builder parked there) is under the cursor.
-        bool append = CommanderShortcutInput.IsPressed(CommanderSettings.QueueWaypoint);
-        if (CommanderEconomyService.Instance?.TryAssignBuilders(selectionService.SelectedUnits, position, append) == true)
-        {
-            return;
-        }
-
-        Unit? attackTarget = null;
-        if (TryGetMapUnitUnderCursor(dynamicMap, out Unit hoveredUnit))
-        {
-            if (CommanderGameAccess.IsFriendlyUnit(hoveredUnit, CommanderGameAccess.GetLocalHq()))
-            {
-                if (CommanderSettings.GuardOrders && moveService.IssueGuardOrder(hoveredUnit))
-                {
-                    return;
-                }
-            }
-            else
-            {
-                attackTarget = hoveredUnit;
-            }
-        }
-
-        moveService.IssueOrderAt(position, attackTarget, append);
     }
 }
