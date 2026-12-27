@@ -5,22 +5,10 @@ namespace GroundControlRts;
 /// <summary>
 /// Everything about a cargo run that happens <em>after</em> it has launched: moving the landing
 /// zone, switching between a touchdown and a fly-by drop, routing the aircraft via a travel point,
-/// and flying the fixed-wing half of the feature, which has no <c>AIHeloTransportState</c> to hook.
+/// and releasing the fixed-wing loads. <c>CommanderSupplyPlaneRun</c> flies the fixed-wing run.
 /// </summary>
 internal sealed partial class CommanderSupplyHeliService
 {
-    /// <summary>
-    /// How close a fixed-wing transport has to be to the LZ before the bays open. Scaled up with
-    /// airspeed, because the check runs four times a second and a fast transport crosses a fixed
-    /// ring between two of them — a run that overflew its zone and did not drop is the failure this
-    /// margin exists to stop.
-    /// </summary>
-    private const float FixedWingDropRadiusMeters = 500f;
-
-    /// <summary>Inside this the aeroplane is over the zone and drops without waiting for the
-    /// distance to start growing — a run that is already on top of the point.</summary>
-    private const float FixedWingDropOverheadMeters = 120f;
-
     /// <summary>
     /// How far ahead of the zone, in seconds of flight, a helicopter releases its first load. The
     /// base game used four seconds (about 240 m), which let go well before the aircraft reached
@@ -28,9 +16,6 @@ internal sealed partial class CommanderSupplyHeliService
     /// tune it from the "came to rest ... from its LZ" log lines.
     /// </summary>
     private const float RotaryAirdropLeadSeconds = 1.5f;
-
-    /// <summary>Spacing between loads, so a stack does not leave the aircraft as one lump.</summary>
-    private const float FixedWingDropIntervalSeconds = 1.5f;
 
     /// <summary>How long a transport may stay over its LZ without unloading before it goes home.</summary>
     private const float StuckOverLzSeconds = 180f;
@@ -43,13 +28,8 @@ internal sealed partial class CommanderSupplyHeliService
     /// <summary>How long a freshly launched run may show empty pylons before it counts as finished.</summary>
     private const float CargoLoadGraceSeconds = 20f;
 
-    /// <summary>
-    /// The fixed-wing delivery. There is no engine behaviour to borrow here — <c>AIHeloTransportState</c>
-    /// is rotary only — so the whole run is "fly the route, and when the LZ is under you, fire the
-    /// cargo stations". <c>Weapon.Fire</c> on a cargo pylon is exactly what the rotary path already
-    /// uses to release a load, so the cargo, its parachute and its arrival on the ground are all the
-    /// base game's.
-    /// </summary>
+    private const float CargoRampSeconds = 5f;
+
     private readonly System.Collections.Generic.List<Aircraft> completedFixedWingRuns = new();
 
     private readonly System.Collections.Generic.List<Aircraft> runsGoingToReserve = new();
@@ -191,10 +171,8 @@ internal sealed partial class CommanderSupplyHeliService
             return false;
         }
 
-        // A fixed-wing run is steered by handing the route to Air Command. If Air Command will not
-        // take this airframe there is nothing here that can fly it, so the order must fall through
-        // to the ordinary path rather than being filed on a route nothing reads — swallowing it is
-        // what made a move order on a stuck transport do nothing at all.
+        // Air Command holds a fixed-wing run's route line. An airframe it will not take gets the order
+        // the ordinary way.
         if (mission.FixedWing && !CommanderAirCommandService.IsTaskableAircraft(aircraft))
         {
             return false;
@@ -248,7 +226,7 @@ internal sealed partial class CommanderSupplyHeliService
         if (aircraft.pilots != null
             && aircraft.pilots.Length > 0
             && aircraft.pilots[0] != null
-            && aircraft.pilots[0].currentState is AIHeloTransportState or AIHeloLandingState)
+            && aircraft.pilots[0].currentState is AIHeloTransportState or AIHeloLandingState or AIPilotTransportState)
         {
             CommanderAirCommandService.ReturnToCombatState(aircraft);
         }
@@ -313,15 +291,6 @@ internal sealed partial class CommanderSupplyHeliService
         return waited > StuckOverLzSeconds;
     }
 
-    /// <summary>
-    /// How far short of the zone the first of several loads leaves the aircraft, so that the middle one
-    /// comes down on it. Never outside the ring the drop happens in.
-    /// </summary>
-    private static float FixedWingStickLead(int loads, float speed, float dropRadius)
-    {
-        return Mathf.Min((loads - 1) * 0.5f * FixedWingDropIntervalSeconds * speed, dropRadius * 0.9f);
-    }
-
     private static void RestartCargoApproach(CargoMission mission)
     {
         mission.TargetOverrideActive = true;
@@ -341,6 +310,7 @@ internal sealed partial class CommanderSupplyHeliService
         mission.OverLzSince = -1f;
         mission.VerticalDepartureActive = false;
         mission.LastLzDistance = float.PositiveInfinity;
+        mission.AirdropLeg = CommanderAirdropProfile.Leg.Approach;
 
         // Forces the next AIHeloTransportState pass to recompute rather than reuse its 3 s cache.
         mission.LastLandingCheck = float.NegativeInfinity;
@@ -350,9 +320,8 @@ internal sealed partial class CommanderSupplyHeliService
     }
 
     /// <summary>
-    /// Hands a fixed-wing transport to Air Command as an ordinary travel order: the approach route
-    /// followed by the LZ. That gives it the same steering, yellow route line and map pin every
-    /// other commanded aeroplane has, and none of it needs a rotary flight state.
+    /// Files the approach route and the LZ with Air Command, for the route line and the map pin. The
+    /// flying is the game's transport state, see <see cref="FlyAssignedAirdrop"/>.
     /// </summary>
     private static void SteerFixedWingToLz(Aircraft aircraft, CargoMission mission)
     {
@@ -368,8 +337,7 @@ internal sealed partial class CommanderSupplyHeliService
         {
             CommanderPlugin.Log.LogWarning(
                 $"Air Command will not take {CommanderGameAccess.GetUnitLabel(aircraft)} for its cargo run, "
-                    + "so nothing is steering it. The launch watchdog will lift it clear; it will still "
-                    + "drop on the zone if it gets there.");
+                    + "so it flies there without a route line.");
             return;
         }
 
@@ -561,6 +529,12 @@ internal sealed partial class CommanderSupplyHeliService
                     continue;
                 }
 
+                // The last load still slides down the ramp and is only a unit of its own once it is out.
+                if (Time.timeSinceLevelLoad - mission.LastCargoReleasedAt < CargoRampSeconds)
+                {
+                    continue;
+                }
+
                 // The run is over, so the record goes with it: an aeroplane still listed here is one
                 // whose move orders this service keeps stealing.
                 mission.DropRunComplete = true;
@@ -579,30 +553,24 @@ internal sealed partial class CommanderSupplyHeliService
                 mission.ExpectedCargoLoads = CountDeployableCargo(aircraft);
             }
 
-            float dropRadius = Mathf.Max(FixedWingDropRadiusMeters, aircraft.speed * 3f);
-            float stickLead = FixedWingStickLead(CountDeployableCargo(aircraft), aircraft.speed, dropRadius);
-            float distance = CommanderGameAccess.HorizontalDistance(
-                aircraft.transform.position, mission.Target.ToLocalPosition());
-            float previousDistance = mission.LastLzDistance;
-            mission.LastLzDistance = distance;
-            if (distance < Mathf.Max(2000f, aircraft.speed * 10f))
+            HoldTransportState(aircraft);
+            TraceAirdrop(aircraft, mission);
+            if (mission.AirdropLeg != CommanderAirdropProfile.Leg.GoAround
+                && CommanderGameAccess.HorizontalDistance(aircraft.transform.position, mission.Target.ToLocalPosition())
+                    < CommanderAirdropProfile.OpenDoorsMeters)
             {
                 OpenCargoDoors(aircraft, mission);
             }
 
-            if (distance > dropRadius || Time.timeSinceLevelLoad < mission.NextCargoReleaseAt)
+            if (mission.AirdropLeg != CommanderAirdropProfile.Leg.RunIn)
             {
                 continue;
             }
 
-            // Release over the zone, not on the way to it: the outer ring is half a kilometre wide on a fast
-            // transport. A single load goes at closest approach (the tick where distance stops falling), several
-            // start early enough to land on both sides of the zone; the small ring is the backstop for a run
-            // already on top of the zone. A started stick keeps dropping on its own interval while it is inside
-            // the outer ring, and what is left goes on the next pass.
-            if (distance > Mathf.Max(FixedWingDropOverheadMeters, stickLead)
-                && mission.ReleasedCargoCount == 0
-                && distance < previousDistance)
+            float ahead = CommanderAirdropProfile.DistanceAhead(
+                aircraft.transform.position, mission.Target.ToLocalPosition(), mission.AirdropHeading);
+            if (Time.timeSinceLevelLoad < mission.NextCargoReleaseAt
+                || !CommanderAirdropProfile.IsReleaseWindow(ahead, aircraft.speed, mission.ExpectedCargoLoads))
             {
                 continue;
             }
@@ -612,7 +580,7 @@ internal sealed partial class CommanderSupplyHeliService
                 continue;
             }
 
-            mission.NextCargoReleaseAt = Time.timeSinceLevelLoad + FixedWingDropIntervalSeconds;
+            mission.NextCargoReleaseAt = Time.timeSinceLevelLoad + CommanderAirdropProfile.DropIntervalSeconds;
             CommanderPlugin.Log.LogInfo(
                 $"{CommanderGameAccess.GetUnitLabel(aircraft)} dropped load {mission.ReleasedCargoCount} "
                     + $"of {mission.ExpectedCargoLoads} on its LZ from {aircraft.radarAlt:0} m "
@@ -630,7 +598,13 @@ internal sealed partial class CommanderSupplyHeliService
         {
             CommanderPlugin.Log.LogWarning(
                 $"{CommanderGameAccess.GetUnitLabel(stuckRuns[i])} could not unload at its LZ and goes home with its cargo.");
+            bool plane = assignedMissions.TryGetValue(stuckRuns[i], out CargoMission stuck) && stuck.FixedWing;
             EndCargoRun(stuckRuns[i]);
+            if (plane)
+            {
+                // Without an order it would circle the zone it could not drop on.
+                runsGoingToReserve.Add(stuckRuns[i]);
+            }
         }
 
         stuckRuns.Clear();

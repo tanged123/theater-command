@@ -1229,9 +1229,7 @@ internal sealed partial class CommanderSupplyHeliService
             pendingTerrainAutopilotBindings.Add(aircraft);
         }
 
-        // A fixed-wing transport never enters AIHeloTransportState, so none of the hooks above will
-        // ever fire for it. It is steered as an ordinary Air Command travel order instead, and the
-        // drop is run from this service's own tick.
+        // A fixed-wing transport flies the game's AIPilotTransportState; Air Command only draws its route.
         mission.AssignedAt = Time.timeSinceLevelLoad;
         mission.FixedWing = !CommanderAirCommandService.IsRotaryAirframe(aircraft.definition);
         if (mission.FixedWing)
@@ -2218,14 +2216,21 @@ internal sealed partial class CommanderSupplyHeliService
         /// <summary>Fly-by delivery rather than a touchdown. The SET LZ button toggles it in flight.</summary>
         internal bool Airdrop { get; set; }
 
-        /// <summary>Last sampled horizontal distance to the zone, so the drop can be timed on
-        /// closest approach instead of on crossing a ring. Starts at infinity so the first sample
-        /// never reads as "already opening".</summary>
+        /// <summary>A helicopter's last sampled distance to the zone, so its drop can be timed on the
+        /// closest approach. Starts at infinity so the first sample never reads as "already opening".</summary>
         internal float LastLzDistance { get; set; } = float.PositiveInfinity;
 
+        /// <summary>Where a fixed-wing run stands: flying in, over the zone, or going around.</summary>
+        internal CommanderAirdropProfile.Leg AirdropLeg { get; set; }
+
+        /// <summary>Flat direction held during the run-in and the climb-out.</summary>
+        internal Vector3 AirdropHeading { get; set; }
+
+        internal float NextAirdropTraceAt { get; set; }
+
         /// <summary>
-        /// True for an airframe with no rotary pilot. It has no <c>AIHeloTransportState</c>, so it is
-        /// steered by an Air Command route and drops its load over the LZ instead of landing on it.
+        /// True for an airframe with no rotary pilot. It flies the game's
+        /// <c>AIPilotTransportState</c> and drops its load over the LZ instead of landing on it.
         /// </summary>
         internal bool FixedWing { get; set; }
 

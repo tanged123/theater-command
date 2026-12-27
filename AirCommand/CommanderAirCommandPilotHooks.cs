@@ -226,10 +226,10 @@ internal sealed partial class CommanderAirCommandService
             return false;
         }
 
-        // A modded fixed-wing transport is refused even on a cargo run: Air Command steers that run
-        // and the mod's state would fly its own delivery instead of the player's LZ.
-        bool moddedTransport = IsModdedTransportState(state);
-        if (!moddedTransport && state is not AIHeloTransportState)
+        // A transport state a mod brought along is refused even on a cargo run: it would fly its own
+        // delivery instead of the player's LZ. The game's two are steered to that LZ.
+        bool moddedTransport = state is not AIPilotTransportState && IsModdedTransportState(state);
+        if (!moddedTransport && state is not (AIHeloTransportState or AIPilotTransportState))
         {
             return false;
         }

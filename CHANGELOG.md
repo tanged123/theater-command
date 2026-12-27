@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## Theater Command 0.30.1
+
+- Cargo planes no longer fly their run like a fighter. The game's own airdrop AI has them now: 200 m up, slow enough for the ramp to open, no steep turns, no dodging at treetop height. In a match two laden MC-260s arrived at 200 m/s, dropped nothing and hit the ground beside their zone.
+- They line up on the drop point and hold their heading until the last load is out. A plane that comes in too fast or crooked flies on and comes round again; one that can't drop within three minutes brings its cargo home instead of circling.
+- Loads are let go a little before the point, because they still travel forward under the parachute.
+- The log has a "Cargo flight:" line every five seconds near the drop point with height, speed and bank.
+- StarFront's launch pad and rocket are not in Build for now.
+
 ## Theater Command 0.30.0
 
 - The windows take far less of the screen. Buy, Build and Forces are one narrow column, Research is smaller, and each is only as tall as what is in it. The top and bottom strips are slimmer, and the bottom one is only as wide as its key hints. Sizes dragged before are reset once.

@@ -616,6 +616,15 @@ internal sealed partial class CommanderAirCommandService
         return false;
     }
 
+    /// <summary>The aircraft has passed the travel point it was on, so its route line starts at the next.</summary>
+    internal void PassRoutePoint(Aircraft aircraft)
+    {
+        if (missions.TryGetValue(aircraft, out AirMission mission) && mission.RouteIndex < mission.Route.Count)
+        {
+            mission.RouteIndex++;
+        }
+    }
+
     internal bool IsAircraftPatrolling(Aircraft aircraft)
     {
         return missions.TryGetValue(aircraft, out AirMission mission) && mission.RouteLoop;
@@ -826,9 +835,9 @@ internal sealed partial class CommanderAirCommandService
     }
 
     /// <summary>
-    /// A cargo AI an aircraft mod brought with it, such as the Chimera's <c>AIFixedWingTransportState</c>.
-    /// Matched by name because that assembly is not always loaded. It picks its own drop point, so
-    /// a commanded aircraft must not be in one.
+    /// The game's <c>AIPilotTransportState</c>, or a cargo AI an aircraft mod brought with it, matched by
+    /// name because that assembly is not always loaded. Each picks its own drop point, so an aircraft
+    /// with a new order must leave it.
     /// </summary>
     private static bool IsModdedTransportState(PilotBaseState? state)
     {
