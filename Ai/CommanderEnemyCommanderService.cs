@@ -2694,6 +2694,10 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         /// <summary>When another airlift helicopter may be launched.</summary>
         internal float NextAirliftLaunchAt { get; set; }
 
+        /// <summary>Until when a helicopter launched for an airlift is looked after on the guard's faster
+        /// clock, so it gets its job before it lands again. Zero when none waits.</summary>
+        internal float AirliftWaitUntil { get; set; }
+
         /// <summary>Earliest time for the next builder spawned on an airlift hook.</summary>
         internal float NextSpawnLiftAt { get; set; }
 

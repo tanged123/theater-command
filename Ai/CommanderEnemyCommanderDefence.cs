@@ -1588,6 +1588,7 @@ internal sealed partial class CommanderEnemyCommanderService
         if (CommanderBaseScope.May(CommanderAssist.Area.Air))
         {
             SteerPickets(hq, localHq);
+            TickWaitingAirlift(hq, state);
         }
 
         UpdateCruiseHeights(hq);
