@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## Theater Command 0.34.3
+
+- Grouped marks on the map split up and join while you zoom, not a moment later.
+- The game's own full map groups its marks the same way. A click on a group there still picks one unit.
+- Groups are laid out for the size the marks really have, so larger marks from another plugin no longer cover each other.
+- The number on a grouped mark has a dark edge instead of a box.
+- Building sites close together on the screen share one line, such as "7 SITES: 1 BUILDING, 6 BUILDERS COMING". A single site now says whether its builder is on the way or it has none.
+
 ## Theater Command 0.34.2
 
 - The map draws a gold line from the vehicle depot or naval dock picked in Buy to its rally point.
