@@ -182,6 +182,8 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
             // The public overload, so the Cancel binding also drops an armed SET LZ.
             CancelTargetSelection();
         }
+
+        TickLandingPick();
     }
 
     public void TickPersistent()
@@ -878,7 +880,10 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
             airdrop,
             supportSummary,
             UseOtherAirfields,
-            FollowRoads);
+            FollowRoads)
+        {
+            CanDrop = SelectedCargoSupportsAirdrop,
+        };
         SetStatus(pendingTargetSelection.GetTargetPrompt());
     }
 
@@ -1071,55 +1076,6 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
             supportSummary: SamSiteFoundationSupportPrefix + siteId,
             useOtherAirfields: false,
             target);
-        return true;
-    }
-
-    internal bool TrySpawnAtWorldPoint(Vector2 screenPosition)
-    {
-        // SET LZ shares the armed-click path, so it is answered before the launch selection.
-        if (TryCompleteLzRetarget(screenPosition))
-        {
-            return true;
-        }
-
-        if (pendingTargetSelection == null)
-        {
-            return false;
-        }
-
-        if (!CommanderGameAccess.TryRaycastWorldPosition(screenPosition, out GlobalPosition target))
-        {
-            SetStatus("No valid terrain point was found. Click visible terrain or a surface.");
-            return true;
-        }
-
-        PendingTargetSelection selection = pendingTargetSelection;
-        selection.Targets.Add(target);
-
-        bool repeatSelection = CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier);
-        if (!repeatSelection)
-        {
-            pendingTargetSelection = null;
-        }
-
-        SpawnCargoRun(
-            selection.Aircraft,
-            selection.Loadout,
-            selection.CargoLabel,
-            selection.Airbase,
-            selection.HighTerrainClearance,
-            selection.TerrainClearanceMeters,
-            selection.Airdrop,
-            selection.SupportSummary,
-            selection.UseOtherAirfields,
-            selection.Targets,
-            selection.FollowRoads);
-        if (repeatSelection)
-        {
-            selection.Targets.Clear();
-            SetStatus("Supply run queued. Hold Shift and click another destination, or release Shift for the final run.");
-        }
-
         return true;
     }
 

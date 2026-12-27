@@ -158,7 +158,7 @@ internal sealed class CommanderWorldMarkerRenderer
             DrawMarker(camera, navalRally, "NAVAL RALLY", new Color(0.95f, 0.78f, 0.22f, 0.9f));
         }
 
-        if (supplyHeliService.AwaitingTargetSelection)
+        if (supplyHeliService.AwaitingTargetSelection && !supplyHeliService.DrawLandingPick(camera))
         {
             DrawCursorMarker("LZ", new Color(0.35f, 0.9f, 0.42f, 0.95f));
         }

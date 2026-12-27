@@ -134,6 +134,7 @@ internal sealed class CommanderInputController
         }
 
         Vector2 mousePosition = Input.mousePosition;
+        AskAboutLanding(mousePosition);
         if (rightClick.OwnsMouse)
         {
             // The click that picks an order must not select what lies under the list as well.
@@ -369,6 +370,17 @@ internal sealed class CommanderInputController
         {
             spawnService.SetRallyPoint(point);
         }
+    }
+
+    /// <summary>Puts the question a cargo destination raised, if it raised one, beside the mouse.</summary>
+    private void AskAboutLanding(Vector2 mousePosition)
+    {
+        if (supplyHeliService.TakeLandingQuestion(out string heading, out IReadOnlyList<CommanderOrderMenu.Line> answers))
+        {
+            rightClick.Ask(mousePosition, heading, answers);
+        }
+
+        supplyHeliService.LandingQuestionOpen = rightClick.OwnsMouse;
     }
 
     private bool IsPlacementArmed()
