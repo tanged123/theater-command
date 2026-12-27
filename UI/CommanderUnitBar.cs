@@ -31,6 +31,15 @@ internal static class CommanderUnitBar
         return overlay != null && overlay.ReadBar(units, rows, out room);
     }
 
+    /// <summary>
+    /// The part of the screen between the open window and the map, or under the large map, in pixels, y from the top:
+    /// where radio captions and the like can stand. Empty while the command view shows nothing.
+    /// </summary>
+    internal static Rect FreeRoom()
+    {
+        return CommanderOverlayUi.Instance?.FreeRoom() ?? default;
+    }
+
     /// <summary>A button was clicked. With <paramref name="add"/> a type card leaves its type out instead of picking it.</summary>
     internal static void Press(string key, bool add)
     {

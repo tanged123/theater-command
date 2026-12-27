@@ -28,6 +28,37 @@ internal sealed partial class CommanderOverlayUi
     private bool WholeScreenWindowShown => (CommanderUnitBanService.IsVoting && unitBanUi.Visible)
         || (CommanderDraftService.IsDrafting && draftUi.Visible);
 
+    /// <summary>What <see cref="CommanderUnitBar.FreeRoom"/> hands out.</summary>
+    internal Rect FreeRoom()
+    {
+        if (!commanding || ScreenshotUiHidden)
+        {
+            return default;
+        }
+
+        float margin = CommanderPanelLayout.Margin;
+        float left = SidePanelRight + margin;
+        float right = CommanderUiScale.Width - margin;
+        float top = CommanderPanelLayout.Top;
+        CommanderTacticalMapService? service = CommanderTacticalMapService.Instance;
+        if (service != null && service.TryGetOpenMapRect(out Rect map))
+        {
+            if (service.IsLarge)
+            {
+                top = map.yMax + margin;
+            }
+            else if (map.center.x > CommanderUiScale.Width * 0.5f)
+            {
+                right = map.x - margin;
+            }
+        }
+
+        float scale = CommanderUiScale.Scale;
+        return right > left && CommanderPanelLayout.Bottom > top
+            ? Rect.MinMaxRect(left * scale, top * scale, right * scale, CommanderPanelLayout.Bottom * scale)
+            : default;
+    }
+
     internal bool ReadBar(List<Unit> units, List<object[]> rows, out Rect room)
     {
         room = default;
