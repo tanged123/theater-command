@@ -582,6 +582,7 @@ internal sealed class CommanderResearchUi
             0f,
             Mathf.Max((rect.width - 16f) / treeZoom, (pad * 2f) + (columns * (NodeWidth + NodeColumnGap)) - NodeColumnGap),
             Mathf.Max((rect.height - 16f) / treeZoom, (pad * 2f) + (rows * (NodeHeight + NodeRowGap)) - NodeRowGap));
+
         // At the size it has when it isn't zoomed, so that zooming never moves the window's edge.
         wantedHeight = windowRect.height - rect.height + Mathf.Max(MinTreeHeight, (pad * 2f) + (rows * (NodeHeight + NodeRowGap)) - NodeRowGap + 16f);
         GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);

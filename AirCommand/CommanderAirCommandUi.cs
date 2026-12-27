@@ -175,6 +175,12 @@ internal sealed partial class CommanderAirCommandUi
         }
     }
 
+    /// <summary>The room for a caption and up to three airfields.</summary>
+    private static float AirbasesHeight(int count)
+    {
+        return 18f + (Mathf.Clamp(count, 1, 3) * AirbaseRowHeight);
+    }
+
     private void ShowInternal(Hangar? hangar)
     {
         bool wasVisible = Visible;
@@ -532,12 +538,6 @@ internal sealed partial class CommanderAirCommandUi
         }
 
         return y + height + 8f;
-    }
-
-    /// <summary>The room for a caption and up to three airfields.</summary>
-    private static float AirbasesHeight(int count)
-    {
-        return 18f + (Mathf.Clamp(count, 1, 3) * AirbaseRowHeight);
     }
 
     /// <summary>Where it leaves from. One row when the panel was opened from a hangar.</summary>
