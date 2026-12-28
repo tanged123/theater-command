@@ -53,9 +53,13 @@ internal static class CommanderBaseScope
         return Hired != null && hq != null && ReferenceEquals(hq, Hq);
     }
 
+    /// <summary>
+    /// The units the commander whose turn it is may use. To look at an opponent, read its <c>factionUnits</c>:
+    /// this list leaves out what the mission keeps for itself (<see cref="CommanderMissionUnits"/>).
+    /// </summary>
     internal static IReadOnlyList<PersistentID> UnitsOf(FactionHQ hq)
     {
-        return Covers(hq) ? Units : hq.factionUnits;
+        return Covers(hq) ? Units : CommanderMissionUnits.FreeUnitsOf(hq);
     }
 
     internal static List<(VehicleDepot Depot, float Distance)> DepotsOf(FactionHQ hq)

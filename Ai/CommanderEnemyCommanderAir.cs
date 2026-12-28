@@ -1066,7 +1066,7 @@ internal sealed partial class CommanderEnemyCommanderService
     private static Unit? PickShipTarget(FactionHQ hq, FactionHQ localHq, Aircraft aircraft, out GlobalPosition at)
     {
         at = default;
-        if (CommanderBaseScope.UnitsOf(localHq) == null)
+        if (localHq.factionUnits == null)
         {
             return null;
         }
@@ -1075,7 +1075,7 @@ internal sealed partial class CommanderEnemyCommanderService
         GlobalPosition from = aircraft.GlobalPosition();
         Unit? best = null;
         float bestScore = float.MinValue;
-        foreach (PersistentID id in CommanderBaseScope.UnitsOf(localHq))
+        foreach (PersistentID id in localHq.factionUnits)
         {
             if (!id.TryGetUnit(out Unit unit)
                 || unit is not Ship

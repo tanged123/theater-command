@@ -384,12 +384,12 @@ internal sealed partial class CommanderEnemyCommanderService
         opposition.Clear();
         oppositionWeight = 0f;
         oppositionAircraft = 0;
-        if (CommanderBaseScope.UnitsOf(opponent) == null)
+        if (opponent.factionUnits == null)
         {
             return;
         }
 
-        foreach (PersistentID id in CommanderBaseScope.UnitsOf(opponent))
+        foreach (PersistentID id in opponent.factionUnits)
         {
             if (!id.TryGetUnit(out Unit unit)
                 || unit == null

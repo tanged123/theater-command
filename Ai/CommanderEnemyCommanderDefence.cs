@@ -275,6 +275,11 @@ internal sealed partial class CommanderEnemyCommanderService
     /// </summary>
     internal static void PinTo(Unit unit, GlobalPosition spot)
     {
+        if (CommanderMissionUnits.Keeps(unit))
+        {
+            return;
+        }
+
         if (unit is GroundVehicle vehicle
             && CommandedDestinationRef(vehicle)
             && CommanderGameAccess.TryGetCurrentCommandPosition(unit, out GlobalPosition current)

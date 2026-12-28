@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.10
+
+- For map makers: the mission tag "GC Home <airbase>", with the airbase's unique name, makes that base the home of the side that holds it at the start. One tag per side. Without it the first base in the side's list is home, as before.
+- For map makers: on a map tagged Theater Command, AI commanders and the assist leave vehicles and ships alone whose unique name starts with "Column " or "Site ", so that they keep to the mission's waypoints or stand guard where they are. The game's own habit of driving a vehicle without orders at the nearest enemy is off for them too.
+
 ## Theater Command 0.36.9
 
 - AI commanders and the assist research programmes on every mission. They need a base to plan from, and only the mod's own duels gave them one, so on ordinary missions, on Champions and on maps with "GC Objectives Win" they never got past the units that are free from the start. They now use a base they hold, on land if there is one, and move to another when it is lost.

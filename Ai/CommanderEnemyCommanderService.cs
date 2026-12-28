@@ -945,12 +945,12 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     {
         ForceRead read = default;
         read.HomeAfloat = CommanderVictoryService.TryGetHomeBase(hq, out Airbase home) && !CommanderGameAccess.IsLandBase(home);
-        if (CommanderBaseScope.UnitsOf(hq) == null)
+        if (hq.factionUnits == null)
         {
             return read;
         }
 
-        foreach (PersistentID id in CommanderBaseScope.UnitsOf(hq))
+        foreach (PersistentID id in hq.factionUnits)
         {
             if (!id.TryGetUnit(out Unit unit) || unit == null || unit.disabled || !viewer.trackingDatabase.ContainsKey(id))
             {
