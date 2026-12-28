@@ -41,6 +41,12 @@ internal sealed class CommanderVictoryService : ICommanderTickPersistent, IComma
     /// </summary>
     private static readonly Dictionary<FactionHQ, Airbase> HomeBases = new();
 
+    /// <summary>
+    /// The base an AI side is led from where no base is a side's home: ordinary missions, Champions and maps
+    /// that only their own objectives win. Losing it means nothing but that the side is led from another one.
+    /// </summary>
+    private static readonly Dictionary<FactionHQ, Airbase> SeatBases = new();
+
     private readonly HashSet<FactionHQ> everHeldBase = new();
 
     /// <summary>Draft: consecutive checks each side has been found with nothing left to fight with.</summary>
@@ -55,6 +61,7 @@ internal sealed class CommanderVictoryService : ICommanderTickPersistent, IComma
     {
         everHeldBase.Clear();
         HomeBases.Clear();
+        SeatBases.Clear();
         exhaustedChecks.Clear();
         draftLiveAt = -1f;
         declared = false;
@@ -139,7 +146,10 @@ internal sealed class CommanderVictoryService : ICommanderTickPersistent, IComma
         }
     }
 
-    /// <summary>The base a faction loses the duel with, once the first check has seen it.</summary>
+    /// <summary>
+    /// The base a side builds and plans from: the one it loses the duel with, once the first check has seen it,
+    /// or else one it holds, on land if there is any. False while it holds none.
+    /// </summary>
     internal static bool TryGetHomeBase(FactionHQ hq, out Airbase home)
     {
         if (CommanderBaseScope.Covers(hq))
@@ -148,7 +158,37 @@ internal sealed class CommanderVictoryService : ICommanderTickPersistent, IComma
             return true;
         }
 
-        return HomeBases.TryGetValue(hq, out home) && home != null;
+        if (Holds(hq, HomeBases, out home) || Holds(hq, SeatBases, out home))
+        {
+            return true;
+        }
+
+        Airbase? seat = null;
+        foreach (Airbase airbase in hq.GetAirbases())
+        {
+            if (airbase == null || airbase.disabled || airbase.center == null)
+            {
+                continue;
+            }
+
+            if (CommanderGameAccess.IsLandBase(airbase))
+            {
+                seat = airbase;
+                break;
+            }
+
+            seat ??= airbase;
+        }
+
+        if (seat == null)
+        {
+            return false;
+        }
+
+        SeatBases[hq] = seat;
+        home = seat;
+        CommanderPlugin.Log.LogInfo($"{hq.faction.factionName} is led from {seat.name}.");
+        return true;
     }
 
     internal static int CountBases(FactionHQ hq)
@@ -163,6 +203,15 @@ internal sealed class CommanderVictoryService : ICommanderTickPersistent, IComma
         }
 
         return count;
+    }
+
+    private static bool Holds(FactionHQ hq, Dictionary<FactionHQ, Airbase> bases, out Airbase airbase)
+    {
+        return bases.TryGetValue(hq, out airbase)
+            && airbase != null
+            && !airbase.disabled
+            && airbase.center != null
+            && ReferenceEquals(airbase.CurrentHQ, hq);
     }
 
     private static bool HasFightingUnits(FactionHQ hq)

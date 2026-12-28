@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.9
+
+- AI commanders and the assist research programmes on every mission. They need a base to plan from, and only the mod's own duels gave them one, so on ordinary missions, on Champions and on maps with "GC Objectives Win" they never got past the units that are free from the start. They now use a base they hold, on land if there is one, and move to another when it is lost.
+- With a base to plan from they can also build enrichment plants and launch sites there, late and under the same conditions as on a duel.
+
 ## Theater Command 0.36.8
 
 - Enemy marks in the command view no longer blink. A mark used to vanish eight seconds after your side lost sight of the unit and pop up again with the next sighting, so units at the edge of detection flashed. It now stays, dimmed, where the unit was last seen: for a minute, or for good if it is a building. A dimmed mark can be attacked but not selected.
