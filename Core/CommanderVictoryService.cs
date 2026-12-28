@@ -62,6 +62,7 @@ internal sealed class CommanderVictoryService : ICommanderTickPersistent, IComma
         everHeldBase.Clear();
         HomeBases.Clear();
         SeatBases.Clear();
+        CommanderMissionUnits.Reset();
         exhaustedChecks.Clear();
         draftLiveAt = -1f;
         declared = false;
@@ -163,21 +164,19 @@ internal sealed class CommanderVictoryService : ICommanderTickPersistent, IComma
             return true;
         }
 
-        Airbase? seat = null;
+        Airbase? seat = FindNamedHome(hq);
         foreach (Airbase airbase in hq.GetAirbases())
         {
-            if (airbase == null || airbase.disabled || airbase.center == null)
+            if (seat != null && CommanderGameAccess.IsLandBase(seat))
             {
-                continue;
-            }
-
-            if (CommanderGameAccess.IsLandBase(airbase))
-            {
-                seat = airbase;
                 break;
             }
 
-            seat ??= airbase;
+            if (airbase != null && !airbase.disabled && airbase.center != null
+                && (seat == null || CommanderGameAccess.IsLandBase(airbase)))
+            {
+                seat = airbase;
+            }
         }
 
         if (seat == null)
@@ -212,6 +211,20 @@ internal sealed class CommanderVictoryService : ICommanderTickPersistent, IComma
             && !airbase.disabled
             && airbase.center != null
             && ReferenceEquals(airbase.CurrentHQ, hq);
+    }
+
+    /// <summary>The base the map names as this side's home (<see cref="CommanderMapSettings.HomePrefix"/>), while the side holds it.</summary>
+    private static Airbase? FindNamedHome(FactionHQ hq)
+    {
+        foreach (Airbase airbase in hq.GetAirbases())
+        {
+            if (airbase != null && !airbase.disabled && airbase.center != null && CommanderMapSettings.IsNamedHome(airbase))
+            {
+                return airbase;
+            }
+        }
+
+        return null;
     }
 
     private static bool HasFightingUnits(FactionHQ hq)
@@ -271,8 +284,8 @@ internal sealed class CommanderVictoryService : ICommanderTickPersistent, IComma
     }
 
     /// <summary>
-    /// Duel only (not Champions, where the enemy holding the rest is the point): the first base a
-    /// faction is seen holding is its home, and it has lost the match once anyone else holds it.
+    /// Duel only (not Champions, where the enemy holding the rest is the point): the base the map names, or else the
+    /// first one a faction is seen holding, is its home, and it has lost the match once anyone else holds it.
     /// </summary>
     private static bool LostHomeBase(FactionHQ hq)
     {
@@ -293,15 +306,25 @@ internal sealed class CommanderVictoryService : ICommanderTickPersistent, IComma
             return home == null || home.disabled || home.CurrentHQ != hq;
         }
 
+        Airbase? start = FindNamedHome(hq);
         foreach (Airbase airbase in hq.GetAirbases())
         {
-            if (airbase != null && !airbase.disabled)
+            if (start != null)
             {
-                HomeBases[hq] = airbase;
-                CommanderPlugin.Log.LogInfo(
-                    $"{hq.faction.factionName} starts on {airbase.name} — losing it loses the duel.");
                 break;
             }
+
+            if (airbase != null && !airbase.disabled)
+            {
+                start = airbase;
+            }
+        }
+
+        if (start != null)
+        {
+            HomeBases[hq] = start;
+            CommanderPlugin.Log.LogInfo(
+                $"{hq.faction.factionName} starts on {start.name} — losing it loses the duel.");
         }
 
         return false;

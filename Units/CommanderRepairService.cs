@@ -726,6 +726,14 @@ internal sealed class CommanderRepairService : ICommanderTickActive, ICommanderT
                 continue;
             }
 
+            // The game itself sends a vehicle on a first waypoint off at the nearest enemy, and one that
+            // has arrived too. The mission's own go where the mission says and wait there.
+            if (CommanderMissionUnits.Keeps(unit))
+            {
+                KeepOnStandby(vehicle);
+                continue;
+            }
+
             // The enemy commander posts its own guns: left on, the base game's AI parks any gun whose
             // reach already covers a target at the depot door, and the depot jams behind it.
             if (human || CommanderEnemyCommanderService.IsAiFaction(hq, CommanderGameAccess.GetLocalHq()))

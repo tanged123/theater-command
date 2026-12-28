@@ -51,6 +51,9 @@ internal static class CommanderMapSettings
     internal const string CaptureOffPrefix = "GC Capture Off ";
     internal const string ResearchPrefix = "GC Research ";
 
+    /// <summary>Followed by the unique name of an airbase: the home of whichever side holds it. One tag a side.</summary>
+    internal const string HomePrefix = "GC Home ";
+
     internal const int DefaultBuilders = 2;
     internal const int MaxBuilders = 4;
     internal const int DefaultHeadStartPercent = 150;
@@ -139,6 +142,13 @@ internal static class CommanderMapSettings
         }
 
         return Cached.TryGetValue(prefix, out float found) ? found : null;
+    }
+
+    /// <summary>Whether the mission being played names this airbase as its side's home.</summary>
+    internal static bool IsNamedHome(Airbase airbase)
+    {
+        string name = airbase.SavedAirbase?.UniqueName ?? string.Empty;
+        return name.Length > 0 && HasTag(MissionManager.CurrentMission, HomePrefix + name);
     }
 
     /// <summary>
@@ -303,7 +313,7 @@ internal static class CommanderMapSettings
             }
         }
 
-        ok &= IsHiddenTag("GC Builders 3") && IsHiddenTag("GC Champions") && !IsHiddenTag(CommanderFeatureGate.MissionTag) && !IsHiddenTag("PvP");
+        ok &= IsHiddenTag(HomePrefix + "Maris") && IsHiddenTag("GC Builders 3") && IsHiddenTag("GC Champions") && !IsHiddenTag(CommanderFeatureGate.MissionTag) && !IsHiddenTag("PvP");
         if (!ok)
         {
             CommanderPlugin.Log.LogError("CommanderMapSettings self-check failed: map settings tags do not round-trip.");

@@ -159,7 +159,8 @@ internal static class CommanderAssist
         CommanderAirCommandService? air = CommanderAirCommandService.Instance;
         foreach (PersistentID id in hq.factionUnits)
         {
-            if (!id.TryGetUnit(out Unit unit) || unit == null || unit.disabled || CommanderEconomyService.Instance?.IsHiredUnit(id) == true)
+            if (!id.TryGetUnit(out Unit unit) || unit == null || unit.disabled || CommanderMissionUnits.Keeps(unit)
+                || CommanderEconomyService.Instance?.IsHiredUnit(id) == true)
             {
                 continue;
             }

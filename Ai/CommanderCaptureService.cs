@@ -1081,9 +1081,9 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
     private static int CountFightingVehicles(FactionHQ? hq)
     {
         int count = 0;
-        if (hq != null && CommanderBaseScope.UnitsOf(hq) != null)
+        if (hq != null && hq.factionUnits != null)
         {
-            foreach (PersistentID id in CommanderBaseScope.UnitsOf(hq))
+            foreach (PersistentID id in hq.factionUnits)
             {
                 if (id.TryGetUnit(out Unit unit) && CommanderEnemyCommanderService.IsFightingVehicle(unit))
                 {
@@ -1099,14 +1099,14 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
     private static int CountDefenders(Airbase target, GlobalPosition hold, float ring)
     {
         FactionHQ? owner = target.CurrentHQ;
-        if (owner == null || CommanderBaseScope.UnitsOf(owner) == null)
+        if (owner == null || owner.factionUnits == null)
         {
             return 0;
         }
 
         float reach = Mathf.Max(ring * 1.5f, 2500f);
         int count = 0;
-        foreach (PersistentID id in CommanderBaseScope.UnitsOf(owner))
+        foreach (PersistentID id in owner.factionUnits)
         {
             if (id.TryGetUnit(out Unit unit)
                 && CommanderEnemyCommanderService.IsFightingVehicle(unit)
