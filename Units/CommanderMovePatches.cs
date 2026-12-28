@@ -19,6 +19,22 @@ internal static class CommanderMovePatches
         }
     }
 
+    /// <summary>
+    /// A mission's convoy takes no order from a player, from the game's own map or a guest's either. The
+    /// mission's waypoints come without a player.
+    /// </summary>
+    [HarmonyPatch]
+    internal static class CommanderLockedUnitPatch
+    {
+        [HarmonyPatch(typeof(UnitCommand), "ServerSetDestination")]
+        [HarmonyPatch(typeof(UnitCommand), "ServerToggleHoldPosition")]
+        [HarmonyPrefix]
+        internal static bool Prefix(UnitCommand __instance, Player player)
+        {
+            return player == null || !CommanderMissionUnits.IsLocked(__instance.GetComponent<Unit>());
+        }
+    }
+
     [HarmonyPatch(typeof(UnitCommand), "ServerSetDestination")]
     internal static class CommanderMoveDestinationPatch
     {

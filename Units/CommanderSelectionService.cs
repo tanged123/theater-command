@@ -26,7 +26,7 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
         {
             foreach (string id in CommanderNetwork.Arg(args, 1).Split(' '))
             {
-                if (CommanderNetwork.TryUnit(id, out Unit unit) && !unit.disabled && !IsPlayerAircraft(unit) && ReferenceEquals(unit.NetworkHQ, hq))
+                if (CommanderNetwork.TryUnit(id, out Unit unit) && !unit.disabled && CanScrap(unit) && ReferenceEquals(unit.NetworkHQ, hq))
                 {
                     unit.DisableUnit();
                 }
@@ -57,7 +57,7 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
 
             for (int i = 0; i < selectedUnits.Count; i++)
             {
-                if (!CommanderGameAccess.IsFriendlyUnit(selectedUnits[i], localHq) || IsPlayerAircraft(selectedUnits[i]))
+                if (!CommanderGameAccess.IsFriendlyUnit(selectedUnits[i], localHq) || !CanScrap(selectedUnits[i]))
                 {
                     return false;
                 }
@@ -107,10 +107,10 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
         return !string.IsNullOrWhiteSpace(unit.unitName) ? unit.unitName : unit.name;
     }
 
-    /// <summary>An aircraft a human is flying. Never scrapped: it would kill that player.</summary>
-    internal static bool IsPlayerAircraft(Unit unit)
+    /// <summary>Not an aircraft a human is flying, which would kill that player, and not a convoy the mission needs.</summary>
+    internal static bool CanScrap(Unit unit)
     {
-        return unit is Aircraft aircraft && aircraft.Player != null;
+        return !(unit is Aircraft aircraft && aircraft.Player != null) && !CommanderMissionUnits.IsLocked(unit);
     }
 
     /// <summary>Drops a single unit out of the selection, leaving the rest alone.</summary>
@@ -135,7 +135,7 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
         for (int i = 0; i < unitsToDelete.Count; i++)
         {
             Unit unit = unitsToDelete[i];
-            if (!CommanderGameAccess.IsFriendlyUnit(unit, CommanderGameAccess.GetLocalHq()) || IsPlayerAircraft(unit))
+            if (!CommanderGameAccess.IsFriendlyUnit(unit, CommanderGameAccess.GetLocalHq()) || !CanScrap(unit))
             {
                 continue;
             }

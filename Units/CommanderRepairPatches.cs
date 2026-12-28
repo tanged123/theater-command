@@ -24,10 +24,12 @@ internal static class CommanderRepairPatches
     {
         Unit? repairerUnit = AttachedUnitField?.GetValue(__instance) as Unit;
 
+        // A vehicle the mission keeps stays on its route.
         // A builder's destination is its blueprint; the repair search would drive it to the
         // nearest dent instead.
         // Repair OFF: never repairs, only builds blueprints.
-        if (CommanderSamSiteService.IsReservedConstructionJacknife(repairerUnit)
+        if (CommanderMissionUnits.Keeps(repairerUnit)
+            || CommanderSamSiteService.IsReservedConstructionJacknife(repairerUnit)
             || CommanderEconomyService.IsBuilder(repairerUnit)
             || CommanderRepairService.Instance?.IsRepairOff(repairerUnit) == true)
         {

@@ -315,7 +315,7 @@ internal sealed partial class CommanderOverlayUi
 
     private void BarWeapons(List<object[]> rows)
     {
-        bool canFire = CommanderGameAccess.IsFriendlyUnit(loadoutUnit, CommanderGameAccess.GetLocalHq());
+        bool canFire = !CommanderMissionUnits.IsLocked(loadoutUnit) && CommanderGameAccess.IsFriendlyUnit(loadoutUnit, CommanderGameAccess.GetLocalHq());
         for (int i = 0; i < loadoutRows.Count; i++)
         {
             bool fires = canFire && loadoutFireKeys[i].Length > 0 && loadoutAmmo[i] > 0;

@@ -9,12 +9,14 @@ namespace GroundControlRts;
 /// guards of a place the mission is about. No AI commander, and no assist, gives them orders or counts on them, and
 /// they wait where their last waypoint ends (<see cref="CommanderRepairService"/> sees to that). A
 /// map maker marks one by its name in the editor, "Column North 1" or "Site guard 2", on a map tagged Theater
-/// Command. To the other side they are enemies like any other, and a player may still command their own.
+/// Command. To the other side they are enemies like any other, and a player may still command their own, except a
+/// convoy, "Convoy Truck 1": that one a player can select, follow and protect, but not order, fire or scrap.
 /// </summary>
 internal static class CommanderMissionUnits
 {
     internal const string ColumnPrefix = "Column ";
     internal const string SitePrefix = "Site ";
+    internal const string ConvoyPrefix = "Convoy ";
 
     private static readonly Dictionary<FactionHQ, Free> Sides = new();
 
@@ -26,6 +28,12 @@ internal static class CommanderMissionUnits
     internal static bool Keeps(Unit? unit)
     {
         return CommanderFeatureGate.IsTaggedMission && unit is GroundVehicle or Ship && IsKeptName(unit!.UniqueName);
+    }
+
+    /// <summary>True for a unit that not even the player on its side may order.</summary>
+    internal static bool IsLocked(Unit? unit)
+    {
+        return Keeps(unit) && IsLockedName(unit!.UniqueName);
     }
 
     /// <summary>
@@ -72,7 +80,8 @@ internal static class CommanderMissionUnits
 
     internal static void SelfCheck()
     {
-        if (!IsKeptName("Column West 2") || !IsKeptName("Site guard") || IsKeptName("Columnist") || IsKeptName("MBT Site 1") || IsKeptName(null))
+        if (!IsKeptName("Column West 2") || !IsKeptName("Site guard") || IsKeptName("Columnist") || IsKeptName("MBT Site 1") || IsKeptName(null)
+            || !IsKeptName("Convoy Truck 1") || !IsLockedName("Convoy Truck 1") || IsLockedName("Column West 2") || IsLockedName(null))
         {
             CommanderPlugin.Log.LogError("Self-check: the names of a mission's own units are read wrongly.");
         }
@@ -81,7 +90,13 @@ internal static class CommanderMissionUnits
     private static bool IsKeptName(string? name)
     {
         return name != null
-            && (name.StartsWith(ColumnPrefix, StringComparison.Ordinal) || name.StartsWith(SitePrefix, StringComparison.Ordinal));
+            && (name.StartsWith(ColumnPrefix, StringComparison.Ordinal) || name.StartsWith(SitePrefix, StringComparison.Ordinal)
+                || IsLockedName(name));
+    }
+
+    private static bool IsLockedName(string? name)
+    {
+        return name != null && name.StartsWith(ConvoyPrefix, StringComparison.Ordinal);
     }
 
     private sealed class Free

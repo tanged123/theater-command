@@ -141,6 +141,7 @@ internal sealed class CommanderMobileEmplacementService : ICommanderActivate, IC
     internal static bool IsMoveableTrailer(Unit? unit)
     {
         return unit is GroundVehicle vehicle
+            && !CommanderMissionUnits.IsLocked(vehicle)
             && CommanderGameAccess.IsFriendlyUnit(vehicle, CommanderGameAccess.GetLocalHq())
             && CommanderGameAccess.IsTrailerVehicleDefinition(vehicle.definition as VehicleDefinition);
     }
@@ -749,6 +750,7 @@ internal sealed class CommanderMobileEmplacementService : ICommanderActivate, IC
                 || unit is not GroundVehicle vehicle
                 || vehicle.disabled
                 || FindJob(vehicle) != null
+                || CommanderMissionUnits.Keeps(vehicle)
                 || !IsHauler(vehicle)
                 || !IsIdle(vehicle))
             {

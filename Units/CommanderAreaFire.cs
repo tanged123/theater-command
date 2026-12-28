@@ -795,7 +795,7 @@ internal static class CommanderAreaFire
     /// <summary>The AREA FIRE button's units: ballistic launchers take an attack order instead.</summary>
     private static bool CanPlayerAreaFire(Unit? unit)
     {
-        return CanAreaFire(unit) && !IsBallisticLauncher(unit);
+        return CanAreaFire(unit) && !IsBallisticLauncher(unit) && !CommanderMissionUnits.IsLocked(unit);
     }
 
     private static void BeginTargeted(FactionHQ? hq, string[] args, int first)

@@ -208,7 +208,7 @@ internal sealed class CommanderRadarService : ICommanderActivate, ICommanderDeac
         IReadOnlyList<Unit> units = selectionService.SelectedUnits;
         for (int i = 0; i < units.Count; i++)
         {
-            if (!radarsByUnit.TryGetValue(units[i], out Radar[] radars))
+            if (!radarsByUnit.TryGetValue(units[i], out Radar[] radars) || CommanderMissionUnits.IsLocked(units[i]))
             {
                 continue;
             }
@@ -251,7 +251,7 @@ internal sealed class CommanderRadarService : ICommanderActivate, ICommanderDeac
         IReadOnlyList<Unit> units = selectionService.SelectedUnits;
         for (int i = 0; i < units.Count; i++)
         {
-            if (IsRadarSam(units[i]))
+            if (IsRadarSam(units[i]) && !CommanderMissionUnits.IsLocked(units[i]))
             {
                 any = true;
                 anyOn |= IgnoreArtilleryUnits.Contains(units[i]);
@@ -272,7 +272,7 @@ internal sealed class CommanderRadarService : ICommanderActivate, ICommanderDeac
         IReadOnlyList<Unit> units = selectionService.SelectedUnits;
         for (int i = 0; i < units.Count; i++)
         {
-            if (IsRadarSam(units[i]))
+            if (IsRadarSam(units[i]) && !CommanderMissionUnits.IsLocked(units[i]))
             {
                 SetIgnoreArtillery(units[i], !anyOn);
             }
@@ -287,6 +287,7 @@ internal sealed class CommanderRadarService : ICommanderActivate, ICommanderDeac
     {
         if (unit == null
             || unit.disabled
+            || CommanderMissionUnits.IsLocked(unit)
             || !CommanderGameAccess.IsFriendlyUnit(unit, CommanderGameAccess.GetLocalHq()))
         {
             return false;

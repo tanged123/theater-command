@@ -84,6 +84,11 @@ internal sealed partial class CommanderForcesUi
     private static string Describe(Unit unit, out bool idle)
     {
         idle = false;
+        if (CommanderMissionUnits.IsLocked(unit))
+        {
+            return "Follows its own route";
+        }
+
         if (CommanderUnitReport.TryDescribe(unit, out string order, out string work, out _) && order.Length > 0)
         {
             return work.Length > 0 ? $"{order} {work}" : order;

@@ -675,6 +675,7 @@ internal static class CommanderGameAccess
         FactionHQ? localHq = GetLocalHq();
         return IsFriendlyUnit(unit, localHq)
             && (unit is GroundVehicle || unit is Ship)
+            && !CommanderMissionUnits.IsLocked(unit)
             && !CommanderMobileEmplacementService.IsReservedHauler(unit)
             && !CommanderSamSiteService.IsReservedConstructionJacknife(unit);
     }

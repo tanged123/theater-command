@@ -357,7 +357,7 @@ internal sealed partial class CommanderEconomyService
         for (int i = 0; i < units.Count; i++)
         {
             Unit unit = units[i];
-            if (unit is not GroundVehicle || unit.disabled || repair == null || !CommanderRepairService.IsRepairUnit(unit))
+            if (unit is not GroundVehicle || unit.disabled || CommanderMissionUnits.IsLocked(unit) || repair == null || !CommanderRepairService.IsRepairUnit(unit))
             {
                 return false;
             }
@@ -608,6 +608,7 @@ internal sealed partial class CommanderEconomyService
                 || unit is not GroundVehicle
                 || unit.disabled
                 || !CommanderRepairService.IsRepairUnit(unit)
+                || CommanderMissionUnits.Keeps(unit)
                 || IsBuilder(unit)
                 || repair.TryGetAssignedTarget(unit, out _)
                 || CommanderSamSiteService.IsReservedConstructionJacknife(unit)
