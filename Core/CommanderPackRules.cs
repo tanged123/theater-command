@@ -47,6 +47,8 @@ internal static class CommanderPackRules
     private static Func<AircraftDefinition, bool>? isVanilla;
     private static Func<WeaponMount, bool>? isMega;
     private static Func<AircraftDefinition, FactionHQ, bool>? isSideAllowed;
+    private static Func<UnitDefinition, FactionHQ, bool>? isInArsenal;
+    private static Func<bool>? arsenalsOn;
     private static Func<string, bool>? isSuperplane;
     private static Func<FactionHQ, bool>? knowsEnemySubmarines;
     private static Func<Hangar, AircraftDefinition, bool>? hangarAllows;
@@ -111,6 +113,26 @@ internal static class CommanderPackRules
             Look();
             return vehicleShare != null;
         }
+    }
+
+    /// <summary>True on a mission whose "Faction arsenals" option keeps each side to its own units.</summary>
+    internal static bool KeepsArsenals
+    {
+        get
+        {
+            Look();
+            return arsenalsOn?.Invoke() == true;
+        }
+    }
+
+    /// <summary>
+    /// Whether a side may buy and build this unit. False only for one of the other side on a mission that
+    /// <see cref="KeepsArsenals"/>, for players and AI commanders alike.
+    /// </summary>
+    internal static bool InArsenal(UnitDefinition definition, FactionHQ? hq)
+    {
+        Look();
+        return isInArsenal == null || hq == null || isInArsenal(definition, hq);
     }
 
     /// <summary>Forgets what was read, so that changed settings count from the next match.</summary>
@@ -519,7 +541,7 @@ internal static class CommanderPackRules
         CommanderPlugin.Log.LogInfo(
             $"AI commanders follow Equalizer's aircraft rules: {(useOf != null ? "yes" : "not installed")}, "
                 + $"its superplanes: {(isSuperplane != null ? "yes" : "no")}, its super ships: {(isSuperShip != null ? "yes" : "no")}, "
-                + $"its vehicle rules: {(vehicleShare != null ? "yes" : "no")}, its ship rules: {(shipShare != null ? "yes" : "no")}, its loadouts: {(chooseLoadout != null ? "yes" : "no")}, "
+                + $"its vehicle rules: {(vehicleShare != null ? "yes" : "no")}, its ship rules: {(shipShare != null ? "yes" : "no")}, its faction arsenals: {(isInArsenal != null ? "yes" : "no")}, its loadouts: {(chooseLoadout != null ? "yes" : "no")}, "
                 + $"ready-made loadouts: {(readyLoadouts != null ? "yes" : "not installed")}, "
                 + $"Airfield Limits: {(hangarAllows != null ? "yes" : "not installed")}, "
                 + $"Ground Traffic: {(directsTraffic != null ? "yes" : "not installed")}, "
@@ -536,6 +558,9 @@ internal static class CommanderPackRules
 
         Assembly assembly = deployment.Assembly;
         Type[] aircraft = { typeof(AircraftDefinition) };
+        Type? arsenals = assembly.GetType("EqualizerMod.FactionArsenals");
+        isInArsenal = Bind<Func<UnitDefinition, FactionHQ, bool>>(arsenals, "Allows", new[] { typeof(UnitDefinition), typeof(FactionHQ) });
+        arsenalsOn = Bind<Func<bool>>(arsenals, "get_Active", Type.EmptyTypes);
         useOf = AccessTools.Method(deployment, "UseOf", aircraft);
         jobsOf = AccessTools.Method(deployment, "JobsOf", aircraft);
         jobType = jobsOf?.ReturnType;

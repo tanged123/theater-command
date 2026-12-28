@@ -445,7 +445,8 @@ internal sealed partial class CommanderAirCommandService
             if (definition == null
                 || definition.unitPrefab == null
                 || definition.aircraftParameters == null
-                || CommanderUnitBanService.IsBanned(definition))
+                || CommanderUnitBanService.IsBanned(definition)
+                || !CommanderPackRules.InArsenal(definition, hq))
             {
                 continue;
             }
@@ -784,6 +785,12 @@ internal sealed partial class CommanderAirCommandService
             RefuseLaunch(hangar != null
                 ? "That hangar is busy. Retry once its doors have cycled."
                 : "The selected airbase is busy. Retry when a compatible hangar is free.");
+            return false;
+        }
+
+        if (!CommanderPackRules.InArsenal(option.Definition, hq))
+        {
+            RefuseLaunch($"{GetAircraftLabel(option.Definition)} is not available to this faction.");
             return false;
         }
 

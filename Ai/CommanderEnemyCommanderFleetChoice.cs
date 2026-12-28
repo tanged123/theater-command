@@ -92,6 +92,7 @@ internal sealed partial class CommanderEnemyCommanderService
         return dockLevel > 0
             && !CommanderEconomyService.IsResearchLocked(hq, definition)
             && !CommanderUnitBanService.IsBanned(definition)
+            && CommanderPackRules.InArsenal(definition, hq)
             && ShareOfFleet(definition, hq) > 0f
             && (definition.shipType < ShipType.LC || hullsByType[(int)ShipType.LC] + hullsByType[(int)ShipType.PB] < SmallCraftMax)
             && (!superHullsOnly || CommanderPackRules.IsSuperShip(definition))

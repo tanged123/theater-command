@@ -401,6 +401,7 @@ internal sealed partial class CommanderEnemyCommanderService
                 && definition.unitPrefab != null
                 && definition.aircraftParameters != null
                 && !CommanderUnitBanService.IsBanned(definition)
+                && CommanderPackRules.InArsenal(definition, hq)
                 && !into.Contains(definition))
             {
                 into.Add(definition);

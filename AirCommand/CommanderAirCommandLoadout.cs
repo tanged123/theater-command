@@ -890,6 +890,7 @@ internal sealed partial class CommanderAirCommandService
                     foreach (WeaponMount choice in loads ??= CommanderSupplyHeliService.GetCargoMounts(sets[indices[0]]))
                     {
                         if (CommanderSupplyHeliService.OriginalBay(choice) == mount
+                            && Array.TrueForAll(CommanderSupplyHeliService.GetMountCargo(choice), unit => CommanderPackRules.InArsenal(unit, hq))
                             && indices.TrueForAll(i => i == indices[0] || CommanderSupplyHeliService.ResolveAirStore(
                                 sets[i], CommanderSupplyHeliService.ChoiceKey(choice)) == choice))
                         {

@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.12
+
+- Missions with the "Faction arsenals" option on, which keeps Boscali to western units and Primeva to eastern ones, keep to it in the command view too. The depot, hangar, dock, factory and cargo lists leave out the other side's units, orders for them are refused, and AI commanders buy, build and research for their own only. Needs Equalizer 2.7.26. Nothing changes on other missions.
+
 ## Theater Command 0.36.11
 
 - For map makers: on a map tagged Theater Command, a vehicle or ship whose unique name starts with "Convoy " belongs to the mission like "Column " and "Site " ones, and the player on its side can't order, fire or scrap it either. It can still be selected, followed and protected.
