@@ -17,7 +17,8 @@ namespace GroundControlRts;
 /// <para>
 /// The rules stay with the plugins that own them and are read by reflection: Equalizer for how common an
 /// aircraft or vehicle is, its jobs, side and oversized weapons; Modpack Balance, through Equalizer, for the ready-made
-/// loadouts; Airfield Limits for which hangar takes which aircraft; Ground Traffic for the queues at airfields.
+/// loadouts; Airfield Limits for which hangar takes which aircraft; Ground Traffic for the queues at airfields; Drone
+/// Orders for which drones belong to a carrier.
 /// </para>
 /// <para>
 /// None of them is required. Without Equalizer every aircraft counts as common and its jobs come from its own
@@ -56,6 +57,7 @@ internal static class CommanderPackRules
     private static Func<Airbase, AircraftDefinition?, bool>? hasRoom;
     private static Func<Aircraft, bool>? wasPutAway;
     private static Func<Aircraft, bool>? isSledAttached;
+    private static Func<Aircraft, bool>? isCarried;
     private static Func<VehicleDefinition, FactionHQ, float>? vehicleShare;
     private static Func<string, string, bool>? isVehicleUsedBy;
     private static Func<VehicleDefinition, bool>? isVanillaVehicle;
@@ -353,6 +355,16 @@ internal static class CommanderPackRules
         return isSledAttached != null && isSledAttached(aircraft);
     }
 
+    /// <summary>
+    /// True for a drone that a carrier aircraft launched. It flies for its carrier, which has paid for it, and goes back
+    /// aboard, so it takes no supply and costs no upkeep of its own, and no commander orders it about.
+    /// </summary>
+    internal static bool IsCarriedDrone(Unit unit)
+    {
+        Look();
+        return isCarried != null && unit is Aircraft aircraft && isCarried(aircraft);
+    }
+
     /// <summary>True for a weapon kept off ordinary AI aircraft: modded nuclear ones, lasers, railguns and the like.</summary>
     internal static bool IsOversized(WeaponMount mount)
     {
@@ -530,6 +542,8 @@ internal static class CommanderPackRules
             FindGroundTraffic();
             isSledAttached = Bind<Func<Aircraft, bool>>(
                 FindType("Hydra", "Hydra.AircraftLaunchBooster"), "IsSledAttached", new[] { typeof(Aircraft) });
+            isCarried = Bind<Func<Aircraft, bool>>(
+                FindType("DroneOrders", "DroneOrders.Carried"), "Is", new[] { typeof(Aircraft) });
             readyLoadouts = Bind<Func<AircraftDefinition, StandardLoadout[]>>(
                 FindType("ModpackBalance", "ModpackBalance.ReadyLoadouts"), "For", new[] { typeof(AircraftDefinition) });
         }
@@ -545,7 +559,8 @@ internal static class CommanderPackRules
                 + $"ready-made loadouts: {(readyLoadouts != null ? "yes" : "not installed")}, "
                 + $"Airfield Limits: {(hangarAllows != null ? "yes" : "not installed")}, "
                 + $"Ground Traffic: {(directsTraffic != null ? "yes" : "not installed")}, "
-                + $"the Hydra's launch sled: {(isSledAttached != null ? "yes" : "not installed")}.");
+                + $"the Hydra's launch sled: {(isSledAttached != null ? "yes" : "not installed")}, "
+                + $"Drone Orders: {(isCarried != null ? "yes" : "not installed")}.");
     }
 
     private static void FindEqualizer()

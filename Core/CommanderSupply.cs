@@ -10,7 +10,7 @@ namespace GroundControlRts;
 /// <remarks>
 /// The same for players and AI commanders, wherever the RTS rules are on. Losing a base or a building takes its supply
 /// away and no unit: a side over its limit buys nothing more of that kind, and what is over costs double upkeep.
-/// Supply trucks, builders, aces and the standing weapons a map starts with take nothing.
+/// Supply trucks, builders, aces, a carrier's drones and the standing weapons a map starts with take nothing.
 /// </remarks>
 internal static class CommanderSupply
 {
@@ -404,7 +404,10 @@ internal static class CommanderSupply
             }
 
             state.Aircraft += unit is Aircraft && !CommanderPackRules.IsBoat(unit.definition) ? 1 : 0;
-            state.Use(unit.definition);
+            if (!CommanderPackRules.IsCarriedDrone(unit))
+            {
+                state.Use(unit.definition);
+            }
         }
 
         if (CommanderEconomyService.Blueprints is { } blueprints)
