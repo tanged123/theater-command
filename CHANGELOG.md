@@ -2,7 +2,7 @@
 
 ## Next version
 
-- Drones that a carrier aircraft launches take no supply and cost no upkeep of their own, and AI commanders leave them to their carrier. They still count toward the most aircraft a side may have in the air, because they cost as much frame time as any other. Needs the pack's Drone Orders plugin. Nothing changes without it.
+- Drones that a carrier aircraft launches take no supply and cost no upkeep of their own, and AI commanders leave them to their carrier. The player can select and follow them, but orders go to the carrier. They still count toward the most aircraft a side may have in the air, because they cost as much frame time as any other. Needs the pack's Drone Orders plugin. Nothing changes without it.
 
 ## Theater Command 0.36.12
 

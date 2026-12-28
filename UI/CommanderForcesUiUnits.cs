@@ -86,7 +86,7 @@ internal sealed partial class CommanderForcesUi
         idle = false;
         if (CommanderMissionUnits.IsLocked(unit))
         {
-            return "Follows its own route";
+            return unit is Aircraft ? "Flies for its carrier" : "Follows its own route";
         }
 
         if (CommanderUnitReport.TryDescribe(unit, out string order, out string work, out _) && order.Length > 0)
