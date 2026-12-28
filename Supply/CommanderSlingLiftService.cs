@@ -1482,6 +1482,10 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
         }
 
         string label = CommanderGameAccess.GetUnitLabel(unit);
+        if (CommanderMissionUnits.IsLocked(unit))
+        {
+            return $"{label} follows its own route and takes no orders.";
+        }
 
         // Asset data: the game decides per vehicle what a hook may take, and refuses the rest itself.
         if (!unit.definition.CanSlingLoad)

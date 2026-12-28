@@ -63,6 +63,7 @@ internal sealed class CommanderDirectPathService : ICommanderResetSession
     {
         return unit is GroundVehicle vehicle
             && !vehicle.disabled
+            && !CommanderMissionUnits.IsLocked(vehicle)
             && CommanderGameAccess.IsFriendlyUnit(vehicle, CommanderGameAccess.GetLocalHq())
             && !CommanderSamSiteService.IsReservedConstructionJacknife(vehicle)
             && !CommanderGameAccess.IsTrailerVehicleDefinition(vehicle.definition as VehicleDefinition);

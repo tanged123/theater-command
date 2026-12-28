@@ -255,6 +255,12 @@ internal static class CommanderFireNow
             return false;
         }
 
+        if (CommanderMissionUnits.IsLocked(unit))
+        {
+            failure = "CANNOT FIRE: IT TAKES NO ORDERS";
+            return false;
+        }
+
         if (Salvoing.Contains(unit))
         {
             failure = "CANNOT FIRE: STILL FIRING";

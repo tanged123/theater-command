@@ -207,7 +207,7 @@ internal static class CommanderGroupControl
         {
             Unit unit = selection[i];
             WeaponStation? station = FindStation(unit, weaponKey);
-            if (station == null || !CommanderGameAccess.IsFriendlyUnit(unit, hq))
+            if (station == null || CommanderMissionUnits.IsLocked(unit) || !CommanderGameAccess.IsFriendlyUnit(unit, hq))
             {
                 continue;
             }

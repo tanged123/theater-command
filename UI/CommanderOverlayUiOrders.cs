@@ -50,7 +50,7 @@ internal sealed partial class CommanderOverlayUi
     {
         for (int i = 0; i < units.Count; i++)
         {
-            if (CommanderMoveService.IsIrSam(units[i]))
+            if (CommanderMoveService.IsIrSam(units[i]) && !CommanderMissionUnits.IsLocked(units[i]))
             {
                 return units[i];
             }
@@ -490,7 +490,7 @@ internal sealed partial class CommanderOverlayUi
         bool before = first != null && CommanderMoveService.IsMissileOnly(first);
         for (int i = 0; i < selected.Count; i++)
         {
-            if (CommanderMoveService.IsIrSam(selected[i]) && CommanderMoveService.IsMissileOnly(selected[i]) == before)
+            if (CommanderMoveService.IsIrSam(selected[i]) && !CommanderMissionUnits.IsLocked(selected[i]) && CommanderMoveService.IsMissileOnly(selected[i]) == before)
             {
                 moveService.ToggleMissileOnly(selected[i]);
             }

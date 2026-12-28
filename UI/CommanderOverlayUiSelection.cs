@@ -629,7 +629,7 @@ internal sealed partial class CommanderOverlayUi
         float columnWidth = (selectionBarRect.width - 34f) * 0.5f;
         float y = selectionBarRect.y + 68f;
         bool oldEnabled = GUI.enabled;
-        bool canFire = CommanderGameAccess.IsFriendlyUnit(loadoutUnit, CommanderGameAccess.GetLocalHq());
+        bool canFire = !CommanderMissionUnits.IsLocked(loadoutUnit) && CommanderGameAccess.IsFriendlyUnit(loadoutUnit, CommanderGameAccess.GetLocalHq());
         for (int i = 0; i < loadoutRows.Count; i++)
         {
             float x = selectionBarRect.x + 14f + (i % 2 == 0 ? 0f : columnWidth + 6f);

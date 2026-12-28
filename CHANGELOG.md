@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.11
+
+- For map makers: on a map tagged Theater Command, a vehicle or ship whose unique name starts with "Convoy " belongs to the mission like "Column " and "Site " ones, and the player on its side can't order, fire or scrap it either. It can still be selected, followed and protected.
+- Munitions trucks and repair vehicles with these names keep to the mission's waypoints. The game could stop a munitions truck at the start or send it off to rearm someone, and a repair vehicle could leave for the nearest damage or building site.
+
 ## Theater Command 0.36.10
 
 - For map makers: the mission tag "GC Home <airbase>", with the airbase's unique name, makes that base the home of the side that holds it at the start. One tag per side. Without it the first base in the side's list is home, as before.

@@ -430,7 +430,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
     /// </summary>
     internal void TryIssueMoveOrder(Vector2 screenPosition)
     {
-        if (selectionService.SelectedUnits.Count == 0)
+        if (!HasCommandableSelection && !HasSelectedAircraft)
         {
             return;
         }
@@ -518,7 +518,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
     /// <summary>Same as the world order, but from a tactical-map coordinate.</summary>
     internal void IssueOrderAt(GlobalPosition point, Unit? attackTarget, bool append)
     {
-        if (selectionService.SelectedUnits.Count == 0)
+        if (!HasCommandableSelection && !HasSelectedAircraft)
         {
             return;
         }
@@ -994,6 +994,11 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
             return string.Empty;
         }
 
+        if (CommanderMissionUnits.IsLocked(unit))
+        {
+            return "Follows its own route";
+        }
+
         if (!orders.TryGetValue(unit, out UnitOrder order))
         {
             return !stoppedUnits.Contains(unit) ? string.Empty
@@ -1109,6 +1114,11 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
 
     internal void StopSelectedUnits()
     {
+        if (!HasCommandableSelection && !HasSelectedAircraft)
+        {
+            return;
+        }
+
         for (int i = 0; i < selectionService.SelectedUnits.Count; i++)
         {
             Unit unit = selectionService.SelectedUnits[i];
