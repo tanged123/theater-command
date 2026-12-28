@@ -190,6 +190,11 @@ internal sealed class CommanderNavalPurchaseUi
         for (int i = 0; i < ships.Count; i++)
         {
             ShipDefinition ship = ships[i];
+            if (!CommanderPackRules.InArsenal(ship, hq))
+            {
+                continue;
+            }
+
             int held = CommanderNavalPurchaseService.GetReserve(hq, ship);
             string price = held > 0 ? $"{held} free" : CommanderEconomyService.FundsLabel(CommanderEconomyService.ShipPriceOf(ship, hq));
             list.Add(new CommanderShopList.Row(ship, GroupOf(ship), ship.unitName, price, GetReason(ship, hq)));

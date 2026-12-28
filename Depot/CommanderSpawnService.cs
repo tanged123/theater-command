@@ -604,7 +604,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
         }
 
         bool factionOnly = CommanderSettings.LimitToFactoryVehicles;
-        if (!factionOnly && !CommanderUnitBanService.AnyBanned)
+        if (!factionOnly && !CommanderUnitBanService.AnyBanned && !CommanderPackRules.KeepsArsenals)
         {
             return source;
         }
@@ -614,11 +614,14 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
             RefreshFactionVehicleDefinitions();
         }
 
+        FactionHQ? hq = CommanderGameAccess.GetLocalHq();
         filteredVehicleDefinitions.Clear();
         for (int i = 0; i < source.Count; i++)
         {
             VehicleDefinition definition = source[i];
-            if ((!factionOnly || factionVehicleDefinitions.Contains(definition)) && !CommanderUnitBanService.IsBanned(definition))
+            if ((!factionOnly || factionVehicleDefinitions.Contains(definition))
+                && !CommanderUnitBanService.IsBanned(definition)
+                && CommanderPackRules.InArsenal(definition, hq))
             {
                 filteredVehicleDefinitions.Add(definition);
             }

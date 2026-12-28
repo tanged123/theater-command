@@ -64,6 +64,7 @@ internal sealed partial class CommanderEconomyService
                 && !CommanderUnitBanService.IsBanned(definition)
                 && !IsResearchLocked(hq, definition)
                 && !CommanderPackRules.IsBoat(definition)
+                && CommanderPackRules.InArsenal(definition, hq)
                 && !into.Contains(definition))
             {
                 into.Add(definition);
@@ -82,6 +83,7 @@ internal sealed partial class CommanderEconomyService
                 && Encyclopedia.Lookup.TryGetValue(ship.jsonKey, out UnitDefinition listed)
                 && ReferenceEquals(listed, ship)
                 && !CommanderUnitBanService.IsBanned(ship)
+                && CommanderPackRules.InArsenal(ship, hq)
                 && !into.Contains(ship))
             {
                 into.Add(ship);

@@ -619,6 +619,11 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
         return $"{GetCargoMountLabel(mount)}   {UnitConverter.WeightReading(mass)}   {CommanderEconomyService.FundsLabel(GetMountCargoCost(mount))}";
     }
 
+    internal static UnitDefinition[] GetMountCargo(WeaponMount mount)
+    {
+        return MountCargo.TryGetValue(mount, out UnitDefinition[]? cargo) ? cargo : Array.Empty<UnitDefinition>();
+    }
+
     internal static string GetAircraftButtonLabel(CargoAircraftOption option)
     {
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
@@ -1140,11 +1145,6 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
         }
 
         return cost;
-    }
-
-    private static UnitDefinition[] GetMountCargo(WeaponMount mount)
-    {
-        return MountCargo.TryGetValue(mount, out UnitDefinition[]? cargo) ? cargo : Array.Empty<UnitDefinition>();
     }
 
     private static float GetRadarTruckPrice(VehicleDefinition cargo)

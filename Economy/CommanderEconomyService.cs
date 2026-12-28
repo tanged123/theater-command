@@ -1466,10 +1466,11 @@ internal sealed partial class CommanderEconomyService
         }
 
         if (kind == CommanderBuildKind.Factory
-            && production is VehicleDefinition vehicle
-            && !CommanderFactionVehicleService.CanPurchase(vehicle, hq))
+            && production != null
+            && (!CommanderPackRules.InArsenal(production, hq)
+                || (production is VehicleDefinition vehicle && !CommanderFactionVehicleService.CanPurchase(vehicle, hq))))
         {
-            StatusText = $"{CommanderGameAccess.GetVehicleLabel(vehicle)} is not available to this faction.";
+            StatusText = $"{CommanderGameAccess.GetVehicleLabel(production)} is not available to this faction.";
             return false;
         }
 

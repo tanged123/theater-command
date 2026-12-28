@@ -222,7 +222,7 @@ internal sealed partial class CommanderSupplyHeliService
     /// </summary>
     internal static string? RefuseCargo(CargoAircraftOption aircraft, UnitDefinition unit)
     {
-        return CanDeliver(unit) ? string.Empty : null;
+        return CanDeliver(unit) && CommanderPackRules.InArsenal(unit, CommanderGameAccess.GetLocalHq()) ? string.Empty : null;
     }
 
     /// <summary>The bays as they are loaded now, as a loadout with nothing else in it.</summary>

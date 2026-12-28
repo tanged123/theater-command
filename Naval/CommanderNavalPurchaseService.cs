@@ -404,7 +404,8 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
             || CommanderUnitCap.IsFull(hq)
             || CommanderUnitCap.IsKindFull(hq, definition)
             || CommanderUnitCap.IsAiTypeFull(hq, definition)
-            || CommanderUnitBanService.Holds(definition))
+            || CommanderUnitBanService.Holds(definition)
+            || !CommanderPackRules.InArsenal(definition, hq))
         {
             return -1f;
         }
@@ -897,6 +898,12 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
         if (dockLevel <= 0)
         {
             SetStatus("No naval dock. Build one on the shore from the BUILD window before buying ships.");
+            return false;
+        }
+
+        if (!CommanderPackRules.InArsenal(definition, hq))
+        {
+            SetStatus($"{definition.unitName} is not available to this faction.");
             return false;
         }
 

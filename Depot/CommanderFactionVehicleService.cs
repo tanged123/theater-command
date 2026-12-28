@@ -119,6 +119,11 @@ internal sealed class CommanderFactionVehicleService : ICommanderResetSession
     /// <summary>Purchase eligibility only. Existing reserves may deploy regardless of allocation.</summary>
     internal static bool CanPurchase(VehicleDefinition definition, FactionHQ? hq)
     {
+        if (!CommanderPackRules.InArsenal(definition, hq))
+        {
+            return false;
+        }
+
         if (!CommanderSettings.LimitToFactoryVehicles)
         {
             return true;

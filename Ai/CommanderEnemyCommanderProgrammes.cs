@@ -214,6 +214,7 @@ internal sealed partial class CommanderEnemyCommanderService
         foreach (ShipDefinition definition in shipCatalog)
         {
             if (!CommanderUnitBanService.IsBanned(definition)
+                && CommanderPackRules.InArsenal(definition, hq)
                 && (CommanderPackRules.IsSuperShip(definition) || CommanderPackRules.ShipShare(definition, hq) > 0f))
             {
                 Count(definition, CommanderEconomyService.ShipPriceOf(definition, hq));
