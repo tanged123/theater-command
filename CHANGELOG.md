@@ -1,10 +1,8 @@
 ﻿# Changelog
 
-## Next version
+## Theater Command 0.36.14
 
-- Squads of soldiers from the mod NO Infantry can be bought at a depot, under INFANTRY, ordered like any vehicle, flown in by helicopter and dropped by parachute. Each takes one ground supply and belongs to the Motor Pool. The setting Performance / SquadsPerSide limits them for both sides, 0 for no limit. Without that mod nothing changes.
-- AI commanders keep up to three squads at each base with a depot, chosen against the enemies they have seen. Squads walk to a base that can be taken within two kilometres, and are flown to empty bases that no known enemy stands near.
-- An AI commander's builder now takes off from the field nearest to where it is needed.
+- An FQ-102 Hydra whose launch sled doesn't get it into the air counts as a failed takeoff in every case, so AI commanders stop sending the type from that airfield after three in a row. One that had already turned to land was missed. The log now says what its sled did and how far the drone got.
 
 ## Theater Command 0.36.13
 
@@ -521,7 +519,7 @@ First version under this name, from legally-distinct-control 1.0.0.9. Not played
 
 # Upstream history
 
-## Next version
+## Unreleased
 
 ### Added
 
