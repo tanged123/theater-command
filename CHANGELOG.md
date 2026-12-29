@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.15
+
+- The first search for a landing spot no longer stops the game for about 0.14 seconds. The map's trees are now sorted beside the game from the start of the mission.
+- When a hangar or ship turns down an aircraft at the launch itself, AI commanders stop sending that type from there for ten minutes instead of trying again at once. A frigate had refused the same two helicopters ten times in a few minutes. The log now says what each hangar answered.
+
 ## Theater Command 0.36.14
 
 - An FQ-102 Hydra whose launch sled doesn't get it into the air counts as a failed takeoff in every case, so AI commanders stop sending the type from that airfield after three in a row. One that had already turned to land was missed. The log now says what its sled did and how far the drone got.

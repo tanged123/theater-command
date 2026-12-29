@@ -262,6 +262,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
         CommanderHeloRoadRoute.ResetSession();
         launchLoadouts.Clear();
         FailedTakeoffs.Clear();
+        RefusedLaunches.Clear();
         UntaskedRescues.Clear();
         UntaskedRescued.Clear();
         HeloTakeoffsFailed.Clear();
@@ -303,6 +304,8 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
 
     public void TickPersistent()
     {
+        CommanderLandingGround.ReadTrees();
+
         // A guest's missions are the host's, copied here to be drawn. Flying them happens there.
         if (CommanderNetwork.IsGuest)
         {
