@@ -128,6 +128,12 @@ internal sealed partial class CommanderAirCommandService
     /// </summary>
     private static readonly Dictionary<(Airbase, AircraftDefinition), (int Count, float LastAt)> FailedTakeoffs = new();
 
+    /// <summary>
+    /// When a field last turned down a type at the launch itself, although its doors had been called free. It
+    /// does so again at the next try, and every try costs the commander its turn.
+    /// </summary>
+    private static readonly Dictionary<(Airbase, AircraftDefinition), float> RefusedLaunches = new();
+
     /// <summary>AI launches stuck before their first tasking, lined up on the next sweep
     /// (<see cref="TryHoldUntaskedLaunch"/>).</summary>
     private static readonly List<Aircraft> UntaskedRescues = new();
@@ -208,9 +214,18 @@ internal sealed partial class CommanderAirCommandService
         return FailedTakeoffs.ContainsKey((airbase, definition));
     }
 
-    /// <summary>True for some minutes after a type failed to leave this field again and again.</summary>
+    /// <summary>
+    /// True for some minutes after a type failed to leave this field again and again, or after the field
+    /// turned its launch down.
+    /// </summary>
     internal static bool IsTakeoffHopeless(Airbase airbase, AircraftDefinition definition)
     {
+        if (RefusedLaunches.TryGetValue((airbase, definition), out float refusedAt)
+            && Time.time < refusedAt + HopelessTakeoffSeconds)
+        {
+            return true;
+        }
+
         return FailedTakeoffs.TryGetValue((airbase, definition), out (int Count, float LastAt) failed)
             && failed.Count >= HopelessTakeoffs
             && Time.time < failed.LastAt + HopelessTakeoffSeconds;

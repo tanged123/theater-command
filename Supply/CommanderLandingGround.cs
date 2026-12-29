@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
+using System.Threading.Tasks;
 using HarmonyLib;
 using NuclearOption.Effects;
 using UnityEngine;
@@ -20,7 +22,7 @@ internal static class CommanderLandingGround
     private static readonly Collider[] Hits = new Collider[32];
     private static readonly FieldInfo? TreeRenderersField = AccessTools.Field(typeof(DetailRenderer), "treeRenderers");
 
-    private static CommanderTreeMap trees = new();
+    private static Task<CommanderTreeMap> trees = Task.FromResult(new CommanderTreeMap());
     private static DetailRenderer? treesReadFrom;
 
     /// <summary>Why a spot is no good, in the order the cheap checks run.</summary>
@@ -45,7 +47,7 @@ internal static class CommanderLandingGround
     internal static Problem Judge(float radius, Aircraft? self, ref GlobalPosition spot)
     {
         float clearance = ClearanceFor(radius);
-        if (GetTrees().HasTreeWithin(spot.x, spot.z, clearance))
+        if (ReadTrees().Result.HasTreeWithin(spot.x, spot.z, clearance))
         {
             return Problem.Trees;
         }
@@ -133,6 +135,46 @@ internal static class CommanderLandingGround
     }
 
     /// <summary>
+    /// The map's trees, read once per map from the positions its tree renderers draw. Trees that
+    /// were burnt away stay in it, which only sends a landing a little further. Without renderers
+    /// (a server without graphics) no spot is turned down for trees.
+    /// </summary>
+    /// <remarks>
+    /// Sorting them into cells takes about 0.14 s on the game's maps, so it runs beside the game. The air
+    /// service calls this every frame, which starts it with the mission, long before anyone looks for a spot.
+    /// </remarks>
+    internal static Task<CommanderTreeMap> ReadTrees()
+    {
+        DetailRenderer? source = SceneSingleton<DetailRenderer>.i;
+        if (ReferenceEquals(source, treesReadFrom))
+        {
+            return trees;
+        }
+
+        treesReadFrom = source;
+        trees = Task.FromResult(new CommanderTreeMap());
+        if (source == null || TreeRenderersField?.GetValue(source) is not TreeRenderer[] renderers)
+        {
+            return trees;
+        }
+
+        // Unity hands out its data on the main thread only.
+        List<byte[]> data = new(renderers.Length);
+        foreach (TreeRenderer renderer in renderers)
+        {
+            if (renderer == null || renderer.PositionData == null)
+            {
+                continue;
+            }
+
+            data.Add(renderer.PositionData.bytes);
+        }
+
+        trees = Task.Run(() => SortIntoCells(data));
+        return trees;
+    }
+
+    /// <summary>
     /// Anything solid that is not terrain: buildings, units, wrecks and debris. The probe sits a
     /// metre off the ground, so neither level terrain nor flat paving counts.
     /// </summary>
@@ -158,42 +200,19 @@ internal static class CommanderLandingGround
         return false;
     }
 
-    /// <summary>
-    /// The map's trees, read once per map from the positions its tree renderers draw. Trees that
-    /// were burnt away stay in it, which only sends a landing a little further. Without renderers
-    /// (a server without graphics) no spot is turned down for trees.
-    /// </summary>
-    private static CommanderTreeMap GetTrees()
+    private static CommanderTreeMap SortIntoCells(List<byte[]> data)
     {
-        DetailRenderer? source = SceneSingleton<DetailRenderer>.i;
-        if (ReferenceEquals(source, treesReadFrom))
-        {
-            return trees;
-        }
-
-        treesReadFrom = source;
-        trees = new CommanderTreeMap();
-        if (source == null || TreeRenderersField?.GetValue(source) is not TreeRenderer[] renderers)
-        {
-            return trees;
-        }
-
         const int bytesPerTree = ScatterLoad.BYTES_PER_TREE;
-        foreach (TreeRenderer renderer in renderers)
+        CommanderTreeMap map = new();
+        foreach (byte[] positions in data)
         {
-            if (renderer == null || renderer.PositionData == null)
-            {
-                continue;
-            }
-
-            byte[] positions = renderer.PositionData.bytes;
             for (int at = 0; at + bytesPerTree <= positions.Length; at += bytesPerTree)
             {
-                trees.Add(BitConverter.ToSingle(positions, at), BitConverter.ToSingle(positions, at + 8));
+                map.Add(BitConverter.ToSingle(positions, at), BitConverter.ToSingle(positions, at + 8));
             }
         }
 
-        CommanderPlugin.Log.LogInfo($"Landing spots: trees stand on {trees.CellCount} patches of this map.");
-        return trees;
+        CommanderPlugin.Log.LogInfo($"Landing spots: trees stand on {map.CellCount} patches of this map.");
+        return map;
     }
 }

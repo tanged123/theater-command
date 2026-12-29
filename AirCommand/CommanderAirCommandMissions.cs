@@ -113,7 +113,9 @@ internal sealed partial class CommanderAirCommandService
         if (!allowed)
         {
             hq.ModifyUnitSupply(definition, -1);
-            return RefuseAiLaunch(hq, airbase, definition, "the hangar refused the spawn");
+            RefusedLaunches[(airbase, definition)] = Time.time;
+            return RefuseAiLaunch(
+                hq, airbase, definition, $"the hangar refused the spawn ({DescribeRefusal(airbase, definition)})");
         }
 
         if (airbase.TryGetAttachedUnit(out _))
@@ -312,6 +314,25 @@ internal sealed partial class CommanderAirCommandService
         CommanderPlugin.Log.LogInfo(
             $"{hq.faction?.name} could not launch a {definition.unitName} from {airbase.name}: {reason}.");
         return false;
+    }
+
+    /// <summary>
+    /// What each hangar of the field says about the aircraft right after refusing it. Its doors had just been
+    /// called free, so some mod's answer must differ between the question and the launch.
+    /// </summary>
+    private static string DescribeRefusal(Airbase airbase, AircraftDefinition definition)
+    {
+        List<string> answers = new();
+        foreach (Hangar hangar in airbase.hangars)
+        {
+            if (hangar != null)
+            {
+                answers.Add(
+                    $"{hangar.name}: {(hangar.Available ? "free" : "not free")}, asked again says {(hangar.CanSpawnAircraft(definition) ? "yes" : "no")}, {(CommanderHangarStock.IsOnOwnList(hangar, definition) ? "on" : "not on")} its list");
+            }
+        }
+
+        return string.Join("; ", answers);
     }
 
     /// <summary>Another set of doors at the same field that will take this airframe.</summary>

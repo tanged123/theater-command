@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.16
+
+- The first search for a landing spot no longer stops the game for about 0.14 seconds. The map's trees are now sorted beside the game from the start of the mission.
+- When a hangar or ship turns down an aircraft at the launch itself, AI commanders stop sending that type from there for ten minutes instead of trying again at once. A frigate had refused the same two helicopters ten times in a few minutes. The log now says what each hangar answered.
+
 ## Theater Command 0.36.15
 
 - The command view fits small and narrow screens, such as 1024 x 768 over a stream. The tabs, the assist, MAP and SETTINGS ran off the right edge there. Where the strip along the top is too narrow for everything on it, the tabs get a row of their own, and below 1280 x 800 every panel shrinks with the screen. The strip along the bottom shows only the key hints that fit whole.
