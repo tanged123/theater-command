@@ -66,7 +66,7 @@ internal sealed partial class CommanderEconomyUi
         y += RowHeight;
         return level >= maxLevel
             ? DrawRow(rect, unit, name, $"{note}, fully upgraded", null, enabled: false, CommanderUiTheme.Button)
-            : DrawRow(rect, unit, name, note, $"UPGRADE {CommanderEconomyService.FundsLabel(cost)}", funds >= cost, CommanderUiTheme.Button);
+            : DrawRow(rect, unit, name, note, $"Upgrade {CommanderEconomyService.FundsLabel(cost)}", funds >= cost, CommanderUiTheme.Button);
     }
 
     private void DrawYours(Rect body, FactionHQ? hq)
@@ -97,7 +97,7 @@ internal sealed partial class CommanderEconomyUi
             return y;
         }
 
-        y = DrawSection(view, y, "UNDER CONSTRUCTION", count, string.Empty);
+        y = DrawSection(view, y, "Under construction", count, string.Empty);
         IReadOnlyList<CommanderEconomyService.ConstructionSite> sites = CommanderEconomyService.Blueprints!;
 
         // Cancelling takes the site off the list, so this only notes which one it was.
@@ -116,7 +116,7 @@ internal sealed partial class CommanderEconomyUi
                 null,
                 site.Label.Length > 0 ? char.ToUpperInvariant(site.Label[0]) + site.Label.Substring(1) : site.Label,
                 armed ? "refunded in full" : DescribeProgress(site),
-                armed ? "YES, CANCEL IT" : "CANCEL",
+                armed ? "Yes, cancel it" : "Cancel",
                 enabled: true,
                 armed ? CommanderUiTheme.DangerButton : CommanderUiTheme.Button))
             {
@@ -143,7 +143,7 @@ internal sealed partial class CommanderEconomyUi
             return y;
         }
 
-        y = DrawSection(view, y, "NEEDS REPAIR", damaged.Count, string.Empty);
+        y = DrawSection(view, y, "Needs repair", damaged.Count, string.Empty);
         Unit? repair = null;
         for (int i = 0; i < damaged.Count; i++)
         {
@@ -159,7 +159,7 @@ internal sealed partial class CommanderEconomyUi
                 building,
                 CommanderGameAccess.GetUnitLabel(building),
                 $"{CommanderGameAccess.GetUnitCondition(building) * 100f:0}%{(sent ? ", crew on its way" : string.Empty)}",
-                sent ? null : $"SEND CREW {CommanderEconomyService.FundsLabel(CommanderRepairService.CrewCost)}",
+                sent ? null : $"Send crew {CommanderEconomyService.FundsLabel(CommanderRepairService.CrewCost)}",
                 funds >= CommanderRepairService.CrewCost,
                 CommanderUiTheme.Button))
             {
@@ -190,7 +190,7 @@ internal sealed partial class CommanderEconomyUi
             return y;
         }
 
-        y = DrawSection(view, y, "INCOME", service.Mines.Count, string.Empty);
+        y = DrawSection(view, y, "Income", service.Mines.Count, string.Empty);
         for (int i = 0; i < service.Mines.Count; i++)
         {
             Unit building = service.Mines[i];
@@ -218,7 +218,7 @@ internal sealed partial class CommanderEconomyUi
             return y;
         }
 
-        y = DrawSection(view, y, "SUPPLY DEPOTS", service.SupplyDepots.Count, string.Empty);
+        y = DrawSection(view, y, "Supply depots", service.SupplyDepots.Count, string.Empty);
         for (int i = 0; i < service.SupplyDepots.Count; i++)
         {
             Unit depot = service.SupplyDepots[i];
@@ -253,7 +253,7 @@ internal sealed partial class CommanderEconomyUi
             return y;
         }
 
-        y = DrawSection(view, y, "FACTORIES", service.Factories.Count, string.Empty);
+        y = DrawSection(view, y, "Factories", service.Factories.Count, string.Empty);
         for (int i = 0; i < service.Factories.Count; i++)
         {
             Factory factory = service.Factories[i];
@@ -289,7 +289,7 @@ internal sealed partial class CommanderEconomyUi
             return y;
         }
 
-        y = DrawSection(view, y, "NAVAL DOCKS", service.NavalDocks.Count, string.Empty);
+        y = DrawSection(view, y, "Naval docks", service.NavalDocks.Count, string.Empty);
         for (int i = 0; i < service.NavalDocks.Count; i++)
         {
             Unit dock = service.NavalDocks[i];

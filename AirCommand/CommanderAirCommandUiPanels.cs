@@ -8,7 +8,7 @@ namespace GroundControlRts;
 /// </summary>
 internal sealed partial class CommanderAirCommandUi
 {
-    private const float LoadoutBoxHeight = 50f;
+    private const float LoadoutBoxHeight = 56f;
 
     /// <summary>The panel of NOWT that is open beside this one.</summary>
     private CommanderHangarPanel? hangarPanel;
@@ -147,18 +147,17 @@ internal sealed partial class CommanderAirCommandUi
         Rect box = new(rect.x, rect.y, rect.width, LoadoutBoxHeight);
         if (Event.current.type == EventType.Repaint)
         {
-            CommanderUiTheme.DrawListRow(box, true, hovered: false);
-            CommanderUiTheme.DrawOutline(box);
+            CommanderUiTheme.DrawPatch(box);
         }
 
         (string name, string weapons) = service.DescribeChosenLoadout();
         bool empty = weapons == "empty";
-        CommanderUiTheme.FitLineLabel(new Rect(box.x + 10f, box.y + 3f, box.width - 116f, 24f), empty ? "No weapons" : name.Length > 0 ? name : "Own choice", CommanderUiTheme.Label);
+        CommanderUiTheme.FitLineLabel(new Rect(box.x + 10f, box.y + 4f, box.width - 120f, 25f), empty ? "No weapons" : name.Length > 0 ? name : "Own choice", CommanderUiTheme.Label);
         string line = empty ? "Pick what it carries." : weapons.Replace("\n", ", ");
-        Rect words = new(box.x + 10f, box.y + 26f, box.width - 20f, box.height - 28f);
+        Rect words = new(box.x + 10f, box.y + 29f, box.width - 120f, 24f);
         CommanderUiTheme.ClipLineLabel(words, line, CommanderUiTheme.MutedLabel);
         GUI.Label(words, new GUIContent(string.Empty, empty ? string.Empty : weapons));
-        if (CommanderUiTheme.Press(new Rect(box.xMax - 98f, box.y + 3f, 94f, 24f), hangarPanel != null ? "CLOSE" : "CHANGE", CommanderUiTheme.SelectedButton))
+        if (CommanderUiTheme.Press(new Rect(box.xMax - 100f, box.y + 6f, 94f, 28f), hangarPanel != null ? "Close" : "Change", CommanderUiTheme.Button))
         {
             if (hangarPanel != null)
             {

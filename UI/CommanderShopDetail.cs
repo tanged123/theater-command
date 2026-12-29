@@ -10,10 +10,10 @@ namespace GroundControlRts;
 internal static class CommanderShopDetail
 {
     /// <summary>The room <see cref="DrawHowMany"/> takes.</summary>
-    internal const float HowManyWidth = 88f;
+    internal const float HowManyWidth = 104f;
 
     /// <summary>How tall the row with the number, the price and the button is.</summary>
-    internal const float BuyRowHeight = 32f;
+    internal const float BuyRowHeight = 40f;
 
     /// <summary>A role figure from here on counts as something the unit is good at.</summary>
     private const float GoodFrom = 0.3f;
@@ -48,18 +48,14 @@ internal static class CommanderShopDetail
             roleWidth = 0f;
         }
 
-        CommanderUiTheme.DrawRule(new Rect(rect.x, rect.y, rect.width, 1f));
-        Color previous = GUI.contentColor;
-        GUI.contentColor = CommanderUiTheme.Ink(CommanderUiTheme.Accent);
-        CommanderUiTheme.FitLineLabel(new Rect(rect.x, rect.y + 3f, rect.width - roleWidth - 10f, 24f), name, CommanderUiTheme.Figure);
-        GUI.contentColor = previous;
-        CommanderUiTheme.FitLineLabel(new Rect(rect.xMax - roleWidth, rect.y + 3f, roleWidth, 24f), role, roleStyle);
+        CommanderUiTheme.FitLineLabel(new Rect(rect.x, rect.y + 3f, rect.width - roleWidth - 10f, 28f), name, CommanderUiTheme.Figure);
+        CommanderUiTheme.FitLineLabel(new Rect(rect.xMax - roleWidth, rect.y + 3f, roleWidth, 28f), role, roleStyle);
         if (!string.IsNullOrWhiteSpace(about))
         {
-            GUI.Label(new Rect(rect.x, rect.y, rect.width, 28f), new GUIContent(string.Empty, about));
+            GUI.Label(new Rect(rect.x, rect.y, rect.width, 32f), new GUIContent(string.Empty, about));
         }
 
-        return rect.y + 29f;
+        return rect.y + 34f;
     }
 
     /// <summary>One line, what it is on the left and the answer on the right. An empty answer draws nothing.</summary>
@@ -71,10 +67,10 @@ internal static class CommanderShopDetail
         }
 
         valueStyle ??= new GUIStyle(CommanderUiTheme.Label) { alignment = TextAnchor.UpperRight, wordWrap = true };
-        const float labelWidth = 96f;
+        const float labelWidth = 104f;
         float width = rect.width - labelWidth;
-        float height = Mathf.Max(21f, valueStyle.CalcHeight(new GUIContent(value), width) + 2f);
-        GUI.Label(new Rect(rect.x, y, labelWidth, 20f), label, CommanderUiTheme.MutedLabel);
+        float height = Mathf.Max(25f, valueStyle.CalcHeight(new GUIContent(value), width) + 2f);
+        GUI.Label(new Rect(rect.x, y, labelWidth, 23f), label, CommanderUiTheme.Caption);
         GUI.Label(new Rect(rect.x + labelWidth, y, width, height), value, valueStyle);
         return y + height;
     }
@@ -85,19 +81,19 @@ internal static class CommanderShopDetail
         countStyle ??= new GUIStyle(CommanderUiTheme.Figure) { alignment = TextAnchor.MiddleCenter };
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && count > 1;
-        if (CommanderUiTheme.Press(new Rect(x, y, 26f, height), new GUIContent("-", "One less."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x, y, 32f, height), new GUIContent("-", "One less."), CommanderUiTheme.Button))
         {
             count--;
         }
 
         GUI.enabled = oldEnabled && count < most;
-        if (CommanderUiTheme.Press(new Rect(x + HowManyWidth - 26f, y, 26f, height), new GUIContent("+", "One more."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x + HowManyWidth - 32f, y, 32f, height), new GUIContent("+", "One more."), CommanderUiTheme.Button))
         {
             count++;
         }
 
         GUI.enabled = oldEnabled;
-        GUI.Label(new Rect(x + 26f, y, HowManyWidth - 52f, height), count.ToString(System.Globalization.CultureInfo.InvariantCulture), countStyle);
+        GUI.Label(new Rect(x + 32f, y, HowManyWidth - 64f, height), count.ToString(System.Globalization.CultureInfo.InvariantCulture), countStyle);
         return Mathf.Clamp(count, 1, most);
     }
 
@@ -125,9 +121,9 @@ internal static class CommanderShopDetail
     internal static void DrawRally(Rect rect, string place, bool isSet, bool choosing, System.Action set, System.Action clear)
     {
         float clearWidth = isSet ? 24f : 0f;
-        if (CommanderUiTheme.FitWordButton(
+        if (CommanderUiTheme.Press(
             new Rect(rect.x, rect.y, rect.width - clearWidth, rect.height),
-            new GUIContent(choosing ? "CLICK THE SPOT" : "SET RALLY", $"New units gather: {place}. Click this, then the spot where they should go instead. A right click with only this building selected does the same."),
+            new GUIContent(choosing ? "Click the spot" : "Set rally", $"New units gather: {place}. Click this, then the spot where they should go instead. A right click with only this building selected does the same."),
             choosing || isSet ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             set();
@@ -249,7 +245,7 @@ internal static class CommanderShopDetail
             : $"room for {room} more, {CommanderSupply.PointsOf(definition!)} each";
     }
 
-    /// <summary>The Supply line, on a green band, or a red one when the unit doesn't fit. Nothing where no supply limits it.</summary>
+    /// <summary>The Supply line, in the warning colour when the unit doesn't fit. Nothing where no supply limits it.</summary>
     internal static float DrawSupply(Rect rect, float y, FactionHQ? hq, UnitDefinition? definition)
     {
         string room = RoomFor(hq, definition);
@@ -258,12 +254,15 @@ internal static class CommanderShopDetail
             return y;
         }
 
-        Color band = NoRoom(hq, definition) == null ? CommanderUiTheme.Done : CommanderUiTheme.Danger;
-        Color previous = GUI.color;
-        GUI.color = new Color(band.r, band.g, band.b, 0.12f);
-        GUI.DrawTexture(new Rect(rect.x - 6f, y, rect.width + 12f, 21f), Texture2D.whiteTexture);
-        GUI.color = previous;
-        return DrawFact(rect, y, "Supply", room);
+        Color previous = GUI.contentColor;
+        if (NoRoom(hq, definition) != null)
+        {
+            GUI.contentColor = CommanderUiTheme.Ink(CommanderUiTheme.Danger);
+        }
+
+        y = DrawFact(rect, y, "Supply", room);
+        GUI.contentColor = previous;
+        return y;
     }
 
     /// <summary>The note for a unit that can't be bought: what raises the supply when that is what is missing.</summary>

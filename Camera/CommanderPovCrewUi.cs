@@ -47,7 +47,7 @@ internal sealed class CommanderPovCrewUi
         GUI.Box(menuRect, string.Empty, CommanderUiTheme.Panel);
         GUI.Label(
             new Rect(menuRect.x + Padding + 4f, menuRect.y + 3f, LabelWidth - 8f, Height - 6f),
-            "POV SEAT",
+            "POV seat",
             CommanderUiTheme.MutedLabel);
 
         for (int i = 0; i < seats.Count; i++)

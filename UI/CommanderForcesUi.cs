@@ -12,16 +12,16 @@ namespace GroundControlRts;
 internal sealed partial class CommanderForcesUi
 {
     private const int WindowId = 0x434F4D4C;
-    private const float PanelWidth = 540f;
-    private const float Inset = 12f;
+    private const float PanelWidth = 560f;
+    private const float Inset = CommanderUiTheme.Inside;
     private const float RefreshSeconds = 1f;
     private const float DoubleClickSeconds = 0.35f;
-    private const float BaseRowHeight = 86f;
-    private const float GroupRowHeight = 32f;
-    private const float LogRowHeight = 24f;
+    private const float BaseRowHeight = 98f;
+    private const float GroupRowHeight = 36f;
+    private const float LogRowHeight = 28f;
 
     private static readonly Vector2 MinSize = new(440f, 200f);
-    private static readonly string[] PageNames = { "UNITS", "BASES", "GROUPS", "LOG" };
+    private static readonly string[] PageNames = { "Units", "Bases", "Groups", "Log" };
 
     private static GUIStyle? nameStyle;
     private static GUIStyle? rightStyle;
@@ -150,7 +150,7 @@ internal sealed partial class CommanderForcesUi
     {
         if (Visible)
         {
-            windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "FORCES");
+            windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "Forces");
         }
     }
 
@@ -177,10 +177,10 @@ internal sealed partial class CommanderForcesUi
 
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && price > 0f;
-        bool pressed = CommanderUiTheme.FitWordButton(
+        bool pressed = CommanderUiTheme.Press(
             new Rect(right, rect.y, buttonWidth, rect.height),
             new GUIContent(
-                price > 0f ? $"BUY  {CommanderEconomyService.FundsLabel(price)}" : "FULL",
+                price > 0f ? $"Buy {CommanderEconomyService.FundsLabel(price)}" : "Full",
                 "Delivers at once, and shares it out so that every depot of this base is equally full."),
             CommanderUiTheme.Button);
         GUI.enabled = oldEnabled;
@@ -190,13 +190,13 @@ internal sealed partial class CommanderForcesUi
     private void DrawWindow(int windowId)
     {
         CommanderUiTheme.DrawHelpButton(windowRect.width, ref helpVisible);
-        if (CommanderUiTheme.Press(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.CloseButton(windowRect.width))
         {
             Hide();
             return;
         }
 
-        float y = 34f;
+        float y = CommanderUiTheme.TitleHeight;
         if (helpVisible)
         {
             y += CommanderUiTheme.DrawHelpOverlay(
@@ -204,10 +204,10 @@ internal sealed partial class CommanderForcesUi
                 "Click a line to select those units, click it twice to go there. The mark before a name shows each unit on its own. With aircraft selected, their task is at the bottom. Hold the add key to add to what is selected.") + 10f;
         }
 
-        Rect tabs = new(Inset, y, windowRect.width - (Inset * 2f), 26f);
+        float x = Inset;
         for (int i = 0; i < PageNames.Length; i++)
         {
-            if (CommanderUiTheme.PressTab(new Rect(tabs.x + (i * 104f), tabs.y, 96f, tabs.height), PageNames[i], (int)page == i) && (int)page != i)
+            if (CommanderUiTheme.PressTabAt(ref x, y, 26f, new GUIContent(PageNames[i]), (int)page == i) && (int)page != i)
             {
                 page = (Page)i;
                 scroll = Vector2.zero;
@@ -215,7 +215,7 @@ internal sealed partial class CommanderForcesUi
             }
         }
 
-        y = tabs.yMax + 8f;
+        y += 34f;
         Rect body = new(Inset, y, windowRect.width - (Inset * 2f), windowRect.height - y - Inset);
         switch (page)
         {
@@ -234,7 +234,7 @@ internal sealed partial class CommanderForcesUi
         }
 
         CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
-        GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 72f, 28f));
+        GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 128f, CommanderUiTheme.TitleHeight));
     }
 
     /// <summary>Makes the window as tall as it has to be for <paramref name="rect"/> to hold <paramref name="contentHeight"/>.</summary>
@@ -247,7 +247,7 @@ internal sealed partial class CommanderForcesUi
     private float BeginList(Rect rect, float contentHeight)
     {
         WantRoom(rect, contentHeight);
-        float width = rect.width - (contentHeight > rect.height + 0.5f ? 16f : 0f);
+        float width = rect.width - (contentHeight > rect.height + 0.5f ? 12f : 0f);
         scroll = GUI.BeginScrollView(rect, scroll, new Rect(0f, 0f, width, Mathf.Max(contentHeight, rect.height)));
         return width;
     }
@@ -305,8 +305,8 @@ internal sealed partial class CommanderForcesUi
             GUI.Label(new Rect(line.xMax - 260f, line.y + 4f, 256f, 24f), $"{where}{row.Stores} depot{(row.Stores == 1 ? string.Empty : "s")}", RightStyle);
 
             // Depots in the field are scattered over the map, so filling them as one would move supplies between fronts.
-            bool fuel = DrawStore(new Rect(line.x + 4f, line.y + 30f, width - 8f, 24f), "Fuel", row.FuelKg, row.FuelMaxKg, row.FuelPrice, row.Units != null);
-            bool ammo = DrawStore(new Rect(line.x + 4f, line.y + 57f, width - 8f, 24f), "Ammo", row.AmmoKg, row.AmmoMaxKg, row.AmmoPrice, row.Units != null);
+            bool fuel = DrawStore(new Rect(line.x + 4f, line.y + 32f, width - 8f, 28f), "Fuel", row.FuelKg, row.FuelMaxKg, row.FuelPrice, row.Units != null);
+            bool ammo = DrawStore(new Rect(line.x + 4f, line.y + 64f, width - 8f, 28f), "Ammo", row.AmmoKg, row.AmmoMaxKg, row.AmmoPrice, row.Units != null);
             if (row.Units != null && (fuel || ammo))
             {
                 string message;
@@ -335,8 +335,8 @@ internal sealed partial class CommanderForcesUi
     private void DrawGroups(Rect rect)
     {
         string keys = CommanderSettings.GroupHotkeys
-            ? $"{CommanderKeys.Name(CommanderSettings.GroupModifier.MainKey)} and a number makes a group of what is selected, the number alone selects it."
-            : "SET makes a group of what is selected.";
+            ? $"{CommanderKeys.Name(CommanderSettings.GroupModifier.MainKey)} and a number stores a group, the number selects it."
+            : "Set makes a group of what is selected.";
         GUI.Label(new Rect(rect.x, rect.y, rect.width, 26f), keys, CommanderUiTheme.MutedLabel);
         Rect view = new(rect.x, rect.y + 28f, rect.width, rect.height - 28f);
         float width = BeginList(view, CommanderGroupService.GroupCount * GroupRowHeight);
@@ -365,13 +365,13 @@ internal sealed partial class CommanderForcesUi
             }
 
             GUI.enabled = oldEnabled && selectionService.SelectedUnits.Count > 0;
-            if (CommanderUiTheme.Press(new Rect(line.xMax - 142f, line.y + 3f, 64f, 26f), new GUIContent("SET", "Makes this group out of the units selected now."), CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(line.xMax - 142f, line.y + 3f, 64f, 30f), new GUIContent("Set", "Makes this group out of the units selected now."), CommanderUiTheme.Button))
             {
                 groupService.AssignSelection(id);
             }
 
             GUI.enabled = oldEnabled && units.Count > 0;
-            if (CommanderUiTheme.Press(new Rect(line.xMax - 74f, line.y + 3f, 70f, 26f), new GUIContent("CLEAR", "Empties the group. The units stay where they are."), CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(line.xMax - 74f, line.y + 3f, 70f, 30f), new GUIContent("Clear", "Empties the group. The units stay where they are."), CommanderUiTheme.Button))
             {
                 groupService.ClearGroup(id);
             }
@@ -444,7 +444,7 @@ internal sealed partial class CommanderForcesUi
             GUI.contentColor = previous;
             if (canShow)
             {
-                GUI.Label(new Rect(line.xMax - 64f, line.y, 58f, line.height), "SHOW", RightCaption);
+                GUI.Label(new Rect(line.xMax - 64f, line.y, 58f, line.height), "Show", RightCaption);
             }
         }
 

@@ -12,11 +12,11 @@ internal sealed class CommanderAssistUi
     internal const float BarWidth = SwitchWidth + OpenerWidth + 6f;
 
     private const int WindowId = 0x434F4153;
-    private const float SwitchWidth = 128f;
-    private const float OpenerWidth = 28f;
-    private const float Width = 380f;
-    private const float RowHeight = 28f;
-    private const float Pad = 12f;
+    private const float SwitchWidth = 88f;
+    private const float OpenerWidth = 24f;
+    private const float Width = 400f;
+    private const float RowHeight = 32f;
+    private const float Pad = CommanderUiTheme.Inside;
 
     private static readonly int[] KeptPercents = { 0, 25, 50, 75 };
 
@@ -52,14 +52,14 @@ internal sealed class CommanderAssistUi
         bool on = CommanderAssist.On;
         if (CommanderUiTheme.Press(
             new Rect(x, y, SwitchWidth, height),
-            new GUIContent(on ? "ASSIST: ON" : "ASSIST: OFF", on ? "Your AI commander does what you leave to it. Click to stop it." : "Click to let your AI commander do what you don't do yourself."),
-            on ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            new GUIContent(on ? "Assist on" : "Assist off", on ? "Your AI commander does what you leave to it. Click to stop it." : "Click to let your AI commander do what you don't do yourself."),
+            on ? CommanderUiTheme.OpenTab : CommanderUiTheme.Tab))
         {
             CommanderAssist.On = !on;
         }
 
         Rect opener = new(x + SwitchWidth + 2f, y, OpenerWidth, height);
-        if (CommanderUiTheme.Press(opener, new GUIContent(string.Empty, "What the assist may do."), Visible ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(opener, new GUIContent(string.Empty, "What the assist may do."), CommanderUiTheme.Tab))
         {
             Visible = !Visible;
         }
@@ -76,7 +76,7 @@ internal sealed class CommanderAssistUi
         }
 
         CommanderUiTheme.Ensure();
-        float height = 28f + Pad + 44f + (RowHeight * Areas.Length) + 10f + 24f + 30f + 14f + 30f + Pad;
+        float height = CommanderUiTheme.TitleHeight + 72f + (RowHeight * Areas.Length) + 10f + 24f + 32f + 14f + 32f + Pad;
         float x = right - Width;
         if (CommanderTacticalMapService.Instance?.TryGetOpenMapRect(out Rect map) == true && !CommanderTacticalMapService.Instance.IsLarge)
         {
@@ -85,7 +85,7 @@ internal sealed class CommanderAssistUi
         }
 
         windowRect = new Rect(Mathf.Max(CommanderPanelLayout.Margin, x), top, Width, height);
-        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "ASSIST");
+        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "Assist");
     }
 
     private static void DrawAreas(float width, ref float y)
@@ -110,15 +110,15 @@ internal sealed class CommanderAssistUi
 
     private static void DrawKept(float width, ref float y)
     {
-        GUI.Label(new Rect(Pad, y, width, 24f), "KEEP FOR ME", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(Pad, y, width, 24f), "Keep for me", CommanderUiTheme.Caption);
         y += 24f;
         float each = (width - (4f * (KeptPercents.Length - 1))) / KeptPercents.Length;
         for (int i = 0; i < KeptPercents.Length; i++)
         {
             int percent = KeptPercents[i];
-            string words = percent == 0 ? "NOTHING" : $"{percent}%";
+            string words = percent == 0 ? "Nothing" : $"{percent}%";
             if (CommanderUiTheme.Press(
-                new Rect(Pad + (i * (each + 4f)), y, each, 28f),
+                new Rect(Pad + (i * (each + 4f)), y, each, 32f),
                 new GUIContent(words, percent == 0 ? "The assist may spend all of your funds." : $"{percent}% of your income is set aside. The assist never spends it."),
                 CommanderSettings.AssistKeptPercent == percent ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
@@ -126,24 +126,24 @@ internal sealed class CommanderAssistUi
             }
         }
 
-        y += 44f;
+        y += 46f;
     }
 
     private void DrawWindow(int id)
     {
         float width = windowRect.width - (Pad * 2f);
-        float y = 28f + Pad;
-        GUI.Label(new Rect(Pad, y, width, 40f), "Your AI commander runs what you tick. Your own orders, and bases with their own commander, are left alone.", CommanderUiTheme.Label);
-        y += 44f;
+        float y = CommanderUiTheme.TitleHeight;
+        GUI.Label(new Rect(Pad, y, width, 66f), "Your AI commander runs what you tick. Your own orders, and bases with their own commander, are left alone.", CommanderUiTheme.Label);
+        y += 72f;
         DrawAreas(width, ref y);
         y += 10f;
         DrawKept(width, ref y);
 
         int yours = CommanderAssist.CountYours();
-        GUI.Label(new Rect(Pad, y, width - 150f, 28f), yours == 1 ? "1 unit is yours" : $"{yours} units are yours", CommanderUiTheme.Label);
+        GUI.Label(new Rect(Pad, y, width - 150f, 32f), yours == 1 ? "1 unit is yours" : $"{yours} units are yours", CommanderUiTheme.Label);
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && yours > 0;
-        if (CommanderUiTheme.Press(new Rect(Pad + width - 140f, y, 140f, 28f), new GUIContent("GIVE ALL BACK", "Hands every unit you ordered back to the assist."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(Pad + width - 140f, y, 140f, 32f), new GUIContent("Give all back", "Hands every unit you ordered back to the assist."), CommanderUiTheme.Button))
         {
             CommanderAssist.GiveAllBack();
         }

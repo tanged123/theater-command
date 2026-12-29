@@ -3,19 +3,19 @@ namespace GroundControlRts;
 /// <summary>How the AIR list is divided, why an aircraft cannot be bought, and the tasks it can be given.</summary>
 internal sealed partial class CommanderAirCommandUi
 {
-    private const string TransportGroup = "TRANSPORT";
+    private const string TransportGroup = "Transport";
 
     /// <summary>The groups of the list, in the order they show.</summary>
     private static readonly string[] Groups =
     {
-        "FIGHTERS",
-        "ATTACK",
-        "BOMBERS",
-        "HELICOPTERS",
+        "Fighters",
+        "Attack",
+        "Bombers",
+        "Helicopters",
         TransportGroup,
-        "SUPPORT",
-        "DRONES",
-        "SUPERPLANES",
+        "Support",
+        "Drones",
+        "Superplanes",
     };
 
     /// <summary>

@@ -42,7 +42,7 @@ internal static class CommanderFireNow
         if (DeployablePartsField == null || PartTransformField == null || PartDeployedAmountField == null || TurretStowedField == null)
         {
             CommanderPlugin.Log.LogWarning(
-                "FIRE cannot see a vehicle's deploy state any more, so it will not hold fire while a launcher is stowed.");
+                "Fire cannot see a vehicle's deploy state any more, so it will not hold fire while a launcher is stowed.");
         }
     }
 
@@ -251,38 +251,38 @@ internal static class CommanderFireNow
         failure = string.Empty;
         if (unit.disabled)
         {
-            failure = "CANNOT FIRE: UNIT IS DESTROYED";
+            failure = "Cannot fire: unit is destroyed";
             return false;
         }
 
         if (CommanderMissionUnits.IsLocked(unit))
         {
-            failure = "CANNOT FIRE: IT TAKES NO ORDERS";
+            failure = "Cannot fire: it takes no orders";
             return false;
         }
 
         if (Salvoing.Contains(unit))
         {
-            failure = "CANNOT FIRE: STILL FIRING";
+            failure = "Cannot fire: still firing";
             return false;
         }
 
         WeaponStation? station = FindStation(unit, weaponKey);
         if (station == null)
         {
-            failure = "CANNOT FIRE: NONE LEFT";
+            failure = "Cannot fire: none left";
             return false;
         }
 
         if (!station.Ready())
         {
-            failure = "CANNOT FIRE: RELOADING";
+            failure = "Cannot fire: reloading";
             return false;
         }
 
         if (IsSettingUp(unit, station))
         {
-            failure = "CANNOT FIRE: NOT SET UP YET";
+            failure = "Cannot fire: not set up yet";
             return false;
         }
 
@@ -323,9 +323,9 @@ internal static class CommanderFireNow
         {
             // Says which test failed: "out of range" alone also covered a store that cannot hurt
             // that class of target, and read as a bug with the target plainly inside reach.
-            failure = "CANNOT FIRE: " + DescribeUnreachable(unit, station, OrderedTargets[0]);
+            failure = "Cannot fire: " + DescribeUnreachable(unit, station, OrderedTargets[0]);
             CommanderPlugin.Log.LogInfo(
-                $"FIRE refused: {CommanderGameAccess.GetUnitLabel(unit)} {info.weaponName} at "
+                $"Fire refused: {CommanderGameAccess.GetUnitLabel(unit)} {info.weaponName} at "
                     + $"{CommanderGameAccess.GetUnitLabel(OrderedTargets[0])}: {failure}");
             return false;
         }
@@ -349,7 +349,7 @@ internal static class CommanderFireNow
         Unit? target = FireTargets.Count > 0 ? FireTargets[0] : null;
         if (target == null && !dropsAnyway)
         {
-            failure = "CANNOT FIRE: NO TARGET IN RANGE";
+            failure = "Cannot fire: no target in range";
             return false;
         }
 
@@ -357,7 +357,7 @@ internal static class CommanderFireNow
         {
             if (station.SafetyIsOn(aircraft))
             {
-                failure = "CANNOT FIRE: STILL ON THE GROUND";
+                failure = "Cannot fire: still on the ground";
                 return false;
             }
 
@@ -394,7 +394,7 @@ internal static class CommanderFireNow
         }
 
         CommanderPlugin.Log.LogInfo(
-            $"FIRE order: {CommanderGameAccess.GetUnitLabel(unit)} fired {info.weaponName}"
+            $"Fire order: {CommanderGameAccess.GetUnitLabel(unit)} fired {info.weaponName}"
                 + (target != null ? $" at {CommanderGameAccess.GetUnitLabel(target)}" : string.Empty)
                 + (FireTargets.Count > 1 ? $" and {FireTargets.Count - 1} more." : "."));
         return true;
@@ -588,15 +588,15 @@ internal static class CommanderFireNow
         float distance = Vector3.Distance(unit.transform.position, target.transform.position);
         if (!CanHurt(station, target))
         {
-            return "WRONG WEAPON FOR THAT TARGET";
+            return "Wrong weapon for that target";
         }
 
         if (distance > range)
         {
-            return $"TARGET {distance / 1000f:0.0} KM AWAY, REACH {range / 1000f:0.0} KM";
+            return $"Target {distance / 1000f:0.0} km away, reach {range / 1000f:0.0} km";
         }
 
-        return target.radarAlt > requirements.maxAltitude ? "TARGET TOO HIGH" : "TARGET OUT OF REACH";
+        return target.radarAlt > requirements.maxAltitude ? "Target too high" : "Target out of reach";
     }
 
     /// <summary>

@@ -14,7 +14,7 @@ internal static class CommanderLoadoutPanel
         "NOWT.UI.LoadoutPicker",
         "Weapon picker",
         "aircraft are armed in NOWT's weapon picker.",
-        "the BUY panel shows its own loadouts.");
+        "the Buy panel shows its own loadouts.");
 
     private static OpenCall? open;
 

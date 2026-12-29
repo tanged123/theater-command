@@ -134,10 +134,10 @@ internal sealed class CommanderDraftService : ICommanderTickPersistent, ICommand
     internal bool CanChangeBudget => Phase == DraftPhase.Drafting && !CommanderNetwork.IsGuest;
 
     internal string OpponentStatus => othersTotal == 0
-        ? "OPPONENT: DRAFTING"
+        ? "Opponent: drafting"
         : othersReady >= othersTotal
-            ? "OPPONENT: READY"
-            : othersTotal == 1 ? "OPPONENT: DRAFTING" : $"TEAMS READY {othersReady}/{othersTotal}";
+            ? "Opponent: ready"
+            : othersTotal == 1 ? "Opponent: drafting" : $"Teams ready {othersReady}/{othersTotal}";
 
     internal bool OpponentReady => othersTotal > 0 && othersReady >= othersTotal;
 
@@ -541,30 +541,30 @@ internal sealed class CommanderDraftService : ICommanderTickPersistent, ICommand
 
     private static string DescribeVehicle(VehicleDefinition definition)
     {
-        string detail = CommanderGameAccess.GetVehicleCategoryLabel(definition).ToUpperInvariant();
+        string detail = CommanderGameAccess.GetVehicleCategoryLabel(definition);
         GameObject? prefab = definition.unitPrefab;
         if (prefab != null && prefab.GetComponentInChildren<Repairer>(true) != null)
         {
-            detail += "  |  REPAIRS";
+            detail += ", repairs";
         }
 
         if (prefab != null && prefab.GetComponentInChildren<Rearmer>(true) != null)
         {
-            detail += "  |  CARRIES AMMO";
+            detail += ", carries ammo";
         }
         else if (CommanderSupplyStoreService.IsFuelTruckName(definition.unitName))
         {
-            detail += "  |  CARRIES FUEL";
+            detail += ", carries fuel";
         }
 
         if (definition.captureStrength > 0f)
         {
-            detail += "  |  CAPTURES";
+            detail += ", captures";
         }
 
         if (CommanderGameAccess.IsTrailerVehicleDefinition(definition))
         {
-            detail += "  |  NEEDS A TOW";
+            detail += ", needs a tow";
         }
 
         return detail;
@@ -574,11 +574,11 @@ internal sealed class CommanderDraftService : ICommanderTickPersistent, ICommand
     {
         bool rotary = !CommanderAirCommandService.HasPlanePilot(definition);
         string role = definition.captureCapacity > 0 && rotary
-            ? "TRANSPORT"
-            : definition.roleIdentity.antiAir > definition.roleIdentity.antiSurface ? "AIR-TO-AIR" : "STRIKE";
+            ? "Transport"
+            : definition.roleIdentity.antiAir > definition.roleIdentity.antiSurface ? "Air-to-air" : "Strike";
         float takeoff = definition.aircraftParameters != null ? definition.aircraftParameters.takeoffDistance : 0f;
-        return (rotary ? "ROTARY" : "FIXED WING") + "  |  " + role
-            + (!rotary && takeoff > 0f ? $"  |  {takeoff:0} M ROLL" : string.Empty);
+        return (rotary ? "Rotary" : "Fixed wing") + "  |  " + role
+            + (!rotary && takeoff > 0f ? $", {takeoff:0} m roll" : string.Empty);
     }
 
     private static bool IsLaunchableFrom(FactionHQ hq, AircraftDefinition definition)
@@ -962,7 +962,7 @@ internal sealed class CommanderDraftService : ICommanderTickPersistent, ICommand
         {
             announcedLive = true;
             CommanderAlertService.Instance?.NotifyCapture(
-                "The battle starts. Send your army out and launch your aircraft from BUY");
+                "The battle starts. Send your army out and launch your aircraft from Buy");
         }
     }
 

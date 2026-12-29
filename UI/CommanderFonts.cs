@@ -7,7 +7,7 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// The two fonts of the mod's windows, the pair NOWT's menus use. They ship inside the DLL as an asset
+/// The font of the mod's windows, the one NOWT's menus use. It ships inside the DLL as an asset
 /// bundle (UI/Fonts), because a font made from a .ttf file at run time has no glyphs for window text.
 /// </summary>
 internal static class CommanderFonts
@@ -16,37 +16,33 @@ internal static class CommanderFonts
     private const string Probe = "ABMgi0$";
 
     private static bool tried;
-    private static Font? wideFont;
     private static Font? textFont;
 
-    /// <summary>Both fonts, or false when either one can't draw: the caller then uses the game's.</summary>
+    /// <summary>The font, or false when it can't draw: the caller then uses the game's.</summary>
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A missing font must not take the windows down with it; the game's fonts stand in.")]
-    internal static bool TryLoad(out Font? wide, out Font? text)
+    internal static bool TryLoad(out Font? text)
     {
         if (!tried)
         {
             tried = true;
             try
             {
-                // Never unloaded: the fonts draw new letters from the bundle's data for as long as the game runs.
-                AssetBundle bundle = OpenBundle();
-                wideFont = Load(bundle, "assets/michroma-regular.ttf");
-                textFont = Load(bundle, "assets/theatertext.ttf");
+                // Never unloaded: the font draws new letters from the bundle's data for as long as the game runs.
+                textFont = Load(OpenBundle(), "assets/theatertext.ttf");
             }
             catch (Exception exception)
             {
-                CommanderPlugin.Log.LogWarning($"The windows' own fonts did not load, using the game's: {exception.Message}");
+                CommanderPlugin.Log.LogWarning($"The windows' own font did not load, using the game's: {exception.Message}");
             }
 
-            if (wideFont != null && textFont != null)
+            if (textFont != null)
             {
-                CommanderPlugin.Log.LogInfo("The windows' own fonts are loaded.");
+                CommanderPlugin.Log.LogInfo("The windows' own font is loaded.");
             }
         }
 
-        wide = wideFont;
         text = textFont;
-        return wide != null && text != null;
+        return text != null;
     }
 
     private static Font? Load(AssetBundle bundle, string file)

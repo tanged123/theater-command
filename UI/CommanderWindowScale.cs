@@ -24,7 +24,7 @@ internal static class CommanderWindowScale
     private const float MaxScale = 2.5f;
     private const float GripSize = 14f;
     private const float EdgeSize = 6f;
-    private const float TitleHeight = 28f;
+    private const float TitleHeight = CommanderUiTheme.TitleHeight;
     private const float NotchLength = 48f;
     private const string SplitterHint = "Drag to give this space to the section beside it. Right-click to reset.";
     private const float NotchThickness = 3f;
@@ -431,8 +431,7 @@ internal static class CommanderWindowScale
         // Shown only under the mouse, like a window's edges: idle, the panel keeps its clean corner.
         if (resizingId == id || grip.Contains(Event.current.mousePosition))
         {
-            GUI.Box(grip, string.Empty, CommanderUiTheme.Panel);
-            CommanderUiTheme.DrawOutline(grip);
+            CommanderUiTheme.DrawPatch(grip, 0.3f);
         }
 
         HandleGripPress(id, grip);

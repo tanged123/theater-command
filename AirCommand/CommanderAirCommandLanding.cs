@@ -969,32 +969,32 @@ internal sealed partial class CommanderAirCommandService
     {
         if (missions.TryGetValue(aircraft, out AirMission reserving) && reserving.Intent == LandingIntent.Reserve)
         {
-            return "RETURNING TO RESERVE";
+            return "Returning to reserve";
         }
 
         if (reserving?.Intent == LandingIntent.Unload)
         {
-            return reserving.Parked ? "UNLOADING" : "LANDING TO UNLOAD";
+            return reserving.Parked ? "Unloading" : "Landing to unload";
         }
 
         if (missions.TryGetValue(aircraft, out AirMission mission) && mission.Intent == LandingIntent.Resupply)
         {
             if (!mission.Parked)
             {
-                return "RETURNING TO REFUEL / REARM";
+                return "Returning to refuel / rearm";
             }
 
             if (mission.ReportedShortfall)
             {
-                return "GROUNDED - " + mission.ShortfallReason.ToUpperInvariant();
+                return "Grounded - " + mission.ShortfallReason;
             }
 
             float left = mission.ResupplyReadyAt - Time.time;
-            return left > 0f ? $"REFUELLING / REARMING - {left:0} s" : "REFUELLING / REARMING";
+            return left > 0f ? $"Refuelling / rearming, {left:0} s" : "Refuelling / rearming";
         }
 
         float fuel = aircraft.GetFuelLevel();
-        return fuel < ResupplyFuelFloor ? $"LOW FUEL {fuel * 100f:0}% - NEEDS REFUELLING" : string.Empty;
+        return fuel < ResupplyFuelFloor ? $"Low fuel {fuel * 100f:0}% - needs refuelling" : string.Empty;
     }
 
     /// <summary>The field this aircraft is parked on under a landing order, if it is.</summary>

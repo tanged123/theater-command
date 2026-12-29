@@ -36,76 +36,76 @@ internal sealed class CommanderTutorialService : ICommanderTickPersistent, IComm
         steps = new[]
         {
             new Step(
-                "OPEN COMMAND MODE",
+                "Open command mode",
                 () => $"Press the CMD button on the left edge of the screen, or {CommanderKeys.Name(CommanderSettings.ToggleCommander)}, to open command mode. Everything in this tutorial happens from there.",
                 CommandModeOpen),
             new Step(
-                "MOVE THE CAMERA",
+                "Move the camera",
                 () => $"This is command mode. Move the camera with {CommanderKeys.Name(CommanderSettings.CameraForward)} {CommanderKeys.Name(CommanderSettings.CameraLeft)} {CommanderKeys.Name(CommanderSettings.CameraBackward)} {CommanderKeys.Name(CommanderSettings.CameraRight)}, climb and dive with {CommanderKeys.Name(CommanderSettings.CameraUp)} and {CommanderKeys.Name(CommanderSettings.CameraDown)}, zoom with the mouse wheel and drag with the right mouse button to look around. Hold {CommanderKeys.Name(CommanderSettings.AddModifier)} to go faster.",
                 CameraMoved),
             new Step(
-                "BUY FUEL AND AMMUNITION",
-                () => "Your depots start almost empty, and every unit you put on the field draws fuel and ammunition from them. Open SUPPLY on the command bar at the top and press BUY for fuel and for ammunition at K92.",
+                "Buy fuel and ammunition",
+                () => "Your depots start almost empty, and every unit you put on the field draws fuel and ammunition from them. Open Supply on the command bar at the top and press Buy for fuel and for ammunition at K92.",
                 SupplyBought),
             new Step(
-                "BUILD AN INCOME",
-                () => $"Money comes from buildings. Press {CommanderKeys.Name(CommanderSettings.OpenBuild)} for BUILD, open ECONOMY, buy a Gold Mine and click a green spot near your strip. {CommanderKeys.Name(CommanderSettings.RotateBuilding)} turns it. A cheaper Fuel Exchange counts too.",
+                "Build an income",
+                () => $"Money comes from buildings. Press {CommanderKeys.Name(CommanderSettings.OpenBuild)} for Build, open Economy, buy a Gold Mine and click a green spot near your strip. {CommanderKeys.Name(CommanderSettings.RotateBuilding)} turns it. A cheaper Fuel Exchange counts too.",
                 IncomePlaced),
             new Step(
-                "LET THE BUILDERS WORK",
+                "Let the builders work",
                 () => "The click paid for a blueprint. Your two Jacknife repair vehicles drive out and build it on their own: the more of them on site, the faster it rises. It pays you every minute once it stands.",
                 IncomeBuilt,
                 BlueprintSite),
             new Step(
-                "BUY A VEHICLE",
+                "Buy a vehicle",
                 () => $"Press {CommanderKeys.Name(CommanderSettings.OpenGroundUnits)} to open your nearest vehicle depot and click a vehicle to buy it. Pick one that carries troops, an APC or an IFV, because only those can take a base.",
                 VehicleBought),
             new Step(
-                "GIVE AN ORDER",
+                "Give an order",
                 () => $"Click your new vehicle to select it, then right-click the ground to send it there. Hold {CommanderKeys.Name(CommanderSettings.AddModifier)} while right-clicking to queue a route of several points. Right-click an enemy to attack it.",
                 VehicleOrdered),
             new Step(
-                "MAKE A CONTROL GROUP",
+                "Make a control group",
                 () => $"With the vehicle selected press {CommanderKeys.Name(CommanderSettings.GroupModifier)} + 1 to store it as group 1. Click empty ground to deselect it, then press 1 to get it back.",
                 GroupStored),
             new Step(
-                "CAPTURE MARIS AIRPORT",
-                () => "Maris Airport, marked in yellow, belongs to nobody. Drive your vehicle toward it: within 4 km the base is marked CAPTURABLE. Right-click that marker, or the ground beside the base, to send your vehicle there.",
+                "Capture Maris Airport",
+                () => "Maris Airport, marked in yellow, belongs to nobody. Drive your vehicle toward it: within 4 km the base is marked Capturable. Right-click that marker, or the ground beside the base, to send your vehicle there.",
                 CaptureOrderedOnMaris,
                 () => BaseObjective("Maris")),
             new Step(
-                "SPEED UP TIME",
-                () => $"The drive takes a while. Press {CommanderKeys.Name(CommanderSettings.GameSpeed2)} or {CommanderKeys.Name(CommanderSettings.GameSpeed4)}, or open SETTINGS on the command bar and press 2x or 4x at the top of the window, to run the game faster.",
+                "Speed up time",
+                () => $"The drive takes a while. Press {CommanderKeys.Name(CommanderSettings.GameSpeed2)} or {CommanderKeys.Name(CommanderSettings.GameSpeed4)}, or open Settings on the command bar and press 2x or 4x at the top of the window, to run the game faster.",
                 SpedUp,
                 () => BaseObjective("Maris")),
             new Step(
-                "FOLLOW YOUR VEHICLE",
+                "Follow your vehicle",
                 () => $"While you wait, watch it drive. Select your vehicle and tap {CommanderKeys.Name(CommanderSettings.CameraCenterFollow)} to go to it, or hold it to follow. While you follow, drag with the right mouse button to circle it and use the wheel to zoom; another tap lets go. Keep the vehicle inside the ring until the bar fills and Maris is yours.",
                 HoldsMaris,
                 () => BaseObjective("Maris")),
             new Step(
-                "BACK TO 1X",
-                () => $"Maris is yours. Press {CommanderKeys.Name(CommanderSettings.GameSpeed1)}, or 1x at the top of SETTINGS, to put the game back to normal speed.",
+                "Back to 1x",
+                () => $"Maris is yours. Press {CommanderKeys.Name(CommanderSettings.GameSpeed1)}, or 1x at the top of Settings, to put the game back to normal speed.",
                 NormalSpeed),
             new Step(
-                "LAUNCH AN AIRCRAFT",
-                () => $"Press {CommanderKeys.Name(CommanderSettings.OpenGroundUnits)} and open AIR. Pick an aircraft, a task and what it carries, press BUY and click the map where it should work. It taxis out and takes off by itself. You pay for its weapons too.",
+                "Launch an aircraft",
+                () => $"Press {CommanderKeys.Name(CommanderSettings.OpenGroundUnits)} and open Air. Pick an aircraft, a task and what it carries, press Buy and click the map where it should work. It taxis out and takes off by itself. You pay for its weapons too.",
                 AircraftLaunched),
             new Step(
-                "PING FOR YOUR TEAM",
+                "Ping for your team",
                 () => $"Point at a spot or an enemy and press {CommanderKeys.Name(CommanderSettings.PingKey)}. Everyone on your team sees the ping: here, on the map, and on the HUD while they fly.",
                 Pinged),
             new Step(
-                "COMMAND FROM THE COCKPIT",
+                "Command from the cockpit",
                 () => $"Press {CommanderKeys.Name(CommanderSettings.ToggleCommander)} to leave command mode, then press M to bring up the game's regular map. Pick an aircraft at K92 there and take off. In the air, press {CommanderKeys.Name(CommanderSettings.ToggleCommander)} again: the autopilot holds your course while you command. Your pings, attack targets and contested bases show on your HUD.",
                 CommandingWhileFlying),
             new Step(
-                "DESTROY THE AIR DEFENCE",
-                () => $"Two anti-air guns guard Dustbowl Highway Strip, the enemy's only base, and they are now on your map. Launch an aircraft from BUY with an air-to-ground loadout (a CAS or STRIKE preset). Select it, right-click the first gun, then hold {CommanderKeys.Name(CommanderSettings.AddModifier)} and right-click the second so it attacks both.",
+                "Destroy the air defence",
+                () => $"Two anti-air guns guard Dustbowl Highway Strip, the enemy's only base, and they are now on your map. Launch an aircraft from Buy with an air-to-ground loadout (a CAS or Strike preset). Select it, right-click the first gun, then hold {CommanderKeys.Name(CommanderSettings.AddModifier)} and right-click the second so it attacks both.",
                 EnemyAirDefenceGone,
                 EnemyAirDefenceObjective),
             new Step(
-                "WIN",
+                "Win",
                 () => "The guns are down. Send your troop carriers to Dustbowl Highway Strip and capture it to win. Everything you just did is the whole game: earn, supply, build, capture.",
                 HoldsDustbowl,
                 () => BaseObjective("Dustbowl")),
@@ -131,7 +131,7 @@ internal sealed class CommanderTutorialService : ICommanderTickPersistent, IComm
 
     internal bool Active => IsTutorialMission && started && !Dismissed;
 
-    internal string Title => Finished ? "TUTORIAL COMPLETE" : steps[StepIndex].Title;
+    internal string Title => Finished ? "Tutorial complete" : steps[StepIndex].Title;
 
     internal string Body => Finished
         ? "That is the whole loop. Upgrade your mine, build a factory, add radar and air defence, and keep your shelves stocked. The other Ground Control missions put a real commander against you."
@@ -239,7 +239,7 @@ internal sealed class CommanderTutorialService : ICommanderTickPersistent, IComm
     private static (GlobalPosition Position, string Label)? BaseObjective(string name)
     {
         return TryFindBase(name, out Airbase airbase) && airbase.center != null
-            ? (CommanderCaptureService.GetHoldPoint(airbase), CommanderCaptureService.GetAirbaseLabel(airbase).ToUpperInvariant())
+            ? (CommanderCaptureService.GetHoldPoint(airbase), CommanderCaptureService.GetAirbaseLabel(airbase))
             : null;
     }
 
@@ -359,7 +359,7 @@ internal sealed class CommanderTutorialService : ICommanderTickPersistent, IComm
         }
 
         Unit? next = NextEnemyAirDefence(hq);
-        return next == null ? null : (next.GlobalPosition(), "AIR DEFENCE");
+        return next == null ? null : (next.GlobalPosition(), "Air defence");
     }
 
     private static (GlobalPosition Position, string Label)? BlueprintSite()
@@ -370,7 +370,7 @@ internal sealed class CommanderTutorialService : ICommanderTickPersistent, IComm
         {
             if (ReferenceEquals(sites[i].Hq, hq) && CommanderEconomyService.IsIncomeKind(sites[i].Kind))
             {
-                return (sites[i].Site, "BLUEPRINT");
+                return (sites[i].Site, "Blueprint");
             }
         }
 

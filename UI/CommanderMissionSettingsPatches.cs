@@ -192,7 +192,7 @@ internal static class CommanderMissionSettingsPatches
             sliderTemplate,
             unitSelect,
             "Enemy Difficulty",
-            "NORMAL buys a mixed army and attacks in small squads. CHALLENGING buys what counters your army and attacks in one massed push.",
+            "Normal buys a mixed army and attacks in small squads. Challenging buys what counters your army and attacks in one massed push.",
             CommanderEnemyCommanderService.DifficultyNormal,
             CommanderEnemyCommanderService.DifficultyChallenging,
             () => Mathf.RoundToInt(Read(__instance, CommanderMapSettings.EnemyDifficultyPrefix, CommanderSettings.EnemyDifficulty)),

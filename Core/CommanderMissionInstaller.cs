@@ -30,7 +30,7 @@ internal static class CommanderMissionInstaller
 
         // Champions with a 10 B enemy under a thunderstorm; the name contains "Ground Control
         // Champions", so every Champions rule matches it, and the budget turns GOD DIFFICULTY on.
-        "Theater Command Champions GOD",
+        "Theater Command Champions God",
 
         // Two AI commanders with more money than they can spend, for trying features out. Its settings are tags.
         "Modpack Test RTS",

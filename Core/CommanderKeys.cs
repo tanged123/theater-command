@@ -13,7 +13,7 @@ internal static class CommanderKeys
 {
     internal static IReadOnlyList<Row> Rows { get; } = new[]
     {
-        Row.Section("ORDERS"),
+        Row.Section("Orders"),
         new Row("Select, place", "Drag for a box. Twice on a unit takes all of its type on screen.", KeyCode.Mouse0, () => CommanderSettings.PrimaryAction, value => CommanderSettings.PrimaryAction = value),
         new Row("Move, attack, capture", "Hold it for the other orders.", KeyCode.Mouse1, () => CommanderSettings.SecondaryAction, value => CommanderSettings.SecondaryAction = value),
         new Row("Add", "Hold: adds to the selection, to a route, or places another one. The camera moves faster.", KeyCode.LeftShift, () => CommanderSettings.AddModifier, value => CommanderSettings.AddModifier = value),
@@ -23,7 +23,7 @@ internal static class CommanderKeys
         new Row("Ping", "Your team sees it, in the cockpit too. Hold for more kinds.", KeyCode.P, () => CommanderSettings.PingKey, value => CommanderSettings.PingKey = value),
         Row.Fixed("Groups", "Selects a group. Forces shows them all.", "1 - 9"),
 
-        Row.Section("WINDOWS"),
+        Row.Section("Windows"),
         new Row("Build", string.Empty, KeyCode.B, () => CommanderSettings.OpenBuild, value => CommanderSettings.OpenBuild = value),
         new Row("Research", string.Empty, KeyCode.R, () => CommanderSettings.OpenResearch, value => CommanderSettings.OpenResearch = value),
         new Row("Buy", "Land, air and sea.", KeyCode.G, () => CommanderSettings.OpenGroundUnits, value => CommanderSettings.OpenGroundUnits = value),
@@ -32,11 +32,11 @@ internal static class CommanderKeys
         new Row("Hide panels", "Again hides everything, once more brings it back.", KeyCode.H, () => CommanderSettings.ToggleUi, value => CommanderSettings.ToggleUi = value),
         new Row("Command view", "In and out, from the cockpit too. Your aircraft holds its course.", KeyCode.F5, () => CommanderSettings.ToggleCommander, value => CommanderSettings.ToggleCommander = value),
 
-        Row.Section("BUILDING"),
+        Row.Section("Building"),
         new Row("Turn", "While placing. Hold to keep turning; with Add it turns the other way.", KeyCode.R, () => CommanderSettings.RotateBuilding, value => CommanderSettings.RotateBuilding = value),
         new Row("Take back", "Over a building that isn't finished. Refunds it in full.", KeyCode.Delete, () => CommanderSettings.CancelBlueprint, value => CommanderSettings.CancelBlueprint = value),
 
-        Row.Section("CAMERA"),
+        Row.Section("Camera"),
         new Row("Forward", "Closer, while the camera follows a unit.", KeyCode.W, () => CommanderSettings.CameraForward, value => CommanderSettings.CameraForward = value),
         new Row("Back", "Farther off, while following.", KeyCode.S, () => CommanderSettings.CameraBackward, value => CommanderSettings.CameraBackward = value),
         new Row("Left", "Around the unit, while following.", KeyCode.A, () => CommanderSettings.CameraLeft, value => CommanderSettings.CameraLeft = value),
@@ -49,7 +49,7 @@ internal static class CommanderKeys
         Row.Fixed("Zoom", "Toward the cursor, or the unit while following.", "Wheel"),
         Row.Fixed("Saved views", "With Whole group it saves the view.", "F1 - F4"),
 
-        Row.Section("GAME SPEED"),
+        Row.Section("Game speed"),
         new Row("Normal", "Only the host can change the speed.", KeyCode.Keypad1, () => CommanderSettings.GameSpeed1, value => CommanderSettings.GameSpeed1 = value),
         new Row("Twice as fast", string.Empty, KeyCode.Keypad2, () => CommanderSettings.GameSpeed2, value => CommanderSettings.GameSpeed2 = value),
         new Row("Four times as fast", string.Empty, KeyCode.Keypad4, () => CommanderSettings.GameSpeed4, value => CommanderSettings.GameSpeed4 = value),

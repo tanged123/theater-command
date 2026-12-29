@@ -1068,7 +1068,7 @@ internal static class CommanderAreaFire
             if (station != null && ReportedSkips.Add(key))
             {
                 CommanderPlugin.Log.LogInfo(
-                    $"AREA FIRE: {CommanderGameAccess.GetUnitLabel(unit)} station {station.Number} skipped: info {(station.WeaponInfo == null ? "none" : station.WeaponInfo.weaponName)}, "
+                    $"Area fire: {CommanderGameAccess.GetUnitLabel(unit)} station {station.Number} skipped: info {(station.WeaponInfo == null ? "none" : station.WeaponInfo.weaponName)}, "
                     + $"turrets {station.Turrets?.Count ?? -1}, weapons {station.Weapons?.Count ?? -1}, first {(station.Weapons?.Count > 0 && station.Weapons[0] != null ? station.Weapons[0].GetType().Name : "none")}.");
             }
 
@@ -1094,7 +1094,7 @@ internal static class CommanderAreaFire
         Weapon weapon = station.Weapons[0];
         Turret first = station.Turrets[0];
         CommanderPlugin.Log.LogInfo(
-            $"AREA FIRE: {CommanderGameAccess.GetUnitLabel(unit)} {station.WeaponInfo.weaponName}: {weapon.GetType().Name}, gun {station.WeaponInfo.gun}, missile {station.WeaponInfo.missile}, "
+            $"Area fire: {CommanderGameAccess.GetUnitLabel(unit)} {station.WeaponInfo.weaponName}: {weapon.GetType().Name}, gun {station.WeaponInfo.gun}, missile {station.WeaponInfo.missile}, "
             + $"artillery solver {first != null && TurretAimSolver(first) != null && SolverArtillery(TurretAimSolver(first))}, "
             + $"type {(unit.definition as VehicleDefinition)?.vehicleType.ToString() ?? "none"}"
             + (weapon is Gun g ? $", shell seeker {GunGuidedProjectile(g)?.unitPrefab?.GetComponentInChildren<MissileSeeker>(true)?.GetType().Name ?? "none"}" : string.Empty)
