@@ -395,6 +395,12 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
         return true;
     }
 
+    /// <summary>What a click on a unit selects: a site for one of its parts, and a carrier for one of its drones.</summary>
+    private static Unit? ResolveClicked(Unit? unit)
+    {
+        return CommanderDroneCarriers.ResolveSelection(CommanderSamSiteCoreRegistry.ResolveSelection(unit));
+    }
+
     private void BindMap()
     {
         DynamicMap? dynamicMap = SceneSingleton<DynamicMap>.i;
@@ -423,12 +429,6 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
         boundMap = null;
         selectedUnits.Clear();
         selectedSet.Clear();
-    }
-
-    /// <summary>What a click on a unit selects: a site for one of its parts, and a carrier for one of its drones.</summary>
-    private static Unit? ResolveClicked(Unit? unit)
-    {
-        return CommanderDroneCarriers.ResolveSelection(CommanderSamSiteCoreRegistry.ResolveSelection(unit));
     }
 
     private void OnUnitSelected(Unit unit)
