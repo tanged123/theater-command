@@ -13,11 +13,13 @@ namespace GroundControlRts;
 /// </summary>
 internal sealed partial class CommanderOverlayUi
 {
-    private const float TopBarHeight = CommanderPanelLayout.TopStripHeight;
+    private const float TopBarHeight = CommanderPanelLayout.TopStripRow;
     private const float TopBarTabWidth = 116f;
     private const float TopBarFundsWidth = 244f;
     private const float TopBarMargin = 20f;
     private const float TopBarSpeedWidth = 40f;
+    private const float TopBarControlsWidth = 68f + 96f + 4f + 28f;
+    private const float TopBarDiplomacyWidth = 144f;
 
     /// <summary>The income figure on one line: wrapped, "-$2.75m/min" broke before its last letter.</summary>
     private static GUIStyle? incomeStyle;
@@ -29,6 +31,7 @@ internal sealed partial class CommanderOverlayUi
     private Rect topBarHintRect;
     private float topBarSupplyX;
     private float topBarTabsX;
+    private float topBarTabsY;
     private float topBarAcesX;
     private float topBarAcesRoom;
     private float topBarSettingsX;
@@ -45,6 +48,24 @@ internal sealed partial class CommanderOverlayUi
 
     /// <summary>The room the assist's switch takes: none where nothing is bought or built, nor in a draft.</summary>
     private static float AssistWidth => CommanderFeatureGate.AdvancedFeaturesEnabled && !CommanderDraftService.IsDraftMission && !CommanderNetwork.IsGuest ? CommanderAssistUi.BarWidth + 12f : 0f;
+
+    /// <summary>
+    /// True where the money, the supplies, the tabs and the controls don't fit side by side: the tabs then
+    /// get a row of their own. It counts everything a mission can show, so the panels under the strip don't
+    /// jump when the supplies appear.
+    /// </summary>
+    internal static bool TopBarInTwoRows
+    {
+        get
+        {
+            float all = (TopBarMargin * 2f) + TopBarFundsWidth + 12f
+                + CommanderSupplyUi.BarsWidth + 24f
+                + (TopBarTabWidth * 4f) + 12f
+                + CommanderAssistUi.BarWidth + 12f + TopBarControlsWidth
+                + (DiplomacyShown ? TopBarDiplomacyWidth : 0f);
+            return CommanderUiScale.Width < all;
+        }
+    }
 
     /// <summary>The placement or map instruction under the bar, empty when nothing is armed.</summary>
     private string PlacementHint => supplyHeliService.AwaitingTargetSelection
@@ -116,7 +137,9 @@ internal sealed partial class CommanderOverlayUi
 
     private void LayoutTopBar()
     {
-        topBarRect = new Rect(0f, 0f, CommanderUiScale.Width, TopBarHeight);
+        bool twoRows = TopBarInTwoRows;
+        topBarRect = new Rect(0f, 0f, CommanderUiScale.Width, CommanderPanelLayout.TopStripHeight);
+        topBarTabsY = twoRows ? TopBarHeight : 0f;
         float tabs = TopBarTabWidth * (CommanderEconomyService.ResearchEnabled ? 4f : 3f);
         float money = TopBarFundsWidth + 12f;
         topBarSupplyX = TopBarMargin + money;
@@ -125,11 +148,13 @@ internal sealed partial class CommanderOverlayUi
             money += CommanderSupplyUi.BarsWidth + 24f;
         }
 
-        topBarTabsX = Mathf.Max(TopBarMargin + money, Mathf.Round((CommanderUiScale.Width - tabs) * 0.5f));
-        float right = AssistWidth + 68f + 96f + 4f + 28f + (DiplomacyShown ? 144f : 0f);
-        topBarSettingsX = Mathf.Max(topBarTabsX + tabs + 12f, CommanderUiScale.Width - TopBarMargin - right);
+        float tabsFrom = twoRows ? TopBarMargin : TopBarMargin + money;
+        topBarTabsX = Mathf.Max(tabsFrom, Mathf.Round((CommanderUiScale.Width - tabs) * 0.5f));
+        float right = AssistWidth + TopBarControlsWidth + (DiplomacyShown ? TopBarDiplomacyWidth : 0f);
+        float controlsFrom = twoRows ? TopBarMargin + money : topBarTabsX + tabs + 12f;
+        topBarSettingsX = Mathf.Max(controlsFrom, CommanderUiScale.Width - TopBarMargin - right);
         topBarAcesX = topBarTabsX + tabs + 20f;
-        topBarAcesRoom = topBarSettingsX - 12f - topBarAcesX;
+        topBarAcesRoom = (twoRows ? CommanderUiScale.Width - TopBarMargin : topBarSettingsX - 12f) - topBarAcesX;
     }
 
     private void DrawTopBar()
@@ -154,7 +179,7 @@ internal sealed partial class CommanderOverlayUi
             string income = GetIncomeLabel();
             incomeStyle ??= new GUIStyle(CommanderUiTheme.MutedLabel) { wordWrap = false, clipping = TextClipping.Clip };
             GUI.Label(new Rect(x + 146f, topBarRect.y, TopBarFundsWidth - 146f, TopBarHeight - 2f), income, incomeStyle);
-            DrawIncomeTick(new Rect(x + 146f, topBarRect.yMax - 8f, Mathf.Min(incomeStyle.CalcSize(new GUIContent(income)).x, TopBarFundsWidth - 146f), 2f));
+            DrawIncomeTick(new Rect(x + 146f, topBarRect.y + TopBarHeight - 8f, Mathf.Min(incomeStyle.CalcSize(new GUIContent(income)).x, TopBarFundsWidth - 146f), 2f));
         }
 
         if (CommanderSupplyUi.Shown)
@@ -162,9 +187,10 @@ internal sealed partial class CommanderOverlayUi
             supplyUi.DrawBars(topBarSupplyX, TopBarHeight - 1f);
         }
 
-        aceUi.DrawMark(topBarAcesX, topBarAcesRoom, TopBarHeight - 1f);
+        aceUi.DrawMark(topBarAcesX, topBarTabsY, topBarAcesRoom, TopBarHeight - 1f);
 
         x = topBarTabsX;
+        y = topBarRect.y + topBarTabsY + 4f;
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && advanced;
         if (draft)
@@ -201,6 +227,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         x = topBarSettingsX;
+        y = topBarRect.y + 4f;
         if (AssistWidth > 0f)
         {
             assistUi.DrawBar(x, y, height);

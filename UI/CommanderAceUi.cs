@@ -43,8 +43,8 @@ internal sealed class CommanderAceUi
         return open && CommanderWindowScale.Visual(WindowId, windowRect).Contains(CommanderUiScale.ScreenToGui(screenPoint));
     }
 
-    /// <summary>The mark in the top bar at <paramref name="x"/>, left out where <paramref name="room"/> is too small for it.</summary>
-    internal void DrawMark(float x, float room, float height)
+    /// <summary>The mark in the top bar at <paramref name="x"/> in the row that starts at <paramref name="y"/>, left out where <paramref name="room"/> is too small for it.</summary>
+    internal void DrawMark(float x, float y, float room, float height)
     {
         Read();
         if (!shown || room < MarkWidth)
@@ -53,7 +53,7 @@ internal sealed class CommanderAceUi
             return;
         }
 
-        Rect rect = new(x, 0f, MarkWidth, height);
+        Rect rect = new(x, y, MarkWidth, height);
         (int ownUp, int ownSize) = Count(own: true);
         (int enemyUp, int enemySize) = Count(own: false);
         if (open)

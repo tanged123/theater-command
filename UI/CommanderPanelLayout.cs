@@ -12,14 +12,20 @@ internal static class CommanderPanelLayout
     /// <summary>The gap between a panel and the screen's edge, a strip or another panel.</summary>
     internal const float Margin = 12f;
 
-    internal const float TopStripHeight = 34f;
+    /// <summary>One row of the strip along the top edge.</summary>
+    internal const float TopStripRow = 34f;
+
     internal const float BottomStripHeight = 32f;
 
     /// <summary>A side panel grows with its content up to here, and its list scrolls from there on.</summary>
     internal const float MostSideHeight = 560f;
 
+
+    /// <summary>The strip along the top edge: two rows where one is too narrow for everything on it.</summary>
+    internal static float TopStripHeight => CommanderOverlayUi.TopBarInTwoRows ? TopStripRow * 2f : TopStripRow;
+
     /// <summary>The first row a panel may use, under the top strip.</summary>
-    internal const float Top = TopStripHeight + Margin;
+    internal static float Top => TopStripHeight + Margin;
 
     /// <summary>From this width on (at a height of 1080) a screen counts as ultrawide.</summary>
     private const float WideScreen = 2200f;

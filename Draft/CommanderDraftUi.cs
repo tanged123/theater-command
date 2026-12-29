@@ -265,7 +265,7 @@ internal sealed class CommanderDraftUi
     private void DrawPill(CommanderDraftService service)
     {
         float width = 360f;
-        pillRect = new Rect((CommanderUiScale.Width - width) * 0.5f, 48f, width, 34f);
+        pillRect = new Rect((CommanderUiScale.Width - width) * 0.5f, CommanderPanelLayout.Top + 2f, width, 34f);
         string clock = service.SecondsLeft >= 0f ? $"  |  {FormatClock(service.SecondsLeft)}" : string.Empty;
         string text = $"ARMY DRAFT  {Points(service.GetSpent())} / {Points(service.Budget)} PTS{clock}   OPEN";
         if (CommanderUiTheme.Press(pillRect, text, service.Mine.Ready ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))

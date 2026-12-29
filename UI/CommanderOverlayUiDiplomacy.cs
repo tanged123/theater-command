@@ -631,7 +631,7 @@ internal sealed partial class CommanderOverlayUi
             float height = 150f + (DiplomacyRowHeight * (FactionRegistry.HQLookup.Count - (giveTo != null ? 0 : 1))) + (24f * Mathf.Min(6, History(CommanderGameAccess.GetLocalHq()).Count));
             if (!diplomacyPlaced)
             {
-                diplomacyWindowRect = new Rect(12f, TopBarHeight + 60f, 500f, height);
+                diplomacyWindowRect = new Rect(12f, CommanderPanelLayout.TopStripHeight + 60f, 500f, height);
                 diplomacyPlaced = true;
             }
 
@@ -1369,7 +1369,7 @@ internal sealed partial class CommanderOverlayUi
     {
         if (deskTreaty == null)
         {
-            treatyWindowRect = new Rect(Mathf.Max(12f, (CommanderUiScale.Width - PaperWidth - 24f) * 0.5f), TopBarHeight + 20f, PaperWidth + 24f, PaperHeight + 222f);
+            treatyWindowRect = new Rect(Mathf.Max(12f, (CommanderUiScale.Width - PaperWidth - 24f) * 0.5f), CommanderPanelLayout.TopStripHeight + 20f, PaperWidth + 24f, PaperHeight + 222f);
         }
 
         deskTreaty = id;

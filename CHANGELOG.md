@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.15
+
+- The command view fits small and narrow screens, such as 1024 x 768 over a stream. The tabs, the assist, MAP and SETTINGS ran off the right edge there. Where the strip along the top is too narrow for everything on it, the tabs get a row of their own, and below 1280 x 800 every panel shrinks with the screen. The strip along the bottom shows only the key hints that fit whole.
+- The UI scale setting stops where the panels would no longer fit: at 135% on a 1080p screen. Nothing changes at 100% on screens of 1600 x 900 and up.
+
 ## Theater Command 0.36.14
 
 - An FQ-102 Hydra whose launch sled doesn't get it into the air counts as a failed takeoff in every case, so AI commanders stop sending the type from that airfield after three in a row. One that had already turned to land was missed. The log now says what its sled did and how far the drone got.

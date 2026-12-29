@@ -195,6 +195,12 @@ internal sealed partial class CommanderOverlayUi
         float x = leave.xMax + 20f;
         foreach ((string key, string action) in FooterHints())
         {
+            if (x + KeyHintWidth(key, action) > CommanderUiScale.Width)
+            {
+                // A narrow screen shows as many hints as fit whole.
+                break;
+            }
+
             x = DrawKeyHint(x, footerRect, key, action);
         }
 
