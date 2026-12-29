@@ -328,7 +328,7 @@ internal sealed class CommanderUnitBanUi
     private void DrawPill(CommanderUnitBanService service)
     {
         float width = 360f;
-        pillRect = new Rect((CommanderUiScale.Width - width) * 0.5f, 48f, width, 34f);
+        pillRect = new Rect((CommanderUiScale.Width - width) * 0.5f, CommanderPanelLayout.Top + 2f, width, 34f);
         string clock = service.SecondsLeft >= 0f ? $"  |  {FormatClock(service.SecondsLeft)}" : string.Empty;
         if (CommanderUiTheme.Press(pillRect, $"UNIT BANS  {service.Mine.Keys.Count} / {service.MaxBans}{clock}   OPEN", service.Mine.Ready ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
         {
