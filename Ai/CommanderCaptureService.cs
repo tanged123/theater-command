@@ -246,18 +246,6 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
         Instance = this;
     }
 
-    /// <summary>Whether the side could take this base: it can change hands and belongs to neither it nor an ally.</summary>
-    internal static bool IsTakeable(Airbase? airbase, FactionHQ hq)
-    {
-        return airbase != null
-            && !airbase.disabled
-            && airbase.center != null
-            && airbase.SavedAirbase != null
-            && airbase.SavedAirbase.Capturable
-            && !ReferenceEquals(airbase.CurrentHQ, hq)
-            && !CommanderFactionsBridge.AreAllied(airbase.CurrentHQ, hq);
-    }
-
     internal static CommanderCaptureService? Instance { get; private set; }
 
     /// <summary>Bases the local faction could take, empty ones first then nearest. </summary>
@@ -322,6 +310,18 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
                 CommanderNetwork.RunAsHostTeam(ReviewEnemies);
             }
         }
+    }
+
+    /// <summary>Whether the side could take this base: it can change hands and belongs to neither it nor an ally.</summary>
+    internal static bool IsTakeable(Airbase? airbase, FactionHQ hq)
+    {
+        return airbase != null
+            && !airbase.disabled
+            && airbase.center != null
+            && airbase.SavedAirbase != null
+            && airbase.SavedAirbase.Capturable
+            && !ReferenceEquals(airbase.CurrentHQ, hq)
+            && !CommanderFactionsBridge.AreAllied(airbase.CurrentHQ, hq);
     }
 
     /// <summary>
