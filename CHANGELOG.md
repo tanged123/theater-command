@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.14
+
+- An FQ-102 Hydra whose launch sled doesn't get it into the air counts as a failed takeoff in every case, so AI commanders stop sending the type from that airfield after three in a row. One that had already turned to land was missed. The log now says what its sled did and how far the drone got.
+
 ## Theater Command 0.36.13
 
 - Units in the command view wear the game's own marks again, as missiles always did, instead of the flat symbols of the map, which looked wrong from any angle but straight above. Marks that would cover each other still share one with a number, and the map keeps its symbols.

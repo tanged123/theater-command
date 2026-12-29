@@ -106,6 +106,12 @@ internal sealed partial class CommanderAirCommandService
 
     /// <summary>How long a Hydra may stand on its sled: the sled fires at the latest 15 s after its delay.</summary>
     private const float SledWaitSeconds = 30f;
+
+    /// <summary>
+    /// A Hydra that stands still this soon after waiting on its sled never got away. It may be in the landing
+    /// state by then: a pilot without a target for 15 s heads home, even from inside the shelter.
+    /// </summary>
+    private const float SledFailureSeconds = 60f;
     private const float HopelessTakeoffSeconds = 600f;
 
     /// <summary>Share of the capture radius a landing spot may be rolled in, so a helicopter parked
@@ -132,8 +138,8 @@ internal sealed partial class CommanderAirCommandService
     /// <summary>Helicopters already counted as a failed takeoff: their pilot asks to eject again every step.</summary>
     private static readonly HashSet<Aircraft> HeloTakeoffsFailed = new();
 
-    /// <summary>When the pilot of a drone still on its launch sled first asked to give up.</summary>
-    private static readonly Dictionary<Aircraft, float> SledWaits = new();
+    /// <summary>When and where the pilot of a drone still on its launch sled first asked to give up.</summary>
+    private static readonly Dictionary<Aircraft, (float At, GlobalPosition Place)> SledWaits = new();
 
     /// <summary>Airframes whose abandon has been logged, so a stuck one does not log every frame.</summary>
     private static readonly HashSet<Aircraft> AbandonLogged = new();
@@ -266,7 +272,8 @@ internal sealed partial class CommanderAirCommandService
         Pilot? crew = aircraft.pilots is { Length: > 0 } ? aircraft.pilots[0] : null;
         if (crew != null
             && ((crew.currentState is AIHeloTakeoffState && !crew.flightInfo.HasTakenOff)
-                || (crew.currentState is AIPilotCombatModes && aircraft.speed < StandstillSpeed && !HasRotaryPilot(aircraft)))
+                || (crew.currentState is AIPilotCombatModes && aircraft.speed < StandstillSpeed && !HasRotaryPilot(aircraft))
+                || FailedOnSled(aircraft))
             && HeloTakeoffsFailed.Add(aircraft))
         {
             NoteFailedTakeoff(aircraft);
@@ -1013,13 +1020,34 @@ internal sealed partial class CommanderAirCommandService
             return false;
         }
 
-        if (!SledWaits.TryGetValue(aircraft, out float since))
+        if (!SledWaits.TryGetValue(aircraft, out (float At, GlobalPosition Place) wait))
         {
-            since = Time.time;
-            SledWaits[aircraft] = since;
+            wait = (Time.time, aircraft.GlobalPosition());
+            SledWaits[aircraft] = wait;
         }
 
-        return Time.time < since + SledWaitSeconds;
+        return Time.time < wait.At + SledWaitSeconds;
+    }
+
+    /// <summary>Whether this is a Hydra whose sled has just failed to get it into the air.</summary>
+    private static bool FailedOnSled(Aircraft aircraft)
+    {
+        return aircraft.speed < StandstillSpeed
+            && SledWaits.TryGetValue(aircraft, out (float At, GlobalPosition Place) wait)
+            && Time.time < wait.At + SledFailureSeconds;
+    }
+
+    /// <summary>What a Hydra's sled did, for the log: how long ago it was still waiting, and how far the drone got.</summary>
+    private static string DescribeSled(Aircraft aircraft)
+    {
+        if (!SledWaits.TryGetValue(aircraft, out (float At, GlobalPosition Place) wait))
+        {
+            return string.Empty;
+        }
+
+        float moved = FastMath.Distance(wait.Place, aircraft.GlobalPosition());
+        string sled = CommanderPackRules.IsOnLaunchSled(aircraft) ? "still attached" : "gone";
+        return $"; launch sled {sled}, {moved:0} m from where it waited {Time.time - wait.At:0} s ago";
     }
 
     /// <summary>
@@ -1290,7 +1318,7 @@ internal sealed partial class CommanderAirCommandService
             $"{CommanderGameAccess.GetUnitLabel(aircraft)} #{aircraft.persistentID.Id} is being abandoned by its pilot: "
                 + $"{aircraft.radarAlt:0} m up at {aircraft.speed:0} m/s, fuel {aircraft.GetFuelLevel() * 100f:0} %, "
                 + $"{detached * 100f:0} % of parts off, state {pilot?.currentState?.GetType().Name ?? "none"}, "
-                + $"{DescribeDamageTaken(aircraft)}{DescribeTaxiGiveUp(pilot)}.");
+                + $"{DescribeDamageTaken(aircraft)}{DescribeTaxiGiveUp(pilot)}{DescribeSled(aircraft)}.");
     }
 
     /// <summary>Why a taxi is giving up, for the log; its own state does not say.</summary>
