@@ -135,32 +135,6 @@ internal static class CommanderLandingGround
     }
 
     /// <summary>
-    /// Anything solid that is not terrain: buildings, units, wrecks and debris. The probe sits a
-    /// metre off the ground, so neither level terrain nor flat paving counts.
-    /// </summary>
-    private static bool IsBlocked(Aircraft? self, GlobalPosition spot, float clearance)
-    {
-        int hits = Physics.OverlapSphereNonAlloc(
-            spot.ToLocalPosition() + (Vector3.up * (clearance + 1f)),
-            clearance,
-            Hits,
-            ~PhysicsLayers.ExclusionZonesMask,
-            QueryTriggerInteraction.Ignore);
-        for (int i = 0; i < hits; i++)
-        {
-            Collider hit = Hits[i];
-            if (hit != null
-                && (GameAssets.i == null || hit.sharedMaterial != GameAssets.i.terrainMaterial)
-                && (self == null || hit.GetComponentInParent<Aircraft>() != self))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
     /// The map's trees, read once per map from the positions its tree renderers draw. Trees that
     /// were burnt away stay in it, which only sends a landing a little further. Without renderers
     /// (a server without graphics) no spot is turned down for trees.
@@ -198,6 +172,32 @@ internal static class CommanderLandingGround
 
         trees = Task.Run(() => SortIntoCells(data));
         return trees;
+    }
+
+    /// <summary>
+    /// Anything solid that is not terrain: buildings, units, wrecks and debris. The probe sits a
+    /// metre off the ground, so neither level terrain nor flat paving counts.
+    /// </summary>
+    private static bool IsBlocked(Aircraft? self, GlobalPosition spot, float clearance)
+    {
+        int hits = Physics.OverlapSphereNonAlloc(
+            spot.ToLocalPosition() + (Vector3.up * (clearance + 1f)),
+            clearance,
+            Hits,
+            ~PhysicsLayers.ExclusionZonesMask,
+            QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < hits; i++)
+        {
+            Collider hit = Hits[i];
+            if (hit != null
+                && (GameAssets.i == null || hit.sharedMaterial != GameAssets.i.terrainMaterial)
+                && (self == null || hit.GetComponentInParent<Aircraft>() != self))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static CommanderTreeMap SortIntoCells(List<byte[]> data)
