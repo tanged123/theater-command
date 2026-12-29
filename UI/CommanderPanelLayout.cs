@@ -20,15 +20,14 @@ internal static class CommanderPanelLayout
     /// <summary>A side panel grows with its content up to here, and its list scrolls from there on.</summary>
     internal const float MostSideHeight = 560f;
 
+    /// <summary>From this width on (at a height of 1080) a screen counts as ultrawide.</summary>
+    private const float WideScreen = 2200f;
 
     /// <summary>The strip along the top edge: two rows where one is too narrow for everything on it.</summary>
     internal static float TopStripHeight => CommanderOverlayUi.TopBarInTwoRows ? TopStripRow * 2f : TopStripRow;
 
     /// <summary>The first row a panel may use, under the top strip.</summary>
     internal static float Top => TopStripHeight + Margin;
-
-    /// <summary>From this width on (at a height of 1080) a screen counts as ultrawide.</summary>
-    private const float WideScreen = 2200f;
 
     /// <summary>How wide the map and the alerts under it are: less where the screen isn't an ultrawide one.</summary>
     internal static float RightColumnWidth => CommanderUiScale.Width >= WideScreen ? 320f : 288f;

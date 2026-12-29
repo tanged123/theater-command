@@ -41,15 +41,6 @@ internal sealed partial class CommanderOverlayUi
     private float nextTopBarReserveAt;
 
     /// <summary>
-    /// The game does not network its clock, so speed is single-player only: never a guest's, and
-    /// not the host's once anyone has joined (see <see cref="CommanderNetwork.HostHasGuests"/>).
-    /// </summary>
-    private static bool CanSetSpeed => !CommanderNetwork.IsGuest && !CommanderNetwork.HostHasGuests;
-
-    /// <summary>The room the assist's switch takes: none where nothing is bought or built, nor in a draft.</summary>
-    private static float AssistWidth => CommanderFeatureGate.AdvancedFeaturesEnabled && !CommanderDraftService.IsDraftMission && !CommanderNetwork.IsGuest ? CommanderAssistUi.BarWidth + 12f : 0f;
-
-    /// <summary>
     /// True where the money, the supplies, the tabs and the controls don't fit side by side: the tabs then
     /// get a row of their own. It counts everything a mission can show, so the panels under the strip don't
     /// jump when the supplies appear.
@@ -66,6 +57,15 @@ internal sealed partial class CommanderOverlayUi
             return CommanderUiScale.Width < all;
         }
     }
+
+    /// <summary>
+    /// The game does not network its clock, so speed is single-player only: never a guest's, and
+    /// not the host's once anyone has joined (see <see cref="CommanderNetwork.HostHasGuests"/>).
+    /// </summary>
+    private static bool CanSetSpeed => !CommanderNetwork.IsGuest && !CommanderNetwork.HostHasGuests;
+
+    /// <summary>The room the assist's switch takes: none where nothing is bought or built, nor in a draft.</summary>
+    private static float AssistWidth => CommanderFeatureGate.AdvancedFeaturesEnabled && !CommanderDraftService.IsDraftMission && !CommanderNetwork.IsGuest ? CommanderAssistUi.BarWidth + 12f : 0f;
 
     /// <summary>The placement or map instruction under the bar, empty when nothing is armed.</summary>
     private string PlacementHint => supplyHeliService.AwaitingTargetSelection
