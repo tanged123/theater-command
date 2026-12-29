@@ -29,64 +29,6 @@ internal sealed partial class CommanderSupplyHeliService
         return LaunchAiRun(hq, destination, lz, option => SelectSquadCargo(option, hq, budget, most));
     }
 
-    /// <summary>One flight with the first helicopter that <paramref name="load"/> finds a load for.</summary>
-    private string? LaunchAiRun(FactionHQ hq, Airbase destination, GlobalPosition lz, Func<CargoAircraftOption, bool> load)
-    {
-        string? result = null;
-
-        // The refresh below builds every option anew, which would empty the bays the player is loading.
-        List<CargoAircraftOption> keptOptions = new(aircraftOptions);
-        int keptAircraft = SelectedAircraftIndex;
-        Airbase? keptAirbase = SelectedAirbase;
-        string keptStatus = statusText;
-        bool keptAirdrop = airdropDelivery;
-        CommanderNetwork.RunAs(hq, () =>
-        {
-            RefreshOptions();
-            for (int i = 0; i < aircraftOptions.Count && result == null; i++)
-            {
-                CargoAircraftOption option = aircraftOptions[i];
-                if (!option.Rotary || !load(option))
-                {
-                    continue;
-                }
-
-                SelectAircraft(i);
-                Airbase? field = null;
-                float nearest = float.MaxValue;
-                foreach (AirbaseOption airbase in airbaseOptions)
-                {
-                    float distance = airbase.Ready
-                        ? FastMath.Distance(airbase.Airbase.center.GlobalPosition(), destination.center.GlobalPosition())
-                        : float.MaxValue;
-                    if (distance < nearest)
-                    {
-                        nearest = distance;
-                        field = airbase.Airbase;
-                    }
-                }
-
-                if (field == null)
-                {
-                    ClearCargoSelection(option);
-                    continue;
-                }
-
-                SelectedAirbase = field;
-                result = LaunchSelectedLandingRun(lz);
-                ClearCargoSelection(option);
-            }
-        });
-
-        aircraftOptions.Clear();
-        aircraftOptions.AddRange(keptOptions);
-        SelectAircraft(keptAircraft);
-        SelectedAirbase = keptAirbase;
-        statusText = keptStatus;
-        airdropDelivery = keptAirdrop;
-        return result;
-    }
-
     /// <summary>One Jackknife in the first bay that offers one, every other bay empty.</summary>
     private static bool SelectJackknifeCargo(CargoAircraftOption option)
     {
@@ -146,6 +88,64 @@ internal sealed partial class CommanderSupplyHeliService
         {
             slot.Clear();
         }
+    }
+
+    /// <summary>One flight with the first helicopter that <paramref name="load"/> finds a load for.</summary>
+    private string? LaunchAiRun(FactionHQ hq, Airbase destination, GlobalPosition lz, Func<CargoAircraftOption, bool> load)
+    {
+        string? result = null;
+
+        // The refresh below builds every option anew, which would empty the bays the player is loading.
+        List<CargoAircraftOption> keptOptions = new(aircraftOptions);
+        int keptAircraft = SelectedAircraftIndex;
+        Airbase? keptAirbase = SelectedAirbase;
+        string keptStatus = statusText;
+        bool keptAirdrop = airdropDelivery;
+        CommanderNetwork.RunAs(hq, () =>
+        {
+            RefreshOptions();
+            for (int i = 0; i < aircraftOptions.Count && result == null; i++)
+            {
+                CargoAircraftOption option = aircraftOptions[i];
+                if (!option.Rotary || !load(option))
+                {
+                    continue;
+                }
+
+                SelectAircraft(i);
+                Airbase? field = null;
+                float nearest = float.MaxValue;
+                foreach (AirbaseOption airbase in airbaseOptions)
+                {
+                    float distance = airbase.Ready
+                        ? FastMath.Distance(airbase.Airbase.center.GlobalPosition(), destination.center.GlobalPosition())
+                        : float.MaxValue;
+                    if (distance < nearest)
+                    {
+                        nearest = distance;
+                        field = airbase.Airbase;
+                    }
+                }
+
+                if (field == null)
+                {
+                    ClearCargoSelection(option);
+                    continue;
+                }
+
+                SelectedAirbase = field;
+                result = LaunchSelectedLandingRun(lz);
+                ClearCargoSelection(option);
+            }
+        });
+
+        aircraftOptions.Clear();
+        aircraftOptions.AddRange(keptOptions);
+        SelectAircraft(keptAircraft);
+        SelectedAirbase = keptAirbase;
+        statusText = keptStatus;
+        airdropDelivery = keptAirdrop;
+        return result;
     }
 
     /// <summary>The selected airframe, cargo and field flown as a landing run onto one point, the

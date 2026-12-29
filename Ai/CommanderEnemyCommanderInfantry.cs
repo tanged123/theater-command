@@ -42,81 +42,6 @@ internal sealed partial class CommanderEnemyCommanderService
     private readonly Dictionary<Airbase, int> squadsAtBase = new();
     private readonly List<Unit> squadsGone = new();
 
-    /// <summary>One squad for a base that is short of them, or a flight with squads to an empty base. Returns what a squad
-    /// from the depot cost; a flight pays for itself when it is launched.</summary>
-    private float TryBuyInfantry(FactionHQ hq, CommanderState state, float spendable)
-    {
-        if (!CommandsInfantry(hq) || !CollectSquadsForSale(hq) || spendable <= 0f)
-        {
-            return 0f;
-        }
-
-        if (TryFlySquads(hq, state, spendable))
-        {
-            return 0f;
-        }
-
-        CountSquads(hq);
-        int wanted = 0;
-        foreach (Airbase airbase in hq.GetAirbases())
-        {
-            if (IsGuardedBySquads(hq, airbase))
-            {
-                squadsAtBase.TryGetValue(airbase, out int present);
-                wanted += Mathf.Max(0, SquadsPerGuardedBase - present);
-            }
-        }
-
-        for (int i = 0; i < squadsForSale.Count; i++)
-        {
-            wanted -= hq.GetUnitSupply(squadsForSale[i]);
-        }
-
-        VehicleDefinition? choice = wanted > 0 ? ChooseSquad(hq, spendable) : null;
-        if (choice == null || !CommanderGameAccess.TrySpend(hq, choice.value))
-        {
-            return 0f;
-        }
-
-        hq.ModifyUnitSupply(choice, 1);
-        NoteVehiclePurchase(hq, choice);
-        TotalPurchases++;
-        CommanderPlugin.Log.LogInfo(
-            $"Enemy commander ({hq.faction.name}) bought {CommanderGameAccess.GetVehicleLabel(choice)} for {choice.value:0.0} to guard a base.");
-        return choice.value;
-    }
-
-    /// <summary>Gives every squad its place: a base that can be taken on foot, else a post at the nearest own base.</summary>
-    private void ReviewInfantry(FactionHQ hq, CommanderState state)
-    {
-        if (!CommandsInfantry(hq) || CommanderBaseScope.UnitsOf(hq) == null)
-        {
-            return;
-        }
-
-        squadsGone.Clear();
-        foreach (Unit squad in state.SquadOrders.Keys)
-        {
-            if (squad == null || squad.disabled)
-            {
-                squadsGone.Add(squad!);
-            }
-        }
-
-        for (int i = 0; i < squadsGone.Count; i++)
-        {
-            state.SquadOrders.Remove(squadsGone[i]);
-        }
-
-        foreach (PersistentID id in CommanderBaseScope.UnitsOf(hq))
-        {
-            if (id.TryGetUnit(out Unit unit) && !unit.disabled && CommanderInfantry.IsSquad(unit) && !CommanderMissionUnits.Keeps(unit))
-            {
-                OrderSquad(hq, state, unit);
-            }
-        }
-    }
-
     private static bool CommandsInfantry(FactionHQ hq)
     {
         return CommanderUnitCap.IsAiSide(hq) && !CommanderBaseScope.WholeSide && !CommanderBaseScope.Covers(hq);
@@ -197,7 +122,7 @@ internal sealed partial class CommanderEnemyCommanderService
     private static GlobalPosition SquadPost(GlobalPosition center, int index)
     {
         float angle = index * SquadPostTurnRadians;
-        float radius = SquadPostMinMeters + (index % SquadPostRings * SquadPostStepMeters);
+        float radius = SquadPostMinMeters + ((index % SquadPostRings) * SquadPostStepMeters);
         return CommanderGameAccess.SnapToTerrain(new GlobalPosition(
             center.x + (Mathf.Cos(angle) * radius), center.y, center.z + (Mathf.Sin(angle) * radius)));
     }
@@ -209,6 +134,123 @@ internal sealed partial class CommanderEnemyCommanderService
             && airbase.center != null
             && CommanderGameAccess.IsLandBase(airbase)
             && HasDepotNear(hq, airbase.center.GlobalPosition(), SquadWalkMeters);
+    }
+
+    private static Airbase? FindEmptyBase(FactionHQ hq, CommanderState state)
+    {
+        GlobalPosition home = CommanderCaptureService.GetTerritoryCenter(hq);
+        Airbase? best = null;
+        float bestDistance = SquadFlightReachMeters;
+        foreach (Airbase airbase in FactionRegistry.airbaseLookup.Values)
+        {
+            if (!IsNeutralTarget(airbase) || (state.SquadFlights.TryGetValue(airbase, out float until) && Time.time < until))
+            {
+                continue;
+            }
+
+            GlobalPosition center = airbase.center.GlobalPosition();
+            float distance = FastMath.Distance(home, center);
+            if (distance < bestDistance && !IsEnemyKnownNear(hq, center))
+            {
+                bestDistance = distance;
+                best = airbase;
+            }
+        }
+
+        return best;
+    }
+
+    private static bool IsEnemyKnownNear(FactionHQ hq, GlobalPosition place)
+    {
+        foreach (KeyValuePair<PersistentID, TrackingInfo> entry in hq.trackingDatabase)
+        {
+            if (entry.Key.TryGetUnit(out Unit unit)
+                && !unit.disabled
+                && unit is GroundVehicle or Ship
+                && unit.NetworkHQ != null
+                && !ReferenceEquals(unit.NetworkHQ, hq)
+                && FastMath.InRange(entry.Value.lastKnownPosition, place, SquadFlightDangerMeters))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>One squad for a base that is short of them, or a flight with squads to an empty base. Returns what a squad
+    /// from the depot cost; a flight pays for itself when it is launched.</summary>
+    private float TryBuyInfantry(FactionHQ hq, CommanderState state, float spendable)
+    {
+        if (!CommandsInfantry(hq) || !CollectSquadsForSale(hq) || spendable <= 0f)
+        {
+            return 0f;
+        }
+
+        if (TryFlySquads(hq, state, spendable))
+        {
+            return 0f;
+        }
+
+        CountSquads(hq);
+        int wanted = 0;
+        foreach (Airbase airbase in hq.GetAirbases())
+        {
+            if (IsGuardedBySquads(hq, airbase))
+            {
+                squadsAtBase.TryGetValue(airbase, out int present);
+                wanted += Mathf.Max(0, SquadsPerGuardedBase - present);
+            }
+        }
+
+        for (int i = 0; i < squadsForSale.Count; i++)
+        {
+            wanted -= hq.GetUnitSupply(squadsForSale[i]);
+        }
+
+        VehicleDefinition? choice = wanted > 0 ? ChooseSquad(hq, spendable) : null;
+        if (choice == null || !CommanderGameAccess.TrySpend(hq, choice.value))
+        {
+            return 0f;
+        }
+
+        hq.ModifyUnitSupply(choice, 1);
+        NoteVehiclePurchase(hq, choice);
+        TotalPurchases++;
+        CommanderPlugin.Log.LogInfo(
+            $"Enemy commander ({hq.faction.name}) bought {CommanderGameAccess.GetVehicleLabel(choice)} for {choice.value:0.0} to guard a base.");
+        return choice.value;
+    }
+
+    /// <summary>Gives every squad its place: a base that can be taken on foot, else a post at the nearest own base.</summary>
+    private void ReviewInfantry(FactionHQ hq, CommanderState state)
+    {
+        if (!CommandsInfantry(hq) || CommanderBaseScope.UnitsOf(hq) == null)
+        {
+            return;
+        }
+
+        squadsGone.Clear();
+        foreach (Unit squad in state.SquadOrders.Keys)
+        {
+            if (squad == null || squad.disabled)
+            {
+                squadsGone.Add(squad!);
+            }
+        }
+
+        for (int i = 0; i < squadsGone.Count; i++)
+        {
+            state.SquadOrders.Remove(squadsGone[i]);
+        }
+
+        foreach (PersistentID id in CommanderBaseScope.UnitsOf(hq))
+        {
+            if (id.TryGetUnit(out Unit unit) && !unit.disabled && CommanderInfantry.IsSquad(unit) && !CommanderMissionUnits.Keeps(unit))
+            {
+                OrderSquad(hq, state, unit);
+            }
+        }
     }
 
     private void CountSquads(FactionHQ hq)
@@ -298,48 +340,6 @@ internal sealed partial class CommanderEnemyCommanderService
         }
 
         return launched;
-    }
-
-    private static Airbase? FindEmptyBase(FactionHQ hq, CommanderState state)
-    {
-        GlobalPosition home = CommanderCaptureService.GetTerritoryCenter(hq);
-        Airbase? best = null;
-        float bestDistance = SquadFlightReachMeters;
-        foreach (Airbase airbase in FactionRegistry.airbaseLookup.Values)
-        {
-            if (!IsNeutralTarget(airbase) || (state.SquadFlights.TryGetValue(airbase, out float until) && Time.time < until))
-            {
-                continue;
-            }
-
-            GlobalPosition center = airbase.center.GlobalPosition();
-            float distance = FastMath.Distance(home, center);
-            if (distance < bestDistance && !IsEnemyKnownNear(hq, center))
-            {
-                bestDistance = distance;
-                best = airbase;
-            }
-        }
-
-        return best;
-    }
-
-    private static bool IsEnemyKnownNear(FactionHQ hq, GlobalPosition place)
-    {
-        foreach (KeyValuePair<PersistentID, TrackingInfo> entry in hq.trackingDatabase)
-        {
-            if (entry.Key.TryGetUnit(out Unit unit)
-                && !unit.disabled
-                && unit is GroundVehicle or Ship
-                && unit.NetworkHQ != null
-                && !ReferenceEquals(unit.NetworkHQ, hq)
-                && FastMath.InRange(entry.Value.lastKnownPosition, place, SquadFlightDangerMeters))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /// <summary>Where a squad was sent, why, and when it was last told.</summary>
