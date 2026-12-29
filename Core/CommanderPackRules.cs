@@ -507,6 +507,13 @@ internal static class CommanderPackRules
             : definition.aircraftParameters?.StandardLoadouts ?? Array.Empty<StandardLoadout>();
     }
 
+    internal static T? Bind<T>(Type? type, string name, Type[] parameters)
+        where T : Delegate
+    {
+        MethodInfo? method = type?.GetMethod(name, parameters);
+        return method is { IsStatic: true } ? (T)Delegate.CreateDelegate(typeof(T), method) : null;
+    }
+
     private static bool IsVanilla(AircraftDefinition definition)
     {
         Look();
@@ -640,12 +647,5 @@ internal static class CommanderPackRules
     private static ConfigEntry<T>? Setting<T>(Type type, string name)
     {
         return type.GetField(name)?.GetValue(null) as ConfigEntry<T>;
-    }
-
-    internal static T? Bind<T>(Type? type, string name, Type[] parameters)
-        where T : Delegate
-    {
-        MethodInfo? method = type?.GetMethod(name, parameters);
-        return method is { IsStatic: true } ? (T)Delegate.CreateDelegate(typeof(T), method) : null;
     }
 }
