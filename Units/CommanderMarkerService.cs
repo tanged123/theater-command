@@ -13,10 +13,8 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
     /// <summary>While units come into view the groups are worked out more often, but not in every frame.</summary>
     private const float SoonestGroupingSeconds = 0.08f;
 
-    /// <summary>The game's own value of "Unit icon size", at which a symbol has its normal size.</summary>
-    private const float DefaultIconSetting = 30f;
-    private const float SmallestUserScale = 0.5f;
-    private const float LargestUserScale = 2f;
+    /// <summary>A mark's width in pixels while there is none to measure.</summary>
+    private const float UsualWidth = 40f;
 
     private readonly CommanderSelectionService selectionService;
     private readonly Dictionary<Unit, CommanderMarkerView> markerViews = new();
@@ -25,6 +23,7 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
     private readonly CommanderMarkLayout layout = new();
     private readonly List<CommanderMarkLayout.Mark> marks = new();
     private readonly Dictionary<CommanderMarkLayout.Mark, CommanderMarkerView> viewsByMark = new();
+    private float markWidth = UsualWidth;
     private float nextGrouping;
     private float soonestGrouping;
     private float nextSightingLog;
@@ -65,15 +64,6 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
         {
             RefreshBindings();
             SyncExistingUnits();
-        }
-    }
-
-    internal static void SelfCheck()
-    {
-        if (!Mathf.Approximately(SymbolWidth(DefaultIconSetting, 1080f), CommanderMarkerView.SymbolPixels)
-            || SymbolWidth(60f, 1440f) > 1440f * 0.1f)
-        {
-            CommanderPlugin.Log.LogError("Self-check: the units' symbols over the world have the wrong size.");
         }
     }
 
@@ -147,6 +137,7 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
         }
 
         bool newcomers = false;
+        float marksPerRadian = CommanderMarkDistance.MarksPerRadian(camera.fieldOfView, Screen.height, markWidth);
         unitsToRemove.Clear();
         foreach (KeyValuePair<Unit, CommanderMarkerView> pair in markerViews)
         {
@@ -161,12 +152,12 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
             CommanderMarkerView view = pair.Value;
             if (view.Mark == null)
             {
-                view.Update(camera, selected);
+                view.Update(camera, selected, marksPerRadian);
                 foundAgain += view.TakeFoundAgain() ? 1 : 0;
                 continue;
             }
 
-            view.Locate(camera, selected);
+            view.Locate(camera, selected, marksPerRadian);
             foundAgain += view.TakeFoundAgain() ? 1 : 0;
             int kind = CommanderMapStacks.ClassOf(pair.Key, selected);
             newcomers |= view.OnScreen && (view.Mark.Lead == null || view.Mark.Class != kind);
@@ -186,22 +177,8 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
             soonestGrouping = now + SoonestGroupingSeconds;
         }
 
-        DrawSymbols();
+        DrawShared();
         LogSightings(now);
-    }
-
-    /// <summary>How wide a symbol is on a screen, in that screen's pixels.</summary>
-    /// <param name="iconSetting">The game's "Unit icon size": the width of its own marks in pixels, not a factor.</param>
-    /// <param name="screenHeight">The screen's height in pixels.</param>
-    private static float SymbolWidth(float iconSetting, float screenHeight)
-    {
-        float userScale = iconSetting > 0f ? Mathf.Clamp(iconSetting / DefaultIconSetting, SmallestUserScale, LargestUserScale) : 1f;
-        return CommanderMarkerView.SymbolPixels * userScale * screenHeight / 1080f;
-    }
-
-    private static float SymbolWidth()
-    {
-        return SymbolWidth(PlayerSettings.hmdIconSize, Screen.height);
     }
 
     private bool TryGetMarkerAt(Vector2 screenPosition, out KeyValuePair<Unit, CommanderMarkerView> marker)
@@ -258,9 +235,22 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
         return false;
     }
 
+    /// <summary>The usual width of the shared marks in pixels. It follows the game's "Unit icon size" and the screen.</summary>
+    private float MeasureWidth()
+    {
+        float sum = 0f;
+        foreach (CommanderMarkerView view in viewsByMark.Values)
+        {
+            sum += view.Width;
+        }
+
+        float width = viewsByMark.Count > 0 ? sum / viewsByMark.Count * markerRoot!.lossyScale.x : 0f;
+        return width > 1f ? width : UsualWidth;
+    }
+
     private void GroupMarks()
     {
-        float width = SymbolWidth();
+        markWidth = MeasureWidth();
         marks.Clear();
         foreach (KeyValuePair<Unit, CommanderMarkerView> pair in markerViews)
         {
@@ -275,15 +265,15 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
                 continue;
             }
 
-            mark.Alone = CommanderMapStacks.FliesAlone(pair.Key);
-            mark.Position = pair.Value.Place / width;
+            mark.Alone = CommanderMapStacks.FliesAlone(pair.Key) || pair.Value.Near;
+            mark.Position = pair.Value.Place / markWidth;
             marks.Add(mark);
         }
 
         layout.Arrange(marks);
     }
 
-    private void DrawSymbols()
+    private void DrawShared()
     {
         foreach (CommanderMarkerView view in markerViews.Values)
         {
@@ -293,12 +283,11 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
             }
         }
 
-        float scale = SymbolWidth() / CommanderMarkerView.SymbolPixels / markerRoot!.lossyScale.x;
         foreach (CommanderMarkerView view in markerViews.Values)
         {
             if (view.Mark != null)
             {
-                view.Draw(LeadOf(view), scale);
+                view.Draw(LeadOf(view));
             }
         }
     }

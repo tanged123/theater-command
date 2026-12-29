@@ -4,15 +4,14 @@ using UnityEngine.UI;
 namespace GroundControlRts;
 
 /// <summary>
-/// The mark of one unit over the world. A unit with a map symbol shows that one, at the same size at any distance, and
-/// shares it with units beside it. Everything else keeps the game's frame.
+/// The mark of one unit over the world. Every mark is the game's own frame. Units with a map symbol, which are all
+/// vehicles, ships and aircraft, share one with a number when they stand beside each other, and it keeps its size at any
+/// distance. Missiles, depots and other buildings always have their own. A unit close to the camera has none.
 /// </summary>
 internal sealed class CommanderMarkerView
 {
-    /// <summary>How wide a symbol is on a screen 1080 pixels high.</summary>
-    internal const float SymbolPixels = 40f;
-
-    private const float SelectedScale = 1.2f;
+    /// <summary>How wide a shared mark is in its own units, in which its number and spade are laid out.</summary>
+    private const float SharedWidth = 40f;
 
     /// <summary>How long a mark takes from nothing to full strength when its unit comes into sight.</summary>
     private const float FadeInSeconds = 0.5f;
@@ -35,9 +34,8 @@ internal sealed class CommanderMarkerView
     private readonly bool depotMarker;
     private readonly bool friendly;
     private readonly TrackingInfo? trackingInfo;
-    private readonly bool symbol;
+    private readonly float sharedScale;
     private Text? badge;
-    private float heading;
     private Vector2 sum;
     private int together;
     private float strongest;
@@ -55,29 +53,17 @@ internal sealed class CommanderMarkerView
         friendly = CommanderGameAccess.IsFriendlyUnit(unit, localHq);
         trackingInfo = friendly ? null : localHq.GetTrackingData(unit.persistentID);
         depotMarker = CommanderGameAccess.HasFriendlyDepot(unit, unit.NetworkHQ);
-        Sprite? own = depotMarker ? null : CommanderMarkSymbol.Of(unit);
-        symbol = own != null;
-        if (symbol)
+        baseScale = CommanderGameAccess.GetBaseScale(unit) * (depotMarker ? 1.25f : 1f);
+        sprite = friendly ? CommanderGameAccess.GetFriendlySprite(unit) : CommanderGameAccess.GetHostileSprite(unit);
+        color = friendly ? CommanderGameAccess.GetFriendlyColor() : CommanderGameAccess.GetHostileColor(unit);
+        selectedColor = friendly ? CommanderGameAccess.GetSelectedFriendlyColor() : CommanderGameAccess.GetSelectedHostileColor(unit);
+        if (!depotMarker && unit is not Missile && sprite != null && unit.definition != null && unit.definition.mapIcon != null)
         {
-            sprite = own;
-            color = CommanderMarkSymbol.ColorOf(unit, friendly, selected: false);
-            selectedColor = CommanderMarkSymbol.ColorOf(unit, friendly, selected: true);
-
-            // The game's marks use a material that only adds light, which would hide the dark edge.
-            image.material = null;
-            image.type = Image.Type.Simple;
-            image.preserveAspect = true;
-            rectTransform.sizeDelta = new Vector2(SymbolPixels, SymbolPixels);
+            // As wide as the game makes it, in units large enough for a number to be laid out in.
+            sharedScale = baseScale * rectTransform.sizeDelta.x / SharedWidth;
+            rectTransform.sizeDelta = new Vector2(SharedWidth, SharedWidth);
             Mark = new CommanderMarkLayout.Mark { Side = unit.NetworkHQ, Kind = sprite };
         }
-        else
-        {
-            sprite = friendly ? CommanderGameAccess.GetFriendlySprite(unit) : CommanderGameAccess.GetHostileSprite(unit);
-            color = friendly ? CommanderGameAccess.GetFriendlyColor() : CommanderGameAccess.GetHostileColor(unit);
-            selectedColor = friendly ? CommanderGameAccess.GetSelectedFriendlyColor() : CommanderGameAccess.GetSelectedHostileColor(unit);
-        }
-
-        baseScale = CommanderGameAccess.GetBaseScale(unit) * (depotMarker ? 1.25f : 1f);
 
         this.image.sprite = sprite;
         this.image.color = depotMarker ? Color.Lerp(color, Color.white, 0.25f) : color;
@@ -85,7 +71,7 @@ internal sealed class CommanderMarkerView
         this.image.enabled = false;
     }
 
-    /// <summary>Its part in the groups; null for a mark that keeps the game's frame.</summary>
+    /// <summary>Its part in the groups; null for a mark that is never shared.</summary>
     internal CommanderMarkLayout.Mark? Mark { get; }
 
     /// <summary>The unit's own place is on the screen, whether it is drawn there or in its group's mark.</summary>
@@ -94,28 +80,35 @@ internal sealed class CommanderMarkerView
     /// <summary>Where the unit is on the screen.</summary>
     internal Vector2 Place { get; private set; }
 
+    /// <summary>How wide a shared mark is, in the units of the marks' parent.</summary>
+    internal float Width => SharedWidth * sharedScale;
+
+    /// <summary>The unit is large on the screen, so its mark is going or gone.</summary>
+    internal bool Near => Nearness < 1f;
+
     private bool Selected { get; set; }
+
+    /// <summary>1 for a mark at full strength, 0 for a unit so close that it needs none.</summary>
+    private float Nearness { get; set; } = 1f;
 
     private float Alpha { get; set; }
 
     private bool FoundAgain { get; set; }
 
-    /// <summary>Finds a symbol's place on the screen. Drawn by <see cref="Draw"/>, once every unit has its place.</summary>
-    internal void Locate(Camera camera, bool selected)
+    /// <summary>Finds a shared mark's place on the screen. Drawn by <see cref="Draw"/>, once every unit has its place.</summary>
+    /// <param name="camera">The camera that shows the world.</param>
+    /// <param name="selected">Whether the unit is selected.</param>
+    /// <param name="marksPerRadian">The camera's scale, from <see cref="CommanderMarkDistance.MarksPerRadian"/>.</param>
+    internal void Locate(Camera camera, bool selected, float marksPerRadian)
     {
         Selected = selected;
         Alpha = FollowStrength();
         GlobalPosition position = friendly || trackingInfo == null ? unit.GlobalPosition() : trackingInfo.GetPosition();
         OnScreen = Alpha > 0f && CommanderGameAccess.TryGetWorldMarkerState(position, camera, out Vector3 place, out _) && Remember(place);
+        Nearness = OnScreen ? NearnessTo(camera, position, marksPerRadian) : 1f;
         sum = default;
         together = 0;
         strongest = 0f;
-
-        // A lost aircraft keeps the heading it was last seen with.
-        if (OnScreen && !lost && unit is Aircraft && unit.definition.mapOrient)
-        {
-            TurnAlong(camera, position);
-        }
     }
 
     /// <summary>True once after a unit that was lost comes into sight again. Before 0.36.8 each of these was a mark popping up.</summary>
@@ -131,34 +124,33 @@ internal sealed class CommanderMarkerView
     {
         sum += member.Place;
         together++;
-        strongest = Mathf.Max(strongest, member.Alpha);
+        strongest = Mathf.Max(strongest, member.Alpha * member.Nearness);
     }
 
-    /// <summary>Draws a symbol at the middle of its group, or hides it when it is off the screen or another one stands for it.</summary>
+    /// <summary>Draws a shared mark at the middle of its group, or hides it when it is off the screen or another one stands for it.</summary>
     /// <param name="lead">The mark that stands for this unit, itself when it is that one.</param>
-    /// <param name="scale">Screen pixels to the pixels of a screen 1080 high, in the marks' own units.</param>
-    internal void Draw(CommanderMarkerView lead, float scale)
+    internal void Draw(CommanderMarkerView lead)
     {
         visible = OnScreen;
-        bool drawn = OnScreen && ReferenceEquals(lead, this);
+        bool drawn = OnScreen && ReferenceEquals(lead, this) && strongest > 0f;
         image.enabled = drawn;
         if (!drawn)
         {
             SetStatusImagesEnabled(false);
             ShowCount(1);
+            CommanderAceMark.Show(rectTransform, SharedWidth, wanted: false);
             Place = OnScreen ? lead.GroupPlace() : Place;
             return;
         }
 
         Place = GroupPlace();
         rectTransform.position = Place;
-        rectTransform.localScale = Vector3.one * (scale * (Selected ? SelectedScale : 1f));
-        rectTransform.localRotation = Quaternion.Euler(0f, 0f, heading);
+        rectTransform.localScale = Vector3.one * sharedScale;
         Color drawnColor = Selected ? selectedColor : color;
         drawnColor.a *= strongest;
         image.color = drawnColor;
         ShowCount(together);
-        CommanderAceMark.Show(rectTransform, SymbolPixels, unit is Aircraft aircraft && CommanderAces.IsAce(aircraft));
+        CommanderAceMark.Show(rectTransform, SharedWidth, unit is Aircraft aircraft && CommanderAces.IsAce(aircraft));
         if (friendly && together == 1)
         {
             UpdateFireControlStatus();
@@ -169,16 +161,27 @@ internal sealed class CommanderMarkerView
         }
     }
 
-    /// <summary>Places and draws a mark that keeps the game's frame.</summary>
-    internal void Update(Camera camera, bool selected)
+    /// <summary>Places and draws a mark that is never shared.</summary>
+    internal void Update(Camera camera, bool selected, float marksPerRadian)
     {
-        float alpha = FollowStrength();
         GlobalPosition markerPosition = friendly || trackingInfo == null ? unit.GlobalPosition() : trackingInfo.GetPosition();
+        float alpha = FollowStrength();
         if (sprite == null || alpha <= 0f || !CommanderGameAccess.TryGetWorldMarkerState(markerPosition, camera, out Vector3 screenPosition, out float distanceScale))
         {
             image.enabled = false;
             SetStatusImagesEnabled(false);
             visible = false;
+            return;
+        }
+
+        // Without a mark a unit close by is still on the screen, for a box drawn around it.
+        visible = true;
+        Place = screenPosition;
+        alpha *= NearnessTo(camera, markerPosition, marksPerRadian);
+        if (alpha <= 0f)
+        {
+            image.enabled = false;
+            SetStatusImagesEnabled(false);
             return;
         }
 
@@ -197,8 +200,6 @@ internal sealed class CommanderMarkerView
         {
             SetStatusImagesEnabled(false);
         }
-
-        visible = true;
     }
 
     internal bool TryHit(Vector2 screenPosition, out float hitDistance)
@@ -220,21 +221,9 @@ internal sealed class CommanderMarkerView
 
     internal bool TryGetScreenPosition(out Vector2 screenPosition)
     {
-        screenPosition = default;
-        if (symbol)
-        {
-            // Of its group's mark, so that a box around the mark takes every unit in it.
-            screenPosition = Place;
-            return visible;
-        }
-
-        if (!visible || !image.enabled)
-        {
-            return false;
-        }
-
-        screenPosition = rectTransform.position;
-        return true;
+        // For a shared mark the group's place, so that a box around the mark takes every unit in it.
+        screenPosition = Place;
+        return visible;
     }
 
     internal bool IsFriendlyMarker()
@@ -307,6 +296,14 @@ internal sealed class CommanderMarkerView
         }
     }
 
+    /// <summary>A unit out of sight isn't where its mark is, so there is nothing to see instead of the mark.</summary>
+    private float NearnessTo(Camera camera, GlobalPosition position, float marksPerRadian)
+    {
+        return lost
+            ? 1f
+            : CommanderMarkDistance.StrengthAt(unit.maxRadius, Vector3.Distance(camera.transform.position, position.ToLocalPosition()), marksPerRadian);
+    }
+
     private Vector2 GroupPlace()
     {
         return together > 0 ? sum * (1f / together) : Place;
@@ -318,25 +315,12 @@ internal sealed class CommanderMarkerView
         return true;
     }
 
-    /// <summary>Turns the symbol of an aircraft to where its nose points on the screen. Head on it keeps its last turn.</summary>
-    private void TurnAlong(Camera camera, GlobalPosition position)
-    {
-        Vector3 from = position.ToLocalPosition();
-        float ahead = Mathf.Max(20f, Vector3.Distance(camera.transform.position, from) * 0.02f);
-        Vector3 nose = camera.WorldToScreenPoint(from + (unit.transform.forward * ahead));
-        Vector2 along = (Vector2)nose - Place;
-        if (nose.z > 0f && along.sqrMagnitude > 4f)
-        {
-            heading = (Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg) - 90f;
-        }
-    }
-
     private void ShowCount(int count)
     {
         if (count > 1)
         {
-            badge ??= CommanderMarkBadge.For(rectTransform, SymbolPixels);
-            CommanderMarkBadge.Show(badge, rectTransform, SymbolPixels, count);
+            badge ??= CommanderMarkBadge.For(rectTransform, SharedWidth);
+            CommanderMarkBadge.Show(badge, rectTransform, SharedWidth, count);
         }
         else if (badge != null && badge.gameObject.activeSelf)
         {
@@ -378,8 +362,8 @@ internal sealed class CommanderMarkerView
                 markerSize = Mathf.Min(rectTransform.sizeDelta.x, rectTransform.sizeDelta.y);
             }
 
-            // The game's frame is one unit wide and scaled up; a symbol has its size in pixels.
-            float statusSize = symbol ? SymbolPixels : Mathf.Clamp(markerSize * 0.045f, 1.5f, 3f);
+            // The game's frame is one unit wide and scaled up; a shared mark is laid out larger.
+            float statusSize = Mark != null ? SharedWidth : Mathf.Clamp(markerSize * 0.045f, 1.5f, 3f);
             Vector2 statusPosition = Vector2.zero;
             ammoStatusImage = CreateStatusImage(
                 "RadarOfflineAmmoStatus",
