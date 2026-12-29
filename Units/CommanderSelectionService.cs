@@ -116,7 +116,7 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
     /// <summary>Drops a single unit out of the selection, leaving the rest alone.</summary>
     internal static void DeselectUnit(Unit unit)
     {
-        unit = CommanderSamSiteCoreRegistry.ResolveSelection(unit) ?? unit;
+        unit = ResolveClicked(unit) ?? unit;
         SceneSingleton<DynamicMap>.i?.DeselectIcon(unit);
     }
 
@@ -155,6 +155,12 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
         }
     }
 
+    /// <summary>What a click on a unit selects: a site for one of its parts, and a carrier for one of its drones.</summary>
+    private static Unit? ResolveClicked(Unit? unit)
+    {
+        return CommanderDroneCarriers.ResolveSelection(CommanderSamSiteCoreRegistry.ResolveSelection(unit));
+    }
+
     internal bool IsSelected(Unit unit)
     {
         return selectedSet.Contains(unit);
@@ -162,7 +168,7 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
 
     internal void SelectUnit(Unit unit, bool additive)
     {
-        unit = CommanderSamSiteCoreRegistry.ResolveSelection(unit) ?? unit;
+        unit = ResolveClicked(unit) ?? unit;
         FactionHQ? localHq = CommanderGameAccess.GetLocalHq();
         if (!CommanderGameAccess.ShouldAllowCommanderSelection(unit, localHq))
         {
@@ -204,7 +210,7 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
         FactionHQ? localHq = CommanderGameAccess.GetLocalHq();
         for (int i = 0; i < units.Count; i++)
         {
-            Unit unit = CommanderSamSiteCoreRegistry.ResolveSelection(units[i]) ?? units[i];
+            Unit unit = ResolveClicked(units[i]) ?? units[i];
             if (CommanderGameAccess.ShouldAllowCommanderSelection(unit, localHq) && !selectedSet.Contains(unit))
             {
                 dynamicMap.SelectIcon(unit);
@@ -427,7 +433,7 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
 
     private void OnUnitSelected(Unit unit)
     {
-        Unit resolvedUnit = CommanderSamSiteCoreRegistry.ResolveSelection(unit) ?? unit;
+        Unit resolvedUnit = ResolveClicked(unit) ?? unit;
         if (!ReferenceEquals(resolvedUnit, unit))
         {
             boundMap?.DeselectIcon(unit);

@@ -55,6 +55,8 @@ internal sealed partial class CommanderOverlayUi
             ? "Click where the depot's new units should gather, in the world or on the map. Right-click cancels."
         : CommanderAreaFire.AwaitingTarget
             ? "Click the ground or the map to place the fire area. Right-click cancels."
+        : CommanderDroneCarriers.AwaitingPlace
+            ? "Click an enemy for the drones to attack, or a place for them to search. Right-click cancels."
         : CommanderGroupControl.AwaitingTarget
             ? "Click an enemy, or near one on the map, to make it the group's target. Right-click cancels."
             : string.Empty;

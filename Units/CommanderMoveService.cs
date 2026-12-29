@@ -252,6 +252,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         hostiles.Clear();
         CommanderOrderPing.Clear();
         CommanderAreaFire.Reset();
+        CommanderDroneCarriers.Cancel();
         CommanderGroupControl.Reset();
         pendingWaypointAction = CommanderWaypointAction.None;
         HasAttackOrders = false;

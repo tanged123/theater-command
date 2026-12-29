@@ -40,6 +40,15 @@ public static class CommandFeed
     /// <summary>The player gave guns an area to shell.</summary>
     public const string OrderShell = "order.shell";
 
+    /// <summary>The player sent a carrier's drones to a place or an enemy. The unit is the carrier.</summary>
+    public const string OrderDronesSend = "order.drones.send";
+
+    /// <summary>The player told a carrier to keep its drones close.</summary>
+    public const string OrderDronesKeep = "order.drones.keep";
+
+    /// <summary>The player told a carrier to call its drones back aboard.</summary>
+    public const string OrderDronesRecall = "order.drones.recall";
+
     /// <summary>Units reached the end of their order.</summary>
     public const string OrderDone = "order.done";
 

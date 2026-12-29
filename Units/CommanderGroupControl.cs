@@ -125,6 +125,31 @@ internal static class CommanderGroupControl
     internal static void Pick(Vector2 mousePosition, bool overMap, bool add)
     {
         AwaitingTarget = add;
+        Unit? picked = HostileAt(mousePosition, overMap, out _);
+        if (picked == null)
+        {
+            CommanderNotice.Fail("No known enemy there.");
+            return;
+        }
+
+        List<Unit> targets = EditableTargets();
+        if (!add)
+        {
+            targets.Clear();
+        }
+
+        if (!targets.Contains(picked))
+        {
+            targets.Add(picked);
+        }
+
+        CommanderOrderPing.Show(picked.GlobalPosition(), attack: true);
+    }
+
+    /// <summary>The known enemy under or near a click, or null. The point is where the click met the ground, if it was looked for.</summary>
+    internal static Unit? HostileAt(Vector2 mousePosition, bool overMap, out GlobalPosition? place)
+    {
+        place = null;
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
         Unit? picked = null;
         if (!overMap)
@@ -145,27 +170,11 @@ internal static class CommanderGroupControl
             bool hasPoint = overMap
                 ? SceneSingleton<DynamicMap>.i?.TryGetCursorCoordinates(out point) == true
                 : CommanderGameAccess.TryRaycastWorldPosition(mousePosition, out point);
+            place = hasPoint ? point : null;
             picked = hasPoint && hq != null ? FindKnownHostileNear(hq, point) : null;
         }
 
-        if (picked == null)
-        {
-            CommanderNotice.Fail("No known enemy there.");
-            return;
-        }
-
-        List<Unit> targets = EditableTargets();
-        if (!add)
-        {
-            targets.Clear();
-        }
-
-        if (!targets.Contains(picked))
-        {
-            targets.Add(picked);
-        }
-
-        CommanderOrderPing.Show(picked.GlobalPosition(), attack: true);
+        return picked;
     }
 
     /// <summary>

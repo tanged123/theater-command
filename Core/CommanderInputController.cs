@@ -393,6 +393,7 @@ internal sealed class CommanderInputController
             || CommanderNavalPurchaseService.Instance?.AwaitingRallySelection == true
             || CommanderSlingLiftService.Instance?.AwaitingSelection == true
             || CommanderAreaFire.AwaitingTarget
+            || CommanderDroneCarriers.AwaitingPlace
             || CommanderGroupControl.AwaitingTarget;
     }
 
@@ -414,6 +415,7 @@ internal sealed class CommanderInputController
             CommanderNavalPurchaseService.Instance?.CancelRallySelection();
             CommanderSlingLiftService.Instance?.CancelSelection();
             CommanderAreaFire.Cancel();
+            CommanderDroneCarriers.Cancel();
             CommanderGroupControl.Cancel();
             return true;
         }
@@ -423,6 +425,17 @@ internal sealed class CommanderInputController
             && CommanderShortcutInput.IsDown(CommanderSettings.PrimaryAction))
         {
             CommanderGroupControl.Pick(mousePosition, overMap, CommanderShortcutInput.IsPressed(CommanderSettings.AddModifier));
+            return true;
+        }
+
+        if (CommanderDroneCarriers.AwaitingPlace
+            && CommanderShortcutInput.IsDown(CommanderSettings.PrimaryAction))
+        {
+            if (!overlayUi.ContainsScreenPoint(mousePosition) || overMap)
+            {
+                CommanderDroneCarriers.Pick(mousePosition, overMap);
+            }
+
             return true;
         }
 

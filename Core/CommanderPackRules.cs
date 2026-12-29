@@ -544,6 +544,7 @@ internal static class CommanderPackRules
                 FindType("Hydra", "Hydra.AircraftLaunchBooster"), "IsSledAttached", new[] { typeof(Aircraft) });
             isCarried = Bind<Func<Aircraft, bool>>(
                 FindType("DroneOrders", "DroneOrders.Carried"), "Is", new[] { typeof(Aircraft) });
+            CommanderDroneCarriers.Connect(FindType("DroneOrders", "DroneOrders.Command"));
             readyLoadouts = Bind<Func<AircraftDefinition, StandardLoadout[]>>(
                 FindType("ModpackBalance", "ModpackBalance.ReadyLoadouts"), "For", new[] { typeof(AircraftDefinition) });
         }
@@ -641,7 +642,7 @@ internal static class CommanderPackRules
         return type.GetField(name)?.GetValue(null) as ConfigEntry<T>;
     }
 
-    private static T? Bind<T>(Type? type, string name, Type[] parameters)
+    internal static T? Bind<T>(Type? type, string name, Type[] parameters)
         where T : Delegate
     {
         MethodInfo? method = type?.GetMethod(name, parameters);
