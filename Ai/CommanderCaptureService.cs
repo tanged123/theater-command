@@ -873,7 +873,7 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
         return best;
     }
 
-    private static bool IsTakeable(Airbase? airbase, FactionHQ hq)
+    internal static bool IsTakeable(Airbase? airbase, FactionHQ hq)
     {
         return airbase != null
             && !airbase.disabled
@@ -2203,7 +2203,7 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
         // in reach.
         return (anyFighter
                 ? CommanderEnemyCommanderService.IsFightingVehicle(unit)
-                : CanCapture(unit) && !CommanderEnemyCommanderService.IsHomeGuardType(unit))
+                : CanCapture(unit) && !CommanderInfantry.IsSquad(unit) && !CommanderEnemyCommanderService.IsHomeGuardType(unit))
             && !CommanderRepairService.IsRepairUnit(unit)
             && !CommanderEnemyCommanderService.IsRearmVehicle(unit)
             && !CommanderEnemyCommanderService.IsConvoyAirDefence(unit)

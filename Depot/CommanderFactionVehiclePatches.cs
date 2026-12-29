@@ -232,7 +232,8 @@ internal static class CommanderFactionVehiclePatches
     [HarmonyPostfix]
     private static void MoveFromDepotPostfix(GroundVehicle __instance)
     {
-        if (spawningDepot == null)
+        // A squad walks off by itself, and the review of an AI side's squads gives it a place.
+        if (spawningDepot == null || CommanderInfantry.IsSquad(__instance))
         {
             return;
         }

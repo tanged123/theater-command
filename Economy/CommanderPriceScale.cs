@@ -59,6 +59,11 @@ internal static class CommanderPriceScale
     /// <summary>The price of a ground vehicle, from its price in the game.</summary>
     internal static float Vehicle(VehicleDefinition definition, float gamePrice)
     {
+        if (CommanderInfantry.IsSquad(definition))
+        {
+            return CommanderInfantry.Price(definition, gamePrice);
+        }
+
         if (CommanderEconomyService.IsSupplyTruck(definition))
         {
             return SupplyTruck;

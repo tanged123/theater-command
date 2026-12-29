@@ -1181,6 +1181,11 @@ internal static class CommanderGameAccess
             return "Other";
         }
 
+        if (CommanderInfantry.IsSquad(definition))
+        {
+            return CommanderInfantry.Category;
+        }
+
         if (IsUncrewedGroundVehicleDefinition(definition))
         {
             return "UGV";

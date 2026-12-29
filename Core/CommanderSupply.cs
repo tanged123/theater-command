@@ -150,6 +150,11 @@ internal static class CommanderSupply
         }
 
         int room = Free(hq, kind) / PointsOf(definition);
+        if (CommanderInfantry.IsSquad(definition) && CommanderInfantry.IsFull(hq))
+        {
+            return 0;
+        }
+
         return kind == Kind.Air && CommanderSettings.AircraftPerSide > 0
             ? Mathf.Min(room, Mathf.Max(0, CommanderSettings.AircraftPerSide - Of(hq).Aircraft))
             : room;
@@ -256,6 +261,11 @@ internal static class CommanderSupply
         Kind kind = KindOf(definition);
         if (Free(hq, kind) >= PointsOf(definition))
         {
+            if (CommanderInfantry.IsSquad(definition))
+            {
+                return $"You have {CommanderInfantry.Count(hq)} squads, the most for one side in Settings (Performance).";
+            }
+
             return $"You have {Of(hq).Aircraft} aircraft, the most for one side in Settings (Performance).";
         }
 
@@ -481,6 +491,7 @@ internal static class CommanderSupply
         return definition switch
         {
             BuildingDefinition => "Standing weapons",
+            VehicleDefinition when CommanderInfantry.IsSquad(definition) => CommanderInfantry.Category,
             VehicleDefinition { vehicleType: VehicleType.MBT } => "Tanks",
             VehicleDefinition { vehicleType: VehicleType.ART } => "Artillery",
             VehicleDefinition { vehicleType: VehicleType.R_SAM } => "Radar SAMs",

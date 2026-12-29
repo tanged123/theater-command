@@ -1359,6 +1359,9 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             dearLean = Mathf.Max(dearLean, CappedDearLean);
         }
 
+        // Squads take ground too, so they are bought while the army is still being held back.
+        spendable -= landless ? 0f : TryBuyInfantry(hq, state, spendable);
+
         spendable -= holdArmy ? 0f : TryRenewArmy(hq, state, spendable);
 
         int godMultiplier = IsChampionsMission && CommanderGodService.IsGod(hq) ? GodPurchaseMultiplier : 1;
@@ -1563,6 +1566,8 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
             ReviewAirlift(hq, state);
         }
+
+        ReviewInfantry(hq, state);
     }
 
     /// <summary>
@@ -2450,6 +2455,16 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         /// combat vehicle: counted there they would eat the ring's targets and its half-the-army
         /// cap, and the guard would be launchers on paper and trucks on the ground.</summary>
         internal Dictionary<Unit, int> Support { get; } = new();
+
+        /// <summary>Where each squad of soldiers was sent, and how many posts have been handed out.</summary>
+        internal Dictionary<Unit, SquadOrder> SquadOrders { get; } = new();
+
+        internal int SquadPosts { get; set; }
+
+        /// <summary>The next flight with squads, and until when each base has had one.</summary>
+        internal float NextSquadFlightAt { get; set; }
+
+        internal Dictionary<Airbase, float> SquadFlights { get; } = new();
 
         /// <summary>Where in its post's cluster each guard and support vehicle parks, picked once so
         /// it does not shuffle every review.</summary>

@@ -56,6 +56,10 @@ internal static class CommanderSettings
     // can no longer keep up. Holds for players and AI commanders behind their air supply; 0 switches it off.
     internal static int AircraftPerSide { get => Mathf.Clamp(Get("Performance", "AircraftPerSide", 20), 0, 100); set => Set("Performance", "AircraftPerSide", value); }
 
+    // Squads of soldiers from NO Infantry each side may have, 0 for no limit but the ground supply. For players and AI
+    // commanders alike.
+    internal static int SquadsPerSide { get => Mathf.Clamp(Get("Performance", "SquadsPerSide", 0), 0, 200); set => Set("Performance", "SquadsPerSide", value); }
+
     // Off by default. The host's choice decides the match: see CommanderUnitBanService.
     internal static bool UnitBansEnabled { get => CommanderMapSettings.OverrideBool(CommanderMapSettings.BanVotePrefix) ?? Get("Gameplay", "UnitBansEnabled", false); set => Set("Gameplay", "UnitBansEnabled", value); }
 
@@ -567,6 +571,7 @@ internal static class CommanderSettings
         _ = EnrichmentPlantCost;
         _ = AircraftCaptureStrength;
         _ = AircraftPerSide;
+        _ = SquadsPerSide;
         _ = ResearchSpeed;
         _ = FogOfWar;
         _ = DisableCapture;

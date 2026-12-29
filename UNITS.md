@@ -108,6 +108,22 @@ costs frame rate.
 | `M12 Jackknife` | 20 | Motor Pool | Repairs vehicles and builds every construction site. Drives 1.5x its stock top speed. |
 | Munitions and fuel trucks | 20 | Motor Pool | Resupply. |
 
+### Infantry
+
+Only with the mod NO Infantry. A squad is one unit, takes one ground supply and walks at 3.4 m/s, so it is best flown to where
+it is needed: it fits a transport's cargo bay and lands there or comes down by parachute. All belong to the Motor Pool.
+
+| Unit | Price | Role |
+| --- | --- | --- |
+| `Infantry Machine Gun Position` | 1 | Three soldiers with a machine gun on a tripod. |
+| `Infantry Recon Team` | 1.3 | Four scouts who see far. |
+| `Infantry Squad` | 2.5 | Eight soldiers with a little of everything. Takes bases. |
+| `Assault Squad` | 3 | Eight soldiers with heavier weapons. Takes bases. |
+| `Mortar Team` | 3.5 | Four soldiers with a mortar. |
+| `Infantry AT Squad` | 4 | Four soldiers with anti-tank missiles and rockets. |
+| `Infantry MANPADS Team` | 4 | Two soldiers with short-range missiles against aircraft. |
+| `Paratrooper Infantry Squad` | 5.3 | Ten soldiers who can guide their parachutes. |
+
 ## Stationary launchers
 
 Towed by a truck. They deploy where you leave them and can't move after that.

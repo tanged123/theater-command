@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Next version
+
+- Squads of soldiers from the mod NO Infantry can be bought at a depot, under INFANTRY, ordered like any vehicle, flown in by helicopter and dropped by parachute. Each takes one ground supply and belongs to the Motor Pool. The setting Performance / SquadsPerSide limits them for both sides, 0 for no limit. Without that mod nothing changes.
+- AI commanders keep up to three squads at each base with a depot, chosen against the enemies they have seen. Squads walk to a base that can be taken within two kilometres, and are flown to empty bases that no known enemy stands near.
+- An AI commander's builder now takes off from the field nearest to where it is needed.
+
 ## Theater Command 0.36.12
 
 - Missions with the "Faction arsenals" option on, which keeps Boscali to western units and Primeva to eastern ones, keep to it in the command view too. The depot, hangar, dock, factory and cargo lists leave out the other side's units, orders for them are refused, and AI commanders buy, build and research for their own only. Needs Equalizer 2.7.26. Nothing changes on other missions.
@@ -510,7 +516,7 @@ First version under this name, from legally-distinct-control 1.0.0.9. Not played
 
 # Upstream history
 
-## Unreleased
+## Next version
 
 ### Added
 

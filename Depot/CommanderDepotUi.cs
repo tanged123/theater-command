@@ -26,6 +26,7 @@ internal sealed class CommanderDepotUi
         "TANKS",
         "ARMOURED CARRIERS",
         "LIGHT VEHICLES",
+        "INFANTRY",
         "AIR DEFENCE",
         "ARTILLERY",
         "SUPPLY AND SUPPORT",
@@ -214,9 +215,10 @@ internal sealed class CommanderDepotUi
             "MBT" => Groups[0],
             "AFV" => Groups[1],
             "Light Vehicle" or "UGV" => Groups[2],
-            "AAA" or "IR SAM" or "Radar SAM" or "Radar" => Groups[3],
-            "Artillery" => Groups[4],
-            _ => Groups[5],
+            CommanderInfantry.Category => Groups[3],
+            "AAA" or "IR SAM" or "Radar SAM" or "Radar" => Groups[4],
+            "Artillery" => Groups[5],
+            _ => Groups[6],
         };
     }
 

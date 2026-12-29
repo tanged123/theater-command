@@ -216,7 +216,8 @@ internal sealed partial class CommanderSupplyHeliService
 
         GlobalPosition clearPoint = (vehicle.transform.position + (direction * 6f)).ToGlobalPosition();
         vehicle.SetHoldPosition(false);
-        vehicle.UnitCommand?.SetDestination(clearPoint, playerCommand: true);
+        bool byPlayer = !CommanderInfantry.IsSquad(vehicle) || !CommanderUnitCap.IsAiSide(vehicle.NetworkHQ);
+        vehicle.UnitCommand?.SetDestination(clearPoint, playerCommand: byPlayer);
         float timeout = Time.timeSinceLevelLoad + 10f;
         while (vehicle != null
             && !vehicle.disabled
@@ -1646,7 +1647,8 @@ internal sealed partial class CommanderSupplyHeliService
                 return;
             }
 
-            if (cargoStillOnAircraft && !mission.Airdrop)
+            // Soldiers get clear of the rotors before the aircraft leaves.
+            if ((cargoStillOnAircraft || CommanderInfantry.IsSquad(groundVehicle)) && !mission.Airdrop)
             {
                 mission.CargoClearancePending = true;
                 CommanderPlugin.Instance?.StartCoroutine(ClearGroundVehicleFromRamp(aircraft, groundVehicle, mission));
