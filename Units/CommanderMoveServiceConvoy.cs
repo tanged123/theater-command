@@ -24,7 +24,7 @@ internal sealed partial class CommanderMoveService
     /// <summary>The formation button's label. A group bought from a preset can also keep the spots it was built with.</summary>
     internal static string FormationLabel => ConvoyPreset && Instance?.SelectionIsConvoy() == true
         ? "As built"
-        : $"In {Formation.ToString().ToLowerInvariant()}";
+        : $"In {Formation.ToString().ToLower(System.Globalization.CultureInfo.CurrentCulture)}";
 
     /// <summary>True when two or more selected vehicles share a convoy, so PRESET can apply.</summary>
     internal bool SelectionIsConvoy()

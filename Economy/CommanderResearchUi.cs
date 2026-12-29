@@ -574,6 +574,7 @@ internal sealed partial class CommanderResearchUi
         // The zoom scales every rect and font by hand, not through GUI.matrix: Unity clips before the
         // matrix, so a scaled tree was cut off at the view's edges whichever way it was zoomed.
         float z = treeZoom;
+
         // Links under the nodes: out of the parent, down a trunk, across into each child.
         for (int i = 0; i < count; i++)
         {

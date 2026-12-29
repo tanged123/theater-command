@@ -372,7 +372,7 @@ internal sealed class CommanderShopList
         }
 
         float each = (width - (TileGap * (TilesInRow - 1))) / TilesInRow;
-        return new Rect(place % TilesInRow * (each + TileGap), y + (place / TilesInRow * (TileHeight + TileGap)), each, TileHeight);
+        return new Rect((place % TilesInRow) * (each + TileGap), y + ((place / TilesInRow) * (TileHeight + TileGap)), each, TileHeight);
     }
 
     private float RowsHeight(int count)

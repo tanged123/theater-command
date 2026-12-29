@@ -242,6 +242,7 @@ internal sealed partial class CommanderResearchUi
         for (int area = 0; area < AreaRows.Length; area++)
         {
             float top = AreaTop(area);
+
             // The first tier has one programme at most, and never in an area's top row.
             GUI.Label(new Rect(TreePad, top + 5f, pitch - ProgrammeGap, 26f), CommanderProgrammes.AreaNames[area], CommanderUiTheme.Header);
         }
