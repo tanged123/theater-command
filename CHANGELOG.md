@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.13
+
+- Units in the command view wear the game's own marks again, as missiles always did, instead of the flat symbols of the map, which looked wrong from any angle but straight above. Marks that would cover each other still share one with a number, and the map keeps its symbols.
+- A unit's mark fades out as the camera comes close enough to see the unit itself. The unit can still be clicked and boxed.
+
 ## Theater Command 0.36.12
 
 - Missions with the "Faction arsenals" option on, which keeps Boscali to western units and Primeva to eastern ones, keep to it in the command view too. The depot, hangar, dock, factory and cargo lists leave out the other side's units, orders for them are refused, and AI commanders buy, build and research for their own only. Needs Equalizer 2.7.26. Nothing changes on other missions.
