@@ -12,7 +12,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
     private const float TacticalMapMargin = 12f;
 
     private const float ResizeGripSize = 18f;
-    private const float HeaderHeight = 26f;
+    private const float HeaderHeight = 36f;
     private const float HeaderButtonStep = 2f;
 
     /// <summary>Height the large map leaves free for the selection, also while nothing is selected.</summary>
@@ -319,12 +319,12 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
 
         // The free strip on the left moves the window.
         float space = header.width - 26f - 32f;
-        float buttonWidth = Mathf.Min(96f, (space - (HeaderButtonStep * 2f)) / 3f);
-        Rect button = new(header.xMax - 32f - (buttonWidth * 3f) - (HeaderButtonStep * 2f), header.y + 2f, buttonWidth, 22f);
+        float buttonWidth = Mathf.Min(76f, (space - (HeaderButtonStep * 2f)) / 3f);
+        Rect button = new(header.xMax - 32f - (buttonWidth * 3f) - (HeaderButtonStep * 2f), header.y + 5f, buttonWidth, 26f);
 
         // Radar warning rings round every aircraft you command, on this map (CommanderRadarExposure).
         bool radarRings = CommanderSettings.RadarExposureRings;
-        if (HeaderButton(button, "RADAR", "Rings around your aircraft show where enemy radars can see them.", radarRings))
+        if (HeaderButton(button, "Radar", "Rings around your aircraft show where enemy radars can see them.", radarRings))
         {
             CommanderSettings.RadarExposureRings = !radarRings;
         }
@@ -332,19 +332,19 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         // Every route you own, not just the selection's (CommanderMapRouteRenderer).
         button.x += buttonWidth + HeaderButtonStep;
         bool allRoutes = CommanderSettings.MapAllRoutes;
-        if (HeaderButton(button, "ROUTES", "Shows where all your units are going, one line per group, not only the selected ones.", allRoutes))
+        if (HeaderButton(button, "Routes", "Shows where all your units are going, one line per group, not only the selected ones.", allRoutes))
         {
             CommanderSettings.MapAllRoutes = !allRoutes;
         }
 
         button.x += buttonWidth + HeaderButtonStep;
-        if (HeaderButton(button, large ? "SMALL" : "LARGE", large ? "Back to the small map." : "Fills the space between the panels with the map.", large))
+        if (HeaderButton(button, large ? "Small" : "Large", large ? "Back to the small map." : "Fills the space between the panels with the map.", large))
         {
             _ = HandleMapKey();
             return;
         }
 
-        if (CommanderUiTheme.Press(new Rect(header.xMax - 29f, header.y + 2f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.Press(new Rect(header.xMax - 31f, header.y + 5f, 26f, 26f), "X", CommanderUiTheme.ChromeButton))
         {
             if (large)
             {
@@ -359,7 +359,6 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         }
 
         Rect mapRect = GetMapGuiRect();
-        CommanderUiTheme.DrawOutline(new Rect(mapRect.x - 1f, mapRect.y - 1f, mapRect.width + 2f, mapRect.height + 2f));
         if (allRoutes && CommanderMapRouteRenderer.NothingMoves)
         {
             CommanderUiTheme.DrawNote(new Vector2(mapRect.x + 10f, mapRect.yMax - 38f), "None of your units is on the move.", CommanderUiTheme.BodyColor);
@@ -450,7 +449,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
 
     private static bool HeaderButton(Rect rect, string label, string tip, bool picked)
     {
-        return CommanderUiTheme.FitButton(rect, new GUIContent(label, tip), picked ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button);
+        return CommanderUiTheme.PressTab(rect, new GUIContent(label, tip), picked);
     }
 
     private static void HideFullMapPanels()
@@ -717,8 +716,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         // Shown only under the mouse, like the other windows' grips.
         if (resizing || gripRect.Contains(Event.current.mousePosition))
         {
-            GUI.Box(gripRect, string.Empty, CommanderUiTheme.Panel);
-            CommanderUiTheme.DrawOutline(gripRect);
+            CommanderUiTheme.DrawPatch(gripRect, 0.3f);
         }
 
         Event current = Event.current;

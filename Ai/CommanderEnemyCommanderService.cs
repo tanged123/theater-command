@@ -559,8 +559,8 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     {
         return mode switch
         {
-            ModeMission => "MISSION FUNDS",
-            _ => "OFF",
+            ModeMission => "Mission funds",
+            _ => "Off",
         };
     }
 
@@ -568,10 +568,10 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     {
         return plan switch
         {
-            EnemyPlan.AirDefence => "AIR DEFENCE",
-            EnemyPlan.FireSupport => "FIRE SUPPORT",
-            EnemyPlan.Spearhead => "SPEARHEAD",
-            _ => "RECON SCREEN",
+            EnemyPlan.AirDefence => "Air defence",
+            EnemyPlan.FireSupport => "Fire support",
+            EnemyPlan.Spearhead => "Spearhead",
+            _ => "Recon screen",
         };
     }
 
@@ -1467,7 +1467,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             spendable -= cost;
             TotalPurchases++;
             CommanderPlugin.Log.LogInfo(
-                $"Enemy commander ({hq.faction.name}, {(counterBuying && !forceAirDefence ? "COUNTER" : GetPlanLabel(buyPlan))}) bought "
+                $"Enemy commander ({hq.faction.name}, {(counterBuying && !forceAirDefence ? "Counter" : GetPlanLabel(buyPlan))}) bought "
                     + $"{CommanderGameAccess.GetVehicleLabel(choice)} for {cost:0}{DescribeChoice(choice)}.");
         }
     }
@@ -2352,7 +2352,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
         StatusLine = primary != null && states.TryGetValue(primary, out CommanderState primaryState)
             ? $"{GetPlanLabel(primaryState.Plan)}   {FundsLabel(primary.factionFunds)}"
-                + (primaryState.Defending ? "   DEFENDING" : string.Empty)
+                + (primaryState.Defending ? ", defending" : string.Empty)
             : string.Empty;
     }
 

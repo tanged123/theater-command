@@ -63,6 +63,12 @@ internal static class CommanderHangarStock
         return aircraft;
     }
 
+    /// <summary>True when the aircraft is on the hangar's list as it stands, without asking any mod.</summary>
+    internal static bool IsOnOwnList(Hangar hangar, AircraftDefinition definition)
+    {
+        return Contains(OwnList(hangar) ?? System.Array.Empty<AircraftDefinition>(), definition);
+    }
+
     /// <summary>True when a standing hangar of the airbase offers the aircraft, its doors free or not.</summary>
     internal static bool Offers(Airbase airbase, AircraftDefinition definition)
     {

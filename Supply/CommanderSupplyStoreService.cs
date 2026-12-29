@@ -870,7 +870,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
         if (looseCount > 0)
         {
             into.Add(new BaseSupply(
-                "FIELD DEPOTS", float.MaxValue, looseCount, looseFuel, looseFuelMax, looseAmmo, looseAmmoMax));
+                "Field depots", float.MaxValue, looseCount, looseFuel, looseFuelMax, looseAmmo, looseAmmoMax));
         }
     }
 
@@ -1269,7 +1269,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
 
         return movedFuel < 1f && movedAmmo < 1f
             ? string.Empty
-            : $"{CommanderGameAccess.GetUnitLabel(truck).ToUpperInvariant()} LOADED {movedFuel:0} KG FUEL, {movedAmmo:0} KG AMMO";
+            : $"{CommanderGameAccess.GetUnitLabel(truck)} loaded {movedFuel:0} kg fuel, {movedAmmo:0} kg ammo";
     }
 
     /// <summary>
@@ -1324,7 +1324,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
 
         return movedFuel < 1f && movedAmmo < 1f
             ? string.Empty
-            : $"{CommanderGameAccess.GetUnitLabel(truck).ToUpperInvariant()} UNLOADED {movedFuel:0} KG FUEL, {movedAmmo:0} KG AMMO";
+            : $"{CommanderGameAccess.GetUnitLabel(truck)} unloaded {movedFuel:0} kg fuel, {movedAmmo:0} kg ammo";
     }
 
     /// <summary>
@@ -2201,7 +2201,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
             {
                 warnedEmpty = true;
                 warnedLow = true;
-                CommanderAlertService.Instance?.NotifySupply("The supply depots are empty: buy fuel and ammunition in FORCES, BASES", null);
+                CommanderAlertService.Instance?.NotifySupply("The supply depots are empty: buy fuel and ammunition in Forces, Bases", null);
             }
 
             return;

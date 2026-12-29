@@ -21,7 +21,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
     private const float HangarRowHeight = 62f;
     private const float CargoRunRowHeight = 62f;
     private const float SlingRowHeight = 94f;
-    private const float DepotRowHeight = 100f;
+    private const float DepotRowHeight = 112f;
 
     /// <summary>What the altitude row adds to the bar: its 20 px less the gap above the order row.</summary>
     private const float AltitudeRowHeight = 12f;
@@ -439,8 +439,8 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         if (advanced && TryGetUnitSystemsTarget(out _))
         {
             string title = samSiteService.IsConstructionCore(selectionService.FocusedSelection)
-                ? "SAM SITE LOGISTICS"
-                : "UNIT SYSTEMS";
+                ? "SAM site logistics"
+                : "Unit systems";
             radarWindowRect = CommanderWindowScale.Window(RadarWindowId, radarWindowRect, DrawRadarWindow, title);
         }
 

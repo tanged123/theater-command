@@ -126,8 +126,8 @@ internal sealed partial class CommanderAirCommandService
 
     internal static string GetHardpointButtonLabel(AirMissionOption option, AirHardpointGroup group)
     {
-        string mount = group.SelectedMount == null ? "EMPTY" : GetMountName(group.SelectedMount);
-        string mirror = group.PhysicalMountCount > 1 ? $"  [MIRRORED x{group.PhysicalMountCount}]" : string.Empty;
+        string mount = group.SelectedMount == null ? "Empty" : GetMountName(group.SelectedMount);
+        string mirror = group.PhysicalMountCount > 1 ? $"  [Mirrored x{group.PhysicalMountCount}]" : string.Empty;
         string excludes = GetConflictSummary(option, group);
         return $"{group.Label}{mirror}\n{mount}{excludes}";
     }
@@ -139,13 +139,13 @@ internal sealed partial class CommanderAirCommandService
         if (IsCargoMount(mount))
         {
             tags.Add(CommanderSupplyHeliService.IsPayloadChoice(mount)
-                ? CommanderSupplyHeliService.CargoMountSupportsAirdrop(mount) ? "AIRDROP" : "LAND"
-                : "CARGO");
+                ? CommanderSupplyHeliService.CargoMountSupportsAirdrop(mount) ? "Airdrop" : "Land"
+                : "Cargo");
         }
 
         if (mount.radar || mount.prefab?.GetComponentInChildren<Radar>(true) != null)
         {
-            tags.Add("RADAR");
+            tags.Add("Radar");
         }
 
         if (info?.jammer == true)
@@ -236,17 +236,17 @@ internal sealed partial class CommanderAirCommandService
         WeaponInfo? info = mount.info;
         if (IsCargoMount(mount))
         {
-            return "CARGO";
+            return "Cargo";
         }
 
         if (info?.sling == true)
         {
-            return "HOOK";
+            return "Hook";
         }
 
         if (GetSpecialAirSystem(mount) != SpecialAirSystem.None)
         {
-            return "POD";
+            return "Pod";
         }
 
         if (info == null)
@@ -256,35 +256,35 @@ internal sealed partial class CommanderAirCommandService
 
         if (info.gun)
         {
-            return "GUN";
+            return "Gun";
         }
 
         if (info.effectiveness.antiRadar > Mathf.Max(info.effectiveness.antiAir, 0.05f))
         {
-            return "ANTI-RADAR";
+            return "Anti-radar";
         }
 
         if (info.targetRequirements.minRadar > 0f)
         {
-            return "RADAR";
+            return "Radar";
         }
 
         if (info.targetRequirements.minIR > 0f)
         {
-            return "HEAT";
+            return "Heat";
         }
 
         if (info.laserGuided)
         {
-            return "LASER";
+            return "Laser";
         }
 
         if (info.bomb)
         {
-            return info.glideBomb ? "GLIDE BOMB" : "BOMB";
+            return info.glideBomb ? "Glide bomb" : "Bomb";
         }
 
-        return info.missile ? "MISSILE" : string.Empty;
+        return info.missile ? "Missile" : string.Empty;
     }
 
     /// <summary>Stores of this type the airframe carries with every pylon that takes it filled,
@@ -477,7 +477,7 @@ internal sealed partial class CommanderAirCommandService
 
     private static void EnsureMedusaLaser(AirMissionOption option)
     {
-        if (GetAircraftLabel(option.Definition).IndexOf("MEDUSA", StringComparison.OrdinalIgnoreCase) < 0)
+        if (GetAircraftLabel(option.Definition).IndexOf("Medusa", StringComparison.OrdinalIgnoreCase) < 0)
         {
             return;
         }
@@ -760,12 +760,12 @@ internal sealed partial class CommanderAirCommandService
         SpecialAirSystem specialSystem = GetSpecialAirSystem(mount);
         if (specialSystem == SpecialAirSystem.RadarJammer)
         {
-            return "RADAR JAMMER";
+            return "Radar jammer";
         }
 
         if (specialSystem == SpecialAirSystem.Radar)
         {
-            return "RADAR";
+            return "Radar";
         }
 
         WeaponInfo? info = mount.info;
@@ -1079,7 +1079,7 @@ internal sealed partial class CommanderAirCommandService
             HardpointSet set = sets[i];
             if (mount.Cargo && !(loadout.mounts[i].CargoLoad?.CarriedUnits.Count > 0))
             {
-                error = "Empty cargo bay. Select a TRANSPORT preset or choose a payload in PYLONS.";
+                error = "Empty cargo bay. Select a Transport preset or choose a payload in Pylons.";
                 return false;
             }
 
@@ -1217,7 +1217,7 @@ internal sealed partial class CommanderAirCommandService
 
         if (HasWeaponRule(SelectedMode) && info != null && !IsCargoMount(mount) && IsWeaponEligible(info, SelectedMode))
         {
-            parts.Add($"OK FOR {GetModeShortLabel(SelectedMode)}");
+            parts.Add($"OK for {GetModeShortLabel(SelectedMode)}");
         }
 
         return string.Join("  |  ", parts);
@@ -1235,10 +1235,10 @@ internal sealed partial class CommanderAirCommandService
         {
             return SelectedMode switch
             {
-                AirCommandMode.Cas => "GROUND: nothing on this loadout can hit ground targets. It will circle its area without attacking.",
-                AirCommandMode.AirGuard => "AIR: nothing on this loadout can hit aircraft. It will circle its area without attacking.",
+                AirCommandMode.Cas => "Ground: nothing on this loadout can hit ground targets. It will circle its area without attacking.",
+                AirCommandMode.AirGuard => "Air: nothing on this loadout can hit aircraft. It will circle its area without attacking.",
                 AirCommandMode.Arad => "ARAD: this loadout has no anti-radiation missiles. It will circle its area without attacking.",
-                AirCommandMode.StrategicStrike => "STRIKE: nothing on this loadout can hit buildings or ships. It will circle its area without attacking.",
+                AirCommandMode.StrategicStrike => "Strike: nothing on this loadout can hit buildings or ships. It will circle its area without attacking.",
                 _ => "This loadout carries no weapons. It will fly its area without attacking.",
             };
         }

@@ -112,20 +112,20 @@ internal sealed partial class CommanderSamSiteService
         {
             if (site.FoundationJacknifes.Count == 0)
             {
-                return "JACKNIFE  Awaiting foundation delivery";
+                return "Jacknife  Awaiting foundation delivery";
             }
 
             if (!site.FoundationJacknifeArrived)
             {
-                return $"JACKNIFE  Moving to foundation  |  teleport in {SecondsRemaining(site.FoundationJacknifeDeadline)}s";
+                return $"Jacknife  Moving to foundation  |  teleport in {SecondsRemaining(site.FoundationJacknifeDeadline)}s";
             }
 
             if (site.FoundationBuildAt > 0f)
             {
-                return $"JACKNIFE  Building site core  |  {SecondsRemaining(site.FoundationBuildAt)}s";
+                return $"Jacknife  Building site core  |  {SecondsRemaining(site.FoundationBuildAt)}s";
             }
 
-            return "JACKNIFE  Waiting for foundation ammunition";
+            return "Jacknife  Waiting for foundation ammunition";
         }
 
         if (site.Worker != null)
@@ -135,19 +135,19 @@ internal sealed partial class CommanderSamSiteService
                 : "site inventory";
             return site.WorkerPhase switch
             {
-                WorkerPhase.Travelling => $"JACKNIFE  Moving to {target}  |  teleport in {SecondsRemaining(site.WorkerDeadline)}s",
-                WorkerPhase.Constructing => $"JACKNIFE  Building {target}  |  {SecondsRemaining(site.ConstructionCompletesAt)}s",
-                WorkerPhase.Returning => $"JACKNIFE  Returning to inventory  |  teleport in {SecondsRemaining(site.WorkerDeadline)}s",
-                _ => "JACKNIFE  Reserved for construction",
+                WorkerPhase.Travelling => $"Jacknife  Moving to {target}  |  teleport in {SecondsRemaining(site.WorkerDeadline)}s",
+                WorkerPhase.Constructing => $"Jacknife  Building {target}  |  {SecondsRemaining(site.ConstructionCompletesAt)}s",
+                WorkerPhase.Returning => $"Jacknife  Returning to inventory  |  teleport in {SecondsRemaining(site.WorkerDeadline)}s",
+                _ => "Jacknife  Reserved for construction",
             };
         }
 
         if (site.IncomingJacknifes.Count > 0)
         {
-            return $"JACKNIFE  Moving to site inventory  |  teleport in {SecondsRemaining(site.IncomingJacknifes[0].Timeout)}s";
+            return $"Jacknife  Moving to site inventory  |  teleport in {SecondsRemaining(site.IncomingJacknifes[0].Timeout)}s";
         }
 
-        return $"JACKNIFE  Inventory {site.JacknifeInventory}/{MaxJacknifeInventory}";
+        return $"Jacknife  Inventory {site.JacknifeInventory}/{MaxJacknifeInventory}";
     }
 
     internal string GetConstructionSiteSupply(Unit unit)
@@ -155,10 +155,10 @@ internal sealed partial class CommanderSamSiteService
         if (!constructionSitesByCore.TryGetValue(unit, out ConstructionSite site)
             || site.CoreRearmer == null)
         {
-            return "SUPPLY  --";
+            return "Supply --";
         }
 
-        return $"SUPPLY  {site.CoreRearmer.Capacity:0} / {site.CoreRearmer.GetMaxCapacity():0}";
+        return $"Supply {site.CoreRearmer.Capacity:0} / {site.CoreRearmer.GetMaxCapacity():0}";
     }
 
     internal int GetConstructionSiteJacknifes(Unit unit)
@@ -537,7 +537,7 @@ internal sealed partial class CommanderSamSiteService
         analyzer.CopyActiveLayout(layout);
         if (layout.Count == 0 || !analyzer.TryGetActiveEnemyDirection(out Vector2 enemyDirection))
         {
-            SetStatus("Select an active SAM site with JUMP first.", warning: true);
+            SetStatus("Select an active SAM site with Jump first.", warning: true);
             return false;
         }
 

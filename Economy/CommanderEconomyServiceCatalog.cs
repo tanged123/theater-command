@@ -81,14 +81,14 @@ internal sealed partial class CommanderEconomyService
     {
         return type switch
         {
-            BuildingType.CIV => "CIVILIAN",
-            BuildingType.FAC => "INDUSTRY",
-            BuildingType.RDR => "RADAR",
-            BuildingType.DEP => "DEPOT",
-            BuildingType.HGR => "HANGAR",
-            BuildingType.DEF => "DEFENCE",
-            BuildingType.AMMO => "AMMUNITION",
-            _ => "OTHER",
+            BuildingType.CIV => "Civilian",
+            BuildingType.FAC => "Industry",
+            BuildingType.RDR => "Radar",
+            BuildingType.DEP => "Depot",
+            BuildingType.HGR => "Hangar",
+            BuildingType.DEF => "Defence",
+            BuildingType.AMMO => "Ammunition",
+            _ => "Other",
         };
     }
 

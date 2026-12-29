@@ -6,21 +6,21 @@ namespace GroundControlRts;
 /// <summary>MONEY: every income line, every upkeep line, and what is left a minute, the figure the top bar shows.</summary>
 internal sealed partial class CommanderEconomyUi
 {
-    private const float LedgerLineHeight = 22f;
+    private const float LedgerLineHeight = 27f;
 
     private readonly List<GUIStyle> rightAlignedSources = new();
     private readonly List<GUIStyle> rightAligned = new();
 
     private static float DrawLedgerCaption(Rect viewRect, float rowY, string caption)
     {
-        GUI.Label(new Rect(10f, rowY + 2f, viewRect.width - 20f, LedgerLineHeight), caption, CommanderUiTheme.Caption);
+        GUI.Label(new Rect(0f, rowY + 2f, viewRect.width, LedgerLineHeight), caption, CommanderUiTheme.Caption);
         return rowY + LedgerLineHeight;
     }
 
     private static void DrawLedgerNote(Rect viewRect, ref float rowY, string text, GUIStyle style)
     {
-        float height = Mathf.Max(LedgerLineHeight, style.CalcHeight(new GUIContent(text), viewRect.width - 20f));
-        GUI.Label(new Rect(10f, rowY, viewRect.width - 20f, height), text, style);
+        float height = Mathf.Max(LedgerLineHeight, style.CalcHeight(new GUIContent(text), viewRect.width));
+        GUI.Label(new Rect(0f, rowY, viewRect.width, height), text, style);
         rowY += height;
     }
 
@@ -33,10 +33,10 @@ internal sealed partial class CommanderEconomyUi
         float gross = service.FriendlyGrossIncomePerMinute;
         float upkeep = service.FriendlyUpkeepPerMinute;
         rowY = CommanderUiTheme.DrawSection(
-            new Rect(8f, rowY + 8f, viewRect.width - 16f, 20f),
-            $"{CommanderEconomyService.SignedFundsLabel(net)} A MINUTE");
+            new Rect(0f, rowY + 2f, viewRect.width, 20f),
+            $"{CommanderEconomyService.SignedFundsLabel(net)} a minute");
 
-        rowY = DrawLedgerCaption(viewRect, rowY, "INCOME");
+        rowY = DrawLedgerCaption(viewRect, rowY, "Income");
         for (int i = 0; i < CommanderEconomyService.IncomeKinds.Count; i++)
         {
             int count = service.GetLedgerIncomeCount(i);
@@ -57,7 +57,7 @@ internal sealed partial class CommanderEconomyUi
         rowY = DrawLedgerCaption(
             viewRect,
             rowY,
-            $"UPKEEP   {Mathf.Max(0f, CommanderSettings.UpkeepPercentPerMinute):0.##}% OF PRICE A MINUTE");
+            $"Upkeep {Mathf.Max(0f, CommanderSettings.UpkeepPercentPerMinute):0.##}% of price a minute");
         for (int i = 0; i < CommanderEconomyService.UpkeepLineNames.Length; i++)
         {
             int count = service.GetLedgerUpkeepCount(i);
@@ -77,7 +77,7 @@ internal sealed partial class CommanderEconomyUi
             viewRect,
             rowY,
             "Base commanders",
-            hiredCount > 0 ? $"{hiredCount} hired   {CommanderEconomyService.FundsLabel(CommanderEconomyService.HiredWagePerMinute)}a minute each" : "none",
+            hiredCount > 0 ? $"{hiredCount} hired   {CommanderEconomyService.FundsLabel(CommanderEconomyService.HiredWagePerMinute)} a minute each" : "none",
             hiredCount > 0 ? $"-{CommanderEconomyService.FundsLabel(hiredCount * CommanderEconomyService.HiredWagePerMinute)}" : "-",
             CommanderUiTheme.Label,
             CommanderUiTheme.Label);
@@ -89,7 +89,7 @@ internal sealed partial class CommanderEconomyUi
         DrawLedgerRow(
             viewRect,
             rowY,
-            "NET INCOME",
+            "Net income",
             string.Empty,
             $"{CommanderEconomyService.SignedFundsLabel(net)}",
             CommanderUiTheme.Header,
@@ -98,7 +98,7 @@ internal sealed partial class CommanderEconomyUi
 
         string share = gross > 0f
             ? $"Upkeep takes {upkeep / gross * 100f:0}% of what you earn."
-            : upkeep > 0f ? "No income: upkeep comes straight out of your funds." : "Build income buildings under NEW.";
+            : upkeep > 0f ? "No income: upkeep comes straight out of your funds." : "Build income buildings under New.";
         DrawLedgerNote(viewRect, ref rowY, share, CommanderUiTheme.MutedLabel);
 
         string dearest = service.LedgerDearestLabel.Length > 0
@@ -120,15 +120,15 @@ internal sealed partial class CommanderEconomyUi
     /// <summary>One ledger line: what it is, a muted detail beside it, and the amount at the right edge.</summary>
     private void DrawLedgerRow(Rect viewRect, float rowY, string label, string detail, string amount, GUIStyle labelStyle, GUIStyle amountStyle)
     {
-        const float amountWidth = 84f;
-        const float labelWidth = 136f;
-        float x = 14f;
+        const float amountWidth = 100f;
+        const float labelWidth = 176f;
+        float x = 0f;
         GUI.Label(new Rect(x, rowY, labelWidth, LedgerLineHeight), label, labelStyle);
         CommanderUiTheme.FitLineLabel(
-            new Rect(x + labelWidth, rowY, viewRect.width - labelWidth - amountWidth - 34f, LedgerLineHeight),
+            new Rect(x + labelWidth, rowY, viewRect.width - labelWidth - amountWidth - 8f, LedgerLineHeight),
             detail,
             CommanderUiTheme.MutedLabel);
-        GUI.Label(new Rect(viewRect.width - amountWidth - 14f, rowY, amountWidth, LedgerLineHeight), amount, RightAligned(amountStyle));
+        GUI.Label(new Rect(viewRect.width - amountWidth - 2f, rowY, amountWidth, LedgerLineHeight), amount, RightAligned(amountStyle));
     }
 
     /// <summary>

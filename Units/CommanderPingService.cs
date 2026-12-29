@@ -38,7 +38,7 @@ internal sealed class CommanderPingService : ICommanderTickPersistent, ICommande
     private const float AnnounceWithinSeconds = 3f;
     private const int StateFields = 9;
 
-    private static readonly string[] KindNames = { "ATTACK", "DEFEND", "MOVE", "DANGER", "SCOUT", "SUPPORT" };
+    private static readonly string[] KindNames = { "Attack", "Defend", "Move", "Danger", "Scout", "Support" };
 
     private static readonly List<Ping> PingList = new();
 
@@ -166,7 +166,7 @@ internal sealed class CommanderPingService : ICommanderTickPersistent, ICommande
     /// <summary>The sender's name after <paramref name="lead"/>; nothing for "Player", the game's stand-in when it has no Steam name.</summary>
     internal static string SenderLabel(Ping ping, string lead)
     {
-        return ping.From == "Player" ? string.Empty : lead + ping.From.ToUpperInvariant();
+        return ping.From == "Player" ? string.Empty : lead + ping.From;
     }
 
     /// <summary>A temporary ping with the obvious meaning, exactly as a tap of the ping key does.</summary>
@@ -305,7 +305,7 @@ internal sealed class CommanderPingService : ICommanderTickPersistent, ICommande
     {
         return GameManager.GetLocalPlayer(out Player player) && player != null
             ? player.GetDisplayName(PlayerNameContext.Other)
-            : "COMMANDER";
+            : "Commander";
     }
 
     private static int CountFor(List<Ping> list, FactionHQ? hq)
@@ -422,9 +422,9 @@ internal sealed class CommanderPingService : ICommanderTickPersistent, ICommande
             return;
         }
 
-        string marker = ping.Permanent ? $"MARKER #{ping.Number} " : string.Empty;
-        string target = ping.Unit != null ? $": {CommanderGameAccess.GetUnitLabel(ping.Unit).ToUpperInvariant()}" : string.Empty;
-        CommanderAlertService.Instance?.NotifyPing($"{marker}{NameOf(ping)}{SenderLabel(ping, " FROM ")}{target}", ping.Unit);
+        string marker = ping.Permanent ? $"Marker #{ping.Number} " : string.Empty;
+        string target = ping.Unit != null ? $": {CommanderGameAccess.GetUnitLabel(ping.Unit)}" : string.Empty;
+        CommanderAlertService.Instance?.NotifyPing($"{marker}{NameOf(ping)}{SenderLabel(ping, " from ")}{target}", ping.Unit);
     }
 
     /// <summary>Removes the marker drawn nearest the cursor, the one this frame's draw pass put there.
@@ -517,7 +517,7 @@ internal sealed class CommanderPingService : ICommanderTickPersistent, ICommande
         Unit? unit = CommanderNetwork.TryUnit(args, 2, out Unit found) ? found : null;
         int kind = Mathf.Clamp(CommanderNetwork.Int(args, 3), 0, KindNames.Length - 1);
         Player? sender = CommanderNetwork.SenderPlayer;
-        string from = sender != null ? sender.GetDisplayName(PlayerNameContext.Other) : "TEAMMATE";
+        string from = sender != null ? sender.GetDisplayName(PlayerNameContext.Other) : "Teammate";
         AddForTeam(hq, position, unit, (PingKind)kind, CommanderNetwork.Bool(args, 4), from);
     }
 

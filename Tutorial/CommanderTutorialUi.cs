@@ -11,8 +11,8 @@ internal sealed class CommanderTutorialUi
 {
     private const int WindowId = 0x54555452;
     private const float WindowWidth = 400f;
-    private const float TitleHeight = 28f;
-    private const float Pad = 12f;
+    private const float TitleHeight = CommanderUiTheme.TitleHeight;
+    private const float Pad = CommanderUiTheme.Inside;
 
     private static readonly Color DoneColor = new(0.45f, 1f, 0.55f, 1f);
 
@@ -66,8 +66,8 @@ internal sealed class CommanderTutorialUi
         windowRect.size = CommanderWindowScale.Size(WindowId, new Vector2(width, TitleHeight + 8f + 26f + bodyHeight + 10f + 32f + Pad), min);
         windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
         string title = tutorial.Finished
-            ? "TUTORIAL"
-            : $"TUTORIAL  {tutorial.StepIndex + 1} / {tutorial.StepCount}";
+            ? "Tutorial"
+            : $"Tutorial {tutorial.StepIndex + 1} / {tutorial.StepCount}";
         windowRect = CommanderWindowScale.Window(WindowId, windowRect, drawWindow, title);
 
         // Every window a step asks for can open over this corner, and a newer IMGUI window draws on
@@ -85,7 +85,7 @@ internal sealed class CommanderTutorialUi
         }
 
         reopenRect = new Rect(12f, 110f, 120f, 30f);
-        if (CommanderUiTheme.Press(reopenRect, "TUTORIAL", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(reopenRect, "Tutorial", CommanderUiTheme.Button))
         {
             tutorial.Dismissed = false;
         }
@@ -107,7 +107,7 @@ internal sealed class CommanderTutorialUi
             GUI.color = DoneColor;
         }
 
-        GUI.Label(new Rect(Pad, y, width, 24f), tutorial.ShowingDone ? $"{tutorial.Title}   DONE" : tutorial.Title, CommanderUiTheme.Header);
+        GUI.Label(new Rect(Pad, y, width, 24f), tutorial.ShowingDone ? $"{tutorial.Title}, done" : tutorial.Title, CommanderUiTheme.Header);
         GUI.color = previous;
         y += 26f;
         GUI.Label(new Rect(Pad, y, width, bodyHeight), tutorial.Body, CommanderUiTheme.Label);
@@ -115,7 +115,7 @@ internal sealed class CommanderTutorialUi
 
         if (tutorial.Finished)
         {
-            if (CommanderUiTheme.Press(new Rect(Pad, y, width, 30f), "CLOSE", CommanderUiTheme.PrimaryButton))
+            if (CommanderUiTheme.Press(new Rect(Pad, y, width, 30f), "Close", CommanderUiTheme.PrimaryButton))
             {
                 tutorial.Dismissed = true;
             }
@@ -123,14 +123,14 @@ internal sealed class CommanderTutorialUi
         else
         {
             GUI.Label(new Rect(Pad, y, width - 120f, 30f), "Do it and the next step follows by itself.", CommanderUiTheme.MutedLabel);
-            if (CommanderUiTheme.Press(new Rect(windowRect.width - Pad - 110f, y, 110f, 30f), "SKIP STEP", CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(windowRect.width - Pad - 110f, y, 110f, 30f), "Skip step", CommanderUiTheme.Button))
             {
                 tutorial.Skip();
             }
         }
 
         // Hides the card, not the tutorial: steps still pass, and the TUTORIAL tab brings it back.
-        if (CommanderUiTheme.Press(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.CloseButton(windowRect.width))
         {
             tutorial.Dismissed = true;
         }

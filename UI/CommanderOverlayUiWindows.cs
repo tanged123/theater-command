@@ -48,12 +48,12 @@ internal sealed partial class CommanderOverlayUi
     {
         if (level >= maxLevel)
         {
-            GUI.Label(new Rect(x, y, width, 36f), "FULLY UPGRADED", CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(x, y, width, 36f), "Fully upgraded", CommanderUiTheme.MutedLabel);
             return y + 42f;
         }
 
         GUI.enabled = oldEnabled && friendly && funds >= cost;
-        if (CommanderUiTheme.Press(new Rect(x, y, width, 36f), $"UPGRADE   {CommanderEconomyService.FundsLabel(cost)}", CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(new Rect(x, y, width, 36f), $"Upgrade {CommanderEconomyService.FundsLabel(cost)}", CommanderUiTheme.PrimaryButton))
         {
             upgrade();
         }
@@ -70,7 +70,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         CommanderUiTheme.DrawHelpButton(radarWindowRect.width, ref radarHelpVisible);
-        float y = 38f;
+        float y = CommanderUiTheme.TitleHeight;
         if (radarHelpVisible)
         {
             string help = samSiteService.IsConstructionCore(focusedUnit)
@@ -78,21 +78,21 @@ internal sealed partial class CommanderOverlayUi
                 : CommanderRadarService.IsRadarGuidedLauncher(focusedUnit)
                 ? "A radar-guided launcher is aimed by a fire-control truck within 300 m, and that truck needs a radar within 300 m of itself - any radar vehicle or radar station on the base counts. Without both it tracks nothing and never fires."
                 : CommanderMobileEmplacementService.IsMoveableTrailer(focusedUnit) || CommanderMobileEmplacementService.IsTowingHauler(focusedUnit)
-                    ? "HITCH TO HAULER sends the nearest idle HLT/MSV Tractor or Flatbed within 300 m to hitch this trailer. Once hitched, move the hauler with normal orders; DROP TRAILER sets the trailer down where it is."
+                    ? "Hitch to hauler sends the nearest idle HLT/MSV Tractor or Flatbed within 300 m to hitch this trailer. Once hitched, move the hauler with normal orders; Drop trailer sets the trailer down where it is."
                 : CommanderRepairService.IsRepairUnit(focusedUnit)
-                    ? "Basegame repair targeting weighs damage, structure value and distance. NEAREST REPAIR instead targets the closest damaged friendly repairable structure on each Basegame repair scan. AFTER BUILD: STAY keeps a builder where its build finished instead of driving back to its post."
+                    ? "Basegame repair targeting weighs damage, structure value and distance. Nearest repair instead targets the closest damaged friendly repairable structure on each Basegame repair scan. After build: Stay keeps a builder where its build finished instead of driving back to its post."
                 : focusedUnit is Ship
                     ? "Request a paid Basegame UH-90K naval-supply run for this ship. Purchased airframes are refunded after a successful return. Enemy ships cannot request supply."
                 : string.Empty;
-            y = 32f + 6f + CommanderUiTheme.DrawHelpOverlay(
-                new Rect(10f, 32f, radarWindowRect.width - 20f, 108f),
+            y += 6f + CommanderUiTheme.DrawHelpOverlay(
+                new Rect(10f, y, radarWindowRect.width - 20f, 108f),
                 help);
         }
 
         bool friendly = CommanderGameAccess.IsFriendlyUnit(focusedUnit, CommanderGameAccess.GetLocalHq());
         if (!friendly)
         {
-            GUI.Label(new Rect(12f, y, radarWindowRect.width - 24f, 24f), "ENEMY UNIT  |  CONTROLS UNAVAILABLE", CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(12f, y, radarWindowRect.width - 24f, 24f), "Enemy unit, controls unavailable", CommanderUiTheme.MutedLabel);
             y += 30f;
         }
 
@@ -101,8 +101,8 @@ internal sealed partial class CommanderOverlayUi
         {
             string shortfall = CommanderRadarService.GetLauncherLinkShortfall(focusedUnit);
             GUI.Label(
-                new Rect(12f, y, radarWindowRect.width - 24f, 22f),
-                shortfall.Length == 0 ? "FIRE CONTROL LINKED" : $"WILL NOT FIRE: {shortfall.ToUpperInvariant()}",
+                new Rect(12f, y, radarWindowRect.width - 24f, 26f),
+                shortfall.Length == 0 ? "Fire control linked" : $"Will not fire: {shortfall}",
                 shortfall.Length == 0 ? CommanderUiTheme.Figure : CommanderUiTheme.WarningLabel);
             y += 30f;
         }
@@ -120,7 +120,7 @@ internal sealed partial class CommanderOverlayUi
             bool off = repairService.IsRepairOff(focusedUnit);
             if (CommanderUiTheme.Press(
                 new Rect(12f, y, radarWindowRect.width - 24f, 36f),
-                off ? "REPAIR: OFF" : nearest ? "REPAIR: NEAREST" : "REPAIR: PRIORITY",
+                off ? "Repair: off" : nearest ? "Repair: nearest" : "Repair: priority",
                 nearest || off ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
                 repairService.CycleRepairMode(focusedUnit, SelectionWith(focusedUnit));
@@ -130,7 +130,7 @@ internal sealed partial class CommanderOverlayUi
             bool stay = repairService.StaysAfterBuild(focusedUnit);
             if (CommanderUiTheme.Press(
                 new Rect(12f, y, radarWindowRect.width - 24f, 36f),
-                stay ? "AFTER BUILD: STAY" : "AFTER BUILD: RETURN",
+                stay ? "After build: stay" : "After build: return",
                 stay ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
                 repairService.ToggleStayAfterBuild(focusedUnit, SelectionWith(focusedUnit));
@@ -165,7 +165,7 @@ internal sealed partial class CommanderOverlayUi
             if (towing)
             {
                 GUI.enabled = oldEnabled && friendly;
-                if (CommanderUiTheme.Press(hitchButtonRect, "DROP TRAILER", CommanderUiTheme.PrimaryButton))
+                if (CommanderUiTheme.Press(hitchButtonRect, "Drop trailer", CommanderUiTheme.PrimaryButton))
                 {
                     mobileEmplacementService.DropTrailer(focusedUnit);
                 }
@@ -175,7 +175,7 @@ internal sealed partial class CommanderOverlayUi
                 GUI.enabled = oldEnabled && friendly && !inJob && mobileEmplacementService.HasAvailableHauler(focusedUnit);
                 if (CommanderUiTheme.Press(
                     hitchButtonRect,
-                    new GUIContent(inJob ? "HITCHING..." : "HITCH TO HAULER", "Idle Tractor or Flatbed required within 300 m."),
+                    new GUIContent(inJob ? "Hitching..." : "Hitch to hauler", "Idle Tractor or Flatbed required within 300 m."),
                     CommanderUiTheme.PrimaryButton))
                 {
                     mobileEmplacementService.BeginHitch();
@@ -191,7 +191,7 @@ internal sealed partial class CommanderOverlayUi
         // Laid out top down, so y is what the content needed; TickActive sizes the window to it.
         radarContentHeight = y + 8f;
         CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, radarWindowRect.width, radarWindowRect.height));
-        GUI.DragWindow(new Rect(0f, 0f, radarWindowRect.width - 44f, 28f));
+        GUI.DragWindow(new Rect(0f, 0f, radarWindowRect.width - 44f, CommanderUiTheme.TitleHeight));
     }
 
     /// <summary>Per-unit toggles apply to every selected unit, not just the focused one.</summary>
@@ -222,7 +222,7 @@ internal sealed partial class CommanderOverlayUi
 
         float contentWidth = radarWindowRect.width - 24f;
         string supplyLabel = $"{samSiteService.GetConstructionSiteSupply(focusedUnit)}"
-            + $"     QUEUE  {samSiteService.GetConstructionQueueCount(focusedUnit)}";
+            + $", queue {samSiteService.GetConstructionQueueCount(focusedUnit)}";
         GUI.Label(
             new Rect(12f, y, contentWidth, 26f),
             supplyLabel,
@@ -291,11 +291,11 @@ internal sealed partial class CommanderOverlayUi
             }
         }
 
-        GUI.Label(new Rect(12f, y, contentWidth, 20f), "LOGISTICS AIRBASE", CommanderUiTheme.MutedLabel);
+        GUI.Label(new Rect(12f, y, contentWidth, 22f), "Logistics airbase", CommanderUiTheme.MutedLabel);
         y += 22f;
         string selectedLabel = selectedOption != null
             ? $"{selectedOption.Label}  ({selectedOption.Distance / 1000f:0.0} km)"
-            : "NO COMPATIBLE AIRBASE";
+            : "No compatible airbase";
         if (CommanderUiTheme.Press(
             new Rect(12f, y, contentWidth, 34f),
             selectedLabel,
@@ -313,9 +313,9 @@ internal sealed partial class CommanderOverlayUi
             {
                 CommanderSupplyHeliService.SamSiteAirbaseOption option = airbases[i];
                 string capability = option.SupportsSupply && option.SupportsJacknife
-                    ? "SUPPLY + JACKNIFE"
-                    : option.SupportsSupply ? "SUPPLY" : "JACKNIFE";
-                string safety = option.Safe ? "SAFE" : "FORWARD";
+                    ? "Supply + Jacknife"
+                    : option.SupportsSupply ? "Supply" : "Jacknife";
+                string safety = option.Safe ? "Safe" : "Forward";
                 if (CommanderUiTheme.Press(
                     new Rect(12f, y, contentWidth, 30f),
                     $"{option.Label}  |  {option.Distance / 1000f:0.0} km  |  {capability}  |  {safety} {option.Risk:P0}",
@@ -334,7 +334,7 @@ internal sealed partial class CommanderOverlayUi
         GUI.enabled = oldEnabled && friendly;
         if (CommanderUiTheme.Press(
             new Rect(12f, y, halfWidth, 34f),
-            automaticSupply ? "AUTO SUPPLY: ON" : "AUTO SUPPLY: OFF",
+            automaticSupply ? "Auto supply: on" : "Auto supply: off",
             automaticSupply ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             samSiteService.ToggleAutomaticSupply(focusedUnit);
@@ -343,7 +343,7 @@ internal sealed partial class CommanderOverlayUi
         float threshold = samSiteService.GetAutomaticSupplyThreshold(focusedUnit);
         if (CommanderUiTheme.Press(
             new Rect(18f + halfWidth, y, halfWidth, 34f),
-            $"BELOW {threshold:0}",
+            $"Below {threshold:0}",
             siteThresholdDropdownOpen ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             siteThresholdDropdownOpen = !siteThresholdDropdownOpen;
@@ -358,7 +358,7 @@ internal sealed partial class CommanderOverlayUi
         GUI.enabled = oldEnabled && friendly;
         if (CommanderUiTheme.Press(
             new Rect(12f, y, halfWidth, 32f),
-            customRoute ? "CUSTOM ROUTE: ON" : "CUSTOM ROUTE: OFF",
+            customRoute ? "Custom route: on" : "Custom route: off",
             customRoute ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             samSiteService.ToggleConstructionCustomRoute(focusedUnit);
@@ -370,7 +370,7 @@ internal sealed partial class CommanderOverlayUi
             && samSiteService.CanShowConstructionSupplyRoute(focusedUnit);
         if (CommanderUiTheme.Press(
             new Rect(18f + halfWidth, y, halfWidth, 32f),
-            routeVisible ? "HIDE SUPPLY ROUTE" : "SHOW SUPPLY ROUTE",
+            routeVisible ? "Hide supply route" : "Show supply route",
             routeVisible ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             samSiteService.ToggleConstructionSupplyRoute(focusedUnit);
@@ -403,7 +403,7 @@ internal sealed partial class CommanderOverlayUi
             && samSiteService.CanRequestConstructionSupply(focusedUnit);
         if (CommanderUiTheme.Press(
             new Rect(12f, y, contentWidth, 36f),
-            "REQUEST SUPPLY",
+            "Request supply",
             CommanderUiTheme.PrimaryButton))
         {
             samSiteService.RequestConstructionSupply(focusedUnit);
@@ -413,17 +413,17 @@ internal sealed partial class CommanderOverlayUi
         y += 46f;
 
         int incomingJacknifes = samSiteService.GetIncomingConstructionJacknifes(focusedUnit);
-        string incomingLabel = incomingJacknifes > 0 ? $"  +{incomingJacknifes} INBOUND" : string.Empty;
+        string incomingLabel = incomingJacknifes > 0 ? $" +{incomingJacknifes} inbound" : string.Empty;
         GUI.Label(
             new Rect(12f, y, halfWidth, 34f),
-            $"JACKNIFE  {samSiteService.GetConstructionSiteJacknifes(focusedUnit)}/2{incomingLabel}",
+            $"Jacknife {samSiteService.GetConstructionSiteJacknifes(focusedUnit)}/2{incomingLabel}",
             CommanderUiTheme.Header);
         GUI.enabled = oldEnabled
             && friendly
             && samSiteService.CanRequestConstructionJacknife(focusedUnit);
         if (CommanderUiTheme.Press(
             new Rect(18f + halfWidth, y, halfWidth, 34f),
-            "REQUEST JACKNIFE",
+            "Request Jacknife",
             CommanderUiTheme.Button))
         {
             samSiteService.RequestConstructionJacknife(focusedUnit);

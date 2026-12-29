@@ -128,6 +128,12 @@ internal sealed partial class CommanderAirCommandService
     /// </summary>
     private static readonly Dictionary<(Airbase, AircraftDefinition), (int Count, float LastAt)> FailedTakeoffs = new();
 
+    /// <summary>
+    /// When a field last turned down a type at the launch itself, although its doors had been called free. It
+    /// does so again at the next try, and every try costs the commander its turn.
+    /// </summary>
+    private static readonly Dictionary<(Airbase, AircraftDefinition), float> RefusedLaunches = new();
+
     /// <summary>AI launches stuck before their first tasking, lined up on the next sweep
     /// (<see cref="TryHoldUntaskedLaunch"/>).</summary>
     private static readonly List<Aircraft> UntaskedRescues = new();
@@ -208,9 +214,18 @@ internal sealed partial class CommanderAirCommandService
         return FailedTakeoffs.ContainsKey((airbase, definition));
     }
 
-    /// <summary>True for some minutes after a type failed to leave this field again and again.</summary>
+    /// <summary>
+    /// True for some minutes after a type failed to leave this field again and again, or after the field
+    /// turned its launch down.
+    /// </summary>
     internal static bool IsTakeoffHopeless(Airbase airbase, AircraftDefinition definition)
     {
+        if (RefusedLaunches.TryGetValue((airbase, definition), out float refusedAt)
+            && Time.time < refusedAt + HopelessTakeoffSeconds)
+        {
+            return true;
+        }
+
         return FailedTakeoffs.TryGetValue((airbase, definition), out (int Count, float LastAt) failed)
             && failed.Count >= HopelessTakeoffs
             && Time.time < failed.LastAt + HopelessTakeoffSeconds;
@@ -954,32 +969,32 @@ internal sealed partial class CommanderAirCommandService
     {
         if (missions.TryGetValue(aircraft, out AirMission reserving) && reserving.Intent == LandingIntent.Reserve)
         {
-            return "RETURNING TO RESERVE";
+            return "Returning to reserve";
         }
 
         if (reserving?.Intent == LandingIntent.Unload)
         {
-            return reserving.Parked ? "UNLOADING" : "LANDING TO UNLOAD";
+            return reserving.Parked ? "Unloading" : "Landing to unload";
         }
 
         if (missions.TryGetValue(aircraft, out AirMission mission) && mission.Intent == LandingIntent.Resupply)
         {
             if (!mission.Parked)
             {
-                return "RETURNING TO REFUEL / REARM";
+                return "Returning to refuel / rearm";
             }
 
             if (mission.ReportedShortfall)
             {
-                return "GROUNDED - " + mission.ShortfallReason.ToUpperInvariant();
+                return "Grounded - " + mission.ShortfallReason;
             }
 
             float left = mission.ResupplyReadyAt - Time.time;
-            return left > 0f ? $"REFUELLING / REARMING - {left:0} s" : "REFUELLING / REARMING";
+            return left > 0f ? $"Refuelling / rearming, {left:0} s" : "Refuelling / rearming";
         }
 
         float fuel = aircraft.GetFuelLevel();
-        return fuel < ResupplyFuelFloor ? $"LOW FUEL {fuel * 100f:0}% - NEEDS REFUELLING" : string.Empty;
+        return fuel < ResupplyFuelFloor ? $"Low fuel {fuel * 100f:0}% - needs refuelling" : string.Empty;
     }
 
     /// <summary>The field this aircraft is parked on under a landing order, if it is.</summary>

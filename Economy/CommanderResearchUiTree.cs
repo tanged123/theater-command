@@ -11,18 +11,17 @@ namespace GroundControlRts;
 internal sealed partial class CommanderResearchUi
 {
     /// <summary>Room for the whole tree, so that it never scrolls on an ordinary screen.</summary>
-    private const float MostTreeHeight = 640f;
-    private const float PageTabWidth = 112f;
-    private const float PageTabsLeft = 116f;
-    private const float ProgrammeHeight = 30f;
-    private const float ProgrammeRowStep = 34f;
-    private const float AreaGap = 8f;
-    private const float TierHeadHeight = 20f;
-    private const float TreePad = 6f;
+    private const float MostTreeHeight = 780f;
+    private const float PageTabsLeft = 124f;
+    private const float ProgrammeHeight = 36f;
+    private const float ProgrammeRowStep = 40f;
+    private const float AreaGap = 14f;
+    private const float TierHeadHeight = 28f;
+    private const float TreePad = 0f;
     private const float ProgrammeGap = 14f;
 
     /// <summary>One size for every name in the tree. The longest ones take two lines.</summary>
-    private const int ProgrammeTextSize = 12;
+    private const int ProgrammeTextSize = 14;
 
     private static readonly string[] TierNumerals = { string.Empty, "I", "II", "III", "IV", "V" };
 
@@ -81,7 +80,7 @@ internal sealed partial class CommanderResearchUi
     private static string ProgrammeHover(FactionHQ? hq, CommanderProgramme programme)
     {
         CommanderProgrammes.Info info = CommanderProgrammes.Of(programme);
-        string text = $"{info.Name.ToUpperInvariant()}\n{info.Opens}";
+        string text = $"{info.Name}\n{info.Opens}";
         string units = CommanderResearchUnlocks.All(programme);
         if (units.Length > 0)
         {
@@ -126,7 +125,7 @@ internal sealed partial class CommanderResearchUi
                     continue;
                 }
 
-                Color color = open ? CommanderUiTheme.Accent : LockedLink;
+                Color color = open ? OpenLink : LockedLink;
                 Rect from = ProgrammeRect(need, pitch);
                 Rect to = ProgrammeRect(programme, pitch);
                 float bend = to.x - (ProgrammeGap * 0.5f);
@@ -140,12 +139,13 @@ internal sealed partial class CommanderResearchUi
     /// <summary>TECH TREE and UPGRADES, in the title bar.</summary>
     private void DrawPageTabs()
     {
-        if (CommanderUiTheme.PressTab(new Rect(PageTabsLeft, 2f, PageTabWidth, 24f), new GUIContent("TECH TREE", "Which units you may buy."), treePage))
+        float x = PageTabsLeft;
+        if (CommanderUiTheme.PressTabAt(ref x, 10f, 26f, new GUIContent("Tech tree", "Which units you may buy."), treePage))
         {
             treePage = true;
         }
 
-        if (CommanderUiTheme.PressTab(new Rect(PageTabsLeft + PageTabWidth, 2f, PageTabWidth, 24f), new GUIContent("UPGRADES", "Makes what you have better, and holds your abilities."), !treePage))
+        if (CommanderUiTheme.PressTabAt(ref x, 10f, 26f, new GUIContent("Upgrades", "Makes what you have better, and holds your abilities."), !treePage))
         {
             treePage = false;
         }
@@ -165,22 +165,19 @@ internal sealed partial class CommanderResearchUi
     /// <summary>The labs, how fast they work, what they work on and the button for another one.</summary>
     private void DrawProgrammeStrip(Rect rect, FactionHQ? hq, float funds, int labs)
     {
-        GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
-        float x = rect.x + 12f;
-        GUI.Label(new Rect(x, rect.y + 4f, 60f, 18f), "LABS", CommanderUiTheme.Caption);
-        GUI.Label(new Rect(x, rect.y + 20f, 60f, 24f), $"{labs}", CommanderUiTheme.Figure);
+        float x = rect.x;
+        GUI.Label(new Rect(x, rect.y, 60f, 20f), "Labs", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(x, rect.y + 19f, 60f, 26f), $"{labs}", CommanderUiTheme.Figure);
         x += 58f;
-        Rect speed = new(x, rect.y + 4f, 80f, 40f);
-        GUI.Label(new Rect(x, speed.y, 80f, 18f), "SPEED", CommanderUiTheme.Caption);
-        GUI.Label(new Rect(x, rect.y + 20f, 80f, 24f), $"x{CommanderEconomyService.GetProgrammeSpeed(hq):0.##}", CommanderUiTheme.Figure);
+        Rect speed = new(x, rect.y, 80f, 44f);
+        GUI.Label(new Rect(x, speed.y, 80f, 20f), "Speed", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(x, rect.y + 19f, 80f, 26f), $"x{CommanderEconomyService.GetProgrammeSpeed(hq):0.##}", CommanderUiTheme.Figure);
         GUI.Label(speed, new GUIContent(string.Empty, "Half speed without a lab, x1 with one, x1.25 with two, x1.38 with three, and never more than x1.5."), GUIStyle.none);
-        x += 84f;
-        Fill(new Rect(x, rect.y + 10f, 1f, rect.height - 20f), LockedLink);
-        x += 14f;
+        x += 98f;
 
         const float buttonWidth = 160f;
-        Rect button = new(rect.xMax - buttonWidth - 9f, rect.y + 9f, buttonWidth, 30f);
-        float room = button.x - x - 14f;
+        Rect button = new(rect.xMax - buttonWidth, rect.y + 6f, buttonWidth, 34f);
+        float room = button.x - x - 20f;
         IReadOnlyList<CommanderProgramme> queue = CommanderEconomyService.GetProgrammeQueue(hq);
         if (queue.Count == 0)
         {
@@ -190,10 +187,10 @@ internal sealed partial class CommanderResearchUi
         {
             CommanderProgramme now = queue[0];
             string left = CommanderBuildTimes.Format(CommanderEconomyService.GetSecondsUntil(hq, now));
-            string more = queue.Count > 1 ? $"   +{queue.Count - 1} QUEUED" : string.Empty;
-            GUI.Label(new Rect(x, rect.y + 4f, room, 18f), $"{left} LEFT{more}", CommanderUiTheme.Caption);
-            CommanderUiTheme.FitLineLabel(new Rect(x, rect.y + 19f, room, 20f), CommanderProgrammes.Of(now).Name, CommanderUiTheme.Label);
-            CommanderUiTheme.DrawBar(new Rect(x, rect.yMax - 8f, room, 4f), CommanderEconomyService.GetProgrammeProgress(hq, now), CommanderUiTheme.Accent);
+            string more = queue.Count > 1 ? $", +{queue.Count - 1} queued" : string.Empty;
+            GUI.Label(new Rect(x, rect.y, room, 20f), $"{left} left{more}", CommanderUiTheme.Caption);
+            CommanderUiTheme.FitLineLabel(new Rect(x, rect.y + 19f, room, 22f), CommanderProgrammes.Of(now).Name, CommanderUiTheme.Label);
+            CommanderUiTheme.DrawBar(new Rect(x, rect.yMax - 6f, room, 3f), CommanderEconomyService.GetProgrammeProgress(hq, now), new Color(1f, 1f, 1f, 0.9f));
             if (CommanderUiTheme.Press(new Rect(x, rect.y, room, rect.height), new GUIContent(string.Empty, "Next: " + (queue.Count > 1 ? string.Join(", ", queue.Skip(1).Select(static step => CommanderProgrammes.Of(step).Name)) : "nothing queued") + "."), GUIStyle.none))
             {
                 selectedProgramme = now;
@@ -211,8 +208,8 @@ internal sealed partial class CommanderResearchUi
         GUI.enabled = oldEnabled && (pending || funds >= CommanderEconomyService.ResearchLabBuildCost);
         if (CommanderUiTheme.Press(
             button,
-            new GUIContent(pending ? "PLACING LAB..." : $"BUILD LAB {CommanderEconomyService.FundsLabel(CommanderEconomyService.ResearchLabBuildCost)}", "Arms a research lab blueprint to site in the world."),
-            pending ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
+            new GUIContent(pending ? "Placing lab..." : $"Build lab {CommanderEconomyService.FundsLabel(CommanderEconomyService.ResearchLabBuildCost)}", "Arms a research lab blueprint to site in the world."),
+            pending ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             if (pending)
             {
@@ -229,7 +226,6 @@ internal sealed partial class CommanderResearchUi
 
     private void DrawProgrammes(Rect rect, FactionHQ? hq)
     {
-        GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
         Rect content = new(0f, 0f, rect.width - (ProgrammesHeight > rect.height + 1f ? 16f : 0f), Mathf.Max(ProgrammesHeight, rect.height));
         treeScroll = GUI.BeginScrollView(rect, treeScroll, content);
         float pitch = (content.width - (TreePad * 2f) + ProgrammeGap) / CommanderProgrammes.TopTier;
@@ -238,21 +234,17 @@ internal sealed partial class CommanderResearchUi
         {
             float x = TreePad + ((tier - 1) * pitch);
             float minutes = CommanderProgrammes.MinutesOfTier(tier);
-            GUI.Label(new Rect(x, TreePad, pitch - ProgrammeGap, 16f), $"TIER {TierNumerals[tier]}", CommanderUiTheme.Caption);
-            GUI.Label(new Rect(x, TreePad, pitch - ProgrammeGap, 16f), minutes > 0f ? $"{minutes:0} MIN" : "FREE", rightCaption);
-            GUI.Label(new Rect(x, TreePad, pitch - ProgrammeGap, 16f), new GUIContent(string.Empty, minutes > 0f ? $"Each takes one lab {minutes:0} minutes." : "Yours from the start."), GUIStyle.none);
+            GUI.Label(new Rect(x, TreePad, pitch - ProgrammeGap, 20f), $"Tier {TierNumerals[tier]}", CommanderUiTheme.Caption);
+            GUI.Label(new Rect(x, TreePad, pitch - ProgrammeGap, 20f), minutes > 0f ? $"{minutes:0} min" : "Free", rightCaption);
+            GUI.Label(new Rect(x, TreePad, pitch - ProgrammeGap, 20f), new GUIContent(string.Empty, minutes > 0f ? $"Each takes one lab {minutes:0} minutes." : "Yours from the start."), GUIStyle.none);
         }
 
         for (int area = 0; area < AreaRows.Length; area++)
         {
             float top = AreaTop(area);
-            if (area > 0)
-            {
-                Fill(new Rect(TreePad, top - (AreaGap * 0.5f) - 2f, content.width - (TreePad * 2f), 1f), LockedLink);
-            }
 
             // The first tier has one programme at most, and never in an area's top row.
-            GUI.Label(new Rect(TreePad, top + 6f, pitch - ProgrammeGap, 18f), CommanderProgrammes.AreaNames[area], CommanderUiTheme.Header);
+            GUI.Label(new Rect(TreePad, top + 5f, pitch - ProgrammeGap, 26f), CommanderProgrammes.AreaNames[area], CommanderUiTheme.Header);
         }
 
         // Links first, so that they lie under the boxes: the grey ones, then those that are open.
@@ -283,39 +275,29 @@ internal sealed partial class CommanderResearchUi
         bool done = CommanderEconomyService.HasProgramme(hq, programme);
         bool ready = done || place > 0 || CommanderEconomyService.GetProgrammePath(hq, programme).Count == 1;
         bool picked = selectedProgramme == programme;
-        Color accent = CommanderUiTheme.Accent;
-        Color finished = CommanderUiTheme.StatusColor(1f);
-        GUI.Box(rect, string.Empty, picked ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Inset);
-        if (done)
-        {
-            Fill(rect, new Color(finished.r, finished.g, finished.b, 0.1f));
-        }
-
-        Outline(rect, done ? new Color(finished.r, finished.g, finished.b, 0.7f) : place > 0 ? accent : new Color(1f, 1f, 1f, ready ? 0.45f : 0.12f), 1f);
+        CommanderUiTheme.DrawPatch(rect, picked ? 0.2f : ready ? 0.08f : 0.03f);
         Color previous = GUI.color;
         Color content = GUI.contentColor;
         if (CommanderSymbols.Programme(CommanderProgrammes.Of(programme).Symbol) is Texture2D symbol)
         {
-            GUI.color = done ? finished : place > 0 ? accent : new Color(1f, 1f, 1f, ready ? 0.85f : 0.4f);
-            GUI.DrawTexture(new Rect(rect.x + 4f, rect.y + 5f, 20f, 20f), symbol);
+            GUI.color = done ? CommanderUiTheme.Done : new Color(1f, 1f, 1f, ready ? 0.95f : 0.4f);
+            GUI.DrawTexture(new Rect(rect.x + 5f, rect.y + 8f, 20f, 20f), symbol);
             GUI.color = previous;
         }
 
         GUI.contentColor = CommanderUiTheme.Ink(new Color(1f, 1f, 1f, ready ? 1f : 0.55f));
         programmeName ??= new GUIStyle(CommanderUiTheme.Label) { fontSize = ProgrammeTextSize, alignment = TextAnchor.MiddleLeft, wordWrap = true };
-        CommanderUiTheme.FitLabel(new Rect(rect.x + 28f, rect.y, rect.width - 30f - (place > 0 ? 10f : 0f), rect.height), CommanderProgrammes.Of(programme).Name, programmeName);
+        CommanderUiTheme.FitLabel(new Rect(rect.x + 30f, rect.y, rect.width - 32f - (place > 0 ? 14f : 0f), rect.height), CommanderProgrammes.Of(programme).Name, programmeName);
         GUI.contentColor = content;
         if (place > 0)
         {
-            GUI.contentColor = CommanderUiTheme.Ink(accent);
-            GUI.Label(new Rect(rect.xMax - 20f, rect.y + 2f, 16f, 14f), $"{place}", rightCaption!);
-            GUI.contentColor = content;
+            GUI.Label(new Rect(rect.xMax - 20f, rect.y + 8f, 14f, 20f), $"{place}", rightCaption!);
         }
 
         float progress = CommanderEconomyService.GetProgrammeProgress(hq, programme);
         if (!done && progress > 0f)
         {
-            Fill(new Rect(rect.x + 1f, rect.yMax - 4f, (rect.width - 2f) * progress, 3f), accent);
+            Fill(new Rect(rect.x, rect.yMax - 3f, rect.width * progress, 3f), new Color(1f, 1f, 1f, 0.9f));
         }
 
         if (CommanderUiTheme.Press(rect, new GUIContent(string.Empty, ProgrammeHover(hq, programme)), GUIStyle.none))
@@ -333,43 +315,42 @@ internal sealed partial class CommanderResearchUi
     /// <summary>The picked programme: the units it opens, how long until it is ready, and its button.</summary>
     private void DrawProgrammeDetail(Rect rect, FactionHQ? hq)
     {
-        GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
         CommanderProgramme programme = selectedProgramme;
         CommanderProgrammes.Info info = CommanderProgrammes.Of(programme);
         bool done = CommanderEconomyService.HasProgramme(hq, programme);
         bool queued = CommanderEconomyService.GetProgrammeQueue(hq).Contains(programme);
 
         const float buttonWidth = 160f;
-        Rect button = new(rect.xMax - buttonWidth - 9f, rect.y + ((rect.height - 40f) * 0.5f), buttonWidth, 40f);
-        float x = rect.x + 12f;
-        float width = button.x - x - 14f;
-        GUI.Label(new Rect(x, rect.y + 6f, width, 18f), $"{CommanderProgrammes.AreaNames[info.Area]}   TIER {TierNumerals[info.Tier]}", CommanderUiTheme.Caption);
-        CommanderUiTheme.FitLineLabel(new Rect(x, rect.y + 21f, width, 22f), info.Name.ToUpperInvariant(), CommanderUiTheme.Figure);
+        Rect button = new(rect.xMax - buttonWidth, rect.y + ((rect.height - 40f) * 0.5f), buttonWidth, 40f);
+        float x = rect.x;
+        float width = button.x - x - 16f;
+        GUI.Label(new Rect(x, rect.y + 4f, width, 20f), $"{CommanderProgrammes.AreaNames[info.Area]}, tier {TierNumerals[info.Tier]}", CommanderUiTheme.Caption);
+        CommanderUiTheme.FitLineLabel(new Rect(x, rect.y + 23f, width, 28f), info.Name, CommanderUiTheme.Figure);
         string units = CommanderResearchUnlocks.Describe(programme);
-        CommanderUiTheme.FitLabel(new Rect(x, rect.y + 43f, width, 30f), units.Length > 0 ? units : info.Opens, CommanderUiTheme.Label);
-        GUI.Label(new Rect(x, rect.y + 43f, width, 30f), new GUIContent(string.Empty, ProgrammeHover(hq, programme)), GUIStyle.none);
+        CommanderUiTheme.FitLabel(new Rect(x, rect.y + 50f, width, 32f), units.Length > 0 ? units : info.Opens, CommanderUiTheme.Label);
+        GUI.Label(new Rect(x, rect.y + 50f, width, 32f), new GUIContent(string.Empty, ProgrammeHover(hq, programme)), GUIStyle.none);
 
         List<CommanderProgramme> path = CommanderEconomyService.GetProgrammePath(hq, programme);
         string needs = ProgrammeNeeds(programme);
-        string facts = done ? info.Tier <= 1 ? "YOURS FROM THE START" : "YOU CAN BUY AND BUILD THESE NOW"
-            : $"READY IN {CommanderBuildTimes.Format(CommanderEconomyService.GetSecondsUntil(hq, programme))}"
-                + (path.Count > 1 ? $"   NEEDS {needs.ToUpperInvariant()}" : string.Empty);
-        CommanderUiTheme.ClipLineLabel(new Rect(x, rect.y + 73f, width, 16f), facts, CommanderUiTheme.Caption);
+        string facts = done ? info.Tier <= 1 ? "Yours from the start" : "You can buy and build these now"
+            : $"Ready in {CommanderBuildTimes.Format(CommanderEconomyService.GetSecondsUntil(hq, programme))}"
+                + (path.Count > 1 ? $", needs {needs}" : string.Empty);
+        CommanderUiTheme.ClipLineLabel(new Rect(x, rect.y + 82f, width, 20f), facts, CommanderUiTheme.Caption);
 
         if (done)
         {
-            GUI.Label(button, "RESEARCHED", CommanderUiTheme.Header);
+            GUI.Label(button, "Researched", CommanderUiTheme.Header);
         }
         else if (queued)
         {
-            if (CommanderUiTheme.Press(button, new GUIContent("CANCEL", "Takes it off the queue, with those that wait for it. What is done of it stays done."), CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(button, new GUIContent("Cancel", "Takes it off the queue, with those that wait for it. What is done of it stays done."), CommanderUiTheme.Button))
             {
                 service.CancelProgramme(programme);
             }
         }
         else
         {
-            string label = path.Count > 1 ? $"QUEUE ALL {path.Count}" : CommanderEconomyService.GetProgrammeQueue(hq).Count > 0 ? "QUEUE" : "RESEARCH";
+            string label = path.Count > 1 ? $"Queue all {path.Count}" : CommanderEconomyService.GetProgrammeQueue(hq).Count > 0 ? "Queue" : "Research";
             string tip = path.Count > 1 ? $"In this order: {string.Join(", ", path.Select(static step => CommanderProgrammes.Of(step).Name))}." : "Costs no money, only lab time.";
             if (CommanderUiTheme.Press(button, new GUIContent(label, tip), CommanderUiTheme.PrimaryButton))
             {

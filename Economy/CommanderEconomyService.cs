@@ -807,7 +807,7 @@ internal sealed partial class CommanderEconomyService
         // one would silently file a whole category under OTHER.
         foreach (BuildingType type in System.Enum.GetValues(typeof(BuildingType)))
         {
-            if (GetCategoryLabel(type) == "OTHER")
+            if (GetCategoryLabel(type) == "Other")
             {
                 CommanderPlugin.Log.LogError(
                     $"Economy self-check FAILED: building category {type} has no label.");
@@ -1278,7 +1278,7 @@ internal sealed partial class CommanderEconomyService
 
             CommanderPlugin.Log.LogInfo(
                 $"Built hangar {building.name} filed under {airbase.name}; airframes: "
-                + (names.Length > 0 ? names.ToString() : "NONE (this pad can spawn nothing)"));
+                + (names.Length > 0 ? names.ToString() : "None (this pad can spawn nothing)"));
         }
     }
 

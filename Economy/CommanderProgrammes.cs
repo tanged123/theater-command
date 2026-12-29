@@ -66,7 +66,7 @@ internal static class CommanderProgrammes
     /// <summary>No number of labs is ever this much faster than one.</summary>
     internal const float TopSpeed = 1.5f;
 
-    internal static readonly string[] AreaNames = { "GROUND", "AIR", "SEA", "STRATEGIC" };
+    internal static readonly string[] AreaNames = { "Ground", "Air", "Sea", "Strategic" };
 
     /// <summary>What an aircraft that is worth its place among the superplanes costs at least.</summary>
     private const float SuperplanePrice = 300f;

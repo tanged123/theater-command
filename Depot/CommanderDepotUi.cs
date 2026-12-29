@@ -7,29 +7,29 @@ namespace GroundControlRts;
 internal sealed class CommanderDepotUi
 {
     /// <summary>One teammate's queue per row, tall enough for the label at full size.</summary>
-    internal const float TeamLineHeight = 22f;
+    internal const float TeamLineHeight = 24f;
 
     private const int WindowId = 0x434F4D44;
 
     /// <summary>Network lag on a teammate's clock: two done times this close are the same build.</summary>
     private const float WaitingSlackSeconds = 1f;
 
-    private const float Inset = 10f;
-    private const float QueueTileHeight = 38f;
-    private const float QueueHeight = QueueTileHeight + 25f;
-    private const float MinListHeight = 110f;
+    private const float Inset = CommanderUiTheme.Inside;
+    private const float QueueTileHeight = 44f;
+    private const float QueueHeight = QueueTileHeight + 28f;
+    private const float MinListHeight = 206f;
     private const int MostAtOnce = 20;
 
     /// <summary>The groups of the list, in the order a player fills an army.</summary>
     private static readonly string[] Groups =
     {
-        "TANKS",
-        "ARMOURED CARRIERS",
-        "LIGHT VEHICLES",
-        "INFANTRY",
-        "AIR DEFENCE",
-        "ARTILLERY",
-        "SUPPLY AND SUPPORT",
+        "Tanks",
+        "Armoured carriers",
+        "Light vehicles",
+        "Infantry",
+        "Air defence",
+        "Artillery",
+        "Supply and support",
     };
 
     private static readonly Vector2 MinSize = new(360f, 360f);
@@ -38,7 +38,7 @@ internal sealed class CommanderDepotUi
 
     private readonly CommanderSpawnService spawnService;
     private readonly CommanderConvoyUi convoyUi;
-    private readonly CommanderShopList list = new("ground");
+    private readonly CommanderShopList list = new("ground", tiles: true);
     private VehicleDepot? trackedDepot;
     private Rect windowRect;
     private bool positionInitialized;
@@ -82,22 +82,22 @@ internal sealed class CommanderDepotUi
             GUI.color = new Color(tint.r, tint.g, tint.b, tint.a * 0.6f);
         }
 
-        GUI.Box(tile, GUIContent.none, CommanderUiTheme.Panel);
-        CommanderUnitGlyph.Draw(tile, definition);
+        CommanderUiTheme.DrawPatch(tile);
+        CommanderUnitGlyph.Draw(tile, definition, plain: true);
         if (count > 1)
         {
-            GUI.Label(new Rect(tile.x, tile.yMax - 17f, tile.width - 4f, 16f), $"x{count}", RightCaption);
+            GUI.Label(new Rect(tile.x, tile.yMax - 17f, tile.width - 4f, 20f), $"x{count}", RightCaption);
         }
 
         if (waiting)
         {
-            GUI.Label(new Rect(tile.x + 4f, tile.y + 1f, tile.width - 8f, 16f), "WAITING", CommanderUiTheme.Caption);
+            GUI.Label(new Rect(tile.x + 4f, tile.y + 1f, tile.width - 8f, 20f), "Waiting", CommanderUiTheme.Caption);
         }
         else if (buildLeft >= 0f)
         {
-            GUI.Label(new Rect(tile.x + 4f, tile.y + 1f, tile.width - 8f, 16f), CommanderBuildTimes.Format(buildLeft), CommanderUiTheme.Caption);
+            GUI.Label(new Rect(tile.x + 4f, tile.y + 1f, tile.width - 8f, 20f), CommanderBuildTimes.Format(buildLeft), CommanderUiTheme.Caption);
             float done = buildSeconds > 0f ? 1f - Mathf.Clamp01(buildLeft / buildSeconds) : 1f;
-            GUI.Box(new Rect(tile.x + 1f, tile.yMax - 4f, (tile.width - 2f) * done, 3f), GUIContent.none, CommanderUiTheme.SelectedButton);
+            CommanderUiTheme.DrawPatch(new Rect(tile.x, tile.yMax - 3f, tile.width * done, 3f), 0.6f);
         }
 
         GUI.color = tint;
@@ -116,11 +116,11 @@ internal sealed class CommanderDepotUi
         GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
         int rows = Mathf.Clamp(Mathf.FloorToInt((rect.height - 24f) / TeamLineHeight), 1, lines.Count);
         int hidden = lines.Count - rows;
-        GUI.Label(new Rect(rect.x + 10f, rect.y + 2f, rect.width - 20f, 18f), hidden > 0 ? $"TEAM QUEUES  (+{hidden} MORE)" : "TEAM QUEUES", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(rect.x + 10f, rect.y + 2f, rect.width - 20f, 22f), hidden > 0 ? $"Team queues (+{hidden} more)" : "Team queues", CommanderUiTheme.Caption);
         for (int i = 0; i < rows; i++)
         {
             // One line, never wrapped, so the text keeps its size.
-            CommanderUiTheme.FitLineLabel(new Rect(rect.x + 10f, rect.y + 22f + (i * TeamLineHeight), rect.width - 20f, TeamLineHeight), lines[i], CommanderUiTheme.Label);
+            CommanderUiTheme.FitLineLabel(new Rect(rect.x + 10f, rect.y + 26f + (i * TeamLineHeight), rect.width - 20f, TeamLineHeight), lines[i], CommanderUiTheme.Label);
         }
     }
 
@@ -202,7 +202,7 @@ internal sealed class CommanderDepotUi
         }
 
         CommanderUiTheme.Ensure();
-        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, CommanderDraftService.IsDraftMission ? "RESERVE" : "BUY");
+        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, CommanderDraftService.IsDraftMission ? "Reserve" : "Buy");
         windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
         convoyUi.Draw();
     }
@@ -288,18 +288,18 @@ internal sealed class CommanderDepotUi
 
     private void DrawWindow(int windowId)
     {
-        float y = 34f;
+        float y = CommanderUiTheme.TitleHeight;
         bool draft = CommanderDraftService.IsDraftMission;
         CommanderBuyTabs.Draw(CommanderBuyTabs.Kind.Ground);
         if (CommanderUiTheme.DrawHelpButton(windowRect.width, ref helpVisible))
         {
             string help = draft
-                ? "DRAFT: nothing is for sale. The list is what is left of the army you drafted; the battle queued all of it across your depots when it started. Pick a vehicle and send another one out of this depot, or clear the queue to keep its units in reserve."
-                : $"Pick a vehicle and press BUY, or click it twice. Shift and click buys five. Every unit takes a build time and draws fuel and ammo from the depots within {CommanderSettings.SupplyStoreRangeKm:0} km. New units gather at the rally point: right-click the ground with the depot selected to move it.";
+                ? "Draft: nothing is for sale. The list is what is left of the army you drafted; the battle queued all of it across your depots when it started. Pick a vehicle and send another one out of this depot, or clear the queue to keep its units in reserve."
+                : $"Pick a vehicle and press Buy, or click it twice. Shift and click buys five. Every unit takes a build time and draws fuel and ammo from the depots within {CommanderSettings.SupplyStoreRangeKm:0} km. New units gather at the rally point: right-click the ground with the depot selected to move it.";
             y += CommanderUiTheme.DrawHelpOverlay(new Rect(Inset, y, windowRect.width - (Inset * 2f), 92f), help) + 8f;
         }
 
-        if (CommanderUiTheme.Press(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.CloseButton(windowRect.width))
         {
             Visible = false;
             list.ReleaseKeyboard();
@@ -322,12 +322,12 @@ internal sealed class CommanderDepotUi
             spawnService.SelectDepot,
             spawnService.FindDepotNearerToRally(),
             spawnService.SelectDepotKeepingRally);
-        y += CommanderBuySource.Height + 6f;
+        y += CommanderBuySource.Height + 10f;
 
         List<string>? teamLines = CommanderTeamQueueService.Instance?.Lines;
-        float teamHeight = teamLines == null || teamLines.Count == 0 ? 0f : 28f + (Mathf.Min(teamLines.Count, 3) * TeamLineHeight);
+        float teamHeight = teamLines == null || teamLines.Count == 0 ? 0f : 32f + (Mathf.Min(teamLines.Count, 3) * TeamLineHeight);
         float queueHeight = IsAnythingQueued() ? QueueHeight : 0f;
-        float ordersHeight = HasReserveOrders() ? 58f : 28f;
+        float ordersHeight = HasReserveOrders() ? 70f : 32f;
         float lower = detailHeight + 6f
             + (queueHeight > 0f ? queueHeight + 6f : 0f)
             + (teamHeight > 0f ? teamHeight + 6f : 0f)
@@ -367,7 +367,7 @@ internal sealed class CommanderDepotUi
 
         DrawDepotOrders(new Rect(Inset, y, width, ordersHeight));
         CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
-        GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 72f, 28f));
+        GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 128f, CommanderUiTheme.TitleHeight));
     }
 
     /// <summary>The picked vehicle: what it is, what it is for, and the button that buys it.</summary>
@@ -383,7 +383,7 @@ internal sealed class CommanderDepotUi
         bool draft = CommanderDraftService.IsDraftMission;
         int held = CommanderFactionVehicleService.GetReserveCount(definition);
         float y = CommanderShopDetail.DrawHead(
-            rect, CommanderGameAccess.GetVehicleLabel(definition), CommanderGameAccess.GetVehicleCategoryLabel(definition).ToUpperInvariant(), definition.description);
+            rect, CommanderGameAccess.GetVehicleLabel(definition), CommanderGameAccess.GetVehicleCategoryLabel(definition), definition.description);
         y = CommanderShopDetail.DrawFact(rect, y, "Good against", CommanderShopDetail.GoodAgainst(definition));
         y = CommanderShopDetail.DrawFact(rect, y, "Weapons", CommanderShopDetail.WeaponsOf(definition));
         y = CommanderShopDetail.DrawFact(rect, y, "Needs", CommanderShopDetail.NeedsOf(definition));
@@ -415,7 +415,7 @@ internal sealed class CommanderDepotUi
         y = CommanderShopDetail.DrawNote(rect, y, note, reason != null) + 3f;
         string price = draft ? $"{held} left"
             : CommanderEconomyService.FundsLabel((CommanderFactionVehicleService.GetPurchaseCost(definition) * Mathf.Max(0, howMany - held)) + supply);
-        const float buttonWidth = 160f;
+        const float buttonWidth = 170f;
         Rect button = new(rect.xMax - buttonWidth, y, buttonWidth, CommanderShopDetail.BuyRowHeight);
         float priceX = rect.x + CommanderShopDetail.HowManyWidth + 12f;
         if (!CommanderSupplyRaise.DrawButton(new Rect(rect.x, y, button.x - rect.x - 8f, button.height), hq, definition))
@@ -437,7 +437,7 @@ internal sealed class CommanderDepotUi
 
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && reason == null;
-        if (CommanderUiTheme.Press(button, draft ? "SEND OUT ›" : "BUY ›", CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(button, draft ? "Send out ›" : "Buy ›", CommanderUiTheme.PrimaryButton))
         {
             Buy(definition, howMany);
         }
@@ -457,16 +457,16 @@ internal sealed class CommanderDepotUi
         float width = (rect.width - (draft ? 6f : 12f)) / (draft ? 2f : 3f);
         float y = rect.y;
         CommanderShopDetail.DrawRally(
-            new Rect(rect.x, y, width, 28f),
+            new Rect(rect.x, y, width, 32f),
             spawnService.GetRallyLabel(),
             spawnService.GetSelectedQueue() is { HasRallyPoint: true, IsDefaultRallyPoint: false },
             spawnService.AwaitingRallyPointSelection,
             spawnService.AwaitingRallyPointSelection ? spawnService.CancelRallyPointSelection : spawnService.BeginRallyPointSelection,
             spawnService.ClearRallyPoint);
         int reinforceGroup = spawnService.GetReinforceGroup();
-        if (CommanderUiTheme.FitWordButton(
-            new Rect(rect.x + width + 6f, y, width, 28f),
-            new GUIContent(reinforceGroup == 0 ? "NO GROUP" : $"GROUP {reinforceGroup}", "Puts every unit this depot builds into that control group. Click to step through them."),
+        if (CommanderUiTheme.Press(
+            new Rect(rect.x + width + 6f, y, width, 32f),
+            new GUIContent(reinforceGroup == 0 ? "No group" : $"Group {reinforceGroup}", "Puts every unit this depot builds into that control group. Click to step through them."),
             reinforceGroup == 0 ? CommanderUiTheme.Button : CommanderUiTheme.SelectedButton))
         {
             if (reinforceGroup == 9)
@@ -479,9 +479,9 @@ internal sealed class CommanderDepotUi
             }
         }
 
-        if (!draft && CommanderUiTheme.FitWordButton(
-            new Rect(rect.x + ((width + 6f) * 2f), y, width, 28f),
-            new GUIContent("PRESETS", "Save a group of vehicles with where each one stands, and buy the whole group in one click."),
+        if (!draft && CommanderUiTheme.Press(
+            new Rect(rect.x + ((width + 6f) * 2f), y, width, 32f),
+            new GUIContent("Presets", "Save a group of vehicles with where each one stands, and buy the whole group in one click."),
             convoyUi.Visible ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             convoyUi.Toggle();
@@ -492,14 +492,14 @@ internal sealed class CommanderDepotUi
             return;
         }
 
-        y += 30f;
+        y += 38f;
         float half = (rect.width - 6f) * 0.5f;
         int reserve = spawnService.CountUnqueuedReserve();
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && reserve > 0;
         if (CommanderUiTheme.Press(
-            new Rect(rect.x, y, half, 28f),
-            new GUIContent($"SEND RESERVE ({reserve})", "Queues every vehicle in your reserve, such as what your factories made, at this depot. They are free."),
+            new Rect(rect.x, y, half, 32f),
+            new GUIContent($"Send reserve ({reserve})", "Queues every vehicle in your reserve, such as what your factories made, at this depot. They are free."),
             CommanderUiTheme.Button))
         {
             spawnService.SpawnReserveAtSelectedDepot();
@@ -507,8 +507,8 @@ internal sealed class CommanderDepotUi
 
         GUI.enabled = oldEnabled;
         if (CommanderUiTheme.Press(
-            new Rect(rect.x + half + 6f, y, half, 28f),
-            new GUIContent("ALWAYS SEND IT", "While lit, new reserve vehicles leave through this depot as soon as they are made. One depot at a time."),
+            new Rect(rect.x + half + 6f, y, half, 32f),
+            new GUIContent("Always send it", "While lit, new reserve vehicles leave through this depot as soon as they are made. One depot at a time."),
             spawnService.IsAutoReserveDepotSelected() ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             spawnService.ToggleAutoReserveAtSelectedDepot();
@@ -537,20 +537,19 @@ internal sealed class CommanderDepotUi
     /// <summary>The waiting units as small pictures, one per run of the same type, with a count.</summary>
     private void DrawQueue(Rect rect)
     {
-        GUI.Box(rect, string.Empty, CommanderUiTheme.Inset);
-        GUI.Label(new Rect(rect.x + 10f, rect.y + 1f, 140f, 18f), "ON THE WAY", CommanderUiTheme.Caption);
-        if (CommanderUiTheme.Press(new Rect(rect.xMax - 78f, rect.y, 78f, 19f), new GUIContent("CLEAR", "Empties this depot's queue and gives the money back."), CommanderUiTheme.ChromeButton))
+        GUI.Label(new Rect(rect.x, rect.y, 140f, 22f), "On the way", CommanderUiTheme.Caption);
+        if (CommanderUiTheme.Press(new Rect(rect.xMax - 60f, rect.y, 60f, 22f), new GUIContent("Clear", "Empties this depot's queue and gives the money back."), CommanderUiTheme.ChromeButton))
         {
             spawnService.ClearQueue();
         }
 
         CommanderSpawnService.DepotSpawnQueue? queue = spawnService.GetSelectedQueue();
         List<CommanderTeamQueueService.TeamRun>? teamRuns = CommanderTeamQueueService.Instance?.Runs;
-        float x = rect.x + 10f;
-        float tileY = rect.y + 20f;
+        float x = rect.x;
+        float tileY = rect.y + 24f;
         const float tileHeight = QueueTileHeight;
         const float tileWidth = tileHeight * 1.4f;
-        float limit = rect.xMax - 10f;
+        float limit = rect.xMax;
 
         // The depot builds one unit at a time for the whole team: bookings behind the first are
         // already pushed back, so only the one done soonest is building; the rest show WAITING.

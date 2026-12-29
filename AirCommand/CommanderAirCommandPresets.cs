@@ -334,16 +334,16 @@ internal sealed partial class CommanderAirCommandService
         LoadoutPreset preset = presets[index];
         if (preset.Delivery != null)
         {
-            return $"{preset.Name}   [{preset.Delivery}]\n{preset.Describe(SelectedOption?.HardpointSets)}  |  Select aircraft, then SET LZ";
+            return $"{preset.Name}, [{preset.Delivery}]\n{preset.Describe(SelectedOption?.HardpointSets)}, select aircraft, then Set LZ";
         }
 
         string mode = GetModeShortLabel(SelectedMode);
         string tag = index == bestPresetIndex
-            ? $"   [BEST FOR {mode}]"
+            ? $" (best for {mode})"
             : index < presetFit.Count && presetFit[index] < 0
-                ? $"   [CAN'T DO {mode}]"
+                ? $" (can't do {mode})"
                 : string.Empty;
-        string saved = preset.Custom ? "SAVED  |  " : string.Empty;
+        string saved = preset.Custom ? "Saved, " : string.Empty;
         return $"{preset.Name}{tag}\n{saved}{preset.Describe(SelectedOption?.HardpointSets)}";
     }
 
@@ -743,30 +743,30 @@ internal sealed partial class CommanderAirCommandService
         WeaponMount? dome = PickBestMount(mounts, static mount => mount.radar, static mount => 0f);
 
         // Named for the job, with the guidance in brackets for anyone who wants it.
-        AddRolePreset(option, "LONG-RANGE FIGHTER (RADAR)", radarLong, null, LoadoutBalance.Primary);
+        AddRolePreset(option, "Long-range fighter (radar)", radarLong, null, LoadoutBalance.Primary);
 
         // Named weapons rather than "best radar missile": the pick above is by range and does not
         // always land on the Scimitar. Only on airframes that carry them (the Ifrit among others).
-        AddRolePreset(option, "LONG RANGE (SCIMITARS ONLY)", scimitar, null, LoadoutBalance.Primary, primaryOnly: true);
-        AddRolePreset(option, "ALL-ROUND AIR (SCIMITAR + SCYTHE)", scimitar, scythe, LoadoutBalance.Mixed);
+        AddRolePreset(option, "Long range (Scimitars only)", scimitar, null, LoadoutBalance.Primary, primaryOnly: true);
+        AddRolePreset(option, "All-round air (Scimitar + Scythe)", scimitar, scythe, LoadoutBalance.Mixed);
 
         // The Medusa's radar dome with ARADs on the rest; FinishLoadout puts its laser on as fixed
         // equipment. Keyed on the dome itself, so it appears wherever a radar mount is offered.
         if (dome != null && arad != null)
         {
-            AddRolePreset(option, "AEW (RADAR DOME + LASER + ARAD)", dome, arad, LoadoutBalance.Primary);
+            AddRolePreset(option, "AEW (radar dome + laser + ARAD)", dome, arad, LoadoutBalance.Primary);
         }
 
         AddRolePreset(
             option,
-            "FIGHTER (RADAR + HEAT)",
+            "Fighter (radar + heat)",
             ReferenceEquals(radarShort, radarLong) ? radarLong : radarShort,
             heat,
             LoadoutBalance.Mixed);
-        AddRolePreset(option, "DOGFIGHT (HEAT)", heat, null, LoadoutBalance.Primary);
-        AddRolePreset(option, "GROUND ATTACK", surface, null, LoadoutBalance.Primary);
-        AddRolePreset(option, "SEAD (ANTI-RADAR)", arad, null, LoadoutBalance.Primary);
-        AddRolePreset(option, "MULTIROLE", air, surface, LoadoutBalance.Mixed);
+        AddRolePreset(option, "Dogfight (heat)", heat, null, LoadoutBalance.Primary);
+        AddRolePreset(option, "Ground attack", surface, null, LoadoutBalance.Primary);
+        AddRolePreset(option, "SEAD (anti-radar)", arad, null, LoadoutBalance.Primary);
+        AddRolePreset(option, "Multirole", air, surface, LoadoutBalance.Mixed);
     }
 
     private void AddSlingPreset(AirMissionOption option)
@@ -775,7 +775,7 @@ internal sealed partial class CommanderAirCommandService
         // whichever airframes offer the hook (the Ibis and Tarantula) without naming them.
         AddRolePreset(
             option,
-            "TRANSPORT - SLING HOOK",
+            "Transport - sling hook",
             CollectAirframeMounts(option).Find(static mount => mount.info?.sling == true),
             null,
             LoadoutBalance.Primary,
@@ -852,10 +852,10 @@ internal sealed partial class CommanderAirCommandService
                     keys.Add(group.HardpointIndices.Contains(i) ? CommanderSupplyHeliService.ChoiceKey(choice) : string.Empty);
                 }
 
-                AddPreset(new LoadoutPreset($"TRANSPORT  {choice.mountName}", keys, custom: false)
+                AddPreset(new LoadoutPreset($"Transport {choice.mountName}", keys, custom: false)
                 {
                     Generated = true,
-                    Delivery = drop ? "AIRDROP" : "LAND",
+                    Delivery = drop ? "Airdrop" : "Land",
                 });
             }
         }

@@ -1,5 +1,23 @@
 ﻿# Changelog
 
+## Theater Command 0.36.17
+
+- A calmer look for every panel of the command view: flat dark panels without frames, side bars, dividers or nested boxes, words in normal case, and more room between lines. Names and numbers are white, the rest is dim, and at most one button per panel is gold: the one that goes ahead. A main button that can't be pressed yet no longer stands out.
+- Buy shows vehicles, aircraft and ships as pictures with name and price, three to a row, with their groups as words above the list. Search and "Can buy" stay in view.
+- Research names are larger and the tech tree's lines are quiet; finished programmes have a green symbol, queued ones a number.
+- Tabs, filters and settings pages are plain words, white while open. All panels use one typeface.
+- Below 1280 x 900 every panel shrinks with the screen (it was 1280 x 800), so that nothing is cut off on a small stream.
+
+## Theater Command 0.36.16
+
+- The first search for a landing spot no longer stops the game for about 0.14 seconds. The map's trees are now sorted beside the game from the start of the mission.
+- When a hangar or ship turns down an aircraft at the launch itself, AI commanders stop sending that type from there for ten minutes instead of trying again at once. A frigate had refused the same two helicopters ten times in a few minutes. The log now says what each hangar answered.
+
+## Theater Command 0.36.15
+
+- The command view fits small and narrow screens, such as 1024 x 768 over a stream. The tabs, the assist, MAP and SETTINGS ran off the right edge there. Where the strip along the top is too narrow for everything on it, the tabs get a row of their own, and below 1280 x 800 every panel shrinks with the screen. The strip along the bottom shows only the key hints that fit whole.
+- The UI scale setting stops where the panels would no longer fit: at 135% on a 1080p screen. Nothing changes at 100% on screens of 1600 x 900 and up.
+
 ## Theater Command 0.36.14
 
 - An FQ-102 Hydra whose launch sled doesn't get it into the air counts as a failed takeoff in every case, so AI commanders stop sending the type from that airfield after three in a row. One that had already turned to land was missed. The log now says what its sled did and how far the drone got.

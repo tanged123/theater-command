@@ -338,7 +338,7 @@ internal sealed partial class CommanderEconomyService
         CommanderProgrammes.Info info = CommanderProgrammes.Of(programme);
         state.Programmes.Queue.Remove(programme);
         MarkDone(hq, state, programme);
-        string next = state.Programmes.Queue.Count > 0 ? $"Next: {CommanderProgrammes.Of(state.Programmes.Queue[0]).Name}." : "Nothing is next: pick one in RESEARCH.";
+        string next = state.Programmes.Queue.Count > 0 ? $"Next: {CommanderProgrammes.Of(state.Programmes.Queue[0]).Name}." : "Nothing is next: pick one in Research.";
         NotifyResearch(hq, $"Research complete: {info.Name}. {info.Opens} {next}");
         CommandFeed.Raise(CommandFeed.ResearchDone, null, Vector3.zero, hq, FeedNameOf(programme));
         if (CommanderGameAccess.GetLocalHq() is FactionHQ local)

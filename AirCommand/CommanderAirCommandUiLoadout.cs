@@ -39,7 +39,7 @@ internal sealed partial class CommanderAirCommandUi
         {
             GUI.Label(
                 new Rect(panel.x + 12f, panel.y + 12f, panel.width - 24f, 40f),
-                "This aircraft has no presets. Use CHOOSE WEAPONS to arm it by hand.",
+                "This aircraft has no presets. Use Choose weapons to arm it by hand.",
                 CommanderUiTheme.MutedLabel);
             return;
         }
@@ -83,18 +83,18 @@ internal sealed partial class CommanderAirCommandUi
                 continue;
             }
 
-            if (CommanderUiTheme.FitWordButton(
+            if (CommanderUiTheme.Press(
                 new Rect(PresetGripWidth + buttonWidth + 6f, 2f + (i * 52f), 60f, 46f),
-                new GUIContent("RENAME", "Give this saved preset your own name."),
+                new GUIContent("Rename", "Give this saved preset your own name."),
                 CommanderUiTheme.Button))
             {
                 BeginRename(service.Presets[i]);
             }
 
             bool armed = deletePresetArmed == i && Time.unscaledTime <= deletePresetArmedUntil;
-            if (CommanderUiTheme.FitWordButton(
+            if (CommanderUiTheme.Press(
                 new Rect(PresetGripWidth + buttonWidth + PresetRowButtonWidth + 6f, 2f + (i * 52f), 60f, 46f),
-                new GUIContent(armed ? "SURE?" : "DELETE", "Deletes this saved preset for good. Click twice."),
+                new GUIContent(armed ? "Sure?" : "Delete", "Deletes this saved preset for good. Click twice."),
                 CommanderUiTheme.DangerButton))
             {
                 if (armed)
@@ -188,7 +188,7 @@ internal sealed partial class CommanderAirCommandUi
 
         bool commit = enter
             | CommanderUiTheme.Press(new Rect(fieldWidth + 6f, rowY, 60f, 46f), "OK", CommanderUiTheme.PrimaryButton);
-        cancel |= CommanderUiTheme.Press(new Rect(fieldWidth + PresetRowButtonWidth + 6f, rowY, 60f, 46f), "CANCEL", CommanderUiTheme.Button);
+        cancel |= CommanderUiTheme.Press(new Rect(fieldWidth + PresetRowButtonWidth + 6f, rowY, 60f, 46f), "Cancel", CommanderUiTheme.Button);
         if (cancel || (commit && service.TryRenamePreset(renamingPreset!, renameText)))
         {
             EndRename();
@@ -229,7 +229,7 @@ internal sealed partial class CommanderAirCommandUi
 
         GUI.Label(
             new Rect(panel.x + 12f, panel.yMax - 94f, panel.width - 24f, 24f),
-            "ON THE PYLONS: " + service.DescribeCurrentLoadout(),
+            "On the pylons: " + service.DescribeCurrentLoadout(),
             CommanderUiTheme.MutedLabel);
 
         GUI.enabled = oldEnabled && openHardpointGroup < 0;
@@ -238,7 +238,7 @@ internal sealed partial class CommanderAirCommandUi
         service.IncludeInternalCannons = CommanderUiTheme.Check(
             new Rect(panel.x + 12f, panel.yMax - 66f, panel.width - 24f, 28f),
             service.IncludeInternalCannons,
-            new GUIContent("INTERNAL CANNONS  (ALL AIRCRAFT)", cannonsTooltip),
+            new GUIContent("Internal cannons (all aircraft)", cannonsTooltip),
             CommanderUiTheme.Toggle);
         GUI.enabled = oldEnabled;
         DrawSaveButton(new Rect(panel.x + 12f, panel.yMax - 34f, panel.width - 24f, 28f));
@@ -250,13 +250,13 @@ internal sealed partial class CommanderAirCommandUi
         GUI.enabled = oldEnabled && openHardpointGroup < 0;
         if (CommanderUiTheme.Press(
             rect,
-            new GUIContent("SAVE LOADOUT", "Keeps it on the LOADOUTS tab for good, then lets you name it."),
+            new GUIContent("Save loadout", "Keeps it on the Loadouts tab for good, then lets you name it."),
             CommanderUiTheme.Button))
         {
             // Saving lands on the PRESETS tab with the new preset selected, or the saved one that
             // already matches, so naming it happens there, on the same row RENAME uses. What it
             // carries is the name until one is typed. Bring the new preset's row in.
-            service.TrySaveCurrentAsPreset(service.DescribeCurrentLoadout().ToUpperInvariant(), out string _);
+            service.TrySaveCurrentAsPreset(service.DescribeCurrentLoadout(), out string _);
             if (!service.AdvancedLoadout && service.SelectedPresetIndex >= 0)
             {
                 presetScroll = new Vector2(0f, service.SelectedPresetIndex * 52f);
@@ -301,7 +301,7 @@ internal sealed partial class CommanderAirCommandUi
 
         CommanderAirCommandService.AirHardpointGroup group = option.HardpointGroups[openPylonIndex];
         Rect popup = GetPopupRect(loadoutPanel);
-        if (!DrawPopupFrame(popup, $"PYLON:  {group.Label}"))
+        if (!DrawPopupFrame(popup, $"Pylon: {group.Label}"))
         {
             return;
         }
@@ -309,7 +309,7 @@ internal sealed partial class CommanderAirCommandUi
         Rect view = new(popup.x + 10f, popup.y + 38f, popup.width - 20f, popup.height - 48f);
         Rect inner = new(0f, 0f, view.width - 20f, Mathf.Max(view.height, ((group.Mounts.Count + 1) * 38f) + 4f));
         loadoutDropdownScroll = GUI.BeginScrollView(view, loadoutDropdownScroll, inner);
-        if (CommanderUiTheme.Press(new Rect(4f, 2f, inner.width - 8f, 34f), "EMPTY", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(4f, 2f, inner.width - 8f, 34f), "Empty", CommanderUiTheme.Button))
         {
             service.SelectHardpointMount(openPylonIndex, -1);
             openHardpointGroup = -1;

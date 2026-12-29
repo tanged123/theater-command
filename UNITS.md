@@ -169,7 +169,7 @@ Bought under Buy > Sea, from a naval dock of any level.
 
 ## Buildings
 
-Bought in the BUILD window. Any other building that is no weapon costs the game's own value, with a minimum of 25.
+Bought in the Build window. Any other building that is no weapon costs the game's own value, with a minimum of 25.
 
 | Building | Price |
 | --- | --- |

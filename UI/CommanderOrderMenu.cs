@@ -90,7 +90,7 @@ internal sealed class CommanderOrderMenu
         rect.width = MeasureWidth();
         rect.x = Mathf.Clamp(rect.x, 4f, Mathf.Max(4f, CommanderUiScale.Width - rect.width - 4f));
         rect.y = Mathf.Clamp(rect.y, 4f, Mathf.Max(4f, CommanderUiScale.Height - rect.height - 4f));
-        GUI.Window(WindowId, rect, DrawWindow, string.Empty, CommanderUiTheme.CutPanel);
+        GUI.Window(WindowId, rect, DrawWindow, string.Empty, CommanderUiTheme.Panel);
         if (focusPending)
         {
             GUI.BringWindowToFront(WindowId);
@@ -131,14 +131,13 @@ internal sealed class CommanderOrderMenu
     private void DrawWindow(int windowId)
     {
         CommanderUiTheme.FitLineLabel(new Rect(Padding, 2f, rect.width - (Padding * 2f), HeaderHeight - 4f), title, CommanderUiTheme.Header);
-        CommanderUiTheme.DrawQuietLine(new Rect(0f, HeaderHeight - 1f, rect.width, 1f));
         for (int i = 0; i < lines.Count; i++)
         {
             Rect row = new(1f, HeaderHeight + (i * RowHeight), rect.width - 2f, RowHeight);
             CommanderUiTheme.DrawListRow(row, picked: false, hovered: i == hovered);
             float noteWidth = CommanderUiTheme.MutedLabel.CalcSize(new GUIContent(Note(i))).x + 4f;
             float textWidth = row.width - (Padding * 2f) - noteWidth;
-            GUI.contentColor = i == 0 ? CommanderUiTheme.Ink(CommanderUiTheme.Accent) : Color.white;
+            GUI.contentColor = Color.white;
             CommanderUiTheme.FitLineLabel(
                 new Rect(Padding, row.y, textWidth, row.height),
                 lines[i].Label,

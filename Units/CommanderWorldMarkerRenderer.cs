@@ -124,13 +124,13 @@ internal sealed class CommanderWorldMarkerRenderer
 
             if (unit is Aircraft helo && CommanderSlingLiftService.Instance?.TryGetRescueTarget(helo, out Unit pilot) == true)
             {
-                DrawTargetLine(camera, unit, pilot, "RESCUE", RescueColor);
+                DrawTargetLine(camera, unit, pilot, "Rescue", RescueColor);
                 continue;
             }
 
             if (moveService.TryGetDefendTarget(unit, out Unit defended))
             {
-                DrawTargetLine(camera, unit, defended, "DEFEND", DefendColor);
+                DrawTargetLine(camera, unit, defended, "Defend", DefendColor);
                 continue;
             }
 
@@ -141,23 +141,23 @@ internal sealed class CommanderWorldMarkerRenderer
 
             if (moveService.TryGetPlayerDestination(unit, out GlobalPosition destination))
             {
-                DrawMarker(camera, destination, "MOVE", new Color(0.2f, 0.85f, 0.82f, 0.9f));
+                DrawMarker(camera, destination, "Move", new Color(0.2f, 0.85f, 0.82f, 0.9f));
             }
         }
 
         if (spawnService.SelectedDepot != null && CommanderGameAccess.GetDepotOwner(spawnService.SelectedDepot) is Unit source)
         {
-            DrawMarker(camera, source.GlobalPosition(), CommanderGameAccess.GetUnitLabel(source).ToUpperInvariant(), new Color(0.95f, 0.78f, 0.22f, 0.9f));
+            DrawMarker(camera, source.GlobalPosition(), CommanderGameAccess.GetUnitLabel(source), new Color(0.95f, 0.78f, 0.22f, 0.9f));
         }
 
         if (spawnService.SelectedDepot != null && spawnService.TryGetSelectedRallyPoint(out GlobalPosition rallyPoint))
         {
-            DrawMarker(camera, rallyPoint, "RALLY", new Color(0.95f, 0.78f, 0.22f, 0.9f));
+            DrawMarker(camera, rallyPoint, "Rally", new Color(0.95f, 0.78f, 0.22f, 0.9f));
         }
 
         if (CommanderNavalPurchaseService.Instance?.TryGetSelectedRallyPoint(out GlobalPosition navalRally) == true)
         {
-            DrawMarker(camera, navalRally, "NAVAL RALLY", new Color(0.95f, 0.78f, 0.22f, 0.9f));
+            DrawMarker(camera, navalRally, "Naval rally", new Color(0.95f, 0.78f, 0.22f, 0.9f));
         }
 
         if (supplyHeliService.AwaitingTargetSelection && !supplyHeliService.DrawLandingPick(camera))
@@ -188,7 +188,7 @@ internal sealed class CommanderWorldMarkerRenderer
             DrawLargeMarker(
                 camera,
                 samSiteProposals[i].Position,
-                $"SAM SITE {i + 1}",
+                $"SAM site {i + 1}",
                 new Color(0.1f, 0.82f, 1f, 0.95f));
         }
 
@@ -208,8 +208,8 @@ internal sealed class CommanderWorldMarkerRenderer
         for (int i = 0; i < supplyRoute.Count; i++)
         {
             string label = i == 0
-                ? "AIRBASE"
-                : i == supplyRoute.Count - 1 ? "SAM SITE" : $"ROUTE {i}";
+                ? "Airbase"
+                : i == supplyRoute.Count - 1 ? "SAM site" : $"Route {i}";
             DrawMarker(camera, supplyRoute[i], label, new Color(0.2f, 0.78f, 1f, 0.92f));
         }
 
@@ -464,15 +464,15 @@ internal sealed class CommanderWorldMarkerRenderer
     {
         return role switch
         {
-            CommanderSamSiteAnalyzerService.SiteUnitRole.Radar => "RADAR",
-            CommanderSamSiteAnalyzerService.SiteUnitRole.Platform => "PLATFORM",
-            CommanderSamSiteAnalyzerService.SiteUnitRole.ControlTower => "SITE CORE",
+            CommanderSamSiteAnalyzerService.SiteUnitRole.Radar => "Radar",
+            CommanderSamSiteAnalyzerService.SiteUnitRole.Platform => "Platform",
+            CommanderSamSiteAnalyzerService.SiteUnitRole.ControlTower => "Site core",
             CommanderSamSiteAnalyzerService.SiteUnitRole.Gun23mm => "23MM",
             CommanderSamSiteAnalyzerService.SiteUnitRole.Irm => "IRM",
-            CommanderSamSiteAnalyzerService.SiteUnitRole.StratoLauncher => "STRATOLANCE",
-            CommanderSamSiteAnalyzerService.SiteUnitRole.Ammo => "AMMO",
-            CommanderSamSiteAnalyzerService.SiteUnitRole.FireControl => "FIRE CTRL",
-            _ => "SITE",
+            CommanderSamSiteAnalyzerService.SiteUnitRole.StratoLauncher => "Stratolance",
+            CommanderSamSiteAnalyzerService.SiteUnitRole.Ammo => "Ammo",
+            CommanderSamSiteAnalyzerService.SiteUnitRole.FireControl => "Fire control",
+            _ => "Site",
         };
     }
 
@@ -614,8 +614,8 @@ internal sealed class CommanderWorldMarkerRenderer
             // every ordinary attack order would read "ATTACK 1".
             string label = attackPoint
                 ? (routePoints.Count - firstAttackPoint > 1
-                    ? $"ATTACK {i - firstAttackPoint + 1}"
-                    : "ATTACK")
+                    ? $"Attack {i - firstAttackPoint + 1}"
+                    : "Attack")
                 : (index + i).ToString(CultureInfo.CurrentCulture);
 
             // The attack bracket is sized to frame the target it is aimed at; travel points
