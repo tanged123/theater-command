@@ -143,7 +143,7 @@ internal sealed partial class CommanderOverlayUi
             float right = CommanderTacticalMapService.Instance?.TryGetOpenMapRect(out Rect map) == true && map.center.x > CommanderUiScale.Width * 0.5f
                 ? map.x
                 : CommanderUiScale.Width - 12f;
-            groupWindowRect = new Rect(Mathf.Max(12f, right - size.x - 12f), TopBarHeight + 12f, size.x, size.y);
+            groupWindowRect = new Rect(Mathf.Max(12f, right - size.x - 12f), CommanderPanelLayout.Top, size.x, size.y);
             groupWindowPlaced = true;
         }
 

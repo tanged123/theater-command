@@ -452,10 +452,10 @@ internal static class CommanderUiTheme
         }
     }
 
-    /// <summary>Keeps a window on screen and below the command bar, which owns the top 44 units.</summary>
+    /// <summary>Keeps a window on screen and below the command bar along the top edge.</summary>
     internal static Rect ClampWindow(Rect rect, float margin = 12f)
     {
-        const float top = 48f;
+        float top = CommanderPanelLayout.Top + 2f;
         rect.width = Mathf.Min(rect.width, Mathf.Max(160f, CommanderUiScale.Width - (margin * 2f)));
         rect.height = Mathf.Min(rect.height, Mathf.Max(120f, CommanderPanelLayout.Bottom - top));
         rect.x = Mathf.Clamp(rect.x, margin, Mathf.Max(margin, CommanderUiScale.Width - rect.width - margin));
