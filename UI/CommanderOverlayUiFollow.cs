@@ -5,8 +5,8 @@ namespace GroundControlRts;
 /// <summary>The sign under the top strip that says which unit the camera goes along with, and how to let go.</summary>
 internal sealed partial class CommanderOverlayUi
 {
-    private const float FollowSignHeight = 28f;
-    private const float FollowSignPadding = 12f;
+    private const float FollowSignHeight = 34f;
+    private const float FollowSignPadding = 16f;
 
     /// <summary>For this long the sign says why the camera let go.</summary>
     private const float FollowEndSeconds = 4f;
@@ -24,17 +24,17 @@ internal sealed partial class CommanderOverlayUi
         }
 
         CommanderCameraFollowService camera = CommanderCameraFollowService.Instance!;
-        string caption = !camera.Enabled ? camera.LostWords : camera.PovMode ? "VIEW FROM" : "FOLLOWING";
+        string caption = !camera.Enabled ? camera.LostWords : camera.PovMode ? "View from" : "Following";
         string key = CommanderKeys.Name(CommanderSettings.CameraCenterFollow.MainKey);
         float captionWidth = CommanderUiTheme.Caption.CalcSize(new GUIContent(caption)).x + 10f;
         float nameWidth = CommanderUiTheme.Label.CalcSize(new GUIContent(camera.TargetName)).x + 2f;
-        float hintWidth = camera.Enabled ? KeyHintWidth(key, "LET GO") + 20f : 0f;
+        float hintWidth = camera.Enabled ? KeyHintWidth(key, "Let go") + 20f : 0f;
 
         float wanted = captionWidth + nameWidth + hintWidth + (FollowSignPadding * 2f);
         (float x, float width) = FreeSpan(wanted, Mathf.Min(wanted, 260f));
         Rect sign = new(x, CommanderPanelLayout.Top, width, FollowSignHeight);
         CommanderUiTheme.DrawStrip(sign);
-        CommanderUiTheme.DrawAccentLine(new Rect(sign.x, sign.y, 3f, sign.height));
+
         float at = sign.x + FollowSignPadding;
         GUI.Label(new Rect(at, sign.y, captionWidth, sign.height), caption, CommanderUiTheme.Caption);
         at += captionWidth;
@@ -42,7 +42,7 @@ internal sealed partial class CommanderOverlayUi
         CommanderUiTheme.ClipLineLabel(new Rect(at, sign.y, nameWidth, sign.height), camera.TargetName, CommanderUiTheme.Label);
         if (camera.Enabled)
         {
-            DrawKeyHint(at + nameWidth + 20f, sign, key, "LET GO");
+            DrawKeyHint(at + nameWidth + 20f, sign, key, "Let go");
         }
     }
 }

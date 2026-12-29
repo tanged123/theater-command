@@ -824,7 +824,7 @@ internal sealed partial class CommanderAirCommandService
 
         if (CommanderDraftService.IsDraftMission && hq.GetUnitSupply(option.Definition) <= 0)
         {
-            RefuseLaunch($"DRAFT: no {GetAircraftLabel(option.Definition)} left in your air wing.");
+            RefuseLaunch($"Draft: no {GetAircraftLabel(option.Definition)} left in your air wing.");
             return false;
         }
 

@@ -106,15 +106,15 @@ internal sealed partial class CommanderSupplyHeliService
         int loads = CountDeployableCargo(aircraft);
         if (!IsCargoRunAircraft(aircraft) || !assignedMissions.TryGetValue(aircraft, out CargoMission mission))
         {
-            return $"CARGO   {loads} load(s) aboard   |   SET LZ to deliver";
+            return $"Cargo {loads} load(s) aboard, use Set LZ to deliver";
         }
 
-        string delivery = mission.Airdrop ? "FLY-BY DROP"
-            : mission.LandingField != null ? $"LANDS AT {GetAirbaseLabel(mission.LandingField).ToUpperInvariant()}"
-            : "LANDING";
+        string delivery = mission.Airdrop ? "Fly-by drop"
+            : mission.LandingField != null ? $"Lands at {GetAirbaseLabel(mission.LandingField)}"
+            : "Landing";
         float distance = CommanderGameAccess.HorizontalDistance(
             aircraft.transform.position, mission.Target.ToLocalPosition());
-        return $"CARGO RUN   {mission.CargoLabel}   |   {loads} load(s)   |   {delivery}   |   LZ {distance / 1000f:0.0} km";
+        return $"Cargo run {mission.CargoLabel}, {loads} load(s), {delivery}, LZ {distance / 1000f:0.0} km";
     }
 
     /// <summary>

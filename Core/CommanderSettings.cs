@@ -367,13 +367,13 @@ internal static class CommanderSettings
     /// <summary>Hold for more of the same: another unit, another stop, another building, a faster camera.</summary>
     internal static KeyboardShortcut AddModifier { get => GetShortcut("AddModifier", KeyCode.LeftShift, "Hold to add to the selection or a route, to place another one, and to move the camera faster."); set => Set("Keybinds", "AddModifier", value); }
 
-    internal static KeyboardShortcut OpenBuild { get => GetShortcut("OpenBuild", KeyCode.B, "Open or close the BUILD window."); set => Set("Keybinds", "OpenBuild", value); }
+    internal static KeyboardShortcut OpenBuild { get => GetShortcut("OpenBuild", KeyCode.B, "Open or close the Build window."); set => Set("Keybinds", "OpenBuild", value); }
 
-    internal static KeyboardShortcut OpenGroundUnits { get => GetShortcut("OpenGroundUnits", KeyCode.G, "Open or close BUY."); set => Set("Keybinds", "OpenGroundUnits", value); }
+    internal static KeyboardShortcut OpenGroundUnits { get => GetShortcut("OpenGroundUnits", KeyCode.G, "Open or close Buy."); set => Set("Keybinds", "OpenGroundUnits", value); }
 
-    internal static KeyboardShortcut OpenResearch { get => GetShortcut("OpenResearch", KeyCode.R, "Open or close the RESEARCH tech tree. While placing a building R rotates it instead."); set => Set("Keybinds", "OpenResearch", value); }
+    internal static KeyboardShortcut OpenResearch { get => GetShortcut("OpenResearch", KeyCode.R, "Open or close the Research tech tree. While placing a building R rotates it instead."); set => Set("Keybinds", "OpenResearch", value); }
 
-    internal static KeyboardShortcut OpenOrderOfBattle { get => GetShortcut("OpenOrderOfBattle", KeyCode.O, "Open or close FORCES."); set => Set("Keybinds", "OpenOrderOfBattle", value); }
+    internal static KeyboardShortcut OpenOrderOfBattle { get => GetShortcut("OpenOrderOfBattle", KeyCode.O, "Open or close Forces."); set => Set("Keybinds", "OpenOrderOfBattle", value); }
 
     internal static KeyboardShortcut ToggleTacticalMap { get => GetShortcut("ToggleTacticalMap", KeyCode.J, "Open or close the tactical map."); set => Set("Keybinds", "ToggleTacticalMap", value); }
 

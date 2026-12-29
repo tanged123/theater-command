@@ -333,28 +333,28 @@ internal sealed partial class CommanderOverlayUi
         string stopTip = $"Cancels every order; they stay where they are ({CommanderSettings.StopOrder}).";
         if (armed || CommanderAreaFire.SelectionInAreaMode(selected))
         {
-            BarButton(rows, "order", "stop", "STOP", stopTip, moveService.StopSelectedUnits);
-            BarButton(rows, "order", "move area", armed ? "CLICK A SPOT" : "MOVE AREA", "Click the ground or the map to place the area. Right click cancels.", ToggleAreaFire, armed);
+            BarButton(rows, "order", "stop", "Stop", stopTip, moveService.StopSelectedUnits);
+            BarButton(rows, "order", "move area", armed ? "Click a spot" : "Move area", "Click the ground or the map to place the area. Right click cancels.", ToggleAreaFire, armed);
             float diameter = CommanderAreaFire.GetSelectionDiameter(selected);
-            BarSlider(rows, AreaKey, "AREA", "How wide an area the guns shell. It is kept for the next area.", diameter, CommanderAreaFire.MinDiameterMeters, CommanderAreaFire.MaxDiameterMeters, $"{diameter:0} m wide");
+            BarSlider(rows, AreaKey, "Area", "How wide an area the guns shell. It is kept for the next area.", diameter, CommanderAreaFire.MinDiameterMeters, CommanderAreaFire.MaxDiameterMeters, $"{diameter:0} m wide");
             return;
         }
 
         if (CanOrderSelection)
         {
-            BarButton(rows, "order", "stop", "STOP", stopTip, moveService.StopSelectedUnits, enabled: commandable);
-            BarButton(rows, "order", "hold fire", "HOLD FIRE", "Nobody shoots until you turn it off. Aircraft still fire what you fire by hand.", () => moveService.ToggleSelectionStance(CommanderStance.HoldFire), moveService.SelectionStance == CommanderStance.HoldFire);
-            BarButton(rows, "order", "patrol", "PATROL", "Repeats the route you gave, round and round, until the next order.", moveService.ToggleSelectionPatrol, moveService.IsSelectionPatrolling, moveService.CanSelectionPatrol);
+            BarButton(rows, "order", "stop", "Stop", stopTip, moveService.StopSelectedUnits, enabled: commandable);
+            BarButton(rows, "order", "hold fire", "Hold fire", "Nobody shoots until you turn it off. Aircraft still fire what you fire by hand.", () => moveService.ToggleSelectionStance(CommanderStance.HoldFire), moveService.SelectionStance == CommanderStance.HoldFire);
+            BarButton(rows, "order", "patrol", "Patrol", "Repeats the route you gave, round and round, until the next order.", moveService.ToggleSelectionPatrol, moveService.IsSelectionPatrolling, moveService.CanSelectionPatrol);
             BarButton(rows, "order", "formation", CommanderMoveService.FormationLabel, "The formation groups move in. Click for the next one: ring, line, column, wedge. Column suits roads.", CommanderMoveService.CycleFormation);
-            BarButton(rows, "order", "repair", "REPAIR", "Vehicles and ships go to the nearest unit that repairs and rearms them. Aircraft land, refuel and rearm, then go back to their task.", () => SendToRepair(commandable, hasAircraft));
+            BarButton(rows, "order", "repair", "Repair", "Vehicles and ships go to the nearest unit that repairs and rearms them. Aircraft land, refuel and rearm, then go back to their task.", () => SendToRepair(commandable, hasAircraft));
         }
 
         if (CommanderAssist.IsYours(selectionService.FocusedSelection))
         {
-            BarButton(rows, "order", "give back", "GIVE TO ASSIST", "These units follow you. Click to let your AI commander use them again.", GiveSelectionToAssist);
+            BarButton(rows, "order", "give back", "Give to assist", "These units follow you. Click to let your AI commander use them again.", GiveSelectionToAssist);
         }
 
-        BarButton(rows, "order", "more", "MORE", "The orders only some units have.", ToggleMore, selectionMoreVisible);
+        BarButton(rows, "order", "more", "More", "The orders only some units have.", ToggleMore, selectionMoreVisible);
     }
 
     private void GiveSelectionToAssist()
@@ -387,7 +387,7 @@ internal sealed partial class CommanderOverlayUi
         BarSlider(
             rows,
             AltitudeKey,
-            "ALTITUDE",
+            "Altitude",
             AltitudeTip,
             CommanderAirCommandService.AltitudeSliderPosition(altitude),
             0f,
@@ -414,11 +414,11 @@ internal sealed partial class CommanderOverlayUi
         else if (truck)
         {
             BarText(rows, "main", "refill", "Right-click a munitions bunker or a fuel depot to fill up.");
-            BarButton(rows, "main", "load", "LOAD FROM DUMP", "Takes stock back out of the nearest friendly ammo dump within 300 m.", () => LoadFromDump(stores, depot), enabled: owned);
+            BarButton(rows, "main", "load", "Load from dump", "Takes stock back out of the nearest friendly ammo dump within 300 m.", () => LoadFromDump(stores, depot), enabled: owned);
         }
         else
         {
-            BarSlider(rows, OrderSizeKey, "ORDER SIZE", "How much of the shelf one BUY delivers, at the same price per kilogram.", CommanderSupplyStoreService.PurchasePercent, 1f, 100f, CommanderSupplyStoreService.PurchaseSizeLabel, enabled: owned);
+            BarSlider(rows, OrderSizeKey, "Order size", "How much of the shelf one Buy delivers, at the same price per kilogram.", CommanderSupplyStoreService.PurchasePercent, 1f, 100f, CommanderSupplyStoreService.PurchaseSizeLabel, enabled: owned);
         }
 
         BarShelf(rows, stores, depot, fuel: true, stores.GetFuelKg(depot), CommanderSupplyStoreService.GetFuelCapacityKg(depot), owned, buys);
@@ -432,7 +432,7 @@ internal sealed partial class CommanderOverlayUi
     private void BarShelf(List<object[]> rows, CommanderSupplyStoreService stores, Unit depot, bool fuel, float haveKg, float shelfKg, bool owned, bool buys)
     {
         string what = fuel ? "fuel" : "ammunition";
-        rows.Add(BarRow("stock", "main", what, what.ToUpperInvariant(), enabled: true, on: false, string.Empty, haveKg, 0f, shelfKg, $"{haveKg:#,0} of {shelfKg:#,0} kg", float.NaN));
+        rows.Add(BarRow("stock", "main", what, what, enabled: true, on: false, string.Empty, haveKg, 0f, shelfKg, $"{haveKg:#,0} of {shelfKg:#,0} kg", float.NaN));
         if (!buys)
         {
             return;
@@ -440,10 +440,10 @@ internal sealed partial class CommanderOverlayUi
 
         bool room = owned && shelfKg - haveKg > 1f;
         (float buyCost, float maxCost) = ShelfPrices(fuel, haveKg, shelfKg);
-        BarButton(rows, "main", $"buy {what}", $"BUY {CommanderEconomyService.FundsLabel(buyCost)}", $"Delivers {CommanderSupplyStoreService.PurchaseSizeLabel} of a full shelf to this depot.", () => BuyShelf(stores, depot, fuel, max: false), enabled: room);
-        BarButton(rows, "main", $"fill {what}", $"MAX {CommanderEconomyService.FundsLabel(maxCost)}", $"Fills this depot's {what} to the top.", () => BuyShelf(stores, depot, fuel, max: true), enabled: room);
+        BarButton(rows, "main", $"buy {what}", $"Buy {CommanderEconomyService.FundsLabel(buyCost)}", $"Delivers {CommanderSupplyStoreService.PurchaseSizeLabel} of a full shelf to this depot.", () => BuyShelf(stores, depot, fuel, max: false), enabled: room);
+        BarButton(rows, "main", $"fill {what}", $"Max {CommanderEconomyService.FundsLabel(maxCost)}", $"Fills this depot's {what} to the top.", () => BuyShelf(stores, depot, fuel, max: true), enabled: room);
         bool auto = stores.IsAutoBuying(depot, fuel);
-        BarButton(rows, "main", $"auto {what}", "AUTO", $"Keeps this depot's {what} at the order size, buying whatever it falls short.", () => stores.SetAutoBuy(depot, fuel, !auto), auto, owned);
+        BarButton(rows, "main", $"auto {what}", "Auto", $"Keeps this depot's {what} at the order size, buying whatever it falls short.", () => stores.SetAutoBuy(depot, fuel, !auto), auto, owned);
     }
 
     private void BarStructure(List<object[]> rows, Unit building)
@@ -459,13 +459,13 @@ internal sealed partial class CommanderOverlayUi
         BarText(rows, "main", "building", GetStructureSummary(building));
         if (TryGetUpgrade(building, out BuildingUpgrade offer) && offer.Level < offer.MaxLevel)
         {
-            BarButton(rows, "main", "upgrade", $"UPGRADE TO LEVEL {offer.Level + 1}   {CommanderEconomyService.FundsLabel(offer.Cost)}", "Raises what this building gives.", offer.Buy, enabled: friendly && funds >= offer.Cost);
+            BarButton(rows, "main", "upgrade", $"Upgrade to level {offer.Level + 1} {CommanderEconomyService.FundsLabel(offer.Cost)}", "Raises what this building gives.", offer.Buy, enabled: friendly && funds >= offer.Cost);
         }
 
         if (friendly && WantsRepairCrew(building))
         {
             bool coming = repairService.HasCrewAssigned(building);
-            BarButton(rows, "main", "crew", coming ? "CREW ON ITS WAY" : $"REPAIR   {CommanderEconomyService.FundsLabel(CommanderRepairService.CrewCost)}", "Hires a crew that drives here and repairs the building.", () => repairService.SendRepairCrew(building), enabled: !coming && funds >= CommanderRepairService.CrewCost);
+            BarButton(rows, "main", "crew", coming ? "Crew on its way" : $"Repair {CommanderEconomyService.FundsLabel(CommanderRepairService.CrewCost)}", "Hires a crew that drives here and repairs the building.", () => repairService.SendRepairCrew(building), enabled: !coming && funds >= CommanderRepairService.CrewCost);
         }
     }
 
@@ -480,7 +480,7 @@ internal sealed partial class CommanderOverlayUi
         int types = CountAircraftTypes(hangar);
         string state = hangar.Disabled ? "wrecked" : hangar.Available ? "ready" : "doors busy";
         BarText(rows, "main", "hangar", $"{(CommanderGameAccess.IsRotaryHangar(hangar) ? "Landing pad" : "Hangar")}, {state}, {types} aircraft {(types == 1 ? "type" : "types")}");
-        BarButton(rows, "main", "launch", "LAUNCH AIRCRAFT HERE", "Opens Buy with what this hangar can launch.", () => ShowAirCommandForHangar(hangar), enabled: !hangar.Disabled && types > 0);
+        BarButton(rows, "main", "launch", "Launch aircraft here", "Opens Buy with what this hangar can launch.", () => ShowAirCommandForHangar(hangar), enabled: !hangar.Disabled && types > 0);
     }
 
     private void BarDepot(List<object[]> rows)
@@ -491,7 +491,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         bool attacks = spawnService.IsAutoAttackOn();
-        BarButton(rows, "main", "attack", "AUTO ATTACK", "On: every new unit from this depot drives straight at the nearest enemy base. Off: new units wait at the rally point.", spawnService.ToggleAutoAttack, attacks);
+        BarButton(rows, "main", "attack", "Auto attack", "On: every new unit from this depot drives straight at the nearest enemy base. Off: new units wait at the rally point.", spawnService.ToggleAutoAttack, attacks);
 
         Unit? depot = spawnService.SelectedDepot == null ? null : CommanderGameAccess.GetDepotOwner(spawnService.SelectedDepot);
         int level = CommanderEconomyService.GetDepotLevel(depot);
@@ -502,7 +502,7 @@ internal sealed partial class CommanderOverlayUi
 
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
         float cost = CommanderEconomyService.GetDepotUpgradeCost(level);
-        BarButton(rows, "main", "upgrade depot", $"UPGRADE TO LEVEL {level + 1}   {CommanderEconomyService.FundsLabel(cost)}", $"{CommanderSupply.VehicleDepotGives} more ground supply, for a larger army.", () => economyService.UpgradeDepot(depot), enabled: hq != null && hq.factionFunds >= cost);
+        BarButton(rows, "main", "upgrade depot", $"Upgrade to level {level + 1} {CommanderEconomyService.FundsLabel(cost)}", $"{CommanderSupply.VehicleDepotGives} more ground supply, for a larger army.", () => economyService.UpgradeDepot(depot), enabled: hq != null && hq.factionFunds >= cost);
     }
 
     private void BarCargoRun(List<object[]> rows, Unit unit)
@@ -516,8 +516,8 @@ internal sealed partial class CommanderOverlayUi
         bool canLand = CommanderSupplyHeliService.CargoRunCanLand(unit);
         bool airdrop = supplyHeliService.CargoRunIsAirdrop(unit);
         BarText(rows, "main", "cargo", supplyHeliService.GetCargoRunLabel(unit));
-        BarButton(rows, "main", "zone", armed ? "CLICK THE NEW ZONE" : "SET LANDING ZONE", "Click this, then click where the load should go.", armed ? supplyHeliService.CancelLzRetarget : () => supplyHeliService.BeginLzRetarget(unit), armed);
-        BarButton(rows, "main", "delivery", !canLand || airdrop ? "DROP IN FLIGHT" : "LAND THERE", "Whether it lands to unload or drops the load as it flies over. Aeroplanes land on your nearest runway that fits.", () => supplyHeliService.ToggleCargoRunDelivery(unit), airdrop, canLand && supplyHeliService.IsCargoRunAircraft(unit));
+        BarButton(rows, "main", "zone", armed ? "Click the new zone" : "Set landing zone", "Click this, then click where the load should go.", armed ? supplyHeliService.CancelLzRetarget : () => supplyHeliService.BeginLzRetarget(unit), armed);
+        BarButton(rows, "main", "delivery", !canLand || airdrop ? "Drop in flight" : "Land there", "Whether it lands to unload or drops the load as it flies over. Aeroplanes land on your nearest runway that fits.", () => supplyHeliService.ToggleCargoRunDelivery(unit), airdrop, canLand && supplyHeliService.IsCargoRunAircraft(unit));
     }
 
     private void BarSling(List<object[]> rows, Unit unit)
@@ -535,13 +535,13 @@ internal sealed partial class CommanderOverlayUi
         if (!rescues && !sling.IsLifting(helo))
         {
             bool armed = sling.IsArmedFor(helo);
-            BarButton(rows, "main", "lift", armed ? "CLICK THE VEHICLE" : "SLING LIFT", "Click this, then the vehicle it should lift.", armed ? sling.CancelSelection : () => sling.BeginSelection(helo), armed);
+            BarButton(rows, "main", "lift", armed ? "Click the vehicle" : "Sling lift", "Click this, then the vehicle it should lift.", armed ? sling.CancelSelection : () => sling.BeginSelection(helo), armed);
         }
         else if (!rescues)
         {
             bool armed = sling.IsLzArmedFor(helo);
-            BarButton(rows, "main", "lift zone", armed ? "CLICK THE ZONE" : "SET LANDING ZONE", "Click this, then click where the vehicle should go.", armed ? sling.CancelSelection : () => sling.BeginLzSelection(helo), armed);
-            BarButton(rows, "main", "end lift", sling.IsCarrying(helo) ? "SET IT DOWN HERE" : "CANCEL LIFT", "Ends the lift.", () => sling.CancelJob(helo));
+            BarButton(rows, "main", "lift zone", armed ? "Click the zone" : "Set landing zone", "Click this, then click where the vehicle should go.", armed ? sling.CancelSelection : () => sling.BeginLzSelection(helo), armed);
+            BarButton(rows, "main", "end lift", sling.IsCarrying(helo) ? "Set it down here" : "Cancel lift", "Ends the lift.", () => sling.CancelJob(helo));
         }
 
         for (int i = 0; i < RecoveryButtons.Length; i++)

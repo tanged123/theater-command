@@ -897,7 +897,7 @@ internal sealed class CommanderNavalPurchaseService : ICommanderActivate, IComma
         int dockLevel = CommanderEconomyService.GetShipDockLevel(hq, DockPoint(dock));
         if (dockLevel <= 0)
         {
-            SetStatus("No naval dock. Build one on the shore from the BUILD window before buying ships.");
+            SetStatus("No naval dock. Build one on the shore from the Build window before buying ships.");
             return false;
         }
 

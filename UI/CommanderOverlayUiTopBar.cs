@@ -14,11 +14,11 @@ namespace GroundControlRts;
 internal sealed partial class CommanderOverlayUi
 {
     private const float TopBarHeight = CommanderPanelLayout.TopStripRow;
-    private const float TopBarTabWidth = 116f;
-    private const float TopBarFundsWidth = 244f;
-    private const float TopBarMargin = 20f;
+    private const float TopBarTabWidth = 112f;
+    private const float TopBarFundsWidth = 256f;
+    private const float TopBarMargin = 24f;
     private const float TopBarSpeedWidth = 40f;
-    private const float TopBarControlsWidth = 68f + 96f + 4f + 28f;
+    private const float TopBarControlsWidth = 52f + 80f + 28f;
     private const float TopBarDiplomacyWidth = 144f;
 
     /// <summary>The income figure on one line: wrapped, "-$2.75m/min" broke before its last letter.</summary>
@@ -85,23 +85,18 @@ internal sealed partial class CommanderOverlayUi
         return key >= KeyCode.A && key <= KeyCode.Z ? key.ToString() : string.Empty;
     }
 
-    /// <summary>One window tab: its name, with the hotkey small and to the right; lit while open.</summary>
+    /// <summary>One window tab: its name, with the hotkey faint and to the right; white while open.</summary>
     private static bool DrawTopBarTab(ref float x, float y, float height, string label, KeyCode key, string tooltip, bool open)
     {
         Rect rect = new(x, y, TopBarTabWidth - 4f, height);
         x += TopBarTabWidth;
         bool clicked = CommanderUiTheme.Press(rect, new GUIContent(label, tooltip), open ? CommanderUiTheme.OpenTab : CommanderUiTheme.Tab);
-        if (open)
-        {
-            CommanderUiTheme.DrawAccentLine(new Rect(rect.x + 8f, rect.yMax + 3f, rect.width - 16f, 2f));
-        }
-
         if (key != KeyCode.None)
         {
             // Just after the name, wherever that ends: at the tab's edge a long name ran into it.
             float nameEnd = rect.center.x + (CommanderUiTheme.Tab.CalcSize(new GUIContent(label)).x * 0.5f);
             Color previous = GUI.contentColor;
-            GUI.contentColor = new Color(1f, 1f, 1f, GUI.enabled ? 0.6f : 0.25f);
+            GUI.contentColor = new Color(1f, 1f, 1f, GUI.enabled ? 0.7f : 0.3f);
             GUI.Label(new Rect(nameEnd + 6f, rect.y, 14f, rect.height), KeyName(key), CommanderUiTheme.Caption);
             GUI.contentColor = previous;
         }
@@ -169,17 +164,17 @@ internal sealed partial class CommanderOverlayUi
         if (draft)
         {
             // A draft has no money: the bar counts the drafted reserve instead.
-            GUI.Label(new Rect(x, topBarRect.y, 70f, TopBarHeight - 2f), CommanderDraftService.IsDrafting ? "POINTS" : "RESERVE", CommanderUiTheme.Caption);
+            GUI.Label(new Rect(x, topBarRect.y, 70f, TopBarHeight - 2f), CommanderDraftService.IsDrafting ? "Points" : "Reserve", CommanderUiTheme.Caption);
             GUI.Label(new Rect(x + 70f, topBarRect.y, TopBarFundsWidth - 70f, TopBarHeight - 2f), GetDraftReserveLabel(), CommanderUiTheme.Figure);
         }
         else
         {
-            GUI.Label(new Rect(x, topBarRect.y, 60f, TopBarHeight - 2f), "FUNDS", CommanderUiTheme.Caption);
-            GUI.Label(new Rect(x + 50f, topBarRect.y, 100f, TopBarHeight - 2f), CommanderSpawnService.GetFactionFundsLabel(), CommanderUiTheme.Figure);
+            GUI.Label(new Rect(x, topBarRect.y, 60f, TopBarHeight - 2f), "Funds", CommanderUiTheme.Caption);
+            GUI.Label(new Rect(x + 52f, topBarRect.y, 100f, TopBarHeight - 2f), CommanderSpawnService.GetFactionFundsLabel(), CommanderUiTheme.Figure);
             string income = GetIncomeLabel();
             incomeStyle ??= new GUIStyle(CommanderUiTheme.MutedLabel) { wordWrap = false, clipping = TextClipping.Clip };
-            GUI.Label(new Rect(x + 146f, topBarRect.y, TopBarFundsWidth - 146f, TopBarHeight - 2f), income, incomeStyle);
-            DrawIncomeTick(new Rect(x + 146f, topBarRect.y + TopBarHeight - 8f, Mathf.Min(incomeStyle.CalcSize(new GUIContent(income)).x, TopBarFundsWidth - 146f), 2f));
+            GUI.Label(new Rect(x + 156f, topBarRect.y, TopBarFundsWidth - 156f, TopBarHeight - 2f), income, incomeStyle);
+            DrawIncomeTick(new Rect(x + 156f, topBarRect.y + TopBarHeight - 11f, Mathf.Min(incomeStyle.CalcSize(new GUIContent(income)).x, TopBarFundsWidth - 156f), 2f));
         }
 
         if (CommanderSupplyUi.Shown)
@@ -197,31 +192,31 @@ internal sealed partial class CommanderOverlayUi
         {
             DrawDraftTabs(ref x, y, height);
         }
-        else if (DrawTopBarTab(ref x, y, height, "BUILD", CommanderSettings.OpenBuild.MainKey, "Income buildings, factories, defences and every other structure, plus repairs.", economyUi.Visible))
+        else if (DrawTopBarTab(ref x, y, height, "Build", CommanderSettings.OpenBuild.MainKey, "Income buildings, factories, defences and every other structure, plus repairs.", economyUi.Visible))
         {
             ToggleBuild();
         }
 
         if (!draft
             && CommanderEconomyService.ResearchEnabled
-            && DrawTopBarTab(ref x, y, height, "RESEARCH", CommanderSettings.OpenResearch.MainKey, "The tech tree: what your research labs work on next. Labs are built from BUILD > DEFENCE.", researchUi.Visible))
+            && DrawTopBarTab(ref x, y, height, "Research", CommanderSettings.OpenResearch.MainKey, "The tech tree: what your research labs work on next. Labs are built from Build > Defence.", researchUi.Visible))
         {
             ToggleResearch();
         }
 
-        if (!draft && DrawTopBarTab(ref x, y, height, "BUY", CommanderSettings.OpenGroundUnits.MainKey, "Vehicles, aircraft and ships.", BuyVisible))
+        if (!draft && DrawTopBarTab(ref x, y, height, "Buy", CommanderSettings.OpenGroundUnits.MainKey, "Vehicles, aircraft and ships.", BuyVisible))
         {
             ToggleBuy();
         }
 
         // A draft buys nothing, but its air wing still flies from here.
-        if (draft && DrawTopBarTab(ref x, y, height, "AIR", CommanderSettings.OpenGroundUnits.MainKey, "Arm and launch the aircraft you drafted.", airCommandUi.Visible))
+        if (draft && DrawTopBarTab(ref x, y, height, "Air", CommanderSettings.OpenGroundUnits.MainKey, "Arm and launch the aircraft you drafted.", airCommandUi.Visible))
         {
             ToggleAirCommand();
         }
 
         GUI.enabled = oldEnabled;
-        if (DrawTopBarTab(ref x, y, height, "FORCES", CommanderSettings.OpenOrderOfBattle.MainKey, "What you have and what it is doing, what each base has left, your groups and the log.", forcesUi.Visible))
+        if (DrawTopBarTab(ref x, y, height, "Forces", CommanderSettings.OpenOrderOfBattle.MainKey, "What you have and what it is doing, what each base has left, your groups and the log.", forcesUi.Visible))
         {
             ToggleOrderOfBattle();
         }
@@ -239,29 +234,29 @@ internal sealed partial class CommanderOverlayUi
         oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && ShowTacticalMapUi;
         if (CommanderUiTheme.Press(
-            new Rect(x, y, 64f, height),
-            new GUIContent("MAP", mapOpen ? "Hides the map." : "Shows the map."),
-            mapOpen ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            new Rect(x, y, 48f, height),
+            new GUIContent("Map", mapOpen ? "Hides the map." : "Shows the map."),
+            mapOpen ? CommanderUiTheme.OpenTab : CommanderUiTheme.Tab))
         {
             map?.Toggle();
         }
 
         GUI.enabled = oldEnabled;
-        x += 68f;
+        x += 52f;
 
-        if (CommanderUiTheme.Press(new Rect(x, y, 96f, height), "SETTINGS", settingsVisible && settingsPage != SettingsPage.Help ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x, y, 76f, height), "Settings", settingsVisible && settingsPage != SettingsPage.Help ? CommanderUiTheme.OpenTab : CommanderUiTheme.Tab))
         {
             ToggleSettings(settingsPage == SettingsPage.Help ? SettingsPage.Game : settingsPage);
         }
 
-        x += 100f;
+        x += 80f;
 
         // Where building and buying are off, the help page is also where they are turned on.
         bool helpOpen = settingsVisible && settingsPage == SettingsPage.Help;
         if (CommanderUiTheme.Press(
             new Rect(x, y, 28f, height),
             new GUIContent("?", advanced ? "Help." : "Help, and how to turn on building and buying in this mission."),
-            helpOpen ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            helpOpen ? CommanderUiTheme.OpenTab : CommanderUiTheme.Tab))
         {
             ToggleSettings(SettingsPage.Help);
         }
@@ -273,7 +268,7 @@ internal sealed partial class CommanderOverlayUi
         if (hint.Length > 0)
         {
             (float hintX, float hintWidth) = FreeSpan(Mathf.Min(640f, CommanderUiTheme.Label.CalcSize(new GUIContent(hint)).x + 40f));
-            topBarHintRect = new Rect(hintX, CommanderPanelLayout.Top + (FollowSignShown ? FollowSignHeight + 6f : 0f), hintWidth, 30f);
+            topBarHintRect = new Rect(hintX, CommanderPanelLayout.Top + (FollowSignShown ? FollowSignHeight + 6f : 0f), hintWidth, 34f);
             GUI.Box(topBarHintRect, string.Empty, CommanderUiTheme.Toast);
             CommanderUiTheme.FitLineLabel(new Rect(topBarHintRect.x + 14f, topBarHintRect.y, topBarHintRect.width - 28f, topBarHintRect.height), hint, CommanderUiTheme.Label);
         }
@@ -290,7 +285,7 @@ internal sealed partial class CommanderOverlayUi
         bool drafting = CommanderDraftService.IsDrafting;
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && drafting;
-        if (DrawTopBarTab(ref x, y, height, "DRAFT", KeyCode.None, drafting ? "Spend the points on your army, air wing and supply before the battle starts." : "Locked in: the battle has started.", draftUi.Visible))
+        if (DrawTopBarTab(ref x, y, height, "Draft", KeyCode.None, drafting ? "Spend the points on your army, air wing and supply before the battle starts." : "Locked in: the battle has started.", draftUi.Visible))
         {
             if (draftUi.Visible)
             {
@@ -303,7 +298,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         GUI.enabled = oldEnabled && !drafting;
-        if (DrawTopBarTab(ref x, y, height, "RESERVE", CommanderSettings.OpenGroundUnits.MainKey, "Selects your nearest depot and lists what is left of your drafted ground units.", depotUi.Visible))
+        if (DrawTopBarTab(ref x, y, height, "Reserve", CommanderSettings.OpenGroundUnits.MainKey, "Selects your nearest depot and lists what is left of your drafted ground units.", depotUi.Visible))
         {
             if (depotUi.Visible)
             {
@@ -342,7 +337,7 @@ internal sealed partial class CommanderOverlayUi
             CommanderDraftService? service = CommanderDraftService.Instance;
             topBarReserve = CommanderDraftService.IsDrafting && service != null
                 ? $"{CommanderDraftUi.Points(service.GetSpent())} / {CommanderDraftUi.Points(service.Budget)}"
-                : $"{ground} GND  {air} AIR";
+                : $"{ground} ground {air} air";
         }
 
         return topBarReserve;
@@ -359,7 +354,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         Color previous = GUI.color;
-        Color accent = CommanderUiTheme.Accent;
+        Color accent = Color.white;
         GUI.color = new Color(accent.r, accent.g, accent.b, 0.18f);
         GUI.DrawTexture(rect, Texture2D.whiteTexture);
 

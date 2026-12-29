@@ -14,7 +14,7 @@ internal static class CommanderUiScale
     // over a stream, or a larger UI scale than the screen has room for, shrinks everything instead:
     // small text beats buttons that lie past the edge.
     private const float LeastWidth = 1280f;
-    private const float LeastHeight = 800f;
+    private const float LeastHeight = 900f;
 
     internal static float ResolutionScale => Mathf.Max(1f, Screen.height / ReferenceHeight);
 

@@ -142,10 +142,10 @@ internal sealed partial class CommanderEconomyService
     {
         return trait switch
         {
-            HiredTrait.Quartermaster => "QUARTERMASTER",
-            HiredTrait.FastLearner => "FAST LEARNER",
-            HiredTrait.Engineer => "ENGINEER",
-            _ => "PROCUREMENT",
+            HiredTrait.Quartermaster => "Quartermaster",
+            HiredTrait.FastLearner => "Fast learner",
+            HiredTrait.Engineer => "Engineer",
+            _ => "Procurement",
         };
     }
 
@@ -459,7 +459,7 @@ internal sealed partial class CommanderEconomyService
         {
             hired.Earned++;
             hired.NextRankAt = Time.time + hired.RankSeconds;
-            TellOwner(hq, $"{hired.Name} at {CommanderCaptureService.GetAirbaseLabel(airbase)} can rank up: pick an upgrade in BUILD, COMMANDERS", fail: false);
+            TellOwner(hq, $"{hired.Name} at {CommanderCaptureService.GetAirbaseLabel(airbase)} can rank up: pick an upgrade in Build, Commanders", fail: false);
         }
 
         // A carrier commander's only risk is its carrier, checked by the caller.

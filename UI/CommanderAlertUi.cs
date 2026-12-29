@@ -20,11 +20,11 @@ internal sealed class CommanderAlertUi
     /// <summary>News is new for this long. After that only the important lines stay, each on one line.</summary>
     private const float FreshSeconds = 20f;
 
-    private const float TitleHeight = 28f;
-    private const float MajorHeight = 42f;
-    private const float RowHeight = 24f;
-    private const float BarWidth = 3f;
-    private const float CloseWidth = 22f;
+    private const float TitleHeight = 42f;
+    private const float MajorHeight = 52f;
+    private const float RowHeight = 30f;
+    private const float Pad = 10f;
+    private const float CloseWidth = 24f;
     private const float CountSeconds = 3f;
 
     private readonly CommanderAlertService alertService;
@@ -93,7 +93,7 @@ internal sealed class CommanderAlertUi
         }
 
         CommanderUiTheme.Ensure();
-        float height = TitleHeight + 6f + (small.Length > 0 ? RowHeight : 0f);
+        float height = TitleHeight + 10f + (small.Length > 0 ? RowHeight : 0f);
         for (int i = 0; i < lines.Count; i++)
         {
             height += HeightOf(lines[i]);
@@ -110,7 +110,7 @@ internal sealed class CommanderAlertUi
         }
 
         Vector2 before = windowRect.position;
-        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, hidden > 0 ? $"ALERTS +{hidden.ToString(CultureInfo.InvariantCulture)}" : "ALERTS");
+        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, hidden > 0 ? $"Alerts +{hidden.ToString(CultureInfo.InvariantCulture)}" : "Alerts");
         moved |= windowRect.position != before;
         IsHeld = ContainsScreenPoint(Input.mousePosition);
     }
@@ -154,25 +154,19 @@ internal sealed class CommanderAlertUi
     private static void DrawMajor(Rect row, CommanderAlertBook.Entry entry)
     {
         Color tone = ToneColor(entry.Tone);
-        CommanderUiTheme.DrawFlat(new Rect(row.x, row.y + 3f, BarWidth, row.height - 6f), tone);
-        float x = row.x + BarWidth + 9f;
+        float x = row.x + Pad;
         float width = row.xMax - x;
         bool two = entry.Words.Length > 0;
-        Write(new Rect(x, row.y + (two ? 1f : 10f), width - CloseWidth, 22f), entry.Title, CommanderUiTheme.Ink(Color.white));
+        Write(new Rect(x, row.y + (two ? 3f : 14f), width - CloseWidth, 24f), entry.Title, CommanderUiTheme.Ink(Color.white));
         if (two)
         {
-            Write(new Rect(x, row.y + 20f, width - CloseWidth, 22f), entry.Words, CommanderUiTheme.Ink(tone));
+            Write(new Rect(x, row.y + 25f, width - CloseWidth, 24f), entry.Words, CommanderUiTheme.Ink(tone));
         }
     }
 
     private static void DrawNormal(Rect row, CommanderAlertBook.Entry entry)
     {
-        if (entry.Rank == CommanderAlertBook.Rank.Major)
-        {
-            CommanderUiTheme.DrawFlat(new Rect(row.x, row.y + 3f, BarWidth, row.height - 6f), ToneColor(entry.Tone));
-        }
-
-        float x = row.x + BarWidth + 9f;
+        float x = row.x + Pad;
         float room = row.xMax - CloseWidth - x;
         float title = Mathf.Min(room, WidthOf(entry.Title) + 2f);
         Color tone = entry.Tone == CommanderAlertBook.Tone.Plain ? Color.white : ToneColor(entry.Tone);
@@ -310,7 +304,7 @@ internal sealed class CommanderAlertUi
             }
 
             if (row.Contains(Event.current.mousePosition)
-                && GUI.Button(new Rect(row.xMax - CloseWidth, row.y + 1f, CloseWidth, 22f), new GUIContent("X", "Puts this away."), CommanderUiTheme.ChromeButton))
+                && GUI.Button(new Rect(row.xMax - CloseWidth, row.y + 2f, CloseWidth, 26f), new GUIContent("X", "Puts this away."), CommanderUiTheme.ChromeButton))
             {
                 Remove(entry);
                 return;
@@ -327,7 +321,7 @@ internal sealed class CommanderAlertUi
         {
             Rect row = new(6f, y, windowRect.width - 12f, RowHeight);
             CommanderUiTheme.DrawListRow(row, picked: false, row.Contains(Event.current.mousePosition));
-            Write(new Rect(row.x + BarWidth + 9f, y, windowRect.width - 30f, RowHeight), small, Faded(CommanderUiTheme.BodyColor, 0.8f));
+            Write(new Rect(row.x + Pad, y, windowRect.width - 30f, RowHeight), small, Faded(CommanderUiTheme.BodyColor, 0.8f));
             if (GUI.Button(row, new GUIContent(string.Empty, commanderActive() ? "Click to go to the last one." : string.Empty), GUIStyle.none)
                 && commanderActive()
                 && alertService.Book.TryGetSmallLossPlace(out GlobalPosition place))
@@ -338,10 +332,10 @@ internal sealed class CommanderAlertUi
             y += RowHeight;
         }
 
-        DrawWaiting(windowRect.width - 38f);
+        DrawWaiting(windowRect.width - 44f);
 
         // The next alert opens the panel again; the settings can switch it off for good.
-        if (GUI.Button(new Rect(windowRect.width - 34f, 3f, 26f, 22f), new GUIContent("X", "Puts all of these away."), CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.CloseButton(windowRect.width, "Puts all of these away."))
         {
             alertService.Book.Clear(Time.unscaledTime);
             lines.Clear();
@@ -357,12 +351,12 @@ internal sealed class CommanderAlertUi
     /// <summary>How many units wait, as small buttons in the title bar that end at <paramref name="right"/>.</summary>
     private void DrawWaiting(float right)
     {
-        const float lowWidth = 92f;
+        const float lowWidth = 98f;
         const float idleWidth = 60f;
         if (lowAmmo > 0)
         {
             right -= lowWidth;
-            if (CommanderUiTheme.FitWordButton(new Rect(right, 3f, lowWidth, 22f), new GUIContent($"{lowAmmo.ToString(CultureInfo.InvariantCulture)} LOW AMMO", "Units with less than 30% of their ammunition. Click for the list."), CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(right, 8f, lowWidth, 28f), new GUIContent($"{lowAmmo.ToString(CultureInfo.InvariantCulture)} low ammo", "Units with less than 30% of their ammunition. Click for the list."), CommanderUiTheme.Tab))
             {
                 CommanderOverlayUi.Instance?.ShowForces(lowOnAmmo: true);
             }
@@ -371,7 +365,7 @@ internal sealed class CommanderAlertUi
         }
 
         if (idle > 0
-            && CommanderUiTheme.FitWordButton(new Rect(right - idleWidth, 3f, idleWidth, 22f), new GUIContent($"{idle.ToString(CultureInfo.InvariantCulture)} IDLE", "Units that wait for an order. Click for the list."), CommanderUiTheme.Button))
+            && CommanderUiTheme.Press(new Rect(right - idleWidth, 8f, idleWidth, 28f), new GUIContent($"{idle.ToString(CultureInfo.InvariantCulture)} idle", "Units that wait for an order. Click for the list."), CommanderUiTheme.Tab))
         {
             CommanderOverlayUi.Instance?.ShowForces(lowOnAmmo: false);
         }

@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## Theater Command 0.36.17
+
+- A calmer look for every panel of the command view: flat dark panels without frames, side bars, dividers or nested boxes, words in normal case, and more room between lines. Names and numbers are white, the rest is dim, and at most one button per panel is gold: the one that goes ahead. A main button that can't be pressed yet no longer stands out.
+- Buy shows vehicles, aircraft and ships as pictures with name and price, three to a row, with their groups as words above the list. Search and "Can buy" stay in view.
+- Research names are larger and the tech tree's lines are quiet; finished programmes have a green symbol, queued ones a number.
+- Tabs, filters and settings pages are plain words, white while open. All panels use one typeface.
+- Below 1280 x 900 every panel shrinks with the screen (it was 1280 x 800), so that nothing is cut off on a small stream.
+
 ## Theater Command 0.36.16
 
 - The first search for a landing spot no longer stops the game for about 0.14 seconds. The map's trees are now sorted beside the game from the start of the mission.

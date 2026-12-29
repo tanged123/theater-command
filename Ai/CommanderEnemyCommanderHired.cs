@@ -95,7 +95,7 @@ internal sealed partial class CommanderEnemyCommanderService
             }
         }
 
-        hired.Status = $"{GetPlanLabel(state.Plan)}{(state.Defending ? ", DEFENDING" : string.Empty)}"
+        hired.Status = $"{GetPlanLabel(state.Plan)}{(state.Defending ? ", defending" : string.Empty)}"
             + $"{(hired.Focus <= CommanderEconomyService.HiredDefenceFocus ? ", holding its army home" : string.Empty)}. "
             + $"{hired.Units.Count}{(hired.UnitCap > 0 ? $"/{hired.UnitCap}" : string.Empty)} units, {CountHiredReserve(hired)} waiting at the depot. "
             + DescribeSpending(hired)

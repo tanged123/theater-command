@@ -668,8 +668,8 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
         {
             int reserve = CommanderFactionVehicleService.GetReserveCount(definition);
             int queued = CountQueued(definition);
-            return $"{CommanderGameAccess.GetVehicleLabel(definition)}  |  {reserve} IN RESERVE"
-                + (queued > 0 ? $"  |  {queued} QUEUED" : string.Empty);
+            return $"{CommanderGameAccess.GetVehicleLabel(definition)}, {reserve} in reserve"
+                + (queued > 0 ? $", {queued} queued" : string.Empty);
         }
 
         string cost = UnitConverter.ValueReading(CommanderFactionVehicleService.GetPurchaseCost(definition))
@@ -683,7 +683,7 @@ internal sealed class CommanderSpawnService : ICommanderActivate, ICommanderDeac
         string supply = fuelKg <= 0f && ammoKg <= 0f ? string.Empty
             : Mathf.Approximately(fuelKg, ammoKg) ? $"  |  {fuelKg:0} kg fuel + ammo"
             : $"  |  {fuelKg:0} kg fuel, {ammoKg:0} kg ammo";
-        string locked = IsLockedAtSelectedDepot(definition) ? "LOCKED  |  " : string.Empty;
+        string locked = IsLockedAtSelectedDepot(definition) ? "Locked, " : string.Empty;
         return $"{locked}{CommanderGameAccess.GetVehicleLabel(definition)}  |  {cost}{supply}";
     }
 

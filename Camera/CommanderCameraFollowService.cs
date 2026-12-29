@@ -614,7 +614,7 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
     private bool CheckTarget(out Unit followed)
     {
         followed = target!;
-        string why = "GONE:";
+        string why = "Gone:";
         bool there = followed != null && !followed.disabled && followed.gameObject.activeInHierarchy;
         if (there && Time.unscaledTime >= nextSightCheckAt)
         {
@@ -624,7 +624,7 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
                 || followed!.NetworkHQ == null
                 || CommanderGameAccess.IsFriendlyUnit(followed, hq)
                 || hq.IsTargetPositionAccurate(followed, SeenMeters);
-            why = "OUT OF SIGHT:";
+            why = "Out of sight:";
         }
 
         if (!there)
@@ -898,7 +898,7 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
                 if (pilot != null)
                 {
                     povCrewSeats.Add(new PovCrewSeat(
-                        i == 0 ? "PILOT" : $"CREW {i + 1}",
+                        i == 0 ? "Pilot" : $"Crew {i + 1}",
                         pilot.transform,
                         pilot));
                 }
@@ -923,7 +923,7 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
             }
 
             gunnerCount++;
-            povCrewSeats.Add(new PovCrewSeat($"GUNNER {gunnerCount}", head, null));
+            povCrewSeats.Add(new PovCrewSeat($"Gunner {gunnerCount}", head, null));
         }
 
         SkinnedMeshRenderer[] renderers = aircraft.GetComponentsInChildren<SkinnedMeshRenderer>(includeInactive: true);
@@ -949,7 +949,7 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
 
                 gunnerCount++;
                 povCrewSeats.Add(new PovCrewSeat(
-                    $"GUNNER {gunnerCount}",
+                    $"Gunner {gunnerCount}",
                     bone,
                     null));
             }
@@ -989,7 +989,7 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
 
                 gunnerCount++;
                 povCrewSeats.Add(new PovCrewSeat(
-                    $"GUNNER {gunnerCount}",
+                    $"Gunner {gunnerCount}",
                     turret.transform,
                     null,
                     turret,

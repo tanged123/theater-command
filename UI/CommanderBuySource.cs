@@ -10,9 +10,9 @@ namespace GroundControlRts;
 /// </summary>
 internal static class CommanderBuySource
 {
-    internal const float Height = 26f;
+    internal const float Height = 32f;
 
-    private const float ArrowWidth = 26f;
+    private const float ArrowWidth = 32f;
     private const float NearestWidth = 84f;
 
     private static GUIStyle? nameStyle;
@@ -35,7 +35,7 @@ internal static class CommanderBuySource
     {
         nameStyle ??= new GUIStyle(CommanderUiTheme.Button) { alignment = TextAnchor.MiddleLeft };
         const float captionWidth = 48f;
-        GUI.Label(new Rect(rect.x, rect.y, captionWidth, rect.height), "FROM", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(rect.x, rect.y, captionWidth, rect.height), "From", CommanderUiTheme.Caption);
         int at = -1;
         for (int i = 0; i < places.Count; i++)
         {
@@ -59,7 +59,7 @@ internal static class CommanderBuySource
 
         if (offer && CommanderUiTheme.FitButton(
             new Rect(name.xMax + 4f, rect.y, NearestWidth, rect.height),
-            new GUIContent("NEAREST", $"{CommanderGameAccess.GetUnitLabel(nearer!)} is nearer to your rally point. Click to order there; the rally point comes along."),
+            new GUIContent("Nearest", $"{CommanderGameAccess.GetUnitLabel(nearer!)} is nearer to your rally point. Click to order there; the rally point comes along."),
             CommanderUiTheme.Button))
         {
             pickNearer!(nearer!);

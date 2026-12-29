@@ -12,11 +12,11 @@ namespace GroundControlRts;
 internal sealed partial class CommanderOverlayUi
 {
     private const int GroupWindowId = 0x434F4743;
-    private const float GroupRowHeight = 26f;
+    private const float GroupRowHeight = 30f;
     private const int GroupMaxWeaponRows = 8;
 
     /// <summary>Everything in the window but the weapon list, which takes whatever height is left.</summary>
-    private const float GroupFixedHeight = 188f;
+    private const float GroupFixedHeight = 216f;
     private static readonly Vector2 GroupMinSize = new(400f, GroupFixedHeight + (2f * GroupRowHeight));
 
     private readonly List<GroupWeapon> groupWeapons = new();
@@ -149,42 +149,42 @@ internal sealed partial class CommanderOverlayUi
 
         groupWindowRect.size = size;
         groupWindowRect = CommanderWindowScale.Clamp(GroupWindowId, groupWindowRect);
-        groupWindowRect = CommanderWindowScale.Window(GroupWindowId, groupWindowRect, DrawGroupWindow, "FIRE BY HAND");
+        groupWindowRect = CommanderWindowScale.Window(GroupWindowId, groupWindowRect, DrawGroupWindow, "Fire by hand");
     }
 
     private void DrawGroupWindow(int windowId)
     {
         IReadOnlyList<Unit> selection = selectionService.SelectedUnits;
         float width = groupWindowRect.width;
-        float x = 12f;
-        float inner = width - 24f;
-        float y = 30f;
+        float x = CommanderUiTheme.Inside;
+        float inner = width - (CommanderUiTheme.Inside * 2f);
+        float y = CommanderUiTheme.TitleHeight;
         bool oldEnabled = GUI.enabled;
 
-        if (CommanderUiTheme.Press(new Rect(width - 34f, 4f, 26f, 22f), new GUIContent("X", "Closes the window. MORE opens it again."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.CloseButton(width, "Closes the window. More opens it again."))
         {
             SetGroupWindowShown(false);
         }
 
-        CommanderUiTheme.FitLineLabel(new Rect(x, y, inner, 22f), groupSummaryText, CommanderUiTheme.MutedLabel);
-        y += 30f;
+        CommanderUiTheme.ClipLineLabel(new Rect(x, y, inner, 24f), groupSummaryText, CommanderUiTheme.MutedLabel);
+        y += 34f;
 
         // TARGET: one hostile the whole group shoots at.
-        GUI.Label(new Rect(x, y, inner, 22f), "TARGET", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(x, y, inner, 22f), "Target", CommanderUiTheme.Caption);
         y += 22f;
         Unit? target = CommanderGroupControl.Target;
         int targetCount = CommanderGroupControl.Targets.Count;
         string targetText = target == null
-            ? "None. FIRE goes at what each unit is already on."
+            ? "None. Fire goes at what each unit is already on."
             : $"{CommanderGameAccess.GetUnitLabel(target)}   {GroupDistanceKm(selection, target):0.0} km"
                 + (targetCount > 1 ? $"   +{targetCount - 1} more" : string.Empty);
-        CommanderUiTheme.FitLineLabel(new Rect(x, y, inner, 22f), targetText, target == null ? CommanderUiTheme.MutedLabel : CommanderUiTheme.Header);
-        y += 26f;
+        CommanderUiTheme.FitLineLabel(new Rect(x, y, inner, 26f), targetText, target == null ? CommanderUiTheme.MutedLabel : CommanderUiTheme.Header);
+        y += 30f;
         float third = (inner - 12f) / 3f;
         bool picking = CommanderGroupControl.AwaitingTarget;
         if (CommanderUiTheme.Press(
             new Rect(x, y, third, 32f),
-            new GUIContent(picking ? "CLICK ENEMY" : "PICK TARGET", "Click, then click an enemy in the world, or near one on the map. Shift-click adds more targets and keeps picking; the volley is shared out over them. Right-click cancels."),
+            new GUIContent(picking ? "Click enemy" : "Pick target", "Click, then click an enemy in the world, or near one on the map. Shift-click adds more targets and keeps picking; the volley is shared out over them. Right-click cancels."),
             picking ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             if (picking)
@@ -200,7 +200,7 @@ internal sealed partial class CommanderOverlayUi
         GUI.enabled = oldEnabled && target != null;
         if (CommanderUiTheme.Press(
             new Rect(x + third + 6f, y, third, 32f),
-            new GUIContent("ATTACK", "Every selected unit gets an attack order on the target: they close in and every gun and turret focuses it."),
+            new GUIContent("Attack", "Every selected unit gets an attack order on the target: they close in and every gun and turret focuses it."),
             CommanderUiTheme.PrimaryButton))
         {
             // A copy: each attack order feeds back into the live target list.
@@ -211,7 +211,7 @@ internal sealed partial class CommanderOverlayUi
             }
         }
 
-        if (CommanderUiTheme.Press(new Rect(x + ((third + 6f) * 2f), y, third, 32f), "CLEAR", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(x + ((third + 6f) * 2f), y, third, 32f), "Clear", CommanderUiTheme.Button))
         {
             CommanderGroupControl.ClearTarget();
         }
@@ -220,11 +220,11 @@ internal sealed partial class CommanderOverlayUi
         y += 42f;
 
         // WEAPONS: one row per weapon type across the group.
-        GUI.Label(new Rect(x, y, inner, 22f), "WEAPONS", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(x, y, inner, 22f), "Weapons", CommanderUiTheme.Caption);
         GUI.enabled = oldEnabled && groupWeapons.Count > 0 && target != null;
         if (GUI.RepeatButton(
-            new Rect(x + inner - 110f, y - 2f, 110f, 24f),
-            new GUIContent("FIRE ALL", "Every missile, rocket and bomb type in the group fires one volley at the target. Needs a target. Hold to keep firing until the magazines are empty."),
+            new Rect(x + inner - 110f, y - 4f, 110f, 28f),
+            new GUIContent("Fire all", "Every missile, rocket and bomb type in the group fires one volley at the target. Needs a target. Hold to keep firing until the magazines are empty."),
             CommanderUiTheme.DangerButton)
             && TryGroupHeldFire(out bool quietAll))
         {
@@ -235,12 +235,12 @@ internal sealed partial class CommanderOverlayUi
         }
 
         GUI.enabled = oldEnabled;
-        y += 26f;
+        y += 30f;
         float listHeight = Mathf.Max(GroupRowHeight, groupWindowRect.height - GroupFixedHeight);
         Rect view = new(x, y, inner, listHeight);
         if (groupWeapons.Count == 0)
         {
-            GUI.Label(new Rect(x, y, inner, GroupRowHeight), "No missiles, rockets or bombs. Guns fire on ATTACK.", CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(x, y, inner, GroupRowHeight), "No missiles, rockets or bombs. Guns fire on Attack.", CommanderUiTheme.MutedLabel);
         }
         else
         {
@@ -256,7 +256,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, groupWindowRect.width, groupWindowRect.height));
-        GUI.DragWindow(new Rect(0f, 0f, groupWindowRect.width - 44f, 28f));
+        GUI.DragWindow(new Rect(0f, 0f, groupWindowRect.width - 44f, CommanderUiTheme.TitleHeight));
     }
 
     /// <summary>
@@ -297,7 +297,7 @@ internal sealed partial class CommanderOverlayUi
         // Held down it keeps firing volleys, the same as the single-unit FIRE button.
         if (GUI.RepeatButton(
             new Rect(width - fireWidth, rowY + 1f, fireWidth, GroupRowHeight - 2f),
-            new GUIContent("FIRE", "Every selected unit carrying this weapon fires it at the group's target, or with no target at what it is already on. Hold to keep firing."),
+            new GUIContent("Fire", "Every selected unit carrying this weapon fires it at the group's target, or with no target at what it is already on. Hold to keep firing."),
             CommanderUiTheme.Button)
             && TryGroupHeldFire(out bool quiet))
         {
@@ -337,14 +337,14 @@ internal sealed partial class CommanderOverlayUi
 
         groupWeapons.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
         groupSummary.Clear();
-        groupSummary.Append(selection.Count).Append(selection.Count == 1 ? " UNIT" : " UNITS");
+        groupSummary.Append(selection.Count).Append(selection.Count == 1 ? " unit" : " units");
         int group = groupService.GetGroupOf(selectionService.FocusedSelection);
         if (group > 0)
         {
-            groupSummary.Append("  |  GROUP ").Append(group);
+            groupSummary.Append(", group ").Append(group);
         }
 
-        groupSummary.Append("  | ");
+        groupSummary.Append(": ");
 
         // Most numerous type first, so a long list loses the stragglers off the end, not the main force.
         groupTypeOrder.Clear();
@@ -352,10 +352,10 @@ internal sealed partial class CommanderOverlayUi
         groupTypeOrder.Sort((a, b) => a.Value != b.Value ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Key, b.Key));
         foreach (KeyValuePair<string, int> entry in groupTypeOrder)
         {
-            groupSummary.Append(' ').Append(entry.Value).Append("x ").Append(entry.Key).Append(',');
+            groupSummary.Append(entry.Value).Append(' ').Append(entry.Key).Append(", ");
         }
 
-        groupSummary.Length--;
+        groupSummary.Length -= 2;
         groupSummaryText = groupSummary.ToString();
     }
 

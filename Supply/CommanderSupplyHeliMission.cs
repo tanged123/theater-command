@@ -1256,7 +1256,7 @@ internal sealed partial class CommanderSupplyHeliService
                 + $"{DescribePilotTypes(aircraft)}), cargo "
                 + $"{mission.CargoLabel}, LZ {CommanderGameAccess.HorizontalDistance(aircraft.transform.position, mission.Target.ToLocalPosition()) / 1000f:0.0} km, "
                 + (mission.FixedWing
-                    ? $"Air Command {(CommanderAirCommandService.Instance?.IsCommandedAircraft(aircraft) == true ? "took it" : "REFUSED IT")}."
+                    ? $"Air Command {(CommanderAirCommandService.Instance?.IsCommandedAircraft(aircraft) == true ? "took it" : "Refused it")}."
                     : "flown by the transport AI."));
 
         pendingAircraftSpawns.Remove(pending);

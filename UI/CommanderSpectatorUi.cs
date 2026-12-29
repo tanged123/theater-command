@@ -25,7 +25,7 @@ internal static class CommanderSpectatorUi
         }
 
         Rect panel = new(CommanderUiScale.Width - Margin - Width, Top, Width, (Padding * 2f) + (SideHeight * sides.Count) - 14f);
-        GUI.Box(panel, string.Empty, CommanderUiTheme.CutPanel);
+        GUI.Box(panel, string.Empty, CommanderUiTheme.Panel);
         float y = panel.y + Padding;
         foreach (CommanderMatchRecord.Standing side in sides)
         {
@@ -40,14 +40,13 @@ internal static class CommanderSpectatorUi
 
     private static void DrawSide(Rect rect, CommanderMatchRecord.Standing side)
     {
-        GUI.Label(new Rect(rect.x, rect.y, rect.width, 30f), side.Hq.faction.factionName.ToUpperInvariant(), CommanderUiTheme.Header);
-        CommanderUiTheme.DrawRule(new Rect(rect.x, rect.y + 34f, rect.width, 1f));
+        GUI.Label(new Rect(rect.x, rect.y, rect.width, 30f), side.Hq.faction.factionName, CommanderUiTheme.Header);
         float y = rect.y + 40f;
-        DrawRow(rect, ref y, "FUNDS", $"{CommanderEconomyService.FundsLabel(side.Hq.factionFunds)}   +{CommanderEconomyService.FundsLabel(side.Income)}/min");
-        DrawRow(rect, ref y, "FORCES", $"{side.Aircraft} aircraft, {side.Vehicles} vehicles, {side.Ships} ships");
-        DrawRow(rect, ref y, "BUILDINGS", side.Buildings.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        DrawRow(rect, ref y, "LOSSES", CommanderEconomyService.FundsLabel(side.Lost));
-        DrawRow(rect, ref y, "RESEARCH", side.Researched == 0 ? "None yet" : $"{side.Researched}, latest {side.LatestTech}");
+        DrawRow(rect, ref y, "Funds", $"{CommanderEconomyService.FundsLabel(side.Hq.factionFunds)}   +{CommanderEconomyService.FundsLabel(side.Income)}/min");
+        DrawRow(rect, ref y, "Forces", $"{side.Aircraft} aircraft, {side.Vehicles} vehicles, {side.Ships} ships");
+        DrawRow(rect, ref y, "Buildings", side.Buildings.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        DrawRow(rect, ref y, "Losses", CommanderEconomyService.FundsLabel(side.Lost));
+        DrawRow(rect, ref y, "Research", side.Researched == 0 ? "None yet" : $"{side.Researched}, latest {side.LatestTech}");
     }
 
     private static void DrawRow(Rect side, ref float y, string caption, string value)

@@ -435,7 +435,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
 
     internal static string FormatTargetAltitude(float altitude)
     {
-        return altitude < 0f ? "LOW LEVEL" : altitude == 0f ? "AUTO" : $"{altitude:0} m";
+        return altitude < 0f ? "Low level" : altitude == 0f ? "Auto" : $"{altitude:0} m";
     }
 
     /// <summary>
@@ -507,15 +507,15 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
     {
         return mode switch
         {
-            AirCommandMode.AwacsJammer => "RADAR",
-            AirCommandMode.Cas => "AREA: GROUND",
-            AirCommandMode.AirGuard => "AREA: AIR",
+            AirCommandMode.AwacsJammer => "Radar",
+            AirCommandMode.Cas => "Area: ground",
+            AirCommandMode.AirGuard => "Area: air",
             AirCommandMode.Arad => "ARAD",
-            AirCommandMode.StrategicStrike => "AREA: STRIKE",
-            AirCommandMode.Hybrid => "AREA",
-            AirCommandMode.Autopilot => "AUTOPILOT",
-            AirCommandMode.Standby => "STANDBY",
-            _ => mode.ToString().ToUpperInvariant(),
+            AirCommandMode.StrategicStrike => "Area: strike",
+            AirCommandMode.Hybrid => "Area",
+            AirCommandMode.Autopilot => "Autopilot",
+            AirCommandMode.Standby => "Standby",
+            _ => mode.ToString(),
         };
     }
 
@@ -524,9 +524,9 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
     {
         return mode switch
         {
-            AirCommandMode.AirGuard => "AREA AIR",
-            AirCommandMode.Cas => "AREA GROUND",
-            AirCommandMode.StrategicStrike => "AREA STRIKE",
+            AirCommandMode.AirGuard => "Area air",
+            AirCommandMode.Cas => "Area ground",
+            AirCommandMode.StrategicStrike => "Area strike",
             _ => GetModeLabel(mode),
         };
     }
@@ -551,30 +551,30 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
         if (option == null || hq == null)
         {
-            return "COST  -";
+            return "Cost -";
         }
 
         if (CommanderDraftService.IsDraftMission)
         {
             int held = hq.GetUnitSupply(option.Definition);
             return held > 0
-                ? $"DRAFTED AIR WING  |  {held} IN STOCK"
-                : "DRAFTED AIR WING  |  NONE LEFT OF THIS TYPE";
+                ? $"Drafted air wing, {held} in stock"
+                : "Drafted air wing, none left of this type";
         }
 
         float funds = hq.factionFunds;
         float cost = SelectedLaunchCost;
         if (cost <= 0f)
         {
-            return $"COST  FREE (from stock, {hq.GetUnitSupply(option.Definition)} held)"
-                + $"  |  FUNDS {CommanderEconomyService.FundsLabel(funds)}";
+            return $"Cost  Free (from stock, {hq.GetUnitSupply(option.Definition)} held)"
+                + $", funds {CommanderEconomyService.FundsLabel(funds)}";
         }
 
         string breakdown = selectedMunitionsCost > 0f
             ? $" (munitions {CommanderEconomyService.FundsLabel(selectedMunitionsCost)})"
             : string.Empty;
-        return $"COST  {CommanderEconomyService.FundsLabel(cost)}{breakdown}"
-            + $"  |  FUNDS {CommanderEconomyService.FundsLabel(funds)}"
+        return $"Cost {CommanderEconomyService.FundsLabel(cost)}{breakdown}"
+            + $", funds {CommanderEconomyService.FundsLabel(funds)}"
             + $" -> {CommanderEconomyService.FundsLabel(funds - cost)}";
     }
 
@@ -700,7 +700,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
         }
 
         SetStatus(altitude == 0f
-            ? $"{CommanderGameAccess.GetUnitLabel(aircraft)} altitude back to AUTO."
+            ? $"{CommanderGameAccess.GetUnitLabel(aircraft)} altitude back to Auto."
             : $"{CommanderGameAccess.GetUnitLabel(aircraft)} altitude set to {FormatTargetAltitude(altitude)}.");
     }
 
@@ -744,7 +744,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
         }
 
         Airbase? airbase = ResolveHangarField(hangar);
-        string field = airbase != null ? CommanderCaptureService.GetAirbaseLabel(airbase) : "FIELD";
+        string field = airbase != null ? CommanderCaptureService.GetAirbaseLabel(airbase) : "Field";
         return $"{CommanderGameAccess.GetUnitLabel(hangar.attachedUnit)} @ {field}";
     }
 

@@ -44,7 +44,7 @@ internal sealed partial class CommanderEconomyUi
             return y;
         }
 
-        y = DrawSection(view, y, "LAUNCH SITE", 1, string.Empty);
+        y = DrawSection(view, y, "Launch site", 1, string.Empty);
         DrawRow(new Rect(0f, y, view.width, RowHeight), status.Building, status.Building != null ? "Launch Site" : "Launch Site lost", DescribeLaunch(status), null, enabled: false, CommanderUiTheme.Button);
         y += RowHeight;
         foreach (CommanderStarFront.Load load in new[] { CommanderStarFront.Load.Radar, CommanderStarFront.Load.Strike })
@@ -55,7 +55,7 @@ internal sealed partial class CommanderEconomyUi
                 null,
                 CommanderLaunchService.NameOf(load),
                 DescribeLoad(status, load),
-                $"LAUNCH {CommanderEconomyService.FundsLabel(CommanderLaunchService.PriceOf(load))}",
+                $"Launch {CommanderEconomyService.FundsLabel(CommanderLaunchService.PriceOf(load))}",
                 open,
                 CommanderUiTheme.Button))
             {

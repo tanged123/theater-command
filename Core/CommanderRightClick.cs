@@ -242,14 +242,14 @@ internal sealed class CommanderRightClick
         if (hostile != null && !hostile.disabled)
         {
             CollectAgainst(hostile);
-            return CommanderGameAccess.GetUnitLabel(hostile).ToUpperInvariant();
+            return CommanderGameAccess.GetUnitLabel(hostile);
         }
 
         Unit? friendly = spot.Friendly;
         if (friendly != null && !friendly.disabled && !selectionService.IsSelected(friendly))
         {
             CollectWith(friendly);
-            return CommanderGameAccess.GetUnitLabel(friendly).ToUpperInvariant();
+            return CommanderGameAccess.GetUnitLabel(friendly);
         }
 
         return spot.HasPoint ? CollectGround() : string.Empty;
@@ -299,15 +299,15 @@ internal sealed class CommanderRightClick
     private string CollectGround()
     {
         GlobalPosition point = spot.Point;
-        string heading = "ORDERS HERE";
+        string heading = "Orders here";
         if (CommanderEconomyService.Instance?.GetBlueprintLabel(point) is string blueprint && moveService.SelectionIsBuilders())
         {
-            heading = blueprint.ToUpperInvariant();
+            heading = blueprint;
             Add("Build this", () => CommanderEconomyService.Instance?.TryAssignBuilders(selectionService.SelectedUnits, point, Appending()));
         }
         else if (FindCapture(point) is Airbase airbase)
         {
-            heading = CommanderCaptureService.GetAirbaseLabel(airbase).ToUpperInvariant();
+            heading = CommanderCaptureService.GetAirbaseLabel(airbase);
             AddCapture(airbase);
         }
 

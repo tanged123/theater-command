@@ -6,19 +6,19 @@ namespace GroundControlRts;
 /// <summary>NEW: one grouped list of everything that can be put up, and the picked one below it.</summary>
 internal sealed partial class CommanderEconomyUi
 {
-    private const float MinBuildListHeight = 130f;
+    private const float MinBuildListHeight = 180f;
 
     /// <summary>The headings of the list, in the order a side grows.</summary>
     private static readonly string[] Groups =
     {
-        "INCOME",
-        "PRODUCTION AND RESEARCH",
-        "BASES AND SUPPLY",
-        "RADAR AND DEFENCE",
-        "OTHER BUILDINGS",
+        "Income",
+        "Production and research",
+        "Bases and supply",
+        "Radar and defence",
+        "Other buildings",
     };
 
-    private static readonly string[] ProductGroups = { "GROUND VEHICLES", "AIRCRAFT", "NAVAL" };
+    private static readonly string[] ProductGroups = { "Ground vehicles", "Aircraft", "Naval" };
 
     private readonly CommanderShopList buildings = new("buildings");
     private readonly CommanderShopList products = new("products");
@@ -140,7 +140,7 @@ internal sealed partial class CommanderEconomyUi
             case CommanderBuildKind.SupplyDepot:
                 return $"Lets you field a larger army: +{CommanderSupply.SupplyDepotGives} ground supply, and as much again for each of two upgrades. If it is lost, so is its supply.";
             case CommanderBuildKind.LaunchSite:
-                return "Launches satellites, bought under YOURS. The enemy sees every rocket on its pad and can destroy it there. One per side.";
+                return "Launches satellites, bought under Yours. The enemy sees every rocket on its pad and can destroy it there. One per side.";
         }
 
         BuildingDefinition definition = choice.Definition;
@@ -306,8 +306,8 @@ internal sealed partial class CommanderEconomyUi
         y = CommanderShopDetail.DrawNote(rect, y, DescribeLong(choice, price), warning: false);
         if (choice.Kind == CommanderBuildKind.Factory)
         {
-            DrawProductButton(new Rect(rect.x, y, rect.width, 26f));
-            y += 30f;
+            DrawProductButton(new Rect(rect.x, y, rect.width, 30f));
+            y += 34f;
         }
 
         y = CommanderShopDetail.DrawFact(rect, y, "You have", CountStanding(choice) == 0 ? "none" : CountStanding(choice).ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -326,7 +326,7 @@ internal sealed partial class CommanderEconomyUi
             : free == 1 ? "1 builder is free."
             : $"{free} builders are free.";
         y = CommanderShopDetail.DrawNote(rect, y, note, reason != null) + 3f;
-        const float buttonWidth = 160f;
+        const float buttonWidth = 170f;
         Rect button = new(rect.xMax - buttonWidth, y, buttonWidth, CommanderShopDetail.BuyRowHeight);
         if (armed || !CommanderSupplyRaise.DrawButton(new Rect(rect.x, y, button.x - rect.x - 8f, button.height), hq, choice.Definition))
         {
@@ -346,7 +346,7 @@ internal sealed partial class CommanderEconomyUi
 
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && (armed || reason == null);
-        if (CommanderUiTheme.Press(button, armed ? "CANCEL" : "PLACE ›", armed ? CommanderUiTheme.Button : CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(button, armed ? "Cancel" : "Place ›", armed ? CommanderUiTheme.Button : CommanderUiTheme.PrimaryButton))
         {
             if (armed)
             {
@@ -365,13 +365,13 @@ internal sealed partial class CommanderEconomyUi
     private void DrawProductButton(Rect rect)
     {
         UnitDefinition? product = service.SelectedProduction;
-        GUI.Label(new Rect(rect.x, rect.y, 96f, rect.height), "Makes", CommanderUiTheme.MutedLabel);
+        GUI.Label(new Rect(rect.x, rect.y, 104f, rect.height), "Makes", CommanderUiTheme.Caption);
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && product != null;
         if (CommanderUiTheme.Press(
-            new Rect(rect.x + 96f, rect.y, rect.width - 96f, rect.height),
+            new Rect(rect.x + 104f, rect.y, rect.width - 104f, rect.height),
             new GUIContent(
-                product != null ? $"{CommanderGameAccess.GetVehicleLabel(product).ToUpperInvariant()} ›" : "NOTHING AVAILABLE",
+                product != null ? $"{CommanderGameAccess.GetVehicleLabel(product)} ›" : "Nothing available",
                 "Pick what this factory makes. It is fixed once the factory stands."),
             CommanderUiTheme.Button))
         {
@@ -409,11 +409,11 @@ internal sealed partial class CommanderEconomyUi
             products.RevealOnce(service.SelectedProduction);
         }
 
-        wantedHeight = body.y + 26f + products.WantedHeight + 34f + Side;
+        wantedHeight = body.y + 26f + products.WantedHeight + 38f + Side;
         GUI.Label(new Rect(body.x, body.y, body.width, 22f), "What the new factory makes, and what the factory costs", CommanderUiTheme.MutedLabel);
         CommanderShopList.Row? clicked = products.Draw(
-            new Rect(body.x, body.y + 26f, body.width, body.height - 26f - 34f), service.SelectedProduction, "There is nothing a factory could make.");
-        bool back = CommanderUiTheme.Press(new Rect(body.x, body.yMax - 28f, 130f, 28f), "‹ BUILDINGS", CommanderUiTheme.Button);
+            new Rect(body.x, body.y + 26f, body.width, body.height - 26f - 38f), service.SelectedProduction, "There is nothing a factory could make.");
+        bool back = CommanderUiTheme.Press(new Rect(body.x, body.yMax - 32f, 130f, 32f), "‹ Buildings", CommanderUiTheme.Button);
         for (int i = 0; clicked != null && i < options.Count; i++)
         {
             if (ReferenceEquals(options[i], clicked.Definition))

@@ -554,43 +554,43 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
     {
         if (IsArmedFor(helo))
         {
-            return "SLING LIFT   click the vehicle to lift";
+            return "Sling lift, click the vehicle to lift";
         }
 
         if (!jobs.TryGetValue(helo, out SlingJob job))
         {
             if (remoteLifts.TryGetValue(helo, out RemoteLift remote))
             {
-                return IsLzArmedFor(helo) ? "SLING LIFT   click the LZ" : remote.Label;
+                return IsLzArmedFor(helo) ? "Sling lift, click the LZ" : remote.Label;
             }
 
-            return "CARGO HOOK   fly a friendly vehicle somewhere it cannot drive";
+            return "Cargo hook, fly a friendly vehicle somewhere it cannot drive";
         }
 
         string load = CommanderGameAccess.GetUnitLabel(job.Load);
         if (IsLzArmedFor(helo))
         {
-            return $"SLING LIFT   click the LZ for {load}";
+            return $"Sling lift, click the LZ for {load}";
         }
 
         if (!job.Carrying)
         {
-            return $"SLING LIFT   flying to {load}";
+            return $"Sling lift, flying to {load}";
         }
 
         if (!job.LoadClear && !IsLowering(job))
         {
-            return $"SLING LIFT   lifting {load} off the ground";
+            return $"Sling lift, lifting {load} off the ground";
         }
 
         if (HasPendingRoute(helo))
         {
-            return $"SLING LIFT   carrying {load} along the travel points";
+            return $"Sling lift, carrying {load} along the travel points";
         }
 
         return job.HasLz
-            ? $"SLING LIFT   carrying {load} to the LZ"
-            : $"SLING LIFT   holding {load}   right-click to fly it, SET LZ to set it down";
+            ? $"Sling lift, carrying {load} to the LZ"
+            : $"Sling lift, holding {load}, right-click to fly it, use Set LZ to set it down";
     }
 
     internal void BeginSelection(Aircraft helo)
