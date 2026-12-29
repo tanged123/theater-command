@@ -7,6 +7,10 @@
 - The unit bar has three more buttons for a carrier with drones: SEND DRONES, then a click on an enemy or a place, KEEP CLOSE and RECALL DRONES. A second click on the same button lets the drones follow the task again. Only the host of a match has them.
 - The command feed for other mods has these orders as "order.drones.send", "order.drones.keep" and "order.drones.recall".
 
+## Theater Command 0.36.14
+
+- An FQ-102 Hydra whose launch sled doesn't get it into the air counts as a failed takeoff in every case, so AI commanders stop sending the type from that airfield after three in a row. One that had already turned to land was missed. The log now says what its sled did and how far the drone got.
+
 ## Theater Command 0.36.13
 
 - Units in the command view wear the game's own marks again, as missiles always did, instead of the flat symbols of the map, which looked wrong from any angle but straight above. Marks that would cover each other still share one with a number, and the map keeps its symbols.
