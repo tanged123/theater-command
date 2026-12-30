@@ -7,7 +7,8 @@ namespace GroundControlRts;
 /// <summary>
 /// Works out which unit marks to draw as one, on the maps and over the world. Marks of one side that would touch become
 /// one group, the nearest pair first, until nothing touches. A group stands at the average place of its units and shows
-/// its most common kind. All distances are in widths of a mark, so zooming in takes the groups apart by itself.
+/// its most common kind, or on the command view's map one shape per type (<see cref="CommanderBlockRow"/>), which must
+/// not cover the next group's either. All distances are in widths of a mark, so zooming in takes the groups apart by itself.
 /// </summary>
 internal sealed class CommanderMarkLayout
 {
@@ -77,7 +78,8 @@ internal sealed class CommanderMarkLayout
 
         float distance = Math.Max(Math.Abs(one.Middle.x - other.Middle.x), Math.Abs(one.Middle.y - other.Middle.y));
         bool together = one.LastLead != null && ReferenceEquals(one.LastLead, other.LastLead);
-        return distance < (together ? LeaveDistance : JoinDistance) ? distance : float.MaxValue;
+        bool touch = distance < (together ? LeaveDistance : JoinDistance) || one.Covers(other, together ? LeaveDistance / JoinDistance : 1f);
+        return touch ? distance : float.MaxValue;
     }
 
     private Group? FindSamePlace(Group group)
@@ -204,6 +206,7 @@ internal sealed class CommanderMarkLayout
             mark.Lead = best.Lead;
         }
 
+        group.CopyShapes(best.Lead);
         best.Lead.Count = group.Units;
         best.Lead.Middle = group.Middle;
     }
@@ -239,6 +242,12 @@ internal sealed class CommanderMarkLayout
         /// <summary>What its symbol shows. A group shows the most common one.</summary>
         internal object? Kind { get; set; }
 
+        /// <summary>Its shape among those of <see cref="CommanderBlockRow"/>, if it has one.</summary>
+        internal int Shape { get; set; } = CommanderBlockRow.NoShape;
+
+        /// <summary>How many units of each shape the group has. Only right for a lead with a shape.</summary>
+        internal int[]? Shapes { get; set; }
+
         /// <summary>Its true place, in widths of a mark.</summary>
         internal Vector2 Position { get; set; }
 
@@ -260,6 +269,10 @@ internal sealed class CommanderMarkLayout
 
     private sealed class Group
     {
+        private readonly int[] shapes = new int[CommanderBlockRow.Shapes];
+        private bool hasShapes;
+        private float halfWidth;
+        private float halfHeight;
         private Mark? last;
 
         internal Mark? First { get; private set; }
@@ -295,6 +308,30 @@ internal sealed class CommanderMarkLayout
             Units = 1;
             Middle = mark.Position;
             Gone = false;
+            Array.Clear(shapes, 0, shapes.Length);
+            hasShapes = mark.Shape != CommanderBlockRow.NoShape;
+            if (hasShapes)
+            {
+                shapes[mark.Shape] = 1;
+                Measure();
+            }
+        }
+
+        /// <summary>Whether the shapes of both would cover each other.</summary>
+        internal bool Covers(Group other, float margin)
+        {
+            return hasShapes && other.hasShapes
+                && Math.Abs(Middle.x - other.Middle.x) < (halfWidth + other.halfWidth) * margin
+                && Math.Abs(Middle.y - other.Middle.y) < (halfHeight + other.halfHeight) * margin;
+        }
+
+        internal void CopyShapes(Mark lead)
+        {
+            if (hasShapes)
+            {
+                lead.Shapes ??= new int[CommanderBlockRow.Shapes];
+                Array.Copy(shapes, lead.Shapes, shapes.Length);
+            }
         }
 
         internal void Take(Group other)
@@ -310,6 +347,22 @@ internal sealed class CommanderMarkLayout
             last = other.last;
             other.Gone = true;
             other.NearestDistance = float.MaxValue;
+            if (hasShapes)
+            {
+                for (int i = 0; i < shapes.Length; i++)
+                {
+                    shapes[i] += other.shapes[i];
+                }
+
+                Measure();
+            }
+        }
+
+        private void Measure()
+        {
+            CommanderBlockRow.Measure(shapes, out float width, out float height);
+            halfWidth = width * 0.5f / CommanderBlockRow.PicturePixels;
+            halfHeight = height * 0.5f / CommanderBlockRow.PicturePixels;
         }
     }
 }

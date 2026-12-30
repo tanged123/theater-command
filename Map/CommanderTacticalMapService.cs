@@ -154,7 +154,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         Image? image = icon.iconImage;
         if (image == null
             || CommanderMapStacks.IsFolded(icon)
-            || !RectTransformUtility.RectangleContainsScreenPoint(image.rectTransform, screenPoint, null))
+            || !RectTransformUtility.RectangleContainsScreenPoint(CommanderMapBlocks.AreaOf(icon) ?? image.rectTransform, screenPoint, null))
         {
             return float.PositiveInfinity;
         }

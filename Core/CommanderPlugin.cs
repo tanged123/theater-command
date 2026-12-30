@@ -88,6 +88,7 @@ public sealed class CommanderPlugin : BaseUnityPlugin
         CommanderAlertBook.SelfCheck();
         CommanderContactMemory.SelfCheck();
         CommanderMarkDistance.SelfCheck();
+        CommanderBlockRow.SelfCheck();
         CommanderSiteNames.SelfCheck();
         CommanderNetwork.SelfCheck();
         CommanderEnemyCommanderService.SelfCheck();
