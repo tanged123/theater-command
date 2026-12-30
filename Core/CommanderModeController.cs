@@ -68,6 +68,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         if (IsSpectating())
         {
             // Commanding takes a side, so the key leads to the choice of one.
+            CommanderPlugin.Log.LogInfo("The command view needs a side: the choice of one opens instead.");
             if (!LeaderboardMenu.IsOpen() && SceneSingleton<GameplayUI>.i != null)
             {
                 SceneSingleton<GameplayUI>.i.ShowJoinMenu();
@@ -281,6 +282,10 @@ internal sealed class CommanderModeController : MonoBehaviour
             if (CommanderShortcutInput.IsDown(CommanderSettings.ToggleCommander))
             {
                 Toggle();
+            }
+            else if (CommanderShortcutInput.DescribeBlockedPress(CommanderSettings.ToggleCommander) is string reason)
+            {
+                CommanderPlugin.Log.LogInfo($"{CommanderSettings.ToggleCommander} was pressed but not used: {reason}.");
             }
         }
 

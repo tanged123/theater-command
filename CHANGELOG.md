@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.18
+
+- When the key for the command view is pressed and nothing opens, the log says why: a text field has the keyboard, or no side is chosen yet. No such line means the press never reached the game.
+- Units share a mark with a number on the command view's map only. The game's own full map shows every unit by itself again, as in the plain game.
+
 ## Theater Command 0.36.17
 
 - A calmer look for every panel of the command view: flat dark panels without frames, side bars, dividers or nested boxes, words in normal case, and more room between lines. Names and numbers are white, the rest is dim, and at most one button per panel is gold: the one that goes ahead. A main button that can't be pressed yet no longer stands out.
