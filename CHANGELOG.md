@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.18
+
+- Buy lists one row per vehicle, aircraft and ship, with its symbol, full name and price, as the hangar does, instead of three pictures beside each other.
+
 ## Theater Command 0.36.17
 
 - A calmer look for every panel of the command view: flat dark panels without frames, side bars, dividers or nested boxes, words in normal case, and more room between lines. Names and numbers are white, the rest is dim, and at most one button per panel is gold: the one that goes ahead. A main button that can't be pressed yet no longer stands out.

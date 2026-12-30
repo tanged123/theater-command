@@ -6,8 +6,8 @@ namespace GroundControlRts;
 
 /// <summary>
 /// The list at the top of every buying panel: a search field, the groups as plain words of which one is
-/// open, and under them its units with their price or the reason they cannot be bought. Units show as
-/// pictures, three beside each other; buildings, which look alike, as lines.
+/// open, and under them one row per unit or building with its symbol, its name and its price or the reason
+/// it cannot be bought.
 /// </summary>
 /// <remarks>
 /// The panel that owns the list fills it when <see cref="NeedsRows"/> says so, a few times a second and
@@ -24,9 +24,6 @@ internal sealed class CommanderShopList
     private const float WordGap = 20f;
     private const float GroupsGap = 8f;
     private const float CaptionHeight = 28f;
-    private const float TileHeight = 96f;
-    private const float TileGap = 4f;
-    private const int TilesInRow = 3;
     private const int SmallestName = 14;
     private const float RefreshSeconds = 0.5f;
     private const float DoubleClickSeconds = 0.35f;
@@ -36,11 +33,8 @@ internal sealed class CommanderShopList
     private static GUIStyle? noteStyle;
     private static GUIStyle? nameStyle;
     private static GUIStyle? wordStyle;
-    private static GUIStyle? tileNameStyle;
-    private static GUIStyle? tileLineStyle;
 
     private readonly string searchField;
-    private readonly bool tiles;
     private readonly List<Row> rows = new();
     private readonly List<string> groups = new();
     private readonly Dictionary<string, int> groupCounts = new();
@@ -60,10 +54,8 @@ internal sealed class CommanderShopList
 
     /// <summary>Initializes a new instance of the <see cref="CommanderShopList"/> class.</summary>
     /// <param name="name">Unique among the lists; it names the search field for the keyboard focus.</param>
-    /// <param name="tiles">Pictures beside each other instead of lines.</param>
-    internal CommanderShopList(string name, bool tiles = false)
+    internal CommanderShopList(string name)
     {
-        this.tiles = tiles;
         searchField = "gc.shop." + name;
     }
 
@@ -92,10 +84,6 @@ internal sealed class CommanderShopList
     private static GUIStyle NoteStyle => noteStyle ??= new GUIStyle(CommanderUiTheme.MutedLabel) { alignment = TextAnchor.MiddleRight, wordWrap = false, clipping = TextClipping.Clip };
 
     private static GUIStyle WordStyle => wordStyle ??= new GUIStyle(CommanderUiTheme.Label) { fontSize = CommanderUiTheme.Label.fontSize + 1, wordWrap = false };
-
-    private static GUIStyle TileNameStyle => tileNameStyle ??= new GUIStyle(CommanderUiTheme.Label) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
-
-    private static GUIStyle TileLineStyle => tileLineStyle ??= new GUIStyle(CommanderUiTheme.Caption) { fontSize = CommanderUiTheme.Caption.fontSize - 1, alignment = TextAnchor.MiddleCenter };
 
     /// <summary>Has the rows filled again at the next chance: another base, another mission.</summary>
     internal void Refresh()
@@ -234,7 +222,7 @@ internal sealed class CommanderShopList
                     continue;
                 }
 
-                Rect spot = PlaceOf(place, y, width);
+                Rect spot = new(0f, y + (place * RowHeight), width, RowHeight);
                 place++;
                 if (spot.yMax < scroll.y || spot.y > scroll.y + view.height)
                 {
@@ -242,13 +230,13 @@ internal sealed class CommanderShopList
                 }
 
                 bool picked = ReferenceEquals(rows[i].Key, selected);
-                if (tiles ? DrawTile(spot, rows[i], picked) : DrawRow(spot, rows[i], picked))
+                if (DrawRow(spot, rows[i], picked))
                 {
                     clicked = rows[i];
                 }
             }
 
-            y += RowsHeight(groupCounts[group]);
+            y += groupCounts[group] * RowHeight;
         }
 
         GUI.EndScrollView();
@@ -266,44 +254,6 @@ internal sealed class CommanderShopList
     {
         CommanderShortcutInput.ModTextFieldOpen = value;
         NuclearOption.MissionEditorScripts.InputFieldChecker.InsideInputField = value;
-    }
-
-    /// <summary>One unit as a picture with its name and, below it, the price or what keeps it from being bought.</summary>
-    private static bool DrawTile(Rect rect, Row row, bool selected)
-    {
-        string tooltip = row.Tooltip.Length > 0 ? row.Tooltip : row.Name;
-        bool pressed = GUI.Button(rect, new GUIContent(string.Empty, tooltip), GUIStyle.none);
-        if (Event.current.type != EventType.Repaint)
-        {
-            return pressed;
-        }
-
-        CommanderUiTheme.DrawListRow(rect, selected, rect.Contains(Event.current.mousePosition));
-        Color previous = GUI.color;
-        GUI.color = new Color(previous.r, previous.g, previous.b, previous.a * (row.Reason == null ? 1f : 0.45f));
-        Rect picture = new(rect.x, rect.y + 7f, rect.width, 42f);
-        if (row.Symbol != null)
-        {
-            CommanderUnitGlyph.Draw(picture, row.Symbol, plain: true);
-        }
-        else
-        {
-            CommanderUnitGlyph.Draw(picture, row.Definition, plain: true);
-        }
-
-        GUI.color = previous;
-        Color text = GUI.contentColor;
-        GUI.contentColor = new Color(text.r, text.g, text.b, text.a * (row.Reason == null ? 1f : 0.65f));
-        CommanderUiTheme.FitClipLabel(new Rect(rect.x + 3f, rect.y + 50f, rect.width - 6f, 22f), row.Name, TileNameStyle, SmallestName);
-        string line = row.Reason ?? row.Price;
-        if (row.Reason == null && row.Note.Length > 0 && TileLineStyle.CalcSize(new GUIContent($"{row.Price}, {row.Note}")).x < rect.width - 6f)
-        {
-            line = $"{row.Price}, {row.Note}";
-        }
-
-        GUI.contentColor = text;
-        CommanderUiTheme.FitLineLabel(new Rect(rect.x + 3f, rect.y + 71f, rect.width - 6f, 20f), line, TileLineStyle);
-        return pressed;
     }
 
     private static bool DrawRow(Rect rect, Row row, bool selected)
@@ -359,25 +309,9 @@ internal sealed class CommanderShopList
         }
 
         GUI.color = new Color(previous.r, previous.g, previous.b, previous.a * (buyable ? 1f : 0.5f));
-        CommanderUiTheme.FitLineLabel(new Rect(nameX, rect.y, right - nameX - 8f, rect.height), row.Name, NameStyle);
+        CommanderUiTheme.FitClipLabel(new Rect(nameX, rect.y, right - nameX - 8f, rect.height), row.Name, NameStyle, SmallestName);
         GUI.color = previous;
         return pressed;
-    }
-
-    private Rect PlaceOf(int place, float y, float width)
-    {
-        if (!tiles)
-        {
-            return new Rect(0f, y + (place * RowHeight), width, RowHeight);
-        }
-
-        float each = (width - (TileGap * (TilesInRow - 1))) / TilesInRow;
-        return new Rect((place % TilesInRow) * (each + TileGap), y + ((place / TilesInRow) * (TileHeight + TileGap)), each, TileHeight);
-    }
-
-    private float RowsHeight(int count)
-    {
-        return tiles ? (count + TilesInRow - 1) / TilesInRow * (TileHeight + TileGap) : count * RowHeight;
     }
 
     private float ContentHeight()
@@ -386,7 +320,7 @@ internal sealed class CommanderShopList
         for (int g = 0; g < groups.Count; g++)
         {
             int count = groupCounts[groups[g]];
-            height += count == 0 || !IsOpen(groups[g]) ? 0f : RowsHeight(count) + (search.Length > 0 ? CaptionHeight : 0f);
+            height += count == 0 || !IsOpen(groups[g]) ? 0f : (count * RowHeight) + (search.Length > 0 ? CaptionHeight : 0f);
         }
 
         return height;
