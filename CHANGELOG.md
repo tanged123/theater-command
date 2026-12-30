@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.20
+
+- The command view's map shows what a group is made of: one solid shape per type of vehicle, side by side, each with its number. There are eight shapes: tank, light vehicle, AA gun, SAM, radar, artillery, command and supply. A click anywhere on the group picks all of it, and groups still come apart as you zoom in. Aircraft, ships and buildings keep the game's own marks, and so does the game's own map.
+
 ## Theater Command 0.36.19
 
 - Buy lists one row per vehicle, aircraft and ship, with its symbol, full name and price, as the hangar does, instead of three pictures beside each other. It opens with every group listed under its name, superplanes last; a click on a group shows only that one, and "All" goes back.

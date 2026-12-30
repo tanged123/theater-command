@@ -51,6 +51,9 @@ internal static class CommanderSymbols
     private static readonly Dictionary<string, Texture2D> Loaded = new();
     private static readonly Dictionary<BuildingDefinition, Texture2D?> ByBuilding = new();
 
+    /// <summary>The shapes for vehicles on the command view's map, side by side in the order of <see cref="CommanderBlockRow"/>.</summary>
+    internal static Texture2D? Blocks => Programme("Blocks");
+
     /// <summary>Reads every symbol once, at the start of the game, so that no window stalls when it opens.</summary>
     internal static void LoadAll()
     {
@@ -63,7 +66,7 @@ internal static class CommanderSymbols
             }
         }
 
-        CommanderPlugin.Log.LogInfo($"{Loaded.Count} symbols for buildings and research are loaded.");
+        CommanderPlugin.Log.LogInfo($"{Loaded.Count} symbols are loaded.");
     }
 
     /// <summary>The symbol of a research item, or null when it has none.</summary>
