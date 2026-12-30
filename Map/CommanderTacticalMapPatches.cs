@@ -389,7 +389,7 @@ internal static class CommanderTacticalMapPatches
         }
     }
 
-    /// <summary>Works out the grouped marks before the game places its icons, on every large map, but not on the minimap or in the mission editor.</summary>
+    /// <summary>Works out the grouped marks before the game places its icons, on the command view's map only: the game's own maps stay as they are.</summary>
     [HarmonyPatch(typeof(DynamicMap), "UpdateIcons")]
     internal static class CommanderMapStacksPatch
     {
@@ -397,7 +397,9 @@ internal static class CommanderTacticalMapPatches
 
         private static void Prefix(DynamicMap __instance)
         {
-            if (DynamicMap.mapMaximized && GameManager.gameState != GameState.Editor)
+            if (DynamicMap.mapMaximized
+                && CommanderPlugin.Instance?.IsCommanderModeActive == true
+                && CommanderTacticalMapService.Instance?.IsOpen == true)
             {
                 CommanderMapStacks.Tick(__instance);
                 grouped = true;

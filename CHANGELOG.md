@@ -3,6 +3,7 @@
 ## Theater Command 0.36.18
 
 - When the key for the command view is pressed and nothing opens, the log says why: a text field has the keyboard, or no side is chosen yet. No such line means the press never reached the game.
+- Units share a mark with a number on the command view's map only. The game's own full map shows every unit by itself again, as in the plain game.
 
 ## Theater Command 0.36.17
 

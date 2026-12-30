@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace GroundControlRts;
 
 /// <summary>
-/// Keeps the marks on the command view's map and on the game's full map apart: units of one side that would touch are one mark,
+/// Keeps the marks on the command view's map apart: units of one side that would touch are one mark,
 /// with the symbol of the most common kind and a number. Only ground units, ships and parked aircraft; a flying aircraft's mark shows its heading and stays by itself.
 /// </summary>
 internal static class CommanderMapStacks
@@ -21,7 +21,6 @@ internal static class CommanderMapStacks
     private static readonly CommanderMarkLayout Layout = new();
     private static readonly List<CommanderMarkLayout.Mark> Marks = new();
     private static readonly Dictionary<UnitMapIcon, Text> Badges = new();
-    private static readonly HashSet<MapIcon> Picked = new();
 
     private static Dictionary<UnitMapIcon, CommanderMarkLayout.Mark> placed = new();
     private static Dictionary<UnitMapIcon, CommanderMarkLayout.Mark> placedBefore = new();
@@ -59,12 +58,7 @@ internal static class CommanderMapStacks
             widthNow = markPixels / map.mapImage.transform.localScale.x;
         }
 
-        // The command view has its own selection, whose marks keep their number. On the game's map a picked unit is a target.
-        bool commandView = CommanderPlugin.Instance?.IsCommanderModeActive == true;
-        Unit? own = SceneSingleton<CombatHUD>.i?.aircraft;
         pickedCount = map.selectedIcons.Count;
-        Picked.Clear();
-        Picked.UnionWith(map.selectedIcons);
 
         nextLook = Time.unscaledTime + SecondsBetweenLooks;
         Marks.Clear();
@@ -83,9 +77,8 @@ internal static class CommanderMapStacks
                 }
 
                 mark.Side = icon.unit.NetworkHQ;
-                mark.Class = ClassOf(icon.unit, commandView && CommanderSelectionService.Instance?.IsSelected(icon.unit) == true);
-                mark.Alone = !commandView && (Picked.Contains(icon) || ReferenceEquals(icon.unit, own));
-                mark.Kind = icon.iconImage.sprite;
+                mark.Class = ClassOf(icon.unit, CommanderSelectionService.Instance?.IsSelected(icon.unit) == true);
+                mark.Kind = icon.unit.definition.mapIcon;
                 mark.Position = new Vector2(place.x, place.y) / width;
                 Marks.Add(mark);
                 placed[icon] = mark;
@@ -101,7 +94,6 @@ internal static class CommanderMapStacks
         Marks.Clear();
         placed.Clear();
         placedBefore.Clear();
-        Picked.Clear();
         nextLook = 0f;
         foreach (Text badge in Badges.Values)
         {
