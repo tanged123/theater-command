@@ -25,6 +25,7 @@ internal sealed class CommanderShopList
     private const float GroupsGap = 8f;
     private const float CaptionHeight = 28f;
     private const int SmallestName = 14;
+    private const string AllWord = "All";
     private const float RefreshSeconds = 0.5f;
     private const float DoubleClickSeconds = 0.35f;
 
@@ -35,6 +36,7 @@ internal sealed class CommanderShopList
     private static GUIStyle? wordStyle;
 
     private readonly string searchField;
+    private readonly bool opensWithAll;
     private readonly List<Row> rows = new();
     private readonly List<string> groups = new();
     private readonly Dictionary<string, int> groupCounts = new();
@@ -54,8 +56,10 @@ internal sealed class CommanderShopList
 
     /// <summary>Initializes a new instance of the <see cref="CommanderShopList"/> class.</summary>
     /// <param name="name">Unique among the lists; it names the search field for the keyboard focus.</param>
-    internal CommanderShopList(string name)
+    /// <param name="opensWithAll">Lists every group under its name until the player clicks one of them.</param>
+    internal CommanderShopList(string name, bool opensWithAll = false)
     {
+        this.opensWithAll = opensWithAll;
         searchField = "gc.shop." + name;
     }
 
@@ -121,9 +125,17 @@ internal sealed class CommanderShopList
         }
     }
 
-    /// <summary>Opens the group of the row with this key (its unit, unless it was given one), so that what is picked can be seen.</summary>
+    /// <summary>
+    /// Opens the group of the row with this key (its unit, unless it was given one), so that what is picked can be
+    /// seen. A list that shows every group keeps doing so.
+    /// </summary>
     internal void Reveal(object? key)
     {
+        if (ShowsAll())
+        {
+            return;
+        }
+
         for (int i = 0; i < rows.Count; i++)
         {
             if (ReferenceEquals(rows[i].Key, key))
@@ -208,7 +220,7 @@ internal sealed class CommanderShopList
                 continue;
             }
 
-            if (search.Length > 0)
+            if (HasCaptions())
             {
                 GUI.Label(new Rect(0f, y, width, CaptionHeight), group, CommanderUiTheme.Caption);
                 y += CaptionHeight;
@@ -320,7 +332,7 @@ internal sealed class CommanderShopList
         for (int g = 0; g < groups.Count; g++)
         {
             int count = groupCounts[groups[g]];
-            height += count == 0 || !IsOpen(groups[g]) ? 0f : (count * RowHeight) + (search.Length > 0 ? CaptionHeight : 0f);
+            height += count == 0 || !IsOpen(groups[g]) ? 0f : (count * RowHeight) + (HasCaptions() ? CaptionHeight : 0f);
         }
 
         return height;
@@ -332,6 +344,29 @@ internal sealed class CommanderShopList
         return LayGroups(new Rect(0f, 0f, width, 0f), draw: false) + GroupsGap;
     }
 
+    private bool HasCaptions()
+    {
+        return search.Length > 0 || ShowsAll();
+    }
+
+    /// <summary>More than one group has something to show, so there is a word for all of them.</summary>
+    private bool OffersAll()
+    {
+        int filled = 0;
+        for (int g = 0; g < groups.Count; g++)
+        {
+            filled += groupCounts[groups[g]] > 0 ? 1 : 0;
+        }
+
+        return opensWithAll && filled > 1;
+    }
+
+    /// <summary>Nothing narrows the list to one group.</summary>
+    private bool ShowsAll()
+    {
+        return OffersAll() && !(openGroup != null && groupCounts.TryGetValue(openGroup, out int count) && count > 0);
+    }
+
     private bool Matches(Row row)
     {
         return (!onlyBuyable || row.Reason == null)
@@ -340,10 +375,13 @@ internal sealed class CommanderShopList
                 || row.Group.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0);
     }
 
-    /// <summary>A search shows what it found in every group. Without one, the open group shows, or the first that has anything.</summary>
+    /// <summary>
+    /// A search shows what it found in every group. Without one, the open group shows; with none open, all of them
+    /// or, in a list that doesn't open with all, the first that has anything.
+    /// </summary>
     private bool IsOpen(string group)
     {
-        if (search.Length > 0)
+        if (search.Length > 0 || ShowsAll())
         {
             return true;
         }
@@ -374,15 +412,15 @@ internal sealed class CommanderShopList
     {
         float x = 0f;
         float y = 0f;
-        for (int g = 0; g < groups.Count; g++)
+        for (int g = OffersAll() ? -1 : 0; g < groups.Count; g++)
         {
-            string group = groups[g];
-            if (groupCounts[group] == 0)
+            string? group = g < 0 ? null : groups[g];
+            if (group != null && groupCounts[group] == 0)
             {
                 continue;
             }
 
-            float wide = WordStyle.CalcSize(new GUIContent(group)).x;
+            float wide = WordStyle.CalcSize(new GUIContent(group ?? AllWord)).x;
             if (x > 0f && x + wide > rect.width)
             {
                 x = 0f;
@@ -400,19 +438,20 @@ internal sealed class CommanderShopList
         return x > 0f ? y + WordHeight : 0f;
     }
 
-    private void DrawGroup(Rect rect, string group)
+    /// <summary>A group's word, or the one for all of them when <paramref name="group"/> is null.</summary>
+    private void DrawGroup(Rect rect, string? group)
     {
-        int count = groupCounts[group];
+        int count = group != null ? groupCounts[group] : rows.Count;
         if (GUI.Button(rect, new GUIContent(string.Empty, count == 1 ? "1 to choose from." : $"{count.ToString(System.Globalization.CultureInfo.InvariantCulture)} to choose from."), GUIStyle.none))
         {
             SetSearch(string.Empty);
             openGroup = group;
         }
 
-        bool lit = IsOpen(group) && search.Length == 0;
+        bool lit = search.Length == 0 && (group == null ? ShowsAll() : !ShowsAll() && IsOpen(group));
         Color previous = GUI.contentColor;
         GUI.contentColor = new Color(previous.r, previous.g, previous.b, previous.a * (lit ? 1f : rect.Contains(Event.current.mousePosition) ? 0.85f : 0.55f));
-        GUI.Label(rect, group, WordStyle);
+        GUI.Label(rect, group ?? AllWord, WordStyle);
         GUI.contentColor = previous;
     }
 

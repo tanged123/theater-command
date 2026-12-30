@@ -26,7 +26,7 @@ internal sealed class CommanderNavalPurchaseUi
     private static readonly Vector2 MinSize = new(360f, 360f);
 
     private readonly CommanderNavalPurchaseService service;
-    private readonly CommanderShopList list = new("sea");
+    private readonly CommanderShopList list = new("sea", opensWithAll: true);
     private readonly List<Unit> docks = new();
     private bool helpVisible;
     private Unit? trackedDock;

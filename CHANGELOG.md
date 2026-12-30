@@ -2,7 +2,7 @@
 
 ## Theater Command 0.36.18
 
-- Buy lists one row per vehicle, aircraft and ship, with its symbol, full name and price, as the hangar does, instead of three pictures beside each other.
+- Buy lists one row per vehicle, aircraft and ship, with its symbol, full name and price, as the hangar does, instead of three pictures beside each other. It opens with every group listed under its name, superplanes last; a click on a group shows only that one, and "All" goes back.
 
 ## Theater Command 0.36.17
 

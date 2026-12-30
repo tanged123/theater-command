@@ -28,7 +28,7 @@ internal sealed partial class CommanderAirCommandUi
     private static GUIStyle? placeStyle;
 
     private readonly CommanderAirCommandService service;
-    private readonly CommanderShopList list = new("air");
+    private readonly CommanderShopList list = new("air", opensWithAll: true);
     private Rect windowRect = new(0f, 0f, CommanderBuyTabs.PanelWidth, MostHeight);
     private Vector2 presetScroll;
     private Vector2 loadoutDropdownScroll;
