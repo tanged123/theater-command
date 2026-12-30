@@ -37,7 +37,7 @@ internal sealed class CommanderDepotUi
 
     private readonly CommanderSpawnService spawnService;
     private readonly CommanderConvoyUi convoyUi;
-    private readonly CommanderShopList list = new("ground", tiles: true);
+    private readonly CommanderShopList list = new("ground", opensWithAll: true);
     private VehicleDepot? trackedDepot;
     private Rect windowRect;
     private bool positionInitialized;

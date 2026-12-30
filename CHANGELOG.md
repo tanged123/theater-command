@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.19
+
+- Buy lists one row per vehicle, aircraft and ship, with its symbol, full name and price, as the hangar does, instead of three pictures beside each other. It opens with every group listed under its name, superplanes last; a click on a group shows only that one, and "All" goes back.
+
 ## Theater Command 0.36.18
 
 - When the key for the command view is pressed and nothing opens, the log says why: a text field has the keyboard, or no side is chosen yet. No such line means the press never reached the game.
