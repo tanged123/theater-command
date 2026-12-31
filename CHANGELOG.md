@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.27
+
+- Sounds of other mods that load before Theater Command stay audible. Raising the number of sounds restarts the game's audio, which emptied recordings those mods had already read. It now happens before any other mod starts, in a small plugin of its own: `TheaterCommandSound.dll`, which belongs in the same folder as `TheaterCommand.dll`. The setting is still `RealAudioVoices`.
+
 ## Theater Command 0.36.26
 
 - The command view's map has the panels' dark as its background, solid, and the names and grid numbers on it are in the windows' font instead of the game's typewriter font. It stays green.
