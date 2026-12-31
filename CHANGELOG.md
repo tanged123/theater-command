@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Theater Command 0.36.32
+
+- The command view costs less in very large battles. The marks over units read the camera once a frame instead of once for every unit, and one that hasn't moved isn't drawn again. The groups on the map and over the world, and the route lines, are worked out less often while the frame rate is low.
+- Nothing about the units themselves changes, and marks still follow their units in every frame.
+- Buildings keep clear of the ground beyond both ends of a runway, 200 metres of it, so that an aircraft that lifts off late doesn't roll into one.
+- The cost line in the log now also names the windows, the marks over units and the marks on the map.
+
 ## Theater Command 0.36.31
 
 - Rockets stand on a launch pad: a concrete pad with a lattice tower, three arms, a red light and fuel tanks, made of the game's own pieces. Both sides get one, on every map. Until now the rocket stood on bare ground.

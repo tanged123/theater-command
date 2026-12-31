@@ -259,6 +259,26 @@ internal sealed class CommanderModeController : MonoBehaviour
         SceneManager.activeSceneChanged += OnActiveSceneChanged;
     }
 
+    /// <summary>Puts the marks on their units, after the camera has moved.</summary>
+    internal void PlaceMarkers()
+    {
+        if (IsActive)
+        {
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            CommanderMarkerService.Instance?.PlaceMarkers();
+            services.NoteWork("marks over units", started);
+        }
+    }
+
+    /// <summary>Groups the marks on the command view's map, or on the game's own.</summary>
+    /// <param name="map">The map, which is open.</param>
+    internal void GroupMapMarks(DynamicMap map)
+    {
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        CommanderMapStacks.Tick(map, IsActive);
+        services.NoteWork("marks on the map", started);
+    }
+
     private void Update()
     {
         // The persistent tick runs before RTS mode is ever opened, and the enemy commander has to
@@ -341,6 +361,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         }
 
         // IMGUI calls this several times a frame (layout, repaint, input).
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
         Matrix4x4 previousMatrix = CommanderUiScale.Begin();
         CommanderUiTheme.Ensure();
 
@@ -391,6 +412,7 @@ internal sealed class CommanderModeController : MonoBehaviour
             CommanderUiTheme.DrawTooltip();
             GUI.skin = previousSkin;
             CommanderUiScale.End(previousMatrix);
+            services.NoteWork("panels", started);
         }
     }
 

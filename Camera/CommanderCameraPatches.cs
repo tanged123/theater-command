@@ -29,10 +29,7 @@ internal static class CommanderCameraPatches
         [HarmonyPriority(Priority.Last)]
         private static void Postfix()
         {
-            if (CommanderPlugin.Instance?.IsCommanderModeActive == true)
-            {
-                CommanderMarkerService.Instance?.PlaceMarkers();
-            }
+            CommanderPlugin.Instance?.PlaceMarkers();
         }
     }
 

@@ -403,7 +403,7 @@ internal static class CommanderTacticalMapPatches
                 && GameManager.gameState != GameState.Editor
                 && (!commandView || CommanderTacticalMapService.Instance?.IsOpen == true))
             {
-                CommanderMapStacks.Tick(__instance, commandView);
+                CommanderPlugin.Instance?.GroupMapMarks(__instance);
                 grouped = true;
             }
             else if (grouped)

@@ -26,6 +26,18 @@ public sealed class CommanderPlugin : BaseUnityPlugin
 
     internal bool IsCommanderModeActive => modeController != null && modeController.IsActive;
 
+    /// <inheritdoc cref="CommanderModeController.PlaceMarkers"/>
+    internal void PlaceMarkers()
+    {
+        modeController?.PlaceMarkers();
+    }
+
+    /// <inheritdoc cref="CommanderModeController.GroupMapMarks"/>
+    internal void GroupMapMarks(DynamicMap map)
+    {
+        modeController?.GroupMapMarks(map);
+    }
+
     /// <summary>Overwatch's radio and names go on while the player commands without an aircraft.</summary>
     internal void KeepOverwatchOnAir()
     {
@@ -63,6 +75,7 @@ public sealed class CommanderPlugin : BaseUnityPlugin
         CommanderAlertBook.SelfCheck();
         CommanderContactMemory.SelfCheck();
         CommanderMarkDistance.SelfCheck();
+        CommanderMarkCamera.SelfCheck();
         CommanderBlockRow.SelfCheck();
         CommanderSiteNames.SelfCheck();
         CommanderNetwork.SelfCheck();
