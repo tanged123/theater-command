@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,6 +10,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
 {
     private const float MinimumMapSize = 240f;
     private const float PictureBrightness = 0.72f;
+    private const float WordsEverySeconds = 2f;
     private const float TacticalMapMargin = 12f;
 
     private const float ResizeGripSize = 18f;
@@ -20,7 +22,11 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
 
     private static readonly MethodInfo? JumpCameraToMethod = AccessTools.Method(typeof(DynamicMap), "JumpCameraTo");
 
+    /// <summary>The panels' dark, without the world showing through.</summary>
+    private static readonly Color Background = new(20f / 255f, 22f / 255f, 25f / 255f, 1f);
+
     private readonly Vector3[] mapCorners = new Vector3[4];
+    private readonly List<Text> words = new();
     private DynamicMap? activeMap;
     private bool tacticalOpen;
     private bool positionInitialized;
@@ -47,6 +53,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
     private Color? originalBackground;
     private Color? originalPicture;
     private Image? picture;
+    private float wordsAt;
     private int suppressExtraUiFrame = -1;
     private float lastAppliedUiScale = -1f;
     private Rect lastAppliedRect;
@@ -122,6 +129,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
 
         HideFullMapPanels();
         SyncCoverageLayer();
+        SetWords();
     }
 
     public void ResetSession()
@@ -266,6 +274,8 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         large = false;
         EnsureInitialPosition();
         ApplyLayout();
+        wordsAt = 0f;
+        SetWords();
         HideFullMapPanels();
         SyncCoverageLayer();
         return true;
@@ -671,6 +681,31 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         coverageOriginMarker = null;
     }
 
+    /// <summary>
+    /// The names and grid numbers the game writes on the map, in the windows' font. The game adds a name with each new
+    /// objective, so this looks again now and then. They keep that font on the game's own map afterwards: one look for every map.
+    /// </summary>
+    private void SetWords()
+    {
+        Font? font = CommanderUiTheme.TextFont;
+        if (activeMap == null || font == null || Time.unscaledTime < wordsAt)
+        {
+            return;
+        }
+
+        wordsAt = Time.unscaledTime + WordsEverySeconds;
+        activeMap.GetComponentsInChildren(true, words);
+        for (int i = 0; i < words.Count; i++)
+        {
+            if (words[i].font != font)
+            {
+                words[i].font = font;
+            }
+        }
+
+        words.Clear();
+    }
+
     private void ApplyLayout()
     {
         if (activeMap == null)
@@ -692,10 +727,9 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
             float shorter = Mathf.Min(mapRect.width, mapRect.height);
             measuredTransform.sizeDelta = new Vector2(side * mapRect.width / shorter, side * mapRect.height / shorter);
 
-            // Opaque, or the marks of the world behind the map read as marks on it.
-            Color color = activeMap.mapBackground.color;
-            originalBackground ??= color;
-            activeMap.mapBackground.color = new Color(color.r, color.g, color.b, 1f);
+            // Solid, or the marks of the world behind the map read as marks on it, and as dark as the panels.
+            originalBackground ??= activeMap.mapBackground.color;
+            activeMap.mapBackground.color = Background;
             rectTransform.sizeDelta = measuredTransform.sizeDelta - new Vector2(20f, 20f);
         }
 

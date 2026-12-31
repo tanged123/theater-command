@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.26
+
+- The command view's map has the panels' dark as its background, solid, and the names and grid numbers on it are in the windows' font instead of the game's typewriter font. It stays green.
+
 ## Theater Command 0.36.25
 
 - Unit bans and the army draft list their units as rows, like Buy, with a search field and the kinds as words above it. A wider screen gets another column. What you voted for or drafted stays lit in the list. The coloured bars are gone.
