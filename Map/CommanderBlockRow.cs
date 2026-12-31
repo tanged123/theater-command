@@ -3,7 +3,7 @@ using System;
 namespace GroundControlRts;
 
 /// <summary>
-/// What a group of ground units looks like on the command view's map: one shape per type of vehicle, side by side, each
+/// What a group of ground units looks like on the large maps: one shape per type of vehicle, side by side, each
 /// with its number. Only the arithmetic, in pixels of the map; <see cref="CommanderMapBlocks"/> draws it.
 /// </summary>
 internal static class CommanderBlockRow

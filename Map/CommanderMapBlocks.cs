@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace GroundControlRts;
 
 /// <summary>
-/// Draws the groups of ground units on the command view's map, as <see cref="CommanderBlockRow"/> lays them out. They
+/// Draws the groups of ground units on the large maps, as <see cref="CommanderBlockRow"/> lays them out. They
 /// stand in one layer above the buildings and below aircraft and ships, with the dimmed ground of all of them below
 /// all shapes, so that no group darkens another.
 /// </summary>
@@ -29,6 +29,9 @@ internal static class CommanderMapBlocks
     private static readonly Stack<Row> Spare = new();
     private static readonly HashSet<UnitMapIcon> BuildingsBelow = new();
     private static readonly Sprite?[] Pictures = new Sprite?[CommanderBlockRow.Shapes];
+
+    private static readonly List<Rect> Areas = new();
+    private static readonly Vector3[] Corners = new Vector3[4];
 
     private static RectTransform? layer;
     private static Transform? grounds;
@@ -68,7 +71,8 @@ internal static class CommanderMapBlocks
     /// <param name="counts">The number of units of each shape.</param>
     /// <param name="place">The middle of the group, where the mark itself would be.</param>
     /// <param name="mapScale">How far the map is zoomed in.</param>
-    internal static void Show(UnitMapIcon icon, int[] counts, Vector3 place, float mapScale)
+    /// <param name="clickable">Whether the whole row answers to the mouse as the mark does. The command view asks for the area itself.</param>
+    internal static void Show(UnitMapIcon icon, int[] counts, Vector3 place, float mapScale, bool clickable)
     {
         if (!Rows.TryGetValue(icon, out Row row))
         {
@@ -77,6 +81,7 @@ internal static class CommanderMapBlocks
         }
 
         row.Look = look;
+        row.Answer(clickable ? icon : null);
         row.Write(counts);
         Follow(icon, place, mapScale);
     }
@@ -111,25 +116,17 @@ internal static class CommanderMapBlocks
         {
             Row row = Rows[Finished[i]];
             row.Hide();
+            ShowPicture(Finished[i]);
             Spare.Push(row);
             Rows.Remove(Finished[i]);
         }
     }
 
-    /// <summary>The command view's map closed, so the marks show their own pictures again.</summary>
+    /// <summary>The map closed, so the marks show their own pictures again.</summary>
     internal static void Clear()
     {
         look++;
         EndLook();
-        foreach (UnitMapIcon icon in Hidden)
-        {
-            if (icon != null && icon.iconImage != null)
-            {
-                icon.iconImage.canvasRenderer.SetAlpha(1f);
-            }
-        }
-
-        Hidden.Clear();
 
         if (layer != null)
         {
@@ -143,7 +140,32 @@ internal static class CommanderMapBlocks
         return icon is UnitMapIcon unitIcon && Rows.TryGetValue(unitIcon, out Row row) ? row.Area : null;
     }
 
-    /// <summary>Hides a mark's own picture until the map closes. The mark still answers to the mouse.</summary>
+    /// <summary>
+    /// Where the groups stand now, in pixels of the screen from its lower left corner; empty while no map shows any. The
+    /// list is filled anew by each call. NOWT reads it by this name, to keep the names of objectives clear of the groups.
+    /// </summary>
+    internal static List<Rect> ScreenAreas()
+    {
+        Areas.Clear();
+        foreach (Row row in Rows.Values)
+        {
+            // The map's canvas lies on the screen itself, so its corners are pixels.
+            row.Area.GetWorldCorners(Corners);
+            Areas.Add(Rect.MinMaxRect(Corners[0].x, Corners[0].y, Corners[2].x, Corners[2].y));
+        }
+
+        return Areas;
+    }
+
+    private static void ShowPicture(UnitMapIcon icon)
+    {
+        if (Hidden.Remove(icon) && icon != null && icon.iconImage != null)
+        {
+            icon.iconImage.canvasRenderer.SetAlpha(1f);
+        }
+    }
+
+    /// <summary>Hides a mark's own picture while its group is shown. The mark still answers to the mouse.</summary>
     private static void HidePicture(UnitMapIcon icon)
     {
         if (Hidden.Add(icon))
@@ -175,6 +197,8 @@ internal static class CommanderMapBlocks
     private sealed class Row
     {
         private readonly RectTransform content;
+        private readonly Image ground;
+        private readonly CommanderBlockClick click;
         private readonly List<Image> images = new();
         private readonly List<Text> numbers = new();
         private readonly int[] written = new int[CommanderBlockRow.Shapes];
@@ -182,8 +206,10 @@ internal static class CommanderMapBlocks
 
         internal Row(Transform groundLayer, Transform shapeLayer)
         {
-            Area = MakeImage(groundLayer, "Ground").rectTransform;
-            Area.GetComponent<Image>().color = Ground;
+            ground = MakeImage(groundLayer, "Ground");
+            ground.color = Ground;
+            click = ground.gameObject.AddComponent<CommanderBlockClick>();
+            Area = ground.rectTransform;
             content = MakeLayer("Group", shapeLayer);
         }
 
@@ -192,8 +218,15 @@ internal static class CommanderMapBlocks
         /// <summary>The last look in which the group was there.</summary>
         internal int Look { get; set; }
 
+        internal void Answer(UnitMapIcon? icon)
+        {
+            click.Answer(icon);
+            ground.raycastTarget = icon != null;
+        }
+
         internal void Hide()
         {
+            Answer(null);
             Area.gameObject.SetActive(false);
             content.gameObject.SetActive(false);
         }
