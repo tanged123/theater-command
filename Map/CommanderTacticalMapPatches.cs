@@ -28,7 +28,7 @@ internal static class CommanderTacticalMapPatches
         private static readonly AccessTools.FieldRef<DynamicMap, float> MapMoveMaxJumpSpeed =
             AccessTools.FieldRefAccess<DynamicMap, float>("mapMoveMaxJumpSpeed");
 
-        private static readonly System.Collections.Generic.List<Unit> ClickedUnits = new();
+        private static readonly List<Unit> ClickedUnits = new();
 
         private static bool leftButtonHeld;
         private static bool pressDuringPlacement;
@@ -59,7 +59,7 @@ internal static class CommanderTacticalMapPatches
             Vector3 mousePosition = Input.mousePosition;
             float bestDistance = float.PositiveInfinity;
             MapIcon? best = null;
-            System.Collections.Generic.List<MapIcon> icons = map.mapIcons;
+            List<MapIcon> icons = map.mapIcons;
             for (int i = 0; i < icons.Count; i++)
             {
                 MapIcon icon = icons[i];
