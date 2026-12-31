@@ -59,19 +59,6 @@ internal sealed class CommanderDraftUi
         return Mathf.RoundToInt(points).ToString("N0", CultureInfo.CurrentCulture);
     }
 
-    private static string GetGroupLabel(DraftGroup group)
-    {
-        return group switch
-        {
-            DraftGroup.Armor => "Armor",
-            DraftGroup.Light => "Light",
-            DraftGroup.Artillery => "Artillery",
-            DraftGroup.AirDefence => "Air defence",
-            DraftGroup.Support => "Support",
-            _ => "Aircraft",
-        };
-    }
-
     internal void Show()
     {
         Visible = true;
@@ -183,6 +170,19 @@ internal sealed class CommanderDraftUi
             openDraft();
             Show();
         }
+    }
+
+    private static string GetGroupLabel(DraftGroup group)
+    {
+        return group switch
+        {
+            DraftGroup.Armor => "Armor",
+            DraftGroup.Light => "Light",
+            DraftGroup.Artillery => "Artillery",
+            DraftGroup.AirDefence => "Air defence",
+            DraftGroup.Support => "Support",
+            _ => "Aircraft",
+        };
     }
 
     private static string FormatClock(float seconds)
