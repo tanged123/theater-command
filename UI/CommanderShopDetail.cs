@@ -69,7 +69,7 @@ internal static class CommanderShopDetail
         valueStyle ??= new GUIStyle(CommanderUiTheme.Label) { alignment = TextAnchor.UpperRight, wordWrap = true };
         const float labelWidth = 104f;
         float width = rect.width - labelWidth;
-        float height = Mathf.Max(25f, valueStyle.CalcHeight(new GUIContent(value), width) + 2f);
+        float height = Mathf.Max(25f, CommanderUiTheme.TextHeight(valueStyle, value, width) + 2f);
         GUI.Label(new Rect(rect.x, y, labelWidth, 23f), label, CommanderUiTheme.Caption);
         GUI.Label(new Rect(rect.x + labelWidth, y, width, height), value, valueStyle);
         return y + height;
@@ -106,7 +106,7 @@ internal static class CommanderShopDetail
         }
 
         GUIStyle style = warning ? CommanderUiTheme.WarningLabel : CommanderUiTheme.MutedLabel;
-        float height = Mathf.Max(20f, style.CalcHeight(new GUIContent(text), rect.width));
+        float height = Mathf.Max(20f, CommanderUiTheme.TextHeight(style, text, rect.width));
         GUI.Label(new Rect(rect.x, y, rect.width, height), text, style);
         return y + height + 2f;
     }

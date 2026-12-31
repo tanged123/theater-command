@@ -20,6 +20,7 @@ internal static class CommanderUiTheme
     /// <summary>How far a tooltip stands off the mouse: one row and a half of a list.</summary>
     private const float TooltipGap = 44f;
     private const float TooltipWidth = 360f;
+    private const float MeasuredShare = 0.95f;
     private const int TooltipWindowId = 0x47435449;
 
     /// <summary>How see-through a panel is.</summary>
@@ -742,7 +743,7 @@ internal static class CommanderUiTheme
     internal static float DrawHelpOverlay(Rect rect, string text)
     {
         Ensure();
-        rect.height = Mathf.Max(rect.height, Label.CalcHeight(new GUIContent(text), rect.width - 20f) + 16f);
+        rect.height = Mathf.Max(rect.height, TextHeight(Label, text, rect.width - 20f) + 16f);
         GUI.Box(rect, string.Empty, Inset);
         GUI.Label(new Rect(rect.x + 10f, rect.y + 8f, rect.width - 20f, rect.height - 16f), text, Label);
         return rect.height;
@@ -758,7 +759,18 @@ internal static class CommanderUiTheme
     internal static float RowHeight(GUIStyle style, float width, string text, float minimum)
     {
         Ensure();
-        return Mathf.Max(minimum, style.CalcHeight(new GUIContent(text), width));
+        return Mathf.Max(minimum, TextHeight(style, text, width));
+    }
+
+    /// <summary>
+    /// The height <paramref name="text"/> needs when drawn <paramref name="width"/> wide. The interface is drawn
+    /// scaled to the screen, and its letters can then come out a little wider than CalcHeight counts
+    /// with. A line that only just fits when measured breaks when drawn, and the box is a line too short. So this
+    /// measures with a little less width than there is.
+    /// </summary>
+    internal static float TextHeight(GUIStyle style, string text, float width)
+    {
+        return style.CalcHeight(new GUIContent(text), width * MeasuredShare);
     }
 
     /// <summary>Label at the largest font size whose text still fits <paramref name="rect"/>.</summary>
@@ -945,9 +957,9 @@ internal static class CommanderUiTheme
         }
 
         Ensure();
-        GUIContent content = new(tooltipText);
-        float width = Mathf.Min(TooltipWidth, Label.CalcSize(content).x + 24f);
-        float height = Label.CalcHeight(content, width - 20f) + 14f;
+        float oneLine = Label.CalcSize(new GUIContent(tooltipText)).x / MeasuredShare;
+        float width = Mathf.Min(TooltipWidth, oneLine + 24f);
+        float height = TextHeight(Label, tooltipText, width - 20f) + 14f;
         tooltipSize = new Vector2(width, height);
         Vector2 mouse = Event.current.mousePosition;
 
@@ -1017,7 +1029,7 @@ internal static class CommanderUiTheme
     {
         Ensure();
         int restore = style.fontSize;
-        while (style.fontSize > 9 && style.CalcHeight(content, rect.width) > rect.height)
+        while (style.fontSize > 9 && TextHeight(style, content.text, rect.width) > rect.height)
         {
             style.fontSize--;
         }
