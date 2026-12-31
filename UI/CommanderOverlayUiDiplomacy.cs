@@ -985,7 +985,7 @@ internal sealed partial class CommanderOverlayUi
         y = paperBottom + 12f;
         if (typing)
         {
-            float hintHeight = hintStyle!.CalcHeight(new GUIContent(TextHint), width - 24f);
+            float hintHeight = CommanderUiTheme.TextHeight(hintStyle!, TextHint, width - 24f);
             GUI.Label(new Rect(12f, y - 6f, width - 24f, hintHeight), TextHint, hintStyle);
             y += hintHeight;
         }

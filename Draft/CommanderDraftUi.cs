@@ -344,7 +344,7 @@ internal sealed class CommanderDraftUi
         float warningHeight = 0f;
         for (int i = 0; i < warnings.Count; i++)
         {
-            warningHeight += CommanderUiTheme.WarningLabel.CalcHeight(new GUIContent(warnings[i]), width) + 4f;
+            warningHeight += CommanderUiTheme.TextHeight(CommanderUiTheme.WarningLabel, warnings[i], width) + 4f;
         }
 
         float listHeight = Mathf.Max(40f, view.yMax - y - warningHeight - 12f);
@@ -373,7 +373,7 @@ internal sealed class CommanderDraftUi
         float warnY = view.yMax - warningHeight - 6f;
         for (int i = 0; i < warnings.Count; i++)
         {
-            float lineHeight = CommanderUiTheme.WarningLabel.CalcHeight(new GUIContent(warnings[i]), width);
+            float lineHeight = CommanderUiTheme.TextHeight(CommanderUiTheme.WarningLabel, warnings[i], width);
             GUI.Label(new Rect(x, warnY, width, lineHeight), warnings[i], CommanderUiTheme.WarningLabel);
             warnY += lineHeight + 4f;
         }

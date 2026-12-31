@@ -46,7 +46,7 @@ internal sealed partial class CommanderEconomyUi
         const float candidateHeight = 48f;
         Rect viewRect = BeginList(body);
         string about = $"A commander runs one of your bases for you. Hiring costs {CommanderEconomyService.FundsLabel(CommanderEconomyService.HireCost)}, then {CommanderEconomyService.FundsLabel(CommanderEconomyService.HiredWagePerMinute)} a minute. For your whole side, use Assist in the top bar.";
-        float aboutHeight = CommanderUiTheme.MutedLabel.CalcHeight(new GUIContent(about), viewRect.width - 16f);
+        float aboutHeight = CommanderUiTheme.TextHeight(CommanderUiTheme.MutedLabel, about, viewRect.width - 16f);
         GUI.Label(new Rect(8f, 0f, viewRect.width - 16f, aboutHeight), about, CommanderUiTheme.MutedLabel);
         float rowY = DrawSection(viewRect, aboutHeight, "Candidates: pick one, then a base", candidates.Count, string.Empty);
         for (int i = 0; i < candidates.Count; i++)

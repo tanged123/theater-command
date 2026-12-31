@@ -19,7 +19,7 @@ internal sealed partial class CommanderEconomyUi
 
     private static void DrawLedgerNote(Rect viewRect, ref float rowY, string text, GUIStyle style)
     {
-        float height = Mathf.Max(LedgerLineHeight, style.CalcHeight(new GUIContent(text), viewRect.width));
+        float height = Mathf.Max(LedgerLineHeight, CommanderUiTheme.TextHeight(style, text, viewRect.width));
         GUI.Label(new Rect(0f, rowY, viewRect.width, height), text, style);
         rowY += height;
     }
