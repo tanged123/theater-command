@@ -113,9 +113,7 @@ internal sealed partial class CommanderOverlayUi
             SelectionBarScaleId,
             new Rect(selectionBarRect.xMax - 12f, selectionBarRect.yMax - 12f, 10f, 10f),
             selectionBarRect.size);
-        Vector2 screenMin = ToSelectionSpace(Vector2.zero);
-        Vector2 screenMax = ToSelectionSpace(new Vector2(CommanderUiScale.Width, CommanderUiScale.Height));
-        CommanderUiTheme.DrawTooltip(Rect.MinMaxRect(screenMin.x, screenMin.y, screenMax.x, screenMax.y));
+        CommanderUiTheme.KeepTooltip();
     }
 
     /// <summary>The unit's map icon with its condition under it, its name, and in words how it is and what it does.</summary>

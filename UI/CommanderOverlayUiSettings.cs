@@ -198,7 +198,7 @@ internal sealed partial class CommanderOverlayUi
         };
         GUI.EndScrollView();
 
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, settingsWindowRect.width, settingsWindowRect.height));
+        CommanderUiTheme.KeepTooltip();
         GUI.DragWindow(new Rect(0f, 0f, settingsWindowRect.width - 40f, CommanderUiTheme.TitleHeight));
     }
 

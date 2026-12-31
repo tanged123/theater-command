@@ -195,7 +195,7 @@ internal sealed class CommanderSupplyUi
         float y = DrawList(CommanderUiTheme.TitleHeight, width, "What gives it", CommanderSupply.Sources(hq, open), "+") + 6f;
         y = DrawList(y, width, "What uses it", CommanderSupply.Uses(hq, open), string.Empty) + 10f;
         DrawButtons(new Rect(Pad, y, width, CommanderShopDetail.BuyRowHeight), hq);
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
+        CommanderUiTheme.KeepTooltip();
     }
 
     private void DrawButtons(Rect rect, FactionHQ hq)
