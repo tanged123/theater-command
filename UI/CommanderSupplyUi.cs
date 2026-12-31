@@ -110,7 +110,7 @@ internal sealed class CommanderSupplyUi
         int rows = CommanderSupply.Sources(hq, open).Count + Mathf.Max(1, CommanderSupply.Uses(hq, open).Count);
         float height = CommanderUiTheme.TitleHeight + (HeadingHeight * 2f) + 6f + (rows * RowHeight) + 10f + CommanderShopDetail.BuyRowHeight + Pad;
         float under = barsX + (((int)open - 1) * (BarWidth + BarGap));
-        float x = Mathf.Min(Mathf.Max(under, left + CommanderPanelLayout.Margin), CommanderUiScale.Width - Width - CommanderPanelLayout.Margin);
+        float x = Mathf.Min(Mathf.Max(under, left + CommanderPanelLayout.Margin), CommanderUiScale.Width - Width - CommanderPanelLayout.Edge);
         windowRect = new Rect(x, CommanderPanelLayout.Top, Width, height);
         windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, $"{NameOf(open)} supply");
     }

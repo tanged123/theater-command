@@ -14,6 +14,10 @@ internal sealed partial class CommanderResearchUi
 {
     private const int WindowId = 0x434F5245;
     private const float PanelWidth = 760f;
+    private const float WidePanelWidth = 860f;
+
+    /// <summary>On an ultrawide screen the upgrades page is as wide as its tree, up to here.</summary>
+    private const float MostWidth = 1180f;
     private const float Margin = 16f;
     private const float StripHeight = 50f;
     private const float DetailHeight = 104f;
@@ -54,6 +58,7 @@ internal sealed partial class CommanderResearchUi
 
     /// <summary>How tall the window has to be to show the whole branch.</summary>
     private float wantedHeight = 560f;
+    private float wantedWidth;
 
     internal CommanderResearchUi(CommanderEconomyService service)
     {
@@ -80,8 +85,8 @@ internal sealed partial class CommanderResearchUi
     internal Rect Area => CommanderWindowScale.Visual(WindowId, windowRect);
 
     private Vector2 DefaultSize => treePage
-        ? CommanderPanelLayout.SideSize(PanelWidth, wantedHeight, MostTreeHeight)
-        : CommanderPanelLayout.SideSize(PanelWidth, wantedHeight);
+        ? CommanderPanelLayout.SideSize(CommanderPanelLayout.Wider(PanelWidth, WidePanelWidth), wantedHeight, MostTreeHeight)
+        : CommanderPanelLayout.SideSize(CommanderPanelLayout.Wider(PanelWidth, Mathf.Clamp(wantedWidth, WidePanelWidth, MostWidth)), wantedHeight);
 
     internal void Toggle()
     {
@@ -569,6 +574,7 @@ internal sealed partial class CommanderResearchUi
 
         // At the size it has when it isn't zoomed, so that zooming never moves the window's edge.
         wantedHeight = windowRect.height - rect.height + Mathf.Max(MinTreeHeight, (pad * 2f) + (rows * (NodeHeight + NodeRowGap)) - NodeRowGap + 16f);
+        wantedWidth = windowRect.width - rect.width + (pad * 2f) + (columns * (NodeWidth + NodeColumnGap)) - NodeColumnGap + 16f;
         treeScroll = GUI.BeginScrollView(rect, treeScroll, new Rect(0f, 0f, content.width * treeZoom, content.height * treeZoom));
 
         // The zoom scales every rect and font by hand, not through GUI.matrix: Unity clips before the

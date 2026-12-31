@@ -12,7 +12,8 @@ internal sealed partial class CommanderForcesUi
     private const float HeaderHeight = 30f;
     private const float FoldWidth = 26f;
     private const float GaugeWidth = 42f;
-    private const float DoingWidth = 146f;
+    private const float UsualDoingWidth = 146f;
+    private const float WideDoingWidth = 210f;
     private const float DamagedBelow = 0.7f;
     private const float LowAmmoBelow = 0.3f;
 
@@ -43,6 +44,8 @@ internal sealed partial class CommanderForcesUi
         LowAmmo,
         Enemy,
     }
+
+    private static float DoingWidth => CommanderPanelLayout.Wider(UsualDoingWidth, WideDoingWidth);
 
     /// <summary>How many of the player's units wait for an order, and how many are low on ammunition.</summary>
     internal static void CountOwn(out int idle, out int lowAmmo)

@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Theater Command 0.36.21
+
+- The command view uses an ultrawide screen better. The map and the alerts are 400 wide instead of 340, the upgrades page of Research shows its whole tree instead of cutting it off at the right, and the tech tree and Forces are wide enough that names and tasks are no longer cut. A selection of several types shows five of them in a row.
+- Panels stand 24 from the left and right edge there, as in NOWT's menus. Other screen shapes keep their layout.
+- Windows follow the screen when its size changes, as when the game starts at 1920 x 1080 and switches to 3440 x 1440: the map stayed where the smaller screen had ended.
+- The name of a unit type in a mixed selection gets smaller before it is cut.
+
 ## Theater Command 0.36.20
 
 - The command view's map shows what a group is made of: one solid shape per type of vehicle, side by side, each with its number. There are eight shapes: tank, light vehicle, AA gun, SAM, radar, artillery, command and supply. A click anywhere on the group picks all of it, and groups still come apart as you zoom in. Aircraft, ships and buildings keep the game's own marks, and so does the game's own map.
