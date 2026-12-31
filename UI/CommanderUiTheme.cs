@@ -11,13 +11,11 @@ namespace GroundControlRts;
 /// </summary>
 internal static class CommanderUiTheme
 {
-
     /// <summary>How much of a window its title takes; what is in it starts below.</summary>
     internal const float TitleHeight = 46f;
 
     /// <summary>The room between a window's side and what is in it.</summary>
     internal const float Inside = 16f;
-
 
     /// <summary>How far a tooltip stands off the mouse: one row and a half of a list.</summary>
     private const float TooltipGap = 44f;

@@ -54,6 +54,11 @@ internal sealed class CommanderDraftUi
 
     internal bool Visible { get; private set; }
 
+    internal static string Points(float points)
+    {
+        return Mathf.RoundToInt(points).ToString("N0", CultureInfo.CurrentCulture);
+    }
+
     private static string GetGroupLabel(DraftGroup group)
     {
         return group switch
@@ -65,11 +70,6 @@ internal sealed class CommanderDraftUi
             DraftGroup.Support => "Support",
             _ => "Aircraft",
         };
-    }
-
-    internal static string Points(float points)
-    {
-        return Mathf.RoundToInt(points).ToString("N0", CultureInfo.CurrentCulture);
     }
 
     internal void Show()
