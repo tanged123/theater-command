@@ -44,10 +44,7 @@ internal static class CommanderMapBlocks
         look++;
         if (layer == null)
         {
-            // The map of the last mission is gone, and its rows with it.
-            Rows.Clear();
-            Spare.Clear();
-            BuildingsBelow.Clear();
+            Forget();
             layer = MakeLayer("Unit Blocks", map.iconLayer.transform);
             layer.SetAsFirstSibling();
             grounds = MakeLayer("Grounds", layer);
@@ -135,13 +132,15 @@ internal static class CommanderMapBlocks
     /// <summary>The map closed, so the marks show their own pictures again.</summary>
     internal static void Clear()
     {
+        if (layer == null)
+        {
+            Forget();
+            return;
+        }
+
         look++;
         EndLook();
-
-        if (layer != null)
-        {
-            layer.gameObject.SetActive(false);
-        }
+        layer.gameObject.SetActive(false);
     }
 
     /// <summary>The area in which a click means the whole group, or null for a mark without one.</summary>
@@ -165,6 +164,15 @@ internal static class CommanderMapBlocks
         }
 
         return Areas;
+    }
+
+    /// <summary>The map of the last mission is gone, and its marks and rows with it.</summary>
+    private static void Forget()
+    {
+        Rows.Clear();
+        Spare.Clear();
+        Hidden.Clear();
+        BuildingsBelow.Clear();
     }
 
     private static void ShowPicture(UnitMapIcon icon)
