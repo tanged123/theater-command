@@ -33,7 +33,7 @@ internal sealed partial class CommanderAirCommandUi
     {
         const float margin = CommanderPanelLayout.Margin;
         float left = Area.xMax + margin;
-        float right = CommanderUiScale.Width - margin;
+        float right = CommanderUiScale.Width - CommanderPanelLayout.Edge;
         if (!overMap
             && CommanderTacticalMapService.Instance?.TryGetOpenMapRect(out Rect map) == true
             && map.xMax > left)

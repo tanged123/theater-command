@@ -127,7 +127,7 @@ internal sealed class CommanderAlertUi
             return new Rect(map.xMax - width, map.yMax + CommanderPanelLayout.Margin, width, height);
         }
 
-        float right = CommanderUiScale.Width - CommanderPanelLayout.Margin;
+        float right = CommanderUiScale.Width - CommanderPanelLayout.Edge;
         return new Rect(right - width, CommanderPanelLayout.Top, width, height);
     }
 

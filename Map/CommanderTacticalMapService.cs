@@ -24,6 +24,9 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
     private DynamicMap? activeMap;
     private bool tacticalOpen;
     private bool positionInitialized;
+
+    /// <summary>The screen's width when the map was last placed.</summary>
+    private float placedOnWidth;
     private bool dragging;
     private bool resizing;
     private float resizeRightEdge;
@@ -104,6 +107,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         }
         else
         {
+            FollowScreen();
             ClampMapSize();
             mapWindowRect = CommanderUiTheme.ClampWindow(
                 new Rect(dockedPosition.x, dockedPosition.y, mapWidth, mapSize + HeaderHeight),
@@ -468,8 +472,9 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
     {
         CommanderOverlayUi? overlay = CommanderOverlayUi.Instance;
         float margin = CommanderPanelLayout.Margin;
-        float left = margin + (overlay?.SidePanelRight ?? 0f);
-        float right = CommanderUiScale.Width - (margin * 2f) - CommanderPanelLayout.RightColumnWidth;
+        float side = overlay?.SidePanelRight ?? 0f;
+        float left = side > 0f ? side + margin : CommanderPanelLayout.Edge;
+        float right = CommanderUiScale.Width - CommanderPanelLayout.Edge - margin - CommanderPanelLayout.RightColumnWidth;
         float bottom = CommanderPanelLayout.Bottom - Mathf.Max(SelectionRoom, overlay?.SelectionHeight ?? 0f) - margin;
         return new Rect(
             left,
@@ -530,12 +535,42 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
 
         ClampMapSize();
         mapWindowRect = new Rect(
-            CommanderUiScale.Width - TacticalMapMargin - mapWidth,
+            CommanderUiScale.Width - CommanderPanelLayout.Edge - mapWidth,
             CommanderPanelLayout.Top,
             mapWidth,
             mapSize + HeaderHeight);
         dockedPosition = mapWindowRect.position;
+        placedOnWidth = CommanderUiScale.Width;
         positionInitialized = true;
+    }
+
+    /// <summary>
+    /// After the screen's width changed: a map as wide as its column takes the new column's width, and
+    /// the map stays as far from the edge of the screen as it was.
+    /// </summary>
+    private void FollowScreen()
+    {
+        if (Mathf.Approximately(placedOnWidth, CommanderUiScale.Width))
+        {
+            return;
+        }
+
+        float column = CommanderPanelLayout.RightColumnWidthOn(placedOnWidth);
+        bool atEdge = Mathf.Approximately(dockedPosition.x + mapWidth, placedOnWidth - CommanderPanelLayout.EdgeOn(placedOnWidth));
+        dockedPosition.x = CommanderPanelLayout.FollowScreen(dockedPosition.x, mapWidth, placedOnWidth);
+        if (Mathf.Approximately(mapSize, column) && Mathf.Approximately(mapWidth, column))
+        {
+            mapSize = CommanderPanelLayout.RightColumnWidth;
+            mapWidth = mapSize;
+            dockedPosition.x += column - mapWidth;
+        }
+
+        if (atEdge)
+        {
+            dockedPosition.x = CommanderUiScale.Width - CommanderPanelLayout.Edge - mapWidth;
+        }
+
+        placedOnWidth = CommanderUiScale.Width;
     }
 
     private Rect GetMapGuiRect()
