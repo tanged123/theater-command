@@ -134,26 +134,6 @@ internal sealed class CommanderAceUi
         GUI.contentColor = previous;
     }
 
-    /// <summary>What is said while no squadron of that side is up.</summary>
-    private string Outlook(bool own, float? share)
-    {
-        if (own && called)
-        {
-            return "Your aces are called. They come once the enemy has aircraft in the air.";
-        }
-
-        if (own && canCall)
-        {
-            return "Your aces are ready. Calling them empties the bar.";
-        }
-
-        string who = own ? "Aces join your side" : "Enemy aces come";
-        string whose = own ? "the enemy has" : "your side has";
-        return share is not float part ? "No aces come in this mission."
-            : part >= 1f ? $"{(own ? "Aces can join your side" : "Enemy aces can come")} at any moment."
-            : $"{who} once {whose} shot down enough: {Mathf.FloorToInt(part * 100f)}% there.";
-    }
-
     private static void DrawAce(Rect rect, CommanderAceRoster.Ace ace, bool own)
     {
         // The list is read twice a second, so an aircraft may be gone by now.
@@ -179,6 +159,26 @@ internal sealed class CommanderAceUi
         string state = !ace.Up ? "Down" : aircraft != null ? aircraft.definition.unitName : "Not in sight";
         CommanderUiTheme.FitLineLabel(new Rect(rect.x + 36f, rect.y, 120f, rect.height), ace.Name, ace.Up ? CommanderUiTheme.Label : CommanderUiTheme.MutedLabel);
         CommanderUiTheme.FitLineLabel(new Rect(rect.x + 160f, rect.y, rect.width - 164f, rect.height), state, stateStyle);
+    }
+
+    /// <summary>What is said while no squadron of that side is up.</summary>
+    private string Outlook(bool own, float? share)
+    {
+        if (own && called)
+        {
+            return "Your aces are called. They come once the enemy has aircraft in the air.";
+        }
+
+        if (own && canCall)
+        {
+            return "Your aces are ready. Calling them empties the bar.";
+        }
+
+        string who = own ? "Aces join your side" : "Enemy aces come";
+        string whose = own ? "the enemy has" : "your side has";
+        return share is not float part ? "No aces come in this mission."
+            : part >= 1f ? $"{(own ? "Aces can join your side" : "Enemy aces can come")} at any moment."
+            : $"{who} once {whose} shot down enough: {Mathf.FloorToInt(part * 100f)}% there.";
     }
 
     private void Read()

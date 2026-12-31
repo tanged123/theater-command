@@ -375,7 +375,7 @@ internal static class CommanderAces
             }
 
             object fitting = Activator.CreateInstance(squadronTier.DeclaringType, nonPublic: true);
-            squadronTier.SetValue(fitting, (int?)tier);
+            squadronTier.SetValue(fitting, tier);
             __result = fitting;
         }
         catch (Exception exception)
