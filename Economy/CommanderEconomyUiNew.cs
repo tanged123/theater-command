@@ -114,7 +114,7 @@ internal sealed partial class CommanderEconomyUi
         {
             CommanderBuildKind.Factory => service.SelectedProduction != null ? $"makes {CommanderGameAccess.GetVehicleLabel(service.SelectedProduction)}" : string.Empty,
             CommanderBuildKind.NavalDock => "ships, on the shore",
-            CommanderBuildKind.SupplyDepot => $"+{CommanderSupply.SupplyDepotGives} ground supply",
+            CommanderBuildKind.SupplyDepot => CommanderSupply.IsAtMost(CommanderGameAccess.GetLocalHq(), CommanderSupply.Kind.Ground) ? "a reserve" : $"+{CommanderSupply.SupplyDepotGives} ground supply",
             _ => string.Empty,
         };
     }
@@ -138,7 +138,9 @@ internal sealed partial class CommanderEconomyUi
             case CommanderBuildKind.ResearchLab:
                 return "The tech tree runs at half speed without a lab. Each further one adds half of what the one before it did. Upgrades need at least one.";
             case CommanderBuildKind.SupplyDepot:
-                return $"Lets you field a larger army: +{CommanderSupply.SupplyDepotGives} ground supply, and as much again for each of two upgrades. If it is lost, so is its supply.";
+                return CommanderSupply.IsAtMost(CommanderGameAccess.GetLocalHq(), CommanderSupply.Kind.Ground)
+                    ? "You already have the most ground supply one side can use. Another depot only helps if you lose one."
+                    : $"Lets you field a larger army: +{CommanderSupply.SupplyDepotGives} ground supply, and as much again for each of two upgrades. If it is lost, so is its supply.";
             case CommanderBuildKind.LaunchSite:
                 return "Launches satellites, bought under Yours. The enemy sees every rocket on its pad and can destroy it there. One per side.";
         }

@@ -200,6 +200,12 @@ internal sealed class CommanderSupplyUi
 
     private void DrawButtons(Rect rect, FactionHQ hq)
     {
+        if (CommanderSupply.IsAtMost(hq, open))
+        {
+            GUI.Label(rect, new GUIContent("The most for one side", "More buildings only help if you lose some. The limit is GroundSupplyMax in Settings (Performance)."), CommanderUiTheme.MutedLabel);
+            return;
+        }
+
         CommanderSupplyRaise.Offer? level = CommanderSupplyRaise.Upgrade(open);
         CommanderSupplyRaise.Offer? built = CommanderSupplyRaise.NewBuilding(open);
         float half = level != null && built != null ? (rect.width - 8f) * 0.5f : rect.width;

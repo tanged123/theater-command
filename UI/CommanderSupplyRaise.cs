@@ -21,23 +21,23 @@ internal static class CommanderSupplyRaise
     internal static Offer? Upgrade(CommanderSupply.Kind kind)
     {
         Refresh();
-        return Upgrades[(int)kind];
+        return CommanderSupply.IsAtMost(CommanderGameAccess.GetLocalHq(), kind) ? null : Upgrades[(int)kind];
     }
 
     /// <summary>The building that gives the most of a kind for its price, or null when none can be built.</summary>
     internal static Offer? NewBuilding(CommanderSupply.Kind kind)
     {
         Refresh();
-        return Buildings[(int)kind];
+        return CommanderSupply.IsAtMost(CommanderGameAccess.GetLocalHq(), kind) ? null : Buildings[(int)kind];
     }
 
     /// <summary>What to do when a unit doesn't fit, as one sentence.</summary>
     internal static string Advice(FactionHQ hq, UnitDefinition definition)
     {
         CommanderSupply.Kind kind = CommanderSupply.KindOf(definition);
-        if (CommanderSupply.Free(hq, kind) >= CommanderSupply.PointsOf(definition))
+        if (CommanderSupply.Free(hq, kind) >= CommanderSupply.PointsOf(definition) || CommanderSupply.IsAtMost(hq, kind))
         {
-            // The setting for the most aircraft stops it, and no building changes that.
+            // A setting stops it, and no building changes that.
             return CommanderSupply.Refusal(hq, definition);
         }
 
