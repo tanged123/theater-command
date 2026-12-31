@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.24
+
+- The game's own full map groups vehicles as the command view's map does, in every mission: one solid shape per type, each with its number, and the game's single marks again as you zoom in. Ships and parked aircraft of one side that would cover each other share the game's mark with a number. Targets and your own aircraft always keep their own mark, and a click on a group picks one unit at a time. The minimap is unchanged.
+
 ## Theater Command 0.36.22
 
 - The alerts window stays in the command view. It used to open over the instruments while you flew. A pilot now gets the important news as a short line where the game reports everything else about the aircraft: a base or ship under attack, a base being captured, a rocket or superweapon, and the enemy working on one. Losses and captured bases are left out there, because the game tells them already.
