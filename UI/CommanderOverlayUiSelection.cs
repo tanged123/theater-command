@@ -908,7 +908,7 @@ internal sealed partial class CommanderOverlayUi
             new Rect(x, y, width, 32f),
             new GUIContent(
                 $"Upgrade depot to level {level + 1} {CommanderEconomyService.FundsLabel(cost)}",
-                $"{CommanderSupply.VehicleDepotGives} more ground supply, for a larger army."),
+                $"Gives {CommanderSupply.GroundGain(hq, CommanderSupply.VehicleDepotGives)}."),
             CommanderUiTheme.PrimaryButton)
             && depot != null)
         {

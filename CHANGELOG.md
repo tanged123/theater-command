@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.36.34
+
+- Ground supply now counts up to 200 for each side, however many depots a side builds, so that long matches stay smoother. In the last long matches it reached 450 to 580. That is still about 130 to 150 vehicles a side.
+- The rule is the same for you and for AI commanders. No unit is removed: you can send more as soon as you lose some, and the supply window says when you are at the most.
+- Air and sea supply are as before. Change the limit with `GroundSupplyMax` under Performance in the settings, 0 for none.
+
 ## Theater Command 0.36.33
 
 - When you order several aircraft from one airfield, the rest of the flight no longer waits for good behind the first one if Ground Traffic keeps computer sides from launching that type there, such as an A-10E on a short runway. They still wait while the line to the runway is full.
