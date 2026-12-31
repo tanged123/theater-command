@@ -207,6 +207,7 @@ internal static class CommanderGodUi
         Color previous = GUI.color;
         style ??= new GUIStyle(GUI.skin.label)
         {
+            font = CommanderUiTheme.TextFont,
             alignment = TextAnchor.MiddleCenter,
             fontStyle = FontStyle.Bold,
             wordWrap = true,
