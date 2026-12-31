@@ -15,7 +15,7 @@ namespace GroundControlRts;
 /// minutes there are when anything on the ground or in the air can stop it.
 /// </para>
 /// <para>
-/// The site is a building with an invisible pad beside it. Losing the building ends its launches: a rocket already on
+/// The site is a building with a pad beside it (<see cref="CommanderLaunchPadModel"/>). Losing the building ends its launches: a rocket already on
 /// its way flies on, and the pad goes once nothing of it is left. The wait for the next rocket belongs to the side,
 /// not to the site, so building a new site doesn't shorten it.
 /// </para>
@@ -38,7 +38,7 @@ internal sealed class CommanderLaunchService : ICommanderTickPersistent, IComman
     /// <summary>The most of its balance an AI commander keeps back for a strike, so its army goes on growing.</summary>
     private const float StrikeSavingShare = 0.4f;
 
-    private static readonly float[] PadDistances = { 70f, 100f, 130f };
+    private static readonly float[] PadDistances = { 70f, 100f, 130f, 160f };
 
     private readonly List<Site> sites = new();
     private readonly Dictionary<FactionHQ, float> readyAt = new();
@@ -139,9 +139,9 @@ internal sealed class CommanderLaunchService : ICommanderTickPersistent, IComman
                 Vector3 offset = Quaternion.Euler(0f, direction * 45f, 0f) * Vector3.forward * distance;
                 GlobalPosition candidate = CommanderGameAccess.SnapToTerrain(
                     new GlobalPosition(building.x + offset.x, building.y, building.z + offset.z));
-                if (preview.IsSiteAllowed(rocket, candidate, hq, out _))
+                if (CommanderLaunchPadModel.TryLevel(candidate, out GlobalPosition top) && preview.IsSiteAllowed(rocket, candidate, hq, out _))
                 {
-                    ground = candidate;
+                    ground = top;
                     return true;
                 }
             }

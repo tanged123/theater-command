@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.36.31
+
+- Rockets stand on a launch pad: a concrete pad with a lattice tower, three arms, a red light and fuel tanks, made of the game's own pieces. Both sides get one, on every map. Until now the rocket stood on bare ground.
+- Shots, aircraft and vehicles hit the pad and the tower, but neither can be destroyed. What stops the launches is still the rocket itself or the building beside it.
+- A launch site needs more room beside it than before: about 44 metres square of fairly level ground, away from roads and runways. It looks for that up to 160 metres away.
+
 ## Theater Command 0.36.29
 
 - You can call your aces. Once your side's bar under Aces is full it lights up, and a click on it shows the button Call aces. The squadron comes as soon as the enemy has an aircraft in the air. AI commanders call theirs too, when you have three aircraft up or are flying yourself.
