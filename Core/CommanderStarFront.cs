@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
@@ -48,6 +50,9 @@ internal static class CommanderStarFront
     private static MethodInfo? rollOut;
     private static MethodInfo? changed;
     private static MethodInfo? target;
+    private static IEnumerable? pads;
+    private static FieldInfo? statusField;
+    private static FieldInfo? bannerField;
 
     /// <summary>What a rocket carries. Same order as Star Front's own.</summary>
     internal enum Load
@@ -195,6 +200,44 @@ internal static class CommanderStarFront
         return rocketField!.GetValue(pad) as Unit;
     }
 
+    /// <summary>
+    /// Every rocket and strike on its way, of every side, from pads of ours and of the mission. Star Front tells all
+    /// players how far each launch is, so this gives nothing away.
+    /// </summary>
+    internal static void CopyFlights(List<Flight> into)
+    {
+        into.Clear();
+        if (!IsLinked || pads == null || NetworkSceneSingleton<MissionManager>.i == null)
+        {
+            return;
+        }
+
+        FactionHQ? local = CommanderGameAccess.GetLocalHq();
+        float now = NetworkSceneSingleton<MissionManager>.i.MissionTime;
+
+        // With one other side "Enemy" is enough, as in the alerts. With more, or for a spectator, it takes a name.
+        bool oneEnemy = local != null && FactionRegistry.GetAllHQs().Count(hq => hq != null) <= 2;
+        foreach (object entry in pads)
+        {
+            if (entry is not Component pad || pad == null)
+            {
+                continue;
+            }
+
+            Reading reading = Read(pad);
+            if (reading.Stage != Stage.Waiting && pad.TryGetComponent(out Unit unit) && unit.NetworkHQ is FactionHQ side && side != null)
+            {
+                into.Add(new Flight(
+                    reading.Stage,
+                    reading.Load,
+                    ReferenceEquals(side, local),
+                    oneEnemy || side.faction == null ? "Enemy" : side.faction.factionName,
+                    Mathf.Max(0f, reading.StageEnds - now),
+                    RocketOf(pad)));
+            }
+        }
+    }
+
     /// <summary>The base a strike from <paramref name="pad"/> would hit now: the enemy's nearest to its own pad.</summary>
     internal static Airbase? TargetOf(Component pad)
     {
@@ -229,6 +272,27 @@ internal static class CommanderStarFront
     private static bool PlacePrefix(Transform pad)
     {
         return !pad.TryGetComponent(out Unit unit) || unit.UniqueName == null || !unit.UniqueName.StartsWith(PadName, StringComparison.Ordinal);
+    }
+
+    /// <summary>Star Front writes the countdown across the top of the screen, in the game's message font. The command
+    /// view has a line of its own for it, so there Star Front's stays away.</summary>
+    private static void RedrawPostfix(object __instance)
+    {
+        if (CommanderPlugin.Instance?.IsCommanderModeActive != true)
+        {
+            return;
+        }
+
+        Hide(statusField!.GetValue(__instance));
+        Hide(bannerField!.GetValue(__instance));
+    }
+
+    private static void Hide(object text)
+    {
+        if (text is Behaviour shown && shown != null)
+        {
+            shown.enabled = false;
+        }
     }
 
     private static float OnPadSeconds(object rules)
@@ -270,6 +334,17 @@ internal static class CommanderStarFront
         {
             rollOut = null;
             CommanderPlugin.Log.LogWarning($"This Star Front can't be used in commanded matches, so there are no launch sites: {exception.Message}");
+            return;
+        }
+
+        try
+        {
+            TakeOverCountdown(mod);
+        }
+        catch (Exception exception)
+        {
+            pads = null;
+            CommanderPlugin.Log.LogWarning($"The rocket countdown in the command view stays Star Front's own: {exception.Message}");
         }
     }
 
@@ -307,6 +382,17 @@ internal static class CommanderStarFront
         rollOut = roll;
     }
 
+    private static void TakeOverCountdown(Assembly mod)
+    {
+        Type words = TypeOf(mod, "RaceHud");
+        statusField = FieldOf(words, "status");
+        bannerField = FieldOf(words, "banner");
+        IEnumerable all = FieldOf(padType!, "All").GetValue(null) as IEnumerable ?? throw new MissingFieldException("LaunchPad", "All");
+        new Harmony("theater-command.star-front.countdown")
+            .Patch(MethodOf(words, "Redraw", 0), postfix: new HarmonyMethod(typeof(CommanderStarFront), nameof(RedrawPostfix)));
+        pads = all;
+    }
+
     private static void CheckNames(Type type, params string[] expected)
     {
         if (!Enum.GetNames(type).SequenceEqual(expected))
@@ -329,6 +415,35 @@ internal static class CommanderStarFront
     {
         MethodInfo? method = AccessTools.DeclaredMethod(type, name);
         return method != null && method.GetParameters().Length == parameters ? method : throw new MissingMethodException(type.Name, name);
+    }
+
+    /// <summary>A rocket or a strike on its way.</summary>
+    internal readonly struct Flight
+    {
+        internal Flight(Stage stage, Load load, bool own, string side, float secondsLeft, Unit? rocket)
+        {
+            Stage = stage;
+            Load = load;
+            Own = own;
+            Side = side;
+            SecondsLeft = secondsLeft;
+            Rocket = rocket;
+        }
+
+        internal Stage Stage { get; }
+
+        internal Load Load { get; }
+
+        internal bool Own { get; }
+
+        /// <summary>What to call the side whose it is, when it is not the player's own.</summary>
+        internal string Side { get; }
+
+        /// <summary>Until it lifts off, reaches orbit or hits.</summary>
+        internal float SecondsLeft { get; }
+
+        /// <summary>Null on a guest's machine, and for a strike that is falling.</summary>
+        internal Unit? Rocket { get; }
     }
 
     /// <summary>A pad's state at one moment. Times are in seconds of the mission.</summary>

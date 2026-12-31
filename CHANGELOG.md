@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.36.30
+
+- Rockets on their way stand in a small panel under the top bar, one line for each side's: how far it is, and a countdown to its launch, orbit or impact. A click goes to the rocket if your side knows where it is. In the command view this replaces the line Star Front writes there itself, in the game's message font.
+- The words over a place in the news, such as "Enemy rocket is on the pad", are white and stand still, and words over marks have a soft shadow instead of a hard black edge.
+- The messages of the God difficulty are in the windows' font.
+
 ## Theater Command 0.36.29
 
 - You can call your aces. Once your side's bar under Aces is full it lights up, and a click on it shows the button Call aces. The squadron comes as soon as the enemy has an aircraft in the air. AI commanders call theirs too, when you have three aircraft up or are flying yourself.

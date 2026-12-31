@@ -39,7 +39,8 @@ internal static class CommanderNotice
         until = 0f;
     }
 
-    internal static void Draw()
+    /// <param name="top">The first row under the other lines along the top.</param>
+    internal static void Draw(float top)
     {
         if (text.Length == 0 || Time.unscaledTime > until)
         {
@@ -56,7 +57,7 @@ internal static class CommanderNotice
         // The plate grows to however many lines the message takes.
         float height = CommanderUiTheme.RowHeight(style, width, message, 40f);
 
-        Rect rect = new(x, CommanderPanelLayout.Top + 36f, width, height);
+        Rect rect = new(x, top, width, height);
         GUI.Box(rect, message, style);
     }
 }

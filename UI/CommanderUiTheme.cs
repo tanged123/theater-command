@@ -658,13 +658,13 @@ internal static class CommanderUiTheme
         Rect rect = new(anchor.x - (size.x * 0.5f), anchor.y - size.y, size.x, size.y);
         Color previous = GUI.color;
 
-        // Four-way halo instead of a plate: legible over sky, terrain or a unit, and it hides
-        // nothing. 4 offsets, go to 8 only if it still smears on bright terrain.
-        GUI.color = new Color(0f, 0f, 0f, (plain ? 1f : 0.9f) * color.a);
+        // A soft shadow instead of a plate: legible over sky, terrain or a unit, and it hides nothing. The copies
+        // are half clear, so they darken what is behind the words without drawing a hard edge round them.
+        GUI.color = new Color(0f, 0f, 0f, (plain ? 1f : 0.45f) * color.a);
         GUI.Label(new Rect(rect.x - 1f, rect.y, rect.width, rect.height), label, WorldLabel);
         GUI.Label(new Rect(rect.x + 1f, rect.y, rect.width, rect.height), label, WorldLabel);
-        GUI.Label(new Rect(rect.x, rect.y - 1f, rect.width, rect.height), label, WorldLabel);
         GUI.Label(new Rect(rect.x, rect.y + 1f, rect.width, rect.height), label, WorldLabel);
+        GUI.Label(new Rect(rect.x, rect.y + 2f, rect.width, rect.height), label, WorldLabel);
         GUI.color = Ink(color);
         GUI.Label(rect, label, WorldLabel);
         GUI.color = previous;

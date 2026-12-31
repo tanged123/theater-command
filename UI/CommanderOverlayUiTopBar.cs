@@ -27,6 +27,7 @@ internal sealed partial class CommanderOverlayUi
     private readonly CommanderAssistUi assistUi = new();
     private readonly CommanderSupplyUi supplyUi = new();
     private readonly CommanderAceUi aceUi = new();
+    private readonly CommanderRocketUi rocketUi = new();
     private Rect topBarRect;
     private Rect topBarHintRect;
     private float topBarSupplyX;
