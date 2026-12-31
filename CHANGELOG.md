@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.28
+
+- The shapes of vehicles on the maps have no dark square behind them any more. Each has a thin dark line around it instead, like the numbers.
+
 ## Theater Command 0.36.27
 
 - Sounds of other mods that load before Theater Command stay audible. Raising the number of sounds restarts the game's audio, which emptied recordings those mods had already read. It now happens before any other mod starts, in a small plugin of its own: `TheaterCommandSound.dll`, which belongs in the same folder as `TheaterCommand.dll`. The setting is still `RealAudioVoices`.

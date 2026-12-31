@@ -7,8 +7,8 @@ namespace GroundControlRts;
 
 /// <summary>
 /// Draws the groups of ground units on the large maps, as <see cref="CommanderBlockRow"/> lays them out. They
-/// stand in one layer above the buildings and below aircraft and ships, with the dimmed ground of all of them below
-/// all shapes, so that no group darkens another.
+/// stand in one layer above the buildings and below aircraft and ships. The area of a group is not to be seen; each shape
+/// has a thin dark edge that sets it off from roads and from marks of its own colour.
 /// </summary>
 internal static class CommanderMapBlocks
 {
@@ -19,9 +19,8 @@ internal static class CommanderMapBlocks
     private const float NumberDrop = 5f;
     private const float NumberInset = 1f;
 
-    private static readonly Color Ground = new(0f, 0f, 0f, 0.75f);
     private static readonly Color Digits = new(0.92f, 0.94f, 0.96f);
-    private static readonly Color DigitEdge = new(0.02f, 0.04f, 0.02f);
+    private static readonly Color Edge = new(0.02f, 0.04f, 0.02f);
 
     private static readonly Dictionary<UnitMapIcon, Row> Rows = new();
     private static readonly List<UnitMapIcon> Finished = new();
@@ -193,7 +192,7 @@ internal static class CommanderMapBlocks
         return Pictures[shape];
     }
 
-    /// <summary>One group: its dimmed ground, and as many shapes and numbers as it has needed so far.</summary>
+    /// <summary>One group: its area, and as many shapes and numbers as it has needed so far.</summary>
     private sealed class Row
     {
         private readonly RectTransform content;
@@ -207,7 +206,10 @@ internal static class CommanderMapBlocks
         internal Row(Transform groundLayer, Transform shapeLayer)
         {
             ground = MakeImage(groundLayer, "Ground");
-            ground.color = Ground;
+            ground.color = Color.clear;
+
+            // Unseen but not left out by the canvas, because it takes the clicks.
+            ground.canvasRenderer.cullTransparentMesh = false;
             click = ground.gameObject.AddComponent<CommanderBlockClick>();
             Area = ground.rectTransform;
             content = MakeLayer("Group", shapeLayer);
@@ -298,13 +300,19 @@ internal static class CommanderMapBlocks
             return image;
         }
 
+        /// <summary>A crisp dark line of one pixel around what an object draws.</summary>
+        private static void GiveEdge(GameObject drawn)
+        {
+            Outline edge = drawn.AddComponent<Outline>();
+            edge.effectColor = Edge;
+            edge.effectDistance = new Vector2(1f, 1f);
+        }
+
         private static Text MakeNumber(Transform parent)
         {
-            GameObject made = new("Number", typeof(RectTransform), typeof(Text), typeof(Outline));
+            GameObject made = new("Number", typeof(RectTransform), typeof(Text));
             made.transform.SetParent(parent, false);
-            Outline edge = made.GetComponent<Outline>();
-            edge.effectColor = DigitEdge;
-            edge.effectDistance = new Vector2(1f, 1f);
+            GiveEdge(made);
             Text text = made.GetComponent<Text>();
             text.rectTransform.pivot = new Vector2(0f, 0.5f);
             text.rectTransform.sizeDelta = new Vector2(20f, 14f);
@@ -325,6 +333,7 @@ internal static class CommanderMapBlocks
                 Image added = MakeImage(content, "Shape");
                 added.rectTransform.sizeDelta = new Vector2(CommanderBlockRow.PicturePixels, CommanderBlockRow.PicturePixels);
                 added.color = color;
+                GiveEdge(added.gameObject);
                 images.Add(added);
                 numbers.Add(MakeNumber(content));
             }

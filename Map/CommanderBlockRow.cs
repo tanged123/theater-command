@@ -20,7 +20,7 @@ internal static class CommanderBlockRow
     /// <summary>The room a shape takes in its row, without its number.</summary>
     internal const float ShapePixels = 16f;
 
-    /// <summary>The height of the dimmed ground behind one row.</summary>
+    /// <summary>The height of the area of one row.</summary>
     internal const float GroundPixels = 26f;
 
     private const int LightVehicle = 1;
@@ -52,7 +52,7 @@ internal static class CommanderBlockRow
         };
     }
 
-    /// <summary>The size of the dimmed ground behind a group.</summary>
+    /// <summary>The size of the area of a group.</summary>
     /// <param name="counts">The number of units of each shape.</param>
     /// <param name="width">Its width in pixels.</param>
     /// <param name="height">Its height in pixels.</param>
