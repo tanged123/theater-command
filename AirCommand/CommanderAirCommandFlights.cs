@@ -43,15 +43,6 @@ internal sealed partial class CommanderAirCommandService
         SetStatus("The aircraft still waiting to leave were called off.");
     }
 
-    private void QueueRestOfFlight(WaitingFlight flight)
-    {
-        if (flight.Left > 0)
-        {
-            waitingFlights.Add(flight);
-            nextFlightAt = Time.time + FlightRetrySeconds;
-        }
-    }
-
     /// <summary>
     /// Whether the rest of the player's flight has to wait for others to leave. Ground Traffic also says no for a
     /// type that it keeps computer sides from launching at a field, such as an A-10E on a short runway. That never
@@ -61,6 +52,15 @@ internal sealed partial class CommanderAirCommandService
     {
         return IsDeckBusy(airbase, definition)
             && !(CommanderPackRules.IsTrafficDirected(airbase) && CommanderPackRules.HasRoom(airbase, null));
+    }
+
+    private void QueueRestOfFlight(WaitingFlight flight)
+    {
+        if (flight.Left > 0)
+        {
+            waitingFlights.Add(flight);
+            nextFlightAt = Time.time + FlightRetrySeconds;
+        }
     }
 
     /// <summary>Sends the next aircraft of the first flight whose airfield can take it.</summary>
