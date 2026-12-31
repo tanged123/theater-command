@@ -59,6 +59,7 @@ internal static class CommanderSettings
     // Squads of soldiers from NO Infantry each side may have, 0 for no limit but the ground supply. For players and AI
     // commanders alike.
     internal static int SquadsPerSide { get => Mathf.Clamp(Get("Performance", "SquadsPerSide", 0), 0, 200); set => Set("Performance", "SquadsPerSide", value); }
+
     // The most ground supply a side can use, however many depots it builds: past some 130 vehicles a side the
     // frame rate drops fast. Holds for players and AI commanders alike and removes no unit; 0 switches it off.
     internal static int GroundSupplyMax { get => Mathf.Clamp(Get("Performance", "GroundSupplyMax", 200), 0, 2000); set => Set("Performance", "GroundSupplyMax", value); }
