@@ -190,7 +190,18 @@ internal sealed class CommanderSupplyUi
         float width = windowRect.width - (Pad * 2f);
         captionStyle ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight };
         string state = used > limit ? $"{used} used, {used - limit} over" : $"{used} used, {limit - used} free";
-        GUI.Label(new Rect(Pad, 11f, width - 34f, 24f), new GUIContent(state, used > limit ? "What is over the limit costs up to twice its upkeep." : string.Empty), captionStyle);
+        string hint = string.Empty;
+        if (CommanderSupply.IsGrowing(hq, open))
+        {
+            state = $"{used} of {limit}, +{CommanderSettings.GroundSupplyPerMinute} a minute";
+            hint = $"Your buildings give {CommanderSupply.Given(hq, open)}. The rest is on its way.";
+        }
+        else if (used > limit)
+        {
+            hint = "What is over the limit costs up to twice its upkeep.";
+        }
+
+        GUI.Label(new Rect(Pad, 11f, width - 34f, 24f), new GUIContent(state, hint), captionStyle);
 
         float y = DrawList(CommanderUiTheme.TitleHeight, width, "What gives it", CommanderSupply.Sources(hq, open), "+") + 6f;
         y = DrawList(y, width, "What uses it", CommanderSupply.Uses(hq, open), string.Empty) + 10f;
@@ -200,12 +211,6 @@ internal sealed class CommanderSupplyUi
 
     private void DrawButtons(Rect rect, FactionHQ hq)
     {
-        if (CommanderSupply.IsAtMost(hq, open))
-        {
-            GUI.Label(rect, new GUIContent("The most for one side", "More buildings only help if you lose some. The limit is GroundSupplyMax in Settings (Performance)."), CommanderUiTheme.MutedLabel);
-            return;
-        }
-
         CommanderSupplyRaise.Offer? level = CommanderSupplyRaise.Upgrade(open);
         CommanderSupplyRaise.Offer? built = CommanderSupplyRaise.NewBuilding(open);
         float half = level != null && built != null ? (rect.width - 8f) * 0.5f : rect.width;

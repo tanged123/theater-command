@@ -216,7 +216,7 @@ internal sealed partial class CommanderEconomyService
 
         hq.AddFunds(-cost);
         depotLevels[depot] = level;
-        StatusText = $"{CommanderGameAccess.GetUnitLabel(depot)} at level {level}: {CommanderSupply.GroundGain(hq, CommanderSupply.VehicleDepotGives)}.";
+        StatusText = $"{CommanderGameAccess.GetUnitLabel(depot)} at level {level}: {CommanderSupply.GroundGain(CommanderSupply.VehicleDepotGives)}.";
     }
 
     /// <summary>

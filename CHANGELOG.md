@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Unreleased (1.2)
+
+- Ground supply has no upper limit again. Instead, what bases and depots add arrives at 4 points a minute, for you and for AI commanders, so armies grow over the whole match. A side starts with everything its bases give at that moment, and a lost building still takes its share at once.
+- The supply window shows how fast it grows. AI commanders stop building Supply Depots while 40 points or more are still on their way.
+- `GroundSupplyPerMinute` under Performance changes the pace, 0 for at once. It replaces `GroundSupplyMax`.
+
 ## Theater Command 0.36.35
 
 - The headings Health and Ammo in Forces stay on one line. They were a hair wider than their columns, so each broke in two and was cut off. Now they also stand over their columns when the list is short. The remarks in the order menu can't break that way any more either.

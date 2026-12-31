@@ -56,9 +56,9 @@ internal static class CommanderSettings
     // can no longer keep up. Holds for players and AI commanders behind their air supply; 0 switches it off.
     internal static int AircraftPerSide { get => Mathf.Clamp(Get("Performance", "AircraftPerSide", 20), 0, 100); set => Set("Performance", "AircraftPerSide", value); }
 
-    // The most ground supply a side can use, however many depots it builds: past some 130 vehicles a side the
-    // frame rate drops fast. Holds for players and AI commanders alike and removes no unit; 0 switches it off.
-    internal static int GroundSupplyMax { get => Mathf.Clamp(Get("Performance", "GroundSupplyMax", 200), 0, 2000); set => Set("Performance", "GroundSupplyMax", value); }
+    // How fast what bases and depots add to the ground supply arrives, in points a minute, so that armies grow over
+    // the match: the frame rate falls with the vehicles. The same for players and AI commanders; 0 is at once.
+    internal static int GroundSupplyPerMinute { get => Mathf.Clamp(Get("Performance", "GroundSupplyPerMinute", 4), 0, 1000); set => Set("Performance", "GroundSupplyPerMinute", value); }
 
     // Off by default. The host's choice decides the match: see CommanderUnitBanService.
     internal static bool UnitBansEnabled { get => CommanderMapSettings.OverrideBool(CommanderMapSettings.BanVotePrefix) ?? Get("Gameplay", "UnitBansEnabled", false); set => Set("Gameplay", "UnitBansEnabled", value); }
@@ -571,7 +571,7 @@ internal static class CommanderSettings
         _ = EnrichmentPlantCost;
         _ = AircraftCaptureStrength;
         _ = AircraftPerSide;
-        _ = GroundSupplyMax;
+        _ = GroundSupplyPerMinute;
         _ = ResearchSpeed;
         _ = FogOfWar;
         _ = DisableCapture;
