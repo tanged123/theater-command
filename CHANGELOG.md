@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Theater Command 0.36.31
+
+- Rockets stand on a launch pad: a concrete pad with a lattice tower, three arms, a red light and fuel tanks, made of the game's own pieces. Both sides get one, on every map. Until now the rocket stood on bare ground.
+- Shots, aircraft and vehicles hit the pad and the tower, but neither can be destroyed. What stops the launches is still the rocket itself or the building beside it.
+- A launch site needs more room beside it than before: about 44 metres square of fairly level ground, away from roads and runways. It looks for that up to 160 metres away.
+- Leaving a match while vehicles were grouped on the map no longer writes an error to the log.
+
 ## Theater Command 0.36.30
 
 - Rockets on their way stand in a small panel under the top bar, one line for each side's: how far it is, and a countdown to its launch, orbit or impact. A click goes to the rocket if your side knows where it is. In the command view this replaces the line Star Front writes there itself, in the game's message font.

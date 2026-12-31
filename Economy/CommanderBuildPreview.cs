@@ -1132,6 +1132,13 @@ internal sealed class CommanderBuildPreview
             Mathf.Max(candidate.height, MinimumFootprintMeters) * 0.5f,
             Mathf.Max(candidate.length, MinimumFootprintMeters) * 0.5f);
 
+        // A rocket needs the ground its whole launch pad covers.
+        if (CommanderStarFront.IsHardware(candidate))
+        {
+            footprint.x = Mathf.Max(footprint.x, CommanderLaunchPadModel.HalfWidth);
+            footprint.z = Mathf.Max(footprint.z, CommanderLaunchPadModel.HalfWidth);
+        }
+
         List<Part> meshes = GetParts(candidate);
         bool any = false;
         Bounds bounds = default;

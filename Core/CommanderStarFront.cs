@@ -268,10 +268,21 @@ internal static class CommanderStarFront
     }
 
     /// <summary>Star Front puts a copy of the map's whole launch complex, hundreds of metres wide, round a pad. Beside a
-    /// home base there is no room for one, so a pad from here goes without.</summary>
+    /// home base there is no room for one, and most maps have none, so a pad from here gets a small one of its own.
+    /// Every machine comes through here for every pad.</summary>
     private static bool PlacePrefix(Transform pad)
     {
-        return !pad.TryGetComponent(out Unit unit) || unit.UniqueName == null || !unit.UniqueName.StartsWith(PadName, StringComparison.Ordinal);
+        if (!pad.TryGetComponent(out Unit unit) || unit.UniqueName == null || !unit.UniqueName.StartsWith(PadName, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (unit.definition is BuildingDefinition definition)
+        {
+            CommanderLaunchPadModel.Build(pad, FootDepth(definition));
+        }
+
+        return false;
     }
 
     /// <summary>Star Front writes the countdown across the top of the screen, in the game's message font. The command
