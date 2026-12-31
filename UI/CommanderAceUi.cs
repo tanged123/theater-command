@@ -22,6 +22,9 @@ internal sealed class CommanderAceUi
     private const float Pad = CommanderUiTheme.Inside;
     private const float OutlookHeight = 50f;
     private const float SelectWidth = 58f;
+    private const float CallHeight = 34f;
+    private const float CallWidth = 130f;
+    private const float CallGap = 8f;
     private const float RefreshSeconds = 0.5f;
 
     private static GUIStyle? figureStyle;
@@ -34,6 +37,8 @@ internal sealed class CommanderAceUi
     private string? openEnemy;
     private float? ownShare;
     private float? enemyShare;
+    private bool canCall;
+    private bool called;
     private bool shown;
     private bool open;
     private Rect windowRect;
@@ -129,16 +134,6 @@ internal sealed class CommanderAceUi
         GUI.contentColor = previous;
     }
 
-    /// <summary>What is said while no squadron of that side is up.</summary>
-    private static string Outlook(bool own, float? share)
-    {
-        string who = own ? "Aces join your side" : "Enemy aces come";
-        string whose = own ? "the enemy has" : "your side has";
-        return share is not float part ? "No more aces come in this mission."
-            : part >= 1f ? $"{(own ? "Aces can join your side" : "Enemy aces can come")} at any moment."
-            : $"{who} once {whose} shot down enough: {Mathf.FloorToInt(part * 100f)}% there.";
-    }
-
     private static void DrawAce(Rect rect, CommanderAceRoster.Ace ace, bool own)
     {
         // The list is read twice a second, so an aircraft may be gone by now.
@@ -166,6 +161,26 @@ internal sealed class CommanderAceUi
         CommanderUiTheme.FitLineLabel(new Rect(rect.x + 160f, rect.y, rect.width - 164f, rect.height), state, stateStyle);
     }
 
+    /// <summary>What is said while no squadron of that side is up.</summary>
+    private string Outlook(bool own, float? share)
+    {
+        if (own && called)
+        {
+            return "Your aces are called. They come once the enemy has aircraft in the air.";
+        }
+
+        if (own && canCall)
+        {
+            return "Your aces are ready. Calling them empties the bar.";
+        }
+
+        string who = own ? "Aces join your side" : "Enemy aces come";
+        string whose = own ? "the enemy has" : "your side has";
+        return share is not float part ? "No aces come in this mission."
+            : part >= 1f ? $"{(own ? "Aces can join your side" : "Enemy aces can come")} at any moment."
+            : $"{who} once {whose} shot down enough: {Mathf.FloorToInt(part * 100f)}% there.";
+    }
+
     private void Read()
     {
         if (!CommanderScheduler.IsDueRealtime(ref nextRead, RefreshSeconds))
@@ -184,6 +199,8 @@ internal sealed class CommanderAceUi
         CommanderAceRoster.Read(hq!, squadrons);
         enemyShare = CommanderAces.ThreatShare(hq!);
         ownShare = CommanderAces.OpponentOf(hq!) is FactionHQ enemy ? CommanderAces.ThreatShare(enemy) : null;
+        canCall = CommanderAces.CanCall(hq!);
+        called = CommanderAces.IsCalled(hq!);
     }
 
     /// <summary>A side's only squadron always shows its pilots. Of several, one at a time does, the one last clicked.</summary>
@@ -253,12 +270,14 @@ internal sealed class CommanderAceUi
         return size == 0 ? Outlook(own, own ? ownShare : enemyShare) : $"{(own ? "Our aces" : "Enemy aces")}: {up} of {size} up.";
     }
 
-    /// <summary>How much of a side's aces is left; without any, fainter, how near the next squadron is.</summary>
+    /// <summary>How much of a side's aces is left; without any, fainter, how near the next squadron is. Ours lights up
+    /// once they can be called.</summary>
     private void DrawLine(Rect track, bool own, int up, int size)
     {
         float share = size > 0 ? up / (float)size : (own ? ownShare : enemyShare) ?? 0f;
         DrawFill(track, Color.white, 0.14f);
-        DrawFill(new Rect(track.x, track.y, Mathf.Round(track.width * share), track.height), ColorOf(own), size > 0 ? 0.9f : 0.4f);
+        bool bright = size > 0 || (own && canCall);
+        DrawFill(new Rect(track.x, track.y, Mathf.Round(track.width * share), track.height), ColorOf(own), bright ? 0.9f : 0.4f);
     }
 
     private float HeightOf(bool own)
@@ -272,7 +291,7 @@ internal sealed class CommanderAceUi
             }
         }
 
-        return height > 0f ? height : HeadingHeight + OutlookHeight;
+        return (height > 0f ? height : HeadingHeight + OutlookHeight) + (own && canCall ? CallHeight + (CallGap * 2f) : 0f);
     }
 
     private void DrawWindow(int id)
@@ -318,6 +337,19 @@ internal sealed class CommanderAceUi
             GUI.Label(new Rect(Pad, y, width, HeadingHeight), own ? "Ours" : "Theirs", CommanderUiTheme.Caption);
             GUI.Label(new Rect(Pad, y + HeadingHeight, width, OutlookHeight), Outlook(own, own ? ownShare : enemyShare), CommanderUiTheme.MutedLabel);
             y += HeadingHeight + OutlookHeight;
+        }
+
+        if (own && canCall)
+        {
+            y += CallGap;
+            if (CommanderUiTheme.Press(new Rect(Pad, y, CallWidth, CallHeight), new GUIContent("Call aces", "A squadron joins your side as soon as the enemy has an aircraft in the air."), CommanderUiTheme.PrimaryButton)
+                && CommanderGameAccess.GetLocalHq() is FactionHQ hq)
+            {
+                CommanderAces.Call(hq);
+                nextRead = 0f;
+            }
+
+            y += CallHeight + CallGap;
         }
 
         return y;

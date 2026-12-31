@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Theater Command 0.36.29
+
+- You can call your aces. Once your side's bar under Aces is full it lights up, and a click on it shows the button Call aces. The squadron comes as soon as the enemy has an aircraft in the air. AI commanders call theirs too, when you have three aircraft up or are flying yourself.
+- A squadron uses the bar up, so it has to fill again. Aces still come by themselves now and then if nobody calls.
+- The bar fills much faster in missions made for commanding: a kill by a commanded unit counts eight times as much for a side's first squadron. The second squadron takes twice as many kills as the first, the third three times.
+- In those missions the aces fit the state of the match. They fly ordinary fighters until a side has researched Modern Fighters or Bombers, then advanced jets. Superplanes come now and then once a side has Air Dominance or Heavy Bombers, and always after Superplanes. Other missions are unchanged.
+
 ## Theater Command 0.36.28
 
 - The shapes of vehicles on the maps have no dark square behind them any more. Shapes and numbers are plain, with nothing dark behind or around them.

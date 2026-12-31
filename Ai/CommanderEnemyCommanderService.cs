@@ -389,6 +389,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     public void ResetSession()
     {
         OffThisMatch = false;
+        CommanderAces.ResetSession();
         PendingPins.Clear();
         IslandDepots.Clear();
         IslandBases.Clear();

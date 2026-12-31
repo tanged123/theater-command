@@ -24,10 +24,13 @@ internal static class CommanderFeatureGate
     /// where nothing should be paying income or buying armies.</summary>
     internal static bool IsTaggedMission { get; private set; }
 
+    /// <summary>A mission made to be commanded: one of ours, or a custom map made one in the editor.</summary>
+    internal static bool IsRtsMission => IsSupportedMission || IsTaggedMission;
+
     /// <summary>On for the shipped and the tagged missions, by hand, or on every mission once the host's AI
     /// COMMANDERS setting reaches past those: the commander is an advanced service.</summary>
     internal static bool AdvancedFeaturesEnabled =>
-        IsSupportedMission || IsTaggedMission || manuallyUnlocked || CommanderEnemyCommanderService.CommandersEverywhere;
+        IsRtsMission || manuallyUnlocked || CommanderEnemyCommanderService.CommandersEverywhere;
 
     internal static void RefreshMission()
     {
