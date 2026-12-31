@@ -3,7 +3,8 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// The tutorial's step card, on the left under the command bar. Drawn in command mode and in the
+/// The tutorial's step card, on the left under the command bar, and in the cockpit in the bottom left
+/// corner, which its instruments leave free. Drawn in command mode and in the
 /// cockpit alike (the cockpit steps need it), and registered in <c>ContainsScreenPoint</c> through
 /// <see cref="Instance"/> like the alerts window.
 /// </summary>
@@ -19,7 +20,7 @@ internal sealed class CommanderTutorialUi
     private readonly System.Func<bool> commanderActive;
     private readonly GUI.WindowFunction drawWindow;
     private float bodyHeight;
-    private Rect windowRect = new(12f, 110f, WindowWidth, 200f);
+    private Rect windowRect = new(CommanderPanelLayout.Margin, 110f, WindowWidth, 200f);
     private Rect reopenRect;
 
     internal CommanderTutorialUi(System.Func<bool> commanderActive)
@@ -64,11 +65,19 @@ internal sealed class CommanderTutorialUi
         float width = CommanderWindowScale.Size(WindowId, new Vector2(WindowWidth, 0f), min).x;
         bodyHeight = CommanderUiTheme.RowHeight(CommanderUiTheme.Label, width - (Pad * 2f), tutorial.Body, 40f);
         windowRect.size = CommanderWindowScale.Size(WindowId, new Vector2(width, TitleHeight + 8f + 26f + bodyHeight + 10f + 32f + Pad), min);
-        windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
         string title = tutorial.Finished
             ? "Tutorial"
             : $"Tutorial {tutorial.StepIndex + 1} / {tutorial.StepCount}";
-        windowRect = CommanderWindowScale.Window(WindowId, windowRect, drawWindow, title);
+        if (commanderActive())
+        {
+            windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
+            windowRect = CommanderWindowScale.Window(WindowId, windowRect, drawWindow, title);
+        }
+        else
+        {
+            Rect corner = new(CommanderPanelLayout.Edge, CommanderUiScale.Height - CommanderPanelLayout.Edge - windowRect.height, windowRect.width, windowRect.height);
+            CommanderWindowScale.Window(WindowId, corner, drawWindow, title);
+        }
 
         // Every window a step asks for can open over this corner, and a newer IMGUI window draws on
         // top. The card is what the player is following.
@@ -84,7 +93,7 @@ internal sealed class CommanderTutorialUi
             return;
         }
 
-        reopenRect = new Rect(12f, 110f, 120f, 30f);
+        reopenRect = new Rect(CommanderPanelLayout.Edge, 110f, 120f, 30f);
         if (CommanderUiTheme.Press(reopenRect, "Tutorial", CommanderUiTheme.Button))
         {
             tutorial.Dismissed = false;

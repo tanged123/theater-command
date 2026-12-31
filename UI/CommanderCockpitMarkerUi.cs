@@ -15,6 +15,11 @@ internal static class CommanderCockpitMarkerUi
     private const float PulseSeconds = 2f;
     private const float FadeSeconds = 5f;
     private const float EdgeMargin = 56f;
+
+    /// <summary>In the cockpit a mark for something out of view stays this near the middle, where no instruments are.</summary>
+    private const float CockpitReachX = 420f;
+    private const float CockpitReachY = 270f;
+
     private const float RefreshSeconds = 0.5f;
     private const int MaxTargets = 12;
 
@@ -124,7 +129,7 @@ internal static class CommanderCockpitMarkerUi
                 continue;
             }
 
-            DrawPing(ping, DrawTracked(camera, position, label, color, PingSize(ping), clampToEdge: true), color, onMap: false);
+            DrawPing(ping, DrawTracked(camera, position, label, color, PingSize(ping), clampToEdge: true, cockpit: true), color, onMap: false);
             DrawPulse(camera, position, ping.Age, color);
         }
 
@@ -137,7 +142,7 @@ internal static class CommanderCockpitMarkerUi
             }
             else
             {
-                DrawTracked(camera, objective, label, ObjectiveColor, 40f, clampToEdge: true);
+                DrawTracked(camera, objective, label, ObjectiveColor, 40f, clampToEdge: true, cockpit: true);
             }
         }
 
@@ -182,8 +187,8 @@ internal static class CommanderCockpitMarkerUi
             GlobalPosition point = airbase.center.GlobalPosition();
             string label = $"Being captured {CommanderCaptureService.GetAirbaseLabel(airbase)} {Distance(eye, point)}";
 
-            // Losing a base is the one thing worth an edge marker without anyone pinging it.
-            DrawTracked(camera, point, label, LosingColor, 34f, clampToEdge: true);
+            // Losing a base is the one thing worth pointing at without anyone pinging it.
+            DrawTracked(camera, point, label, LosingColor, 34f, clampToEdge: true, cockpit: true);
         }
     }
 
@@ -360,10 +365,10 @@ internal static class CommanderCockpitMarkerUi
 
     /// <summary>
     /// A bracket on the point, or with <paramref name="clampToEdge"/> a smaller one on the screen edge
-    /// in its direction, with a tick pointing out toward it, so a ping behind you still says where to turn.
+    /// in its direction (in the <paramref name="cockpit"/> well inside it), with a tick pointing out toward it, so a ping behind you still says where to turn.
     /// Returns where it drew, or null when it drew nothing.
     /// </summary>
-    private static Vector2? DrawTracked(Camera camera, GlobalPosition position, string label, Color color, float size, bool clampToEdge)
+    private static Vector2? DrawTracked(Camera camera, GlobalPosition position, string label, Color color, float size, bool clampToEdge, bool cockpit = false)
     {
         Vector3 world = position.ToLocalPosition();
         Vector3 screen = camera.WorldToScreenPoint(world);
@@ -394,6 +399,12 @@ internal static class CommanderCockpitMarkerUi
         direction.Normalize();
         float halfWidth = (CommanderUiScale.Width * 0.5f) - EdgeMargin;
         float halfHeight = (CommanderUiScale.Height * 0.5f) - EdgeMargin;
+        if (cockpit)
+        {
+            halfWidth = Mathf.Min(halfWidth, CockpitReachX);
+            halfHeight = Mathf.Min(halfHeight, CockpitReachY);
+        }
+
         float reach = Mathf.Min(
             halfWidth / Mathf.Max(Mathf.Abs(direction.x), 0.0001f),
             halfHeight / Mathf.Max(Mathf.Abs(direction.y), 0.0001f));

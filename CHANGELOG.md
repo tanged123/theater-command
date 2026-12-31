@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.36.22
+
+- The alerts window stays in the command view. It used to open over the instruments while you flew. A pilot now gets the important news as a short line where the game reports everything else about the aircraft: a base or ship under attack, a base being captured, a rocket or superweapon, and the enemy working on one. Losses and captured bases are left out there, because the game tells them already.
+- In the cockpit, marks for a ping, an objective or a base being captured outside your view stay near the middle instead of at the screen's edge, where the instruments are.
+- The tutorial's card stands in the bottom left corner while you fly.
+
 ## Theater Command 0.36.21
 
 - The command view uses an ultrawide screen better. The map and the alerts are 400 wide instead of 340, the upgrades page of Research shows its whole tree instead of cutting it off at the right, and the tech tree and Forces are wide enough that names and tasks are no longer cut. A selection of several types shows five of them in a row.
