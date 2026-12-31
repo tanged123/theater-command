@@ -273,7 +273,7 @@ internal sealed partial class CommanderOverlayUi
             CommanderUiTheme.FitLineLabel(new Rect(topBarHintRect.x + 14f, topBarHintRect.y, topBarHintRect.width - 28f, topBarHintRect.height), hint, CommanderUiTheme.Label);
         }
 
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, CommanderUiScale.Width, CommanderUiScale.Height));
+        CommanderUiTheme.KeepTooltip();
     }
 
     /// <summary>

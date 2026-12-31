@@ -316,7 +316,7 @@ internal sealed class CommanderUnitBanUi
         DrawSummary(service, new Rect(summaryX, y, width - Inside - summaryX, bodyHeight));
         DrawFooter(service, height - FooterHeight + 6f, width);
 
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, width, height));
+        CommanderUiTheme.KeepTooltip();
         GUI.DragWindow(new Rect(0f, 0f, width - 128f, CommanderUiTheme.TitleHeight));
     }
 

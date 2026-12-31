@@ -316,7 +316,7 @@ internal sealed class CommanderNavalPurchaseUi
             service.AwaitingRallySelection,
             service.AwaitingRallySelection ? service.CancelRallySelection : service.BeginRallySelection,
             service.ClearRallyPoint);
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
+        CommanderUiTheme.KeepTooltip();
         GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 128f, CommanderUiTheme.TitleHeight));
     }
 

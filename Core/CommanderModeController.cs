@@ -349,8 +349,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         GUI.skin = CommanderUiTheme.Skin;
         try
         {
-            // IMGUI keeps the last hovered control's text after that control is gone.
-            CommanderUiTheme.ForgetTooltip();
+            CommanderUiTheme.BeginTooltips();
             CommanderGodUi.Draw();
             CommanderPriceEditorUi.Draw();
             if (!IsActive && IsSpectating())
@@ -389,6 +388,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         finally
         {
             CommanderCockpitMarkerUi.DrawWheel();
+            CommanderUiTheme.DrawTooltip();
             GUI.skin = previousSkin;
             CommanderUiScale.End(previousMatrix);
         }
