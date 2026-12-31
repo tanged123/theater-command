@@ -16,6 +16,10 @@ internal sealed partial class CommanderOverlayUi
         && CommanderCameraFollowService.Instance is CommanderCameraFollowService camera
         && (camera.Enabled || camera.SecondsSinceLost < FollowEndSeconds);
 
+    /// <summary>The first free row under the top strip, below the sign and the line that says what to click.</summary>
+    private float UnderSigns => topBarHintRect.height > 0f ? topBarHintRect.yMax + 6f
+        : CommanderPanelLayout.Top + (FollowSignShown ? FollowSignHeight + 6f : 0f);
+
     private void DrawFollowSign()
     {
         if (!FollowSignShown || Event.current.type != EventType.Repaint)

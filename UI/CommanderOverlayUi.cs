@@ -318,7 +318,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
             return true;
         }
 
-        if (supplyUi.ContainsScreenPoint(screenPoint) || aceUi.ContainsScreenPoint(screenPoint) || (AssistWidth > 0f && assistUi.ContainsScreenPoint(screenPoint)))
+        if (supplyUi.ContainsScreenPoint(screenPoint) || aceUi.ContainsScreenPoint(screenPoint) || rocketUi.Area.Contains(guiPoint) || (AssistWidth > 0f && assistUi.ContainsScreenPoint(screenPoint)))
         {
             return true;
         }
@@ -388,6 +388,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         DrawTopBar();
         DrawFooter();
         DrawFollowSign();
+        rocketUi.Draw(UnderSigns);
         if (AssistWidth > 0f)
         {
             assistUi.Draw(topBarRect.yMax + 6f);
@@ -398,7 +399,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
 
         // Before the Air Command early-out, for the same reason the funds box is: the window a
         // refusal came from is usually the window that is covering the screen.
-        CommanderNotice.Draw();
+        CommanderNotice.Draw(Mathf.Max(CommanderPanelLayout.Top + 36f, rocketUi.Area.yMax + 6f));
 
         // So is the unit ban vote, which comes first: nothing spawns until it locks.
         if (CommanderUnitBanService.IsVoting)
