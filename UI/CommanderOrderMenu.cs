@@ -143,7 +143,7 @@ internal sealed class CommanderOrderMenu
                 lines[i].Label,
                 CommanderUiTheme.Figure);
             GUI.contentColor = Color.white;
-            GUI.Label(new Rect(row.xMax - Padding - noteWidth, row.y, noteWidth, row.height), Note(i), CommanderUiTheme.MutedLabel);
+            CommanderUiTheme.FitLineLabel(new Rect(row.xMax - Padding - noteWidth, row.y, noteWidth, row.height), Note(i), CommanderUiTheme.MutedLabel);
         }
     }
 

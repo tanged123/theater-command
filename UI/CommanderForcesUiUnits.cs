@@ -269,10 +269,15 @@ internal sealed partial class CommanderForcesUi
         float y = rect.y + 32f;
         if (filter != Filter.Enemy)
         {
-            float right = rect.xMax - 24f - DoingWidth - 12f - GaugeWidth;
-            GUI.Label(new Rect(right, y, GaugeWidth, 20f), "Ammo", CommanderUiTheme.MutedLabel);
-            GUI.Label(new Rect(right - 12f - GaugeWidth, y, GaugeWidth, 20f), "Health", CommanderUiTheme.MutedLabel);
-            GUI.Label(new Rect(rect.xMax - 24f - DoingWidth, y, DoingWidth, 20f), "Doing", RightMuted);
+            // Rows are narrower while the list has a scrollbar, and the words stand over their columns.
+            float doing = rect.x + rowWidth - 8f - DoingWidth;
+            float right = doing - 12f - GaugeWidth;
+
+            // The words are about as wide as the gauges under them, so they may run into the gap but never onto a second line.
+            headingStyle ??= new GUIStyle(CommanderUiTheme.MutedLabel) { wordWrap = false, clipping = TextClipping.Overflow };
+            GUI.Label(new Rect(right, y, GaugeWidth, 20f), "Ammo", headingStyle);
+            GUI.Label(new Rect(right - 12f - GaugeWidth, y, GaugeWidth, 20f), "Health", headingStyle);
+            GUI.Label(new Rect(doing, y, DoingWidth, 20f), "Doing", RightMuted);
             y += 21f;
         }
 
@@ -357,12 +362,14 @@ internal sealed partial class CommanderForcesUi
 
         if (height <= 0f)
         {
+            rowWidth = rect.width;
             WantRoom(rect, 26f);
             GUI.Label(new Rect(rect.x, rect.y, rect.width, 26f), filter == Filter.Enemy ? "Your side sees no enemy now." : "No unit to list here.", CommanderUiTheme.MutedLabel);
             return;
         }
 
         float width = BeginList(rect, height);
+        rowWidth = width;
         float y = 0f;
         for (int kind = 0; kind < lines.Length; kind++)
         {
