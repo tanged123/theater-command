@@ -52,6 +52,17 @@ internal sealed partial class CommanderAirCommandService
         }
     }
 
+    /// <summary>
+    /// Whether the rest of the player's flight has to wait for others to leave. Ground Traffic also says no for a
+    /// type that it keeps computer sides from launching at a field, such as an A-10E on a short runway. That never
+    /// changes, so the flight would wait for good, and the player's first one has left from there already.
+    /// </summary>
+    private static bool IsQueueFull(Airbase airbase, AircraftDefinition definition)
+    {
+        return IsDeckBusy(airbase, definition)
+            && !(CommanderPackRules.IsTrafficDirected(airbase) && CommanderPackRules.HasRoom(airbase, null));
+    }
+
     /// <summary>Sends the next aircraft of the first flight whose airfield can take it.</summary>
     private void TickWaitingFlights()
     {
@@ -71,7 +82,7 @@ internal sealed partial class CommanderAirCommandService
                 return;
             }
 
-            if (IsDeckBusy(flight.Airbase, definition) || !flight.Airbase.CanSpawnAircraft(definition))
+            if (IsQueueFull(flight.Airbase, definition) || !flight.Airbase.CanSpawnAircraft(definition))
             {
                 continue;
             }
