@@ -7,21 +7,21 @@ namespace GroundControlRts;
 
 /// <summary>
 /// Draws the groups of ground units on the large maps, as <see cref="CommanderBlockRow"/> lays them out. They
-/// stand in one layer above the buildings and below aircraft and ships, with the dimmed ground of all of them below
-/// all shapes, so that no group darkens another.
+/// stand in one layer above the buildings and below aircraft and ships. Shapes and numbers are plain: nothing dark lies
+/// behind or around them, and the area of a group is not to be seen.
 /// </summary>
 internal static class CommanderMapBlocks
 {
+    /// <summary>The size of every number on the maps, in the map's pixels.</summary>
+    internal const int NumberSize = 13;
+
     private const int PictureCell = 128;
-    private const int NumberSize = 13;
 
     /// <summary>How far the number stands below the middle of its shape, and how much it reaches into the shape's place.</summary>
     private const float NumberDrop = 5f;
     private const float NumberInset = 1f;
 
-    private static readonly Color Ground = new(0f, 0f, 0f, 0.75f);
     private static readonly Color Digits = new(0.92f, 0.94f, 0.96f);
-    private static readonly Color DigitEdge = new(0.02f, 0.04f, 0.02f);
 
     private static readonly Dictionary<UnitMapIcon, Row> Rows = new();
     private static readonly List<UnitMapIcon> Finished = new();
@@ -98,6 +98,16 @@ internal static class CommanderMapBlocks
         MapOptions? options = SceneSingleton<MapOptions>.i;
         row.Put(icon.iconImage.transform.parent.TransformPoint(place), (options != null ? options.iconSize : 1f) / mapScale, icon.iconImage.color);
         return true;
+    }
+
+    /// <summary>Keeps the groups at their size on the screen when the map is zoomed.</summary>
+    /// <param name="factor">The map's scale before the zoom, divided by the one after it.</param>
+    internal static void Rescale(float factor)
+    {
+        foreach (Row row in Rows.Values)
+        {
+            row.Rescale(factor);
+        }
     }
 
     /// <summary>The look is over: groups that were not shown in it are gone.</summary>
@@ -193,7 +203,7 @@ internal static class CommanderMapBlocks
         return Pictures[shape];
     }
 
-    /// <summary>One group: its dimmed ground, and as many shapes and numbers as it has needed so far.</summary>
+    /// <summary>One group: its area, and as many shapes and numbers as it has needed so far.</summary>
     private sealed class Row
     {
         private readonly RectTransform content;
@@ -207,7 +217,10 @@ internal static class CommanderMapBlocks
         internal Row(Transform groundLayer, Transform shapeLayer)
         {
             ground = MakeImage(groundLayer, "Ground");
-            ground.color = Ground;
+            ground.color = Color.clear;
+
+            // Unseen but not left out by the canvas, because it takes the clicks.
+            ground.canvasRenderer.cullTransparentMesh = false;
             click = ground.gameObject.AddComponent<CommanderBlockClick>();
             Area = ground.rectTransform;
             content = MakeLayer("Group", shapeLayer);
@@ -243,6 +256,12 @@ internal static class CommanderMapBlocks
                     images[i].color = wanted;
                 }
             }
+        }
+
+        internal void Rescale(float factor)
+        {
+            Area.localScale *= factor;
+            content.localScale *= factor;
         }
 
         /// <summary>Lays out the shapes, only when a number has changed.</summary>
@@ -300,11 +319,8 @@ internal static class CommanderMapBlocks
 
         private static Text MakeNumber(Transform parent)
         {
-            GameObject made = new("Number", typeof(RectTransform), typeof(Text), typeof(Outline));
+            GameObject made = new("Number", typeof(RectTransform), typeof(Text));
             made.transform.SetParent(parent, false);
-            Outline edge = made.GetComponent<Outline>();
-            edge.effectColor = DigitEdge;
-            edge.effectDistance = new Vector2(1f, 1f);
             Text text = made.GetComponent<Text>();
             text.rectTransform.pivot = new Vector2(0f, 0.5f);
             text.rectTransform.sizeDelta = new Vector2(20f, 14f);

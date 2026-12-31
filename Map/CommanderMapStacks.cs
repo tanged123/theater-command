@@ -207,7 +207,7 @@ internal static class CommanderMapStacks
         Transform transform = icon.iconImage.transform;
         if (!placed.TryGetValue(icon, out CommanderMarkLayout.Mark mark))
         {
-            ShowBadge(icon, 1);
+            ShowBadge(icon, 1, mapScale);
             return;
         }
 
@@ -229,7 +229,7 @@ internal static class CommanderMapStacks
             return;
         }
 
-        ShowBadge(icon, mark.Count);
+        ShowBadge(icon, mark.Count, mapScale);
     }
 
     /// <summary>Which units may share a mark: not a parked aircraft with a tank, a ship with a truck or a selected unit with others.</summary>
@@ -301,7 +301,7 @@ internal static class CommanderMapStacks
         return shape;
     }
 
-    private static void ShowBadge(UnitMapIcon icon, int count)
+    private static void ShowBadge(UnitMapIcon icon, int count, float mapScale)
     {
         bool known = Badges.TryGetValue(icon, out Text text);
         if (count < 2)
@@ -317,10 +317,15 @@ internal static class CommanderMapStacks
         Transform mark = icon.iconImage.transform;
         if (!known)
         {
-            text = CommanderMarkBadge.For(mark, 1f);
+            text = CommanderMarkBadge.For(mark, 1f, onMap: true);
             Badges[icon] = text;
         }
 
         CommanderMarkBadge.Show(text, mark, 1f, count);
+
+        // A ship's mark is larger than a vehicle's, but its number is not: every number is as large as those in the rows.
+        MapOptions? options = SceneSingleton<MapOptions>.i;
+        float wanted = icon.transform.parent.lossyScale.x * (options != null ? options.iconSize : 1f) / mapScale;
+        text.transform.localScale = Vector3.one * (wanted / Mathf.Max(mark.lossyScale.x, 0.0001f));
     }
 }

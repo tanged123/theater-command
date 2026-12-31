@@ -1,4 +1,5 @@
-﻿using HarmonyLib;
+﻿using System.Collections.Generic;
+using HarmonyLib;
 using UnityEngine;
 
 namespace GroundControlRts;
@@ -27,7 +28,7 @@ internal static class CommanderTacticalMapPatches
         private static readonly AccessTools.FieldRef<DynamicMap, float> MapMoveMaxJumpSpeed =
             AccessTools.FieldRefAccess<DynamicMap, float>("mapMoveMaxJumpSpeed");
 
-        private static readonly System.Collections.Generic.List<Unit> ClickedUnits = new();
+        private static readonly List<Unit> ClickedUnits = new();
 
         private static bool leftButtonHeld;
         private static bool pressDuringPlacement;
@@ -58,7 +59,7 @@ internal static class CommanderTacticalMapPatches
             Vector3 mousePosition = Input.mousePosition;
             float bestDistance = float.PositiveInfinity;
             MapIcon? best = null;
-            System.Collections.Generic.List<MapIcon> icons = map.mapIcons;
+            List<MapIcon> icons = map.mapIcons;
             for (int i = 0; i < icons.Count; i++)
             {
                 MapIcon icon = icons[i];
@@ -413,10 +414,56 @@ internal static class CommanderTacticalMapPatches
         }
     }
 
+    /// <summary>
+    /// The game gives each mark its size again only every few frames, a fifth of them at a time. While the map is being
+    /// zoomed, the others grow and shrink with it until their turn comes. So all of them are corrected in the same frame.
+    /// </summary>
+    [HarmonyPatch(typeof(DynamicMap), nameof(DynamicMap.SetZoomLevel))]
+    internal static class CommanderMapZoomPatch
+    {
+        private static void Prefix(DynamicMap __instance, out float __state)
+        {
+            __state = __instance.mapImage != null ? __instance.mapImage.transform.localScale.x : 0f;
+        }
+
+        private static void Postfix(DynamicMap __instance, float __state, Dictionary<Airbase, AirbaseMapIcon> ___airbaseIconLookup)
+        {
+            float now = __instance.mapImage != null ? __instance.mapImage.transform.localScale.x : 0f;
+            if (!DynamicMap.mapMaximized || __state <= 0f || now <= 0f || Mathf.Approximately(__state, now))
+            {
+                return;
+            }
+
+            float factor = __state / now;
+            for (int i = 0; i < __instance.mapIcons.Count; i++)
+            {
+                Rescale(__instance.mapIcons[i], factor);
+            }
+
+            foreach (AirbaseMapIcon icon in ___airbaseIconLookup.Values)
+            {
+                Rescale(icon, factor);
+            }
+
+            CommanderMapBlocks.Rescale(factor);
+        }
+
+        private static void Rescale(MapIcon icon, float factor)
+        {
+            if (icon != null && icon.iconImage != null)
+            {
+                icon.iconImage.transform.localScale *= factor;
+            }
+        }
+    }
+
     [HarmonyPatch(typeof(UnitMapIcon), nameof(UnitMapIcon.UpdateIcon))]
     internal static class CommanderTacticalMapIconScalePatch
     {
-        private static void Postfix(UnitMapIcon __instance, float mapInverseScale, bool mapMaximized)
+        /// <summary>The size of a building's mark on the screen, which is what the game gives the ones that would be smaller.</summary>
+        private const float BuildingPixels = 10f;
+
+        private static void Postfix(UnitMapIcon __instance, float mapInverseScale, bool mapMaximized, bool ___scale)
         {
             if (__instance.unit is Aircraft aircraft)
             {
@@ -433,7 +480,15 @@ internal static class CommanderTacticalMapPatches
                 return;
             }
 
-            // A building's mark is already as large as the building; made larger, a base is one solid block.
+            // The game draws a large building as large as it is, so its mark grew as the map was zoomed in. All other marks
+            // keep their size on the screen, and so do these.
+            if (___scale && mapMaximized)
+            {
+                Transform mark = __instance.iconImage.transform;
+                mark.localScale = mark.localScale.normalized * (BuildingPixels * mapInverseScale);
+            }
+
+            // Buildings stand close together; with larger marks, a base is one solid block.
             if (CommanderPlugin.Instance?.IsCommanderModeActive == true
                 && CommanderTacticalMapService.Instance?.IsOpen == true
                 && __instance.unit is not Building)

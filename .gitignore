@@ -12,3 +12,5 @@
 /.github/lint/obj/
 /issues/
 Leviathan
+/Sound/bin/
+/Sound/obj/

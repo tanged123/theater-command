@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.36.28
+
+- The shapes of vehicles on the maps have no dark square behind them any more. Shapes and numbers are plain, with nothing dark behind or around them.
+- Marks on the maps keep their size on the screen at every zoom. They swelled and shrank for a moment while you zoomed, and large buildings grew as you zoomed in. The number on a group of ships is as small as the numbers of vehicles.
+- Sounds of other mods that load before Theater Command stay audible. Raising the number of sounds restarts the game's audio, which emptied recordings those mods had already read. It now happens before any other mod starts, in a small plugin of its own: `TheaterCommandSound.dll`, which belongs in the same folder as `TheaterCommand.dll`. The setting is still `RealAudioVoices`.
+
 ## Theater Command 0.36.27
 
 - What a button does, shown when you point at it, lies over every window. It could end up behind the map's bar or another panel, and inside a small window it had to squeeze in.
