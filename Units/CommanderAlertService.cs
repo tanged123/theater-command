@@ -218,7 +218,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
     /// A base changed hands. Raises a real toast regardless of
     /// <see cref="CommanderSettings.CombatAlerts"/>, since it is the biggest event in a match.
     /// </summary>
-    internal void NotifyCapture(string text, LogKind kind = LogKind.Capture, GlobalPosition? place = null)
+    internal void NotifyCapture(string text, LogKind kind = LogKind.Capture, GlobalPosition? place = null, bool tellPilot = false)
     {
         bool good = kind is LogKind.Gain or LogKind.Arrival;
         bool bad = kind is LogKind.Setback or LogKind.Attack or LogKind.Loss;
@@ -231,6 +231,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
             string.Empty)
         {
             Place = place,
+            ForPilot = tellPilot ? text : string.Empty,
         });
     }
 
@@ -256,6 +257,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         Post(new CommanderAlertBook.Entry($"enemy {threat}", CommanderAlertBook.Rank.Major, CommanderAlertBook.Tone.Bad, $"The enemy works on {threat}", $"Ready in {readyIn} with the labs it has now")
         {
             Life = SuperweaponSeconds,
+            ForPilot = $"The enemy works on {threat}",
             Opens = CommanderAlertBook.Opens.Research,
         });
     }
@@ -309,6 +311,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         {
             Place = news.Place,
             Life = Mathf.Max(CommanderAlertBook.MajorSeconds, news.Seconds),
+            ForPilot = detail.Length > 0 ? $"{title}\n{detail}" : title,
         });
     }
 
@@ -344,6 +347,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         {
             Unit = own ? unit : null,
             Place = own ? place : SeenPlace(unit),
+            ForPilot = !what.StartsWith("super.", System.StringComparison.Ordinal) ? string.Empty : name.Length > 0 ? $"{title}: {name}" : title,
         });
     }
 
@@ -568,6 +572,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
                     Unit = unit,
                     Place = unit.GlobalPosition(),
                     Life = BaseAttackSeconds,
+                    ForPilot = $"{CommanderGameAccess.GetUnitLabel(unit)} is under attack",
                 });
                 break;
             case GroundVehicle:
@@ -641,6 +646,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         {
             Place = building.GlobalPosition(),
             Life = BaseAttackSeconds,
+            ForPilot = $"{name} is under attack",
         });
     }
 
@@ -661,10 +667,19 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         });
     }
 
-    /// <summary>Adds the line. Important news with a place also gets its mark on the map, once.</summary>
+    /// <summary>
+    /// Adds the line. Important news with a place also gets its mark on the map, and a pilot is told what is
+    /// meant for one, both once.
+    /// </summary>
     private void Post(CommanderAlertBook.Entry entry)
     {
-        if (Book.Post(entry, Time.unscaledTime) && entry.Rank == CommanderAlertBook.Rank.Major && entry.Place is GlobalPosition place)
+        if (!Book.Post(entry, Time.unscaledTime))
+        {
+            return;
+        }
+
+        CommanderPilotNews.Tell(entry.ForPilot);
+        if (entry.Rank == CommanderAlertBook.Rank.Major && entry.Place is GlobalPosition place)
         {
             CommanderAlertPing.Show(entry.Title, place, CommanderAlertUi.ToneColor(entry.Tone));
         }

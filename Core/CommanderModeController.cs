@@ -57,6 +57,11 @@ internal sealed class CommanderModeController : MonoBehaviour
         return IsInGame() && GameplayUI.ShouldShowSpectatorPanel();
     }
 
+    internal static bool IsPlayerInOperationalAircraft()
+    {
+        return GetOperationalLocalAircraft() != null;
+    }
+
     internal void Toggle()
     {
         if (IsActive)
@@ -93,11 +98,6 @@ internal sealed class CommanderModeController : MonoBehaviour
     private static bool IsInGame()
     {
         return GameManager.gameState is GameState.SinglePlayer or GameState.Multiplayer;
-    }
-
-    private static bool IsPlayerInOperationalAircraft()
-    {
-        return GetOperationalLocalAircraft() != null;
     }
 
     private static bool ShouldShowCommanderEntry()
@@ -361,8 +361,8 @@ internal sealed class CommanderModeController : MonoBehaviour
 
             if (!IsActive)
             {
+                // No windows here: the pilot's instruments need the room. News comes as a line of the game's own.
                 CommanderCockpitMarkerUi.DrawCockpit();
-                alertUi?.Draw();
                 tutorialUi?.Draw();
                 if (ShouldShowCommanderEntry())
                 {
