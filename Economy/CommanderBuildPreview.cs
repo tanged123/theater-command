@@ -42,6 +42,9 @@ internal sealed class CommanderBuildPreview
     /// </summary>
     private const float RunwayClearanceMeters = 30f;
 
+    /// <summary>How much ground past each end of a runway stays free of buildings.</summary>
+    private const float RunOutMeters = 200f;
+
     /// <summary>Extra reach past the capture ring within which an airbase's surfaces are checked at
     /// all. A cheap early-out so a build site nowhere near an airfield costs one distance test.</summary>
     private const float AirfieldCheckMarginMeters = 2000f;
@@ -355,11 +358,15 @@ internal sealed class CommanderBuildPreview
                     continue;
                 }
 
+                // A heavy aircraft that lifts off late rolls on past the end. A forward base's own hangars stand there.
+                Vector3 start = runway.Start.position;
+                Vector3 end = runway.End.position;
+                Vector3 runOut = forwardBase ? Vector3.zero : (end - start).normalized * RunOutMeters;
                 float limit = clearance + (runway.GetWidth() * 0.5f);
                 if (SegmentDistanceSquared(
                         target,
-                        runway.Start.position.ToGlobalPosition(),
-                        runway.End.position.ToGlobalPosition())
+                        (start - runOut).ToGlobalPosition(),
+                        (end + runOut).ToGlobalPosition())
                     <= limit * limit)
                 {
                     return true;

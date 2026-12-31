@@ -76,7 +76,7 @@ internal static class CommanderMapStacks
         Picked.Clear();
         Picked.UnionWith(map.selectedIcons);
 
-        nextLook = Time.unscaledTime + SecondsBetweenLooks;
+        nextLook = Time.unscaledTime + CommanderScheduler.LookInterval(SecondsBetweenLooks);
         Marks.Clear();
         (placed, placedBefore) = (placedBefore, placed);
         placed.Clear();
