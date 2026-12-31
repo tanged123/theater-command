@@ -47,6 +47,10 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
     private int readSelection = -1;
     private bool readAll;
     private DynamicMap? boundMap;
+    private float drawnScale;
+
+    /// <summary>The lines on the map are those of the last reading.</summary>
+    private bool drawn;
     private int used;
 
     internal CommanderMapRouteRenderer(CommanderSelectionService selectionService, CommanderMoveService moveService)
@@ -64,6 +68,7 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
         if (map == null || !DynamicMap.mapMaximized || map.iconLayer == null || map.mapWaypointVector == null)
         {
             HideFrom(0);
+            drawn = false;
             return;
         }
 
@@ -80,7 +85,8 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
             nextReadAt = 0f;
         }
 
-        if (CommanderScheduler.IsDueRealtime(ref nextReadAt, ReadIntervalSeconds))
+        bool read = CommanderScheduler.IsDueRealtime(ref nextReadAt, CommanderScheduler.LookInterval(ReadIntervalSeconds));
+        if (read)
         {
             readAll = all;
             readSelection = selectionService.SelectionRevision;
@@ -88,6 +94,15 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
             ReadRallyLines();
         }
 
+        // The lines are part of the map and move with it. Only their width has to follow the zoom.
+        float scale = map.iconLayer.transform.lossyScale.x;
+        if (!read && drawn && Mathf.Approximately(scale, drawnScale))
+        {
+            return;
+        }
+
+        drawn = true;
+        drawnScale = scale;
         used = 0;
         for (int i = 0; i < routes.Count; i++)
         {
@@ -100,6 +115,7 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
     public void Deactivate()
     {
         HideFrom(0);
+        drawn = false;
         NothingMoves = false;
     }
 
@@ -390,6 +406,7 @@ internal sealed class CommanderMapRouteRenderer : ICommanderTickActive, ICommand
         }
 
         segments.Clear();
+        drawn = false;
         boundMap = null;
         used = 0;
     }

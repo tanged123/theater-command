@@ -28,7 +28,7 @@ internal sealed partial class CommanderAirCommandUi
     private static GUIStyle? placeStyle;
 
     private readonly CommanderAirCommandService service;
-    private readonly CommanderShopList list = new("air", tiles: true);
+    private readonly CommanderShopList list = new("air", opensWithAll: true);
     private Rect windowRect = new(0f, 0f, CommanderBuyTabs.PanelWidth, MostHeight);
     private Vector2 presetScroll;
     private Vector2 loadoutDropdownScroll;
@@ -256,7 +256,7 @@ internal sealed partial class CommanderAirCommandUi
         }
 
         GUI.enabled = oldEnabled;
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
+        CommanderUiTheme.KeepTooltip();
         GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 128f, CommanderUiTheme.TitleHeight));
     }
 

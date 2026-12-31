@@ -37,8 +37,9 @@ internal sealed partial class CommanderOverlayUi
         }
 
         float margin = CommanderPanelLayout.Margin;
-        float left = SidePanelRight + margin;
-        float right = CommanderUiScale.Width - margin;
+        float side = SidePanelRight;
+        float left = side > 0f ? side + margin : CommanderPanelLayout.Edge;
+        float right = CommanderUiScale.Width - CommanderPanelLayout.Edge;
         float top = CommanderPanelLayout.Top + (FollowSignShown ? FollowSignHeight + margin : 0f);
         CommanderTacticalMapService? service = CommanderTacticalMapService.Instance;
         if (service != null && service.TryGetOpenMapRect(out Rect map))
@@ -502,7 +503,7 @@ internal sealed partial class CommanderOverlayUi
 
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
         float cost = CommanderEconomyService.GetDepotUpgradeCost(level);
-        BarButton(rows, "main", "upgrade depot", $"Upgrade to level {level + 1} {CommanderEconomyService.FundsLabel(cost)}", $"{CommanderSupply.VehicleDepotGives} more ground supply, for a larger army.", () => economyService.UpgradeDepot(depot), enabled: hq != null && hq.factionFunds >= cost);
+        BarButton(rows, "main", "upgrade depot", $"Upgrade to level {level + 1} {CommanderEconomyService.FundsLabel(cost)}", $"Gives {CommanderSupply.GroundGain(hq, CommanderSupply.VehicleDepotGives)}.", () => economyService.UpgradeDepot(depot), enabled: hq != null && hq.factionFunds >= cost);
     }
 
     private void BarCargoRun(List<object[]> rows, Unit unit)

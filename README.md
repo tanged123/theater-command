@@ -32,7 +32,7 @@ Settings > Keys lists every key and changes it.
 
 1. Install BepInEx 5 for Nuclear Option and close the game.
 2. Move Ground Control or legally-distinct-control out of `BepInEx/plugins`.
-3. Build the mod (below) and copy everything from `bin/stage` into its own folder in `BepInEx/plugins`. Keep the DLL and the mission JSON files together.
+3. Build the mod (below) and copy everything from `bin/stage` into its own folder in `BepInEx/plugins`. Keep both DLLs and the mission JSON files together.
 4. Start the game, select **Theater Command Islands** or **Theater Command Inland** and press **F5** to command.
 
 ## Command a transport

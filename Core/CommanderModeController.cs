@@ -57,6 +57,11 @@ internal sealed class CommanderModeController : MonoBehaviour
         return IsInGame() && GameplayUI.ShouldShowSpectatorPanel();
     }
 
+    internal static bool IsPlayerInOperationalAircraft()
+    {
+        return GetOperationalLocalAircraft() != null;
+    }
+
     internal void Toggle()
     {
         if (IsActive)
@@ -68,6 +73,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         if (IsSpectating())
         {
             // Commanding takes a side, so the key leads to the choice of one.
+            CommanderPlugin.Log.LogInfo("The command view needs a side: the choice of one opens instead.");
             if (!LeaderboardMenu.IsOpen() && SceneSingleton<GameplayUI>.i != null)
             {
                 SceneSingleton<GameplayUI>.i.ShowJoinMenu();
@@ -89,14 +95,29 @@ internal sealed class CommanderModeController : MonoBehaviour
         Deactivate($"new local aircraft '{aircraft.name}' spawning", restorePreviousCamera: false);
     }
 
+    /// <summary>Puts the marks on their units, after the camera has moved.</summary>
+    internal void PlaceMarkers()
+    {
+        if (IsActive)
+        {
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            CommanderMarkerService.Instance?.PlaceMarkers();
+            services.NoteWork("marks over units", started);
+        }
+    }
+
+    /// <summary>Groups the marks on the command view's map, or on the game's own.</summary>
+    /// <param name="map">The map, which is open.</param>
+    internal void GroupMapMarks(DynamicMap map)
+    {
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        CommanderMapStacks.Tick(map, IsActive);
+        services.NoteWork("marks on the map", started);
+    }
+
     private static bool IsInGame()
     {
         return GameManager.gameState is GameState.SinglePlayer or GameState.Multiplayer;
-    }
-
-    private static bool IsPlayerInOperationalAircraft()
-    {
-        return GetOperationalLocalAircraft() != null;
     }
 
     private static bool ShouldShowCommanderEntry()
@@ -282,6 +303,10 @@ internal sealed class CommanderModeController : MonoBehaviour
             {
                 Toggle();
             }
+            else if (CommanderShortcutInput.DescribeBlockedPress(CommanderSettings.ToggleCommander) is string reason)
+            {
+                CommanderPlugin.Log.LogInfo($"{CommanderSettings.ToggleCommander} was pressed but not used: {reason}.");
+            }
         }
 
         if (!IsActive)
@@ -336,6 +361,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         }
 
         // IMGUI calls this several times a frame (layout, repaint, input).
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
         Matrix4x4 previousMatrix = CommanderUiScale.Begin();
         CommanderUiTheme.Ensure();
 
@@ -344,8 +370,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         GUI.skin = CommanderUiTheme.Skin;
         try
         {
-            // IMGUI keeps the last hovered control's text after that control is gone.
-            CommanderUiTheme.ForgetTooltip();
+            CommanderUiTheme.BeginTooltips();
             CommanderGodUi.Draw();
             CommanderPriceEditorUi.Draw();
             if (!IsActive && IsSpectating())
@@ -356,8 +381,8 @@ internal sealed class CommanderModeController : MonoBehaviour
 
             if (!IsActive)
             {
+                // No windows here: the pilot's instruments need the room. News comes as a line of the game's own.
                 CommanderCockpitMarkerUi.DrawCockpit();
-                alertUi?.Draw();
                 tutorialUi?.Draw();
                 if (ShouldShowCommanderEntry())
                 {
@@ -384,8 +409,10 @@ internal sealed class CommanderModeController : MonoBehaviour
         finally
         {
             CommanderCockpitMarkerUi.DrawWheel();
+            CommanderUiTheme.DrawTooltip();
             GUI.skin = previousSkin;
             CommanderUiScale.End(previousMatrix);
+            services.NoteWork("panels", started);
         }
     }
 

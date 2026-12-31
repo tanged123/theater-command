@@ -13,6 +13,15 @@ namespace GroundControlRts;
 /// </remarks>
 internal static class CommanderScheduler
 {
+    /// <summary>
+    /// Work that is done a few times a second waits at least this many frames as well. In a very large battle a quarter of
+    /// a second is only two frames, and work meant to be shared out over many frames would weigh on every other one.
+    /// </summary>
+    private const int FewestFramesBetweenLooks = 8;
+
+    /// <summary>The longest that the frames may hold such work back.</summary>
+    private const float LongestLookSeconds = 1f;
+
     private static int heavyFrame = -1;
 
     internal static float Stagger(string taskName, float interval, float maximumDelay = -1f)
@@ -35,6 +44,13 @@ internal static class CommanderScheduler
     internal static bool IsDueRealtime(ref float nextRun, float interval)
     {
         return Due(ref nextRun, interval, Time.unscaledTime);
+    }
+
+    /// <summary>The wait between two looks at things that only have to seem up to date: longer while frames are long.</summary>
+    /// <param name="seconds">The wait at an ordinary frame rate.</param>
+    internal static float LookInterval(float seconds)
+    {
+        return LookInterval(seconds, Time.smoothDeltaTime / Mathf.Max(0.01f, Time.timeScale));
     }
 
     /// <summary>
@@ -79,11 +95,21 @@ internal static class CommanderScheduler
             CommanderPlugin.Log.LogError("Scheduler self-check FAILED: a job fired twice inside its interval.");
         }
 
+        if (LookInterval(0.25f, 1f / 60f) != 0.25f || LookInterval(0.25f, 0.1f) <= 0.7f || LookInterval(0.25f, 10f) > LongestLookSeconds)
+        {
+            CommanderPlugin.Log.LogError("Scheduler self-check FAILED: looks don't follow the frame rate as they should.");
+        }
+
         float phase = StaggerPhase("scheduler.selfcheck", 10f, -1f);
         if (phase is < 0f or > 10f)
         {
             CommanderPlugin.Log.LogError($"Scheduler self-check FAILED: stagger phase {phase} is outside its interval.");
         }
+    }
+
+    private static float LookInterval(float seconds, float frameSeconds)
+    {
+        return Mathf.Max(seconds, Mathf.Min(LongestLookSeconds, FewestFramesBetweenLooks * frameSeconds));
     }
 
     private static bool Due(ref float nextRun, float interval, float now)

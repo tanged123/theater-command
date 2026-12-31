@@ -83,30 +83,30 @@ internal sealed class CommanderAlertBook
         GlobalPosition far = new(50000f, 0f, 0f);
         book.NoteHit(1, here, 0f);
         book.NoteLoss(9, "Truck", far, 0f);
-        book.Show(shown, 8, majorOnly: false);
+        book.Show(shown, 8);
         Expect(shown.Count == 0 && book.SmallLosses() == "Also lost: Truck", "one hit and one loss are small");
 
         book.NoteHit(2, here, 1f);
         book.NoteHit(3, here, 2f);
         book.NoteLoss(3, "Tank", here, 3f);
         book.NoteHit(4, here, 4f);
-        book.Show(shown, 8, majorOnly: false);
+        book.Show(shown, 8);
         Expect(shown.Count == 1 && shown[0].Title == "Fight at Agrapol" && shown[0].Detail == "3 under attack, 1 lost", "a fight is one line");
 
         Expect(book.Post(new Entry("base", Rank.Major, Tone.Bad, "Base under attack", string.Empty), 5f), "new news is new");
         Expect(!book.Post(new Entry("base", Rank.Major, Tone.Bad, "Base under attack", "2 buildings hit"), 6f), "old news is not");
-        book.Show(shown, 8, majorOnly: false);
+        book.Show(shown, 8);
         Expect(shown.Count == 2 && shown[0].Key == "base" && shown[0].Detail.Length > 0, "major news is on top and up to date");
 
         book.Fold(new Entry("tech", Rank.Normal, Tone.Good, "Research done", string.Empty), "Radar", 7f);
         book.Fold(new Entry("tech", Rank.Normal, Tone.Good, "Research done", string.Empty), "Armour", 8f);
-        book.Show(shown, 8, majorOnly: false);
+        book.Show(shown, 8);
         Expect(shown.Count == 3 && shown[1].Names.Count == 2, "projects fold into one line");
 
         book.Dismiss(shown[0], 9f);
         Expect(!book.Post(new Entry("base", Rank.Major, Tone.Bad, "Base under attack", string.Empty), 10f), "dismissed news stays quiet");
         book.Prune(500f);
-        book.Show(shown, 8, majorOnly: false);
+        book.Show(shown, 8);
         Expect(shown.Count == 0 && book.SmallLosses().Length == 0, "old news goes");
     }
 
@@ -196,11 +196,10 @@ internal sealed class CommanderAlertBook
     }
 
     /// <summary>The lines to show: important ones on top, in each rank the newest first.</summary>
-    internal void Show(List<Entry> shown, int most, bool majorOnly)
+    internal void Show(List<Entry> shown, int most)
     {
         shown.Clear();
         shown.AddRange(entries
-            .Where(entry => !majorOnly || entry.Rank == Rank.Major)
             .OrderBy(entry => entry.Rank)
             .ThenByDescending(entry => entry.FirstAt)
             .Take(most));
@@ -296,6 +295,12 @@ internal sealed class CommanderAlertBook
         internal string Title { get; }
 
         internal string Detail { get; }
+
+        /// <summary>
+        /// The same news for a player who is flying, or empty where the game tells it already: losses and
+        /// captured bases.
+        /// </summary>
+        internal string ForPilot { get; set; } = string.Empty;
 
         /// <summary>The names a folded line lists, instead of a detail.</summary>
         internal List<string> Names { get; } = new();

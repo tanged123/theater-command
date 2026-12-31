@@ -2290,7 +2290,8 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
                 CommanderAlertService.Instance?.NotifyCapture(
                     $"{GetAirbaseLabel(airbase)} is being captured",
                     CommanderAlertService.LogKind.Setback,
-                    airbase.center != null ? airbase.center.GlobalPosition() : null);
+                    airbase.center != null ? airbase.center.GlobalPosition() : null,
+                    tellPilot: true);
             }
         }
     }

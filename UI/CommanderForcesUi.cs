@@ -13,6 +13,7 @@ internal sealed partial class CommanderForcesUi
 {
     private const int WindowId = 0x434F4D4C;
     private const float PanelWidth = 560f;
+    private const float WidePanelWidth = 660f;
     private const float Inset = CommanderUiTheme.Inside;
     private const float RefreshSeconds = 1f;
     private const float DoubleClickSeconds = 0.35f;
@@ -116,7 +117,7 @@ internal sealed partial class CommanderForcesUi
             return;
         }
 
-        Vector2 size = CommanderWindowScale.Size(WindowId, CommanderPanelLayout.SideSize(PanelWidth, wantedHeight), MinSize);
+        Vector2 size = CommanderWindowScale.Size(WindowId, CommanderPanelLayout.SideSize(CommanderPanelLayout.Wider(PanelWidth, WidePanelWidth), wantedHeight), MinSize);
         if (!positionInitialized)
         {
             windowRect = CommanderPanelLayout.Left(size);
@@ -233,7 +234,7 @@ internal sealed partial class CommanderForcesUi
                 break;
         }
 
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
+        CommanderUiTheme.KeepTooltip();
         GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 128f, CommanderUiTheme.TitleHeight));
     }
 

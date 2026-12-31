@@ -12,6 +12,7 @@ internal static class CommanderAlertPing
     private const float LifetimeSeconds = 12f;
     private const float BeatSeconds = 1.2f;
     private const int MostAtOnce = 6;
+    private const float WordsAbove = 44f;
 
     private static readonly List<Mark> Marks = new();
 
@@ -49,7 +50,10 @@ internal static class CommanderAlertPing
             color.a = Mathf.Clamp01(LifetimeSeconds - age);
             if (!sceneHidden && CommanderWorldMarkerRenderer.TryGetScenePoint(camera, mark.Place, out Vector2 inScene))
             {
-                CommanderUiTheme.DrawWorldMarker(inScene, mark.Words, color, Mathf.Lerp(76f, 34f, beat));
+                CommanderUiTheme.DrawWorldMarker(inScene, string.Empty, color, Mathf.Lerp(76f, 34f, beat));
+
+                // White words that stand still, while the brackets in the side's colour close in under them.
+                CommanderUiTheme.DrawWorldLabel(inScene - new Vector2(0f, WordsAbove), mark.Words, new Color(1f, 1f, 1f, color.a));
             }
 
             CommanderTacticalMapService? map = CommanderTacticalMapService.Instance;

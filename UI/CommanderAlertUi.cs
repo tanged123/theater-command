@@ -9,8 +9,8 @@ namespace GroundControlRts;
 /// The alerts panel, under the map on the right until the player drags it away. News comes in full and shrinks
 /// after a while: the important lines stay as one line each with a bar at the side, the rest is a number in the title
 /// bar until the mouse is on the panel. How many units wait for an
-/// order or for ammunition stands in the title bar. A click goes where the news is and puts it away. While the player only
-/// flies, it shows the important news alone.
+/// order or for ammunition stands in the title bar. A click goes where the news is and puts it away. It belongs to
+/// the command view: a pilot gets the important news from <see cref="CommanderPilotNews"/>.
 /// </summary>
 internal sealed class CommanderAlertUi
 {
@@ -35,6 +35,7 @@ internal sealed class CommanderAlertUi
     private Rect windowRect;
     private bool moved;
     private bool opened;
+    private bool held;
     private int hidden;
     private string small = string.Empty;
     private int idle;
@@ -51,9 +52,13 @@ internal sealed class CommanderAlertUi
     internal static CommanderAlertUi? Instance { get; private set; }
 
     /// <summary>The mouse is on the panel: nothing may move or go away under it.</summary>
-    internal bool IsHeld { get; private set; }
+    internal bool IsHeld
+    {
+        get => held && commanderActive();
+        private set => held = value;
+    }
 
-    private bool Shown => CommanderSettings.AlertWindow && (lines.Count > 0 || hidden > 0 || IsAnyWaiting || small.Length > 0);
+    private bool Shown => commanderActive() && CommanderSettings.AlertWindow && (lines.Count > 0 || hidden > 0 || IsAnyWaiting || small.Length > 0);
 
     private bool IsAnyWaiting => idle > 0 || lowAmmo > 0;
 
@@ -127,7 +132,7 @@ internal sealed class CommanderAlertUi
             return new Rect(map.xMax - width, map.yMax + CommanderPanelLayout.Margin, width, height);
         }
 
-        float right = CommanderUiScale.Width - CommanderPanelLayout.Margin;
+        float right = CommanderUiScale.Width - CommanderPanelLayout.Edge;
         return new Rect(right - width, CommanderPanelLayout.Top, width, height);
     }
 
@@ -209,11 +214,10 @@ internal sealed class CommanderAlertUi
 
     private void Refresh()
     {
-        bool active = commanderActive();
         if (!IsHeld)
         {
             opened = false;
-            Collect(active);
+            Collect();
         }
         else if (!opened)
         {
@@ -221,25 +225,20 @@ internal sealed class CommanderAlertUi
             opened = true;
             lines.AddRange(all.Where(entry => !lines.Contains(entry)));
             hidden = 0;
-            small = active ? alertService.Book.SmallLosses() : string.Empty;
+            small = alertService.Book.SmallLosses();
         }
 
-        if (!active)
-        {
-            idle = 0;
-            lowAmmo = 0;
-        }
-        else if (CommanderScheduler.IsDueRealtime(ref nextCountAt, CountSeconds))
+        if (CommanderScheduler.IsDueRealtime(ref nextCountAt, CountSeconds))
         {
             CommanderForcesUi.CountOwn(out idle, out lowAmmo);
         }
     }
 
     /// <summary>What is new and what is important; the rest is only counted until the mouse is on the panel.</summary>
-    private void Collect(bool active)
+    private void Collect()
     {
         float now = Time.unscaledTime;
-        alertService.Book.Show(all, MostLines, majorOnly: !active);
+        alertService.Book.Show(all, MostLines);
         lines.Clear();
         tall.Clear();
         foreach (CommanderAlertBook.Entry entry in all)
@@ -268,12 +267,9 @@ internal sealed class CommanderAlertUi
 
     private void Open(CommanderAlertBook.Entry entry)
     {
-        if (commanderActive())
+        if (!TryGoTo(entry))
         {
-            if (!TryGoTo(entry))
-            {
-                CommanderOverlayUi.Instance?.ShowFor(entry.Opens);
-            }
+            CommanderOverlayUi.Instance?.ShowFor(entry.Opens);
         }
 
         Remove(entry);
@@ -310,7 +306,7 @@ internal sealed class CommanderAlertUi
                 return;
             }
 
-            if (GUI.Button(row, new GUIContent(string.Empty, entry.Leads && commanderActive() ? "Click to go there." : string.Empty), GUIStyle.none))
+            if (GUI.Button(row, new GUIContent(string.Empty, entry.Leads ? "Click to go there." : string.Empty), GUIStyle.none))
             {
                 Open(entry);
                 return;
@@ -322,8 +318,7 @@ internal sealed class CommanderAlertUi
             Rect row = new(6f, y, windowRect.width - 12f, RowHeight);
             CommanderUiTheme.DrawListRow(row, picked: false, row.Contains(Event.current.mousePosition));
             Write(new Rect(row.x + Pad, y, windowRect.width - 30f, RowHeight), small, Faded(CommanderUiTheme.BodyColor, 0.8f));
-            if (GUI.Button(row, new GUIContent(string.Empty, commanderActive() ? "Click to go to the last one." : string.Empty), GUIStyle.none)
-                && commanderActive()
+            if (GUI.Button(row, new GUIContent(string.Empty, "Click to go to the last one."), GUIStyle.none)
                 && alertService.Book.TryGetSmallLossPlace(out GlobalPosition place))
             {
                 GoToPlace("Lost here", place, CommanderUiTheme.Danger);
@@ -344,7 +339,7 @@ internal sealed class CommanderAlertUi
             small = string.Empty;
         }
 
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
+        CommanderUiTheme.KeepTooltip();
         GUI.DragWindow(new Rect(0f, 0f, windowRect.width, TitleHeight));
     }
 

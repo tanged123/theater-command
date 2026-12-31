@@ -27,6 +27,7 @@ internal sealed partial class CommanderOverlayUi
     private readonly CommanderAssistUi assistUi = new();
     private readonly CommanderSupplyUi supplyUi = new();
     private readonly CommanderAceUi aceUi = new();
+    private readonly CommanderRocketUi rocketUi = new();
     private Rect topBarRect;
     private Rect topBarHintRect;
     private float topBarSupplyX;
@@ -273,7 +274,7 @@ internal sealed partial class CommanderOverlayUi
             CommanderUiTheme.FitLineLabel(new Rect(topBarHintRect.x + 14f, topBarHintRect.y, topBarHintRect.width - 28f, topBarHintRect.height), hint, CommanderUiTheme.Label);
         }
 
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, CommanderUiScale.Width, CommanderUiScale.Height));
+        CommanderUiTheme.KeepTooltip();
     }
 
     /// <summary>

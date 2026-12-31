@@ -199,6 +199,14 @@ internal sealed class CommanderServiceRegistry
         }
     }
 
+    /// <summary>Counts work outside the services' own ticks into the costs that go to the log.</summary>
+    /// <param name="work">What to call it there.</param>
+    /// <param name="started">The <see cref="Stopwatch"/>'s time stamp from before the work.</param>
+    internal void NoteWork(string work, long started)
+    {
+        NoteTick(work, Stopwatch.GetTimestamp() - started);
+    }
+
     internal void ResetSession()
     {
         for (int i = 0; i < resetSession.Count; i++)
@@ -214,6 +222,11 @@ internal sealed class CommanderServiceRegistry
         }
     }
 
+    private static string NameOf(object service)
+    {
+        return service as string ?? service.GetType().Name;
+    }
+
     // One service throwing must not end the whole phase for the services after it. Logged once per
     // service, phase and exception type, because a tick runs every frame.
     private void Report(object service, string phase, Exception ex)
@@ -226,6 +239,7 @@ internal sealed class CommanderServiceRegistry
         }
     }
 
+    /// <summary>Adds the time of a service, or of other work named by a text, to the costs that go to the log.</summary>
     private void NoteTick(object service, long ticks)
     {
         tickTime.TryGetValue(service, out long sum);
@@ -244,7 +258,7 @@ internal sealed class CommanderServiceRegistry
         }
 
         lastSlowLogAt = now;
-        CommanderPlugin.Log.LogInfo($"Slow step: {service.GetType().Name} took {milliseconds:0} ms in one frame.");
+        CommanderPlugin.Log.LogInfo($"Slow step: {NameOf(service)} took {milliseconds:0} ms in one frame.");
     }
 
     /// <summary>What the services cost per frame, every two minutes of a match, so a log shows where time goes.</summary>
@@ -264,13 +278,13 @@ internal sealed class CommanderServiceRegistry
                 double milliseconds = entry.Value * 1000d / Stopwatch.Frequency / tickedFrames;
                 if (milliseconds >= 0.02d)
                 {
-                    line.Append($" {entry.Key.GetType().Name} {milliseconds:0.00} ms,");
+                    line.Append($" {NameOf(entry.Key)} {milliseconds:0.00} ms,");
                 }
             }
 
             foreach (KeyValuePair<object, (int Count, double Worst)> entry in longTicks)
             {
-                line.Append($" {entry.Key.GetType().Name} over {LongTickMilliseconds:0} ms in {entry.Value.Count} frame(s), worst {entry.Value.Worst:0} ms,");
+                line.Append($" {NameOf(entry.Key)} over {LongTickMilliseconds:0} ms in {entry.Value.Count} frame(s), worst {entry.Value.Worst:0} ms,");
             }
 
             CommanderPlugin.Log.LogInfo(line.ToString().TrimEnd(','));

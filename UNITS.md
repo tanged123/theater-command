@@ -53,8 +53,8 @@ cost research points.
 
 ## Supply
 
-Ground, air and sea each have a supply. Every unit takes some of it, and bases and buildings raise it without an upper
-end. The rule is the same for players and AI commanders.
+Ground, air and sea each have a supply. Every unit takes some of it, and bases and buildings raise it. The rule
+is the same for players and AI commanders.
 
 | Supply | Start | Each base | Buildings |
 | --- | --- | --- | --- |
@@ -79,6 +79,10 @@ naval docks right after its income.
 
 A lost building or base takes its supply along, but no unit. A side over its limit buys nothing more of that kind, and what
 is over costs double upkeep.
+
+Ground supply counts up to 200 for each side, about 130 to 150 vehicles (`Performance / GroundSupplyMax`, 0 for no limit),
+because the frame rate drops fast beyond that. A map that starts a side with more keeps room for it. No unit is removed: the
+side buys again once it has lost some. AI commanders stop building Supply Depots there.
 
 Behind the air supply, a side has at most 20 aircraft (`Performance / AircraftPerSide`, 0 for no limit), because each one
 costs frame rate.

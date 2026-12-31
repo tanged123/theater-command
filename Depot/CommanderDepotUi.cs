@@ -38,7 +38,7 @@ internal sealed class CommanderDepotUi
 
     private readonly CommanderSpawnService spawnService;
     private readonly CommanderConvoyUi convoyUi;
-    private readonly CommanderShopList list = new("ground", tiles: true);
+    private readonly CommanderShopList list = new("ground", opensWithAll: true);
     private VehicleDepot? trackedDepot;
     private Rect windowRect;
     private bool positionInitialized;
@@ -366,7 +366,7 @@ internal sealed class CommanderDepotUi
         }
 
         DrawDepotOrders(new Rect(Inset, y, width, ordersHeight));
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
+        CommanderUiTheme.KeepTooltip();
         GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 128f, CommanderUiTheme.TitleHeight));
     }
 

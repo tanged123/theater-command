@@ -11,6 +11,9 @@ namespace GroundControlRts;
 internal sealed partial class CommanderOverlayUi
 {
     private const float SelectionWidth = 860f;
+
+    /// <summary>Several types of unit on an ultrawide screen: a fifth card in each row.</summary>
+    private const float WideSelectionWidth = 1080f;
     private const float SelectionMinWidth = 680f;
     private const float LeaveButtonWidth = 116f;
 
@@ -158,8 +161,9 @@ internal sealed partial class CommanderOverlayUi
             right = map.x;
         }
 
-        float minimum = Mathf.Min(SelectionMinWidth, CommanderUiScale.Width - (CommanderPanelLayout.Margin * 2f));
-        (float x, float width) = CommanderPanelLayout.Between(left, right, SelectionWidth, minimum);
+        float minimum = Mathf.Min(SelectionMinWidth, CommanderUiScale.Width - (CommanderPanelLayout.Edge * 2f));
+        float wanted = selectionService.SelectedUnits.Count > 1 ? CommanderPanelLayout.Wider(SelectionWidth, WideSelectionWidth) : SelectionWidth;
+        (float x, float width) = CommanderPanelLayout.Between(left, right, wanted, minimum);
         return new Rect(x, CommanderPanelLayout.Bottom - height, width, height);
     }
 
@@ -171,7 +175,7 @@ internal sealed partial class CommanderOverlayUi
             footerWidth,
             CommanderPanelLayout.BottomStripHeight);
         CommanderUiTheme.DrawStrip(footerRect);
-        Rect leave = new(CommanderPanelLayout.Margin, footerRect.y, LeaveButtonWidth, footerRect.height);
+        Rect leave = new(CommanderPanelLayout.Edge, footerRect.y, LeaveButtonWidth, footerRect.height);
         if (CommanderUiTheme.Press(
             leave,
             new GUIContent("‹ Back to base", $"Leaves the command view ({CommanderSettings.ToggleCommander})."),

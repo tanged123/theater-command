@@ -7,7 +7,8 @@ namespace GroundControlRts;
 /// <summary>
 /// Works out which unit marks to draw as one, on the maps and over the world. Marks of one side that would touch become
 /// one group, the nearest pair first, until nothing touches. A group stands at the average place of its units and shows
-/// its most common kind. All distances are in widths of a mark, so zooming in takes the groups apart by itself.
+/// its most common kind, or on the maps one shape per type (<see cref="CommanderBlockRow"/>), which must
+/// not cover the next group's either. All distances are in widths of a mark, so zooming in takes the groups apart by itself.
 /// </summary>
 internal sealed class CommanderMarkLayout
 {
@@ -25,6 +26,12 @@ internal sealed class CommanderMarkLayout
     private readonly List<KindCount> kinds = new();
 
     /// <summary>
+    /// How large the mark of a vehicle by itself is, in widths of a mark. 1 where it is drawn as a shape like a group;
+    /// smaller where it keeps the game's own mark, so that vehicles stay apart for as long as those have room.
+    /// </summary>
+    internal float SingleVehicle { get; set; } = 1f;
+
+    /// <summary>
     /// Sorts <paramref name="marks"/> into groups. Hand in the same objects each time: they remember their last group,
     /// which keeps groups and their symbols steady.
     /// </summary>
@@ -40,7 +47,7 @@ internal sealed class CommanderMarkLayout
                 spare.RemoveAt(spare.Count - 1);
             }
 
-            group.Begin(marks[i]);
+            group.Begin(marks[i], SingleVehicle);
             if (FindSamePlace(group) is Group there)
             {
                 there.Take(group);
@@ -68,7 +75,7 @@ internal sealed class CommanderMarkLayout
         }
     }
 
-    private static float Distance(Group one, Group other)
+    private float Distance(Group one, Group other)
     {
         if (one.Alone || other.Alone || one.Class != other.Class || !ReferenceEquals(one.Side, other.Side))
         {
@@ -77,7 +84,9 @@ internal sealed class CommanderMarkLayout
 
         float distance = Math.Max(Math.Abs(one.Middle.x - other.Middle.x), Math.Abs(one.Middle.y - other.Middle.y));
         bool together = one.LastLead != null && ReferenceEquals(one.LastLead, other.LastLead);
-        return distance < (together ? LeaveDistance : JoinDistance) ? distance : float.MaxValue;
+        float size = one.HasShapes ? SingleVehicle : 1f;
+        bool touch = distance < (together ? LeaveDistance : JoinDistance) * size || one.Covers(other, together ? LeaveDistance / JoinDistance : 1f);
+        return touch ? distance : float.MaxValue;
     }
 
     private Group? FindSamePlace(Group group)
@@ -204,6 +213,7 @@ internal sealed class CommanderMarkLayout
             mark.Lead = best.Lead;
         }
 
+        group.CopyShapes(best.Lead);
         best.Lead.Count = group.Units;
         best.Lead.Middle = group.Middle;
     }
@@ -239,6 +249,12 @@ internal sealed class CommanderMarkLayout
         /// <summary>What its symbol shows. A group shows the most common one.</summary>
         internal object? Kind { get; set; }
 
+        /// <summary>Its shape among those of <see cref="CommanderBlockRow"/>, if it has one.</summary>
+        internal int Shape { get; set; } = CommanderBlockRow.NoShape;
+
+        /// <summary>How many units of each shape the group has. Only right for a lead with a shape.</summary>
+        internal int[]? Shapes { get; set; }
+
         /// <summary>Its true place, in widths of a mark.</summary>
         internal Vector2 Position { get; set; }
 
@@ -251,6 +267,9 @@ internal sealed class CommanderMarkLayout
         /// <summary>Where the group stands, in widths of a mark. Only right for a lead.</summary>
         internal Vector2 Middle { get; set; }
 
+        /// <summary>How many marks it stood for when it was last drawn, 0 when another stood for it, -1 before that.</summary>
+        internal int DrawnFor { get; set; } = -1;
+
         /// <summary>It stood for its group until now. Only right while the groups are worked out.</summary>
         internal bool WasLead { get; set; }
 
@@ -260,7 +279,12 @@ internal sealed class CommanderMarkLayout
 
     private sealed class Group
     {
+        private readonly int[] shapes = new int[CommanderBlockRow.Shapes];
+        private float halfWidth;
+        private float halfHeight;
         private Mark? last;
+
+        internal bool HasShapes { get; private set; }
 
         internal Mark? First { get; private set; }
 
@@ -282,7 +306,7 @@ internal sealed class CommanderMarkLayout
 
         internal float NearestDistance { get; set; }
 
-        internal void Begin(Mark mark)
+        internal void Begin(Mark mark, float singleVehicle)
         {
             mark.WasLead = ReferenceEquals(mark.Lead, mark);
             mark.Next = null;
@@ -295,6 +319,35 @@ internal sealed class CommanderMarkLayout
             Units = 1;
             Middle = mark.Position;
             Gone = false;
+            Array.Clear(shapes, 0, shapes.Length);
+            HasShapes = mark.Shape != CommanderBlockRow.NoShape;
+            if (HasShapes)
+            {
+                shapes[mark.Shape] = 1;
+                Measure();
+                if (singleVehicle < 1f)
+                {
+                    halfWidth = singleVehicle * 0.5f;
+                    halfHeight = halfWidth;
+                }
+            }
+        }
+
+        /// <summary>Whether the shapes of both would cover each other.</summary>
+        internal bool Covers(Group other, float margin)
+        {
+            return HasShapes && other.HasShapes
+                && Math.Abs(Middle.x - other.Middle.x) < (halfWidth + other.halfWidth) * margin
+                && Math.Abs(Middle.y - other.Middle.y) < (halfHeight + other.halfHeight) * margin;
+        }
+
+        internal void CopyShapes(Mark lead)
+        {
+            if (HasShapes)
+            {
+                lead.Shapes ??= new int[CommanderBlockRow.Shapes];
+                Array.Copy(shapes, lead.Shapes, shapes.Length);
+            }
         }
 
         internal void Take(Group other)
@@ -310,6 +363,22 @@ internal sealed class CommanderMarkLayout
             last = other.last;
             other.Gone = true;
             other.NearestDistance = float.MaxValue;
+            if (HasShapes)
+            {
+                for (int i = 0; i < shapes.Length; i++)
+                {
+                    shapes[i] += other.shapes[i];
+                }
+
+                Measure();
+            }
+        }
+
+        private void Measure()
+        {
+            CommanderBlockRow.Measure(shapes, out float width, out float height);
+            halfWidth = width * 0.5f / CommanderBlockRow.PicturePixels;
+            halfHeight = height * 0.5f / CommanderBlockRow.PicturePixels;
         }
     }
 }

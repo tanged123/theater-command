@@ -11,18 +11,16 @@ namespace GroundControlRts;
 /// </summary>
 internal static class CommanderUiTheme
 {
-    internal const float CardGap = 6f;
-
     /// <summary>How much of a window its title takes; what is in it starts below.</summary>
     internal const float TitleHeight = 46f;
 
     /// <summary>The room between a window's side and what is in it.</summary>
     internal const float Inside = 16f;
 
-    private const float MinCardWidth = 150f;
-
     /// <summary>How far a tooltip stands off the mouse: one row and a half of a list.</summary>
     private const float TooltipGap = 44f;
+    private const float TooltipWidth = 360f;
+    private const int TooltipWindowId = 0x47435449;
 
     /// <summary>How see-through a panel is.</summary>
     private const float PanelAlpha = 0.93f;
@@ -48,6 +46,9 @@ internal static class CommanderUiTheme
     private static bool dirty;
     private static GUISkin? baseSkin;
     private static Font? bodyFont;
+    private static string hoverText = string.Empty;
+    private static string tooltipText = string.Empty;
+    private static Vector2 tooltipSize;
     private static bool ownFont;
     private static float nextFontProbe;
 
@@ -455,71 +456,6 @@ internal static class CommanderUiTheme
         GUI.color = previous;
     }
 
-    /// <summary>The width of a card in a grid filling <paramref name="width"/>: as many columns as
-    /// fit at the smallest card, then shared out so the rows always reach both edges.</summary>
-    internal static float CardWidth(float width, out int columns)
-    {
-        columns = Mathf.Max(1, Mathf.FloorToInt((width + CardGap) / (MinCardWidth + CardGap)));
-        return (width - (CardGap * (columns - 1))) / columns;
-    }
-
-    /// <summary>A card's height follows its width, so a wider window does not
-    /// stretch it. <see cref="DrawCard"/> keeps 42 of it for the name and price.</summary>
-    internal static float CardHeight(float cardWidth)
-    {
-        return Mathf.Clamp((cardWidth * 0.32f) + 42f, 96f, 132f);
-    }
-
-    /// <summary>
-    /// A purchase card: the unit's icon, its name, a price line and a small
-    /// corner tag. <paramref name="lockText"/> dims the card and says why it cannot be had;
-    /// <paramref name="selected"/> lights it. Returns true on a click anywhere on the card.
-    /// </summary>
-    internal static bool DrawCard(Rect rect, UnitDefinition? definition, string title, string price, string corner, bool selected, string? lockText = null, string? buildTime = null)
-    {
-        Ensure();
-        bool hovered = rect.Contains(Event.current.mousePosition) && GUI.enabled;
-        GUI.Box(rect, string.Empty, selected ? SelectedButton : Inset);
-        Rect picture = new(rect.x + 1f, rect.y + 1f, rect.width - 2f, rect.height - 42f);
-        CommanderUnitGlyph.Draw(picture, definition);
-        if (hovered && !selected)
-        {
-            DrawFlat(rect, Light(0.06f));
-        }
-
-        if (corner.Length > 0)
-        {
-            GUI.Label(new Rect(rect.x + 7f, rect.y + 4f, rect.width - 14f, 16f), corner, Caption);
-        }
-
-        if (!string.IsNullOrEmpty(buildTime))
-        {
-            TextAnchor anchor = Caption.alignment;
-            Caption.alignment = TextAnchor.UpperRight;
-            GUI.Label(new Rect(rect.x + 7f, rect.y + 4f, rect.width - 14f, 16f), buildTime, Caption);
-            Caption.alignment = anchor;
-        }
-
-        FitLabel(new Rect(rect.x + 8f, rect.yMax - 40f, rect.width - 16f, 20f), title, Label);
-        FitLineLabel(new Rect(rect.x + 8f, rect.yMax - 21f, rect.width - 16f, 18f), price, Label);
-        if (!string.IsNullOrEmpty(lockText) || !GUI.enabled)
-        {
-            Color previous = GUI.color;
-            GUI.color = new Color(background.r * 0.5f, background.g * 0.5f, background.b * 0.5f, 0.6f);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = previous;
-            if (!string.IsNullOrEmpty(lockText))
-            {
-                TextAnchor anchor = Caption.alignment;
-                Caption.alignment = TextAnchor.MiddleCenter;
-                GUI.Label(new Rect(rect.x, picture.center.y - 10f, rect.width, 20f), lockText, Caption);
-                Caption.alignment = anchor;
-            }
-        }
-
-        return GUI.Button(rect, GUIContent.none, GUIStyle.none);
-    }
-
     /// <summary>The colour a 0-1 health-style fraction reads as: green, amber, red.</summary>
     internal static Color StatusColor(float fraction)
     {
@@ -722,13 +658,13 @@ internal static class CommanderUiTheme
         Rect rect = new(anchor.x - (size.x * 0.5f), anchor.y - size.y, size.x, size.y);
         Color previous = GUI.color;
 
-        // Four-way halo instead of a plate: legible over sky, terrain or a unit, and it hides
-        // nothing. 4 offsets, go to 8 only if it still smears on bright terrain.
-        GUI.color = new Color(0f, 0f, 0f, (plain ? 1f : 0.9f) * color.a);
+        // A soft shadow instead of a plate: legible over sky, terrain or a unit, and it hides nothing. The copies
+        // are half clear, so they darken what is behind the words without drawing a hard edge round them.
+        GUI.color = new Color(0f, 0f, 0f, (plain ? 1f : 0.45f) * color.a);
         GUI.Label(new Rect(rect.x - 1f, rect.y, rect.width, rect.height), label, WorldLabel);
         GUI.Label(new Rect(rect.x + 1f, rect.y, rect.width, rect.height), label, WorldLabel);
-        GUI.Label(new Rect(rect.x, rect.y - 1f, rect.width, rect.height), label, WorldLabel);
         GUI.Label(new Rect(rect.x, rect.y + 1f, rect.width, rect.height), label, WorldLabel);
+        GUI.Label(new Rect(rect.x, rect.y + 2f, rect.width, rect.height), label, WorldLabel);
         GUI.color = Ink(color);
         GUI.Label(rect, label, WorldLabel);
         GUI.color = previous;
@@ -933,6 +869,14 @@ internal static class CommanderUiTheme
         return PressTab(rect, new GUIContent(text), open);
     }
 
+    /// <summary>How wide a tab with this word is.</summary>
+    internal static float TabWidth(string label)
+    {
+        Ensure();
+        GUIStyle style = OpenTab;
+        return Mathf.Ceil(style.CalcSize(new GUIContent(label)).x - style.padding.horizontal) + 6f;
+    }
+
     /// <summary>A tab as wide as its word, at <paramref name="x"/>, which moves on to where the next one goes.</summary>
     internal static bool PressTabAt(ref float x, float y, float height, GUIContent content, bool open)
     {
@@ -961,40 +905,63 @@ internal static class CommanderUiTheme
         }
     }
 
-    /// <summary>
-    /// Draws the hover text of whatever control is under the mouse, beside the cursor and kept
-    /// inside <paramref name="bounds"/>. Call it last, after every control: IMGUI only knows the
-    /// tooltip once the hovered control has been drawn. With no <paramref name="text"/> it reads
-    /// <c>GUI.tooltip</c>, i.e. the tooltip of any button drawn with a <c>GUIContent</c>.
-    /// </summary>
-    internal static void DrawTooltip(Rect bounds, string? text = null)
+    /// <summary>Starts a new look for what is under the mouse. Once per pass, before anything is drawn.</summary>
+    internal static void BeginTooltips()
     {
-        text ??= GUI.tooltip;
-        if (string.IsNullOrEmpty(text))
+        ForgetTooltip();
+        if (Event.current.type == EventType.Repaint)
+        {
+            hoverText = string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Notes the hover text of the control under the mouse, for <see cref="DrawTooltip"/>. Every window calls it
+    /// last, after its controls: IMGUI only knows the text once the hovered control has been drawn.
+    /// </summary>
+    internal static void KeepTooltip()
+    {
+        if (Event.current.type == EventType.Repaint && !string.IsNullOrEmpty(GUI.tooltip))
+        {
+            hoverText = GUI.tooltip;
+        }
+    }
+
+    /// <summary>
+    /// The hover text beside the cursor, over everything else. IMGUI draws every window above what is outside
+    /// one, and nothing inside a window can leave it, so the text is a window of its own that stays in front. It
+    /// shows what the pass before found, because windows are drawn after this.
+    /// </summary>
+    internal static void DrawTooltip()
+    {
+        if (Event.current.type == EventType.Layout)
+        {
+            tooltipText = hoverText;
+        }
+
+        if (tooltipText.Length == 0)
         {
             return;
         }
 
         Ensure();
-        float width = Mathf.Min(360f, bounds.width - 16f);
-        width = Mathf.Min(width, Label.CalcSize(new GUIContent(text)).x + 24f);
-        float height = Label.CalcHeight(new GUIContent(text), width - 20f) + 14f;
+        GUIContent content = new(tooltipText);
+        float width = Mathf.Min(TooltipWidth, Label.CalcSize(content).x + 24f);
+        float height = Label.CalcHeight(content, width - 20f) + 14f;
+        tooltipSize = new Vector2(width, height);
         Vector2 mouse = Event.current.mousePosition;
 
         // Clear of the row under the mouse and the ones beside it: below them, or above where there is no room.
+        // Never under the mouse itself, or it would take the click.
         float y = mouse.y + TooltipGap;
-        if (y + height > bounds.yMax - 8f)
+        if (y + height > CommanderUiScale.Height - 8f)
         {
-            y = Mathf.Max(bounds.y + 8f, mouse.y - TooltipGap - height);
+            y = Mathf.Max(8f, mouse.y - TooltipGap - height);
         }
 
-        Rect rect = new(
-            Mathf.Clamp(mouse.x + 14f, bounds.x + 8f, Mathf.Max(bounds.x + 8f, bounds.xMax - width - 8f)),
-            y,
-            width,
-            height);
-        GUI.Box(rect, string.Empty, Toast);
-        GUI.Label(new Rect(rect.x + 10f, rect.y + 7f, rect.width - 20f, rect.height - 14f), text, Label);
+        float x = Mathf.Clamp(mouse.x + 14f, 8f, Mathf.Max(8f, CommanderUiScale.Width - width - 8f));
+        GUI.Window(TooltipWindowId, new Rect(x, y, width, height), DrawTooltipText, string.Empty, Toast);
+        GUI.BringWindowToFront(TooltipWindowId);
     }
 
     internal static void DrawFlat(Rect rect, Color colour)
@@ -1004,6 +971,11 @@ internal static class CommanderUiTheme
         GUI.color = colour;
         GUI.DrawTexture(rect, Texture2D.whiteTexture);
         GUI.color = previous;
+    }
+
+    private static void DrawTooltipText(int id)
+    {
+        GUI.Label(new Rect(10f, 7f, tooltipSize.x - 20f, tooltipSize.y - 14f), tooltipText, Label);
     }
 
     /// <summary>A label cut short with dots until it is at most <paramref name="width"/> wide.</summary>

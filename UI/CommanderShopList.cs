@@ -6,8 +6,8 @@ namespace GroundControlRts;
 
 /// <summary>
 /// The list at the top of every buying panel: a search field, the groups as plain words of which one is
-/// open, and under them its units with their price or the reason they cannot be bought. Units show as
-/// pictures, three beside each other; buildings, which look alike, as lines.
+/// open, and under them one row per unit or building with its symbol, its name and its price or the reason
+/// it cannot be bought.
 /// </summary>
 /// <remarks>
 /// The panel that owns the list fills it when <see cref="NeedsRows"/> says so, a few times a second and
@@ -24,10 +24,13 @@ internal sealed class CommanderShopList
     private const float WordGap = 20f;
     private const float GroupsGap = 8f;
     private const float CaptionHeight = 28f;
-    private const float TileHeight = 96f;
-    private const float TileGap = 4f;
-    private const int TilesInRow = 3;
+
+    /// <summary>A roster gets another column for every this much width.</summary>
+    private const float LeastColumn = 300f;
+    private const float ColumnGap = 16f;
+
     private const int SmallestName = 14;
+    private const string AllWord = "All";
     private const float RefreshSeconds = 0.5f;
     private const float DoubleClickSeconds = 0.35f;
 
@@ -36,11 +39,10 @@ internal sealed class CommanderShopList
     private static GUIStyle? noteStyle;
     private static GUIStyle? nameStyle;
     private static GUIStyle? wordStyle;
-    private static GUIStyle? tileNameStyle;
-    private static GUIStyle? tileLineStyle;
 
     private readonly string searchField;
-    private readonly bool tiles;
+    private readonly bool opensWithAll;
+    private readonly bool roster;
     private readonly List<Row> rows = new();
     private readonly List<string> groups = new();
     private readonly Dictionary<string, int> groupCounts = new();
@@ -60,10 +62,13 @@ internal sealed class CommanderShopList
 
     /// <summary>Initializes a new instance of the <see cref="CommanderShopList"/> class.</summary>
     /// <param name="name">Unique among the lists; it names the search field for the keyboard focus.</param>
-    /// <param name="tiles">Pictures beside each other instead of lines.</param>
-    internal CommanderShopList(string name, bool tiles = false)
+    /// <param name="opensWithAll">Lists every group under its name until the player clicks one of them.</param>
+    /// <param name="roster">For choosing among everything there is instead of buying: opens with all, stands in as
+    /// many columns as there is room for, and has no filter for what can be bought.</param>
+    internal CommanderShopList(string name, bool opensWithAll = false, bool roster = false)
     {
-        this.tiles = tiles;
+        this.opensWithAll = opensWithAll || roster;
+        this.roster = roster;
         searchField = "gc.shop." + name;
     }
 
@@ -78,7 +83,7 @@ internal sealed class CommanderShopList
     {
         get
         {
-            float rowsHeight = ContentHeight();
+            float rowsHeight = ContentHeight(ColumnsIn(lastWidth));
             return SearchHeight + SearchGap + GroupsHeight(lastWidth) + (rowsHeight > 0f ? rowsHeight : 48f);
         }
     }
@@ -92,10 +97,6 @@ internal sealed class CommanderShopList
     private static GUIStyle NoteStyle => noteStyle ??= new GUIStyle(CommanderUiTheme.MutedLabel) { alignment = TextAnchor.MiddleRight, wordWrap = false, clipping = TextClipping.Clip };
 
     private static GUIStyle WordStyle => wordStyle ??= new GUIStyle(CommanderUiTheme.Label) { fontSize = CommanderUiTheme.Label.fontSize + 1, wordWrap = false };
-
-    private static GUIStyle TileNameStyle => tileNameStyle ??= new GUIStyle(CommanderUiTheme.Label) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
-
-    private static GUIStyle TileLineStyle => tileLineStyle ??= new GUIStyle(CommanderUiTheme.Caption) { fontSize = CommanderUiTheme.Caption.fontSize - 1, alignment = TextAnchor.MiddleCenter };
 
     /// <summary>Has the rows filled again at the next chance: another base, another mission.</summary>
     internal void Refresh()
@@ -133,9 +134,17 @@ internal sealed class CommanderShopList
         }
     }
 
-    /// <summary>Opens the group of the row with this key (its unit, unless it was given one), so that what is picked can be seen.</summary>
+    /// <summary>
+    /// Opens the group of the row with this key (its unit, unless it was given one), so that what is picked can be
+    /// seen. A list that shows every group keeps doing so.
+    /// </summary>
     internal void Reveal(object? key)
     {
+        if (ShowsAll())
+        {
+            return;
+        }
+
         for (int i = 0; i < rows.Count; i++)
         {
             if (ReferenceEquals(rows[i].Key, key))
@@ -192,7 +201,8 @@ internal sealed class CommanderShopList
             return null;
         }
 
-        float contentHeight = ContentHeight();
+        int columns = ColumnsIn(view.width);
+        float contentHeight = ContentHeight(columns);
         if (contentHeight <= 0f)
         {
             GUI.Label(
@@ -204,6 +214,7 @@ internal sealed class CommanderShopList
 
         bool scrolls = contentHeight > view.height + 0.5f;
         float width = view.width - (scrolls ? 12f : 0f);
+        float columnWidth = (width - ((columns - 1) * ColumnGap)) / columns;
         scroll = GUI.BeginScrollView(view, scroll, new Rect(0f, 0f, width, Mathf.Max(contentHeight, view.height)));
         Row? clicked = null;
         float y = 0f;
@@ -220,7 +231,7 @@ internal sealed class CommanderShopList
                 continue;
             }
 
-            if (search.Length > 0)
+            if (HasCaptions())
             {
                 GUI.Label(new Rect(0f, y, width, CaptionHeight), group, CommanderUiTheme.Caption);
                 y += CaptionHeight;
@@ -234,21 +245,21 @@ internal sealed class CommanderShopList
                     continue;
                 }
 
-                Rect spot = PlaceOf(place, y, width);
+                Rect spot = new((place % columns) * (columnWidth + ColumnGap), y + (place / columns * RowHeight), columnWidth, RowHeight);
                 place++;
                 if (spot.yMax < scroll.y || spot.y > scroll.y + view.height)
                 {
                     continue;
                 }
 
-                bool picked = ReferenceEquals(rows[i].Key, selected);
-                if (tiles ? DrawTile(spot, rows[i], picked) : DrawRow(spot, rows[i], picked))
+                bool picked = rows[i].Picked || ReferenceEquals(rows[i].Key, selected);
+                if (DrawRow(spot, rows[i], picked))
                 {
                     clicked = rows[i];
                 }
             }
 
-            y += RowsHeight(groupCounts[group]);
+            y += LinesOf(groupCounts[group], columns) * RowHeight;
         }
 
         GUI.EndScrollView();
@@ -266,44 +277,6 @@ internal sealed class CommanderShopList
     {
         CommanderShortcutInput.ModTextFieldOpen = value;
         NuclearOption.MissionEditorScripts.InputFieldChecker.InsideInputField = value;
-    }
-
-    /// <summary>One unit as a picture with its name and, below it, the price or what keeps it from being bought.</summary>
-    private static bool DrawTile(Rect rect, Row row, bool selected)
-    {
-        string tooltip = row.Tooltip.Length > 0 ? row.Tooltip : row.Name;
-        bool pressed = GUI.Button(rect, new GUIContent(string.Empty, tooltip), GUIStyle.none);
-        if (Event.current.type != EventType.Repaint)
-        {
-            return pressed;
-        }
-
-        CommanderUiTheme.DrawListRow(rect, selected, rect.Contains(Event.current.mousePosition));
-        Color previous = GUI.color;
-        GUI.color = new Color(previous.r, previous.g, previous.b, previous.a * (row.Reason == null ? 1f : 0.45f));
-        Rect picture = new(rect.x, rect.y + 7f, rect.width, 42f);
-        if (row.Symbol != null)
-        {
-            CommanderUnitGlyph.Draw(picture, row.Symbol, plain: true);
-        }
-        else
-        {
-            CommanderUnitGlyph.Draw(picture, row.Definition, plain: true);
-        }
-
-        GUI.color = previous;
-        Color text = GUI.contentColor;
-        GUI.contentColor = new Color(text.r, text.g, text.b, text.a * (row.Reason == null ? 1f : 0.65f));
-        CommanderUiTheme.FitClipLabel(new Rect(rect.x + 3f, rect.y + 50f, rect.width - 6f, 22f), row.Name, TileNameStyle, SmallestName);
-        string line = row.Reason ?? row.Price;
-        if (row.Reason == null && row.Note.Length > 0 && TileLineStyle.CalcSize(new GUIContent($"{row.Price}, {row.Note}")).x < rect.width - 6f)
-        {
-            line = $"{row.Price}, {row.Note}";
-        }
-
-        GUI.contentColor = text;
-        CommanderUiTheme.FitLineLabel(new Rect(rect.x + 3f, rect.y + 71f, rect.width - 6f, 20f), line, TileLineStyle);
-        return pressed;
     }
 
     private static bool DrawRow(Rect rect, Row row, bool selected)
@@ -359,34 +332,28 @@ internal sealed class CommanderShopList
         }
 
         GUI.color = new Color(previous.r, previous.g, previous.b, previous.a * (buyable ? 1f : 0.5f));
-        CommanderUiTheme.FitLineLabel(new Rect(nameX, rect.y, right - nameX - 8f, rect.height), row.Name, NameStyle);
+        CommanderUiTheme.FitClipLabel(new Rect(nameX, rect.y, right - nameX - 8f, rect.height), row.Name, NameStyle, SmallestName);
         GUI.color = previous;
         return pressed;
     }
 
-    private Rect PlaceOf(int place, float y, float width)
+    private static int LinesOf(int count, int columns)
     {
-        if (!tiles)
-        {
-            return new Rect(0f, y + (place * RowHeight), width, RowHeight);
-        }
-
-        float each = (width - (TileGap * (TilesInRow - 1))) / TilesInRow;
-        return new Rect((place % TilesInRow) * (each + TileGap), y + ((place / TilesInRow) * (TileHeight + TileGap)), each, TileHeight);
+        return (count + columns - 1) / columns;
     }
 
-    private float RowsHeight(int count)
+    private int ColumnsIn(float width)
     {
-        return tiles ? (count + TilesInRow - 1) / TilesInRow * (TileHeight + TileGap) : count * RowHeight;
+        return roster ? Mathf.Max(1, Mathf.FloorToInt((width + ColumnGap) / (LeastColumn + ColumnGap))) : 1;
     }
 
-    private float ContentHeight()
+    private float ContentHeight(int columns)
     {
         float height = 0f;
         for (int g = 0; g < groups.Count; g++)
         {
             int count = groupCounts[groups[g]];
-            height += count == 0 || !IsOpen(groups[g]) ? 0f : RowsHeight(count) + (search.Length > 0 ? CaptionHeight : 0f);
+            height += count == 0 || !IsOpen(groups[g]) ? 0f : (LinesOf(count, columns) * RowHeight) + (HasCaptions() ? CaptionHeight : 0f);
         }
 
         return height;
@@ -398,6 +365,29 @@ internal sealed class CommanderShopList
         return LayGroups(new Rect(0f, 0f, width, 0f), draw: false) + GroupsGap;
     }
 
+    private bool HasCaptions()
+    {
+        return search.Length > 0 || ShowsAll();
+    }
+
+    /// <summary>More than one group has something to show, so there is a word for all of them.</summary>
+    private bool OffersAll()
+    {
+        int filled = 0;
+        for (int g = 0; g < groups.Count; g++)
+        {
+            filled += groupCounts[groups[g]] > 0 ? 1 : 0;
+        }
+
+        return opensWithAll && filled > 1;
+    }
+
+    /// <summary>Nothing narrows the list to one group.</summary>
+    private bool ShowsAll()
+    {
+        return OffersAll() && !(openGroup != null && groupCounts.TryGetValue(openGroup, out int count) && count > 0);
+    }
+
     private bool Matches(Row row)
     {
         return (!onlyBuyable || row.Reason == null)
@@ -406,10 +396,13 @@ internal sealed class CommanderShopList
                 || row.Group.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0);
     }
 
-    /// <summary>A search shows what it found in every group. Without one, the open group shows, or the first that has anything.</summary>
+    /// <summary>
+    /// A search shows what it found in every group. Without one, the open group shows; with none open, all of them
+    /// or, in a list that doesn't open with all, the first that has anything.
+    /// </summary>
     private bool IsOpen(string group)
     {
-        if (search.Length > 0)
+        if (search.Length > 0 || ShowsAll())
         {
             return true;
         }
@@ -440,15 +433,15 @@ internal sealed class CommanderShopList
     {
         float x = 0f;
         float y = 0f;
-        for (int g = 0; g < groups.Count; g++)
+        for (int g = OffersAll() ? -1 : 0; g < groups.Count; g++)
         {
-            string group = groups[g];
-            if (groupCounts[group] == 0)
+            string? group = g < 0 ? null : groups[g];
+            if (group != null && groupCounts[group] == 0)
             {
                 continue;
             }
 
-            float wide = WordStyle.CalcSize(new GUIContent(group)).x;
+            float wide = WordStyle.CalcSize(new GUIContent(group ?? AllWord)).x;
             if (x > 0f && x + wide > rect.width)
             {
                 x = 0f;
@@ -466,19 +459,20 @@ internal sealed class CommanderShopList
         return x > 0f ? y + WordHeight : 0f;
     }
 
-    private void DrawGroup(Rect rect, string group)
+    /// <summary>A group's word, or the one for all of them when <paramref name="group"/> is null.</summary>
+    private void DrawGroup(Rect rect, string? group)
     {
-        int count = groupCounts[group];
+        int count = group != null ? groupCounts[group] : rows.Count;
         if (GUI.Button(rect, new GUIContent(string.Empty, count == 1 ? "1 to choose from." : $"{count.ToString(System.Globalization.CultureInfo.InvariantCulture)} to choose from."), GUIStyle.none))
         {
             SetSearch(string.Empty);
             openGroup = group;
         }
 
-        bool lit = IsOpen(group) && search.Length == 0;
+        bool lit = search.Length == 0 && (group == null ? ShowsAll() : !ShowsAll() && IsOpen(group));
         Color previous = GUI.contentColor;
         GUI.contentColor = new Color(previous.r, previous.g, previous.b, previous.a * (lit ? 1f : rect.Contains(Event.current.mousePosition) ? 0.85f : 0.55f));
-        GUI.Label(rect, group, WordStyle);
+        GUI.Label(rect, group ?? AllWord, WordStyle);
         GUI.contentColor = previous;
     }
 
@@ -503,7 +497,7 @@ internal sealed class CommanderShopList
             GUI.FocusControl(null);
         }
 
-        Rect field = new(rect.x, rect.y, rect.width - FilterWidth - 8f, rect.height);
+        Rect field = new(rect.x, rect.y, rect.width - (roster ? 0f : FilterWidth + 8f), rect.height);
         GUI.SetNextControlName(searchField);
         string typed = GUI.TextField(field, search, 32);
         bool focused = GUI.GetNameOfFocusedControl() == searchField;
@@ -523,7 +517,7 @@ internal sealed class CommanderShopList
             SetTyping(focused);
         }
 
-        if (CommanderUiTheme.Press(
+        if (!roster && CommanderUiTheme.Press(
             new Rect(rect.xMax - FilterWidth, rect.y, FilterWidth, rect.height),
             new GUIContent("Can buy", "Lists only what you can pay for and have unlocked."),
             onlyBuyable ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -590,6 +584,9 @@ internal sealed class CommanderShopList
 
         /// <summary>What tells this row from the others: its unit, unless two rows can share one.</summary>
         internal object Key { get; }
+
+        /// <summary>Lit, whatever the list was told is selected: a roster can have several.</summary>
+        internal bool Picked { get; set; }
 
         /// <summary>Shown instead of the unit's own icon, or null.</summary>
         internal Texture2D? Symbol { get; }

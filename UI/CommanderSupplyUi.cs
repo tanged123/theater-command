@@ -110,7 +110,7 @@ internal sealed class CommanderSupplyUi
         int rows = CommanderSupply.Sources(hq, open).Count + Mathf.Max(1, CommanderSupply.Uses(hq, open).Count);
         float height = CommanderUiTheme.TitleHeight + (HeadingHeight * 2f) + 6f + (rows * RowHeight) + 10f + CommanderShopDetail.BuyRowHeight + Pad;
         float under = barsX + (((int)open - 1) * (BarWidth + BarGap));
-        float x = Mathf.Min(Mathf.Max(under, left + CommanderPanelLayout.Margin), CommanderUiScale.Width - Width - CommanderPanelLayout.Margin);
+        float x = Mathf.Min(Mathf.Max(under, left + CommanderPanelLayout.Margin), CommanderUiScale.Width - Width - CommanderPanelLayout.Edge);
         windowRect = new Rect(x, CommanderPanelLayout.Top, Width, height);
         windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, $"{NameOf(open)} supply");
     }
@@ -195,11 +195,17 @@ internal sealed class CommanderSupplyUi
         float y = DrawList(CommanderUiTheme.TitleHeight, width, "What gives it", CommanderSupply.Sources(hq, open), "+") + 6f;
         y = DrawList(y, width, "What uses it", CommanderSupply.Uses(hq, open), string.Empty) + 10f;
         DrawButtons(new Rect(Pad, y, width, CommanderShopDetail.BuyRowHeight), hq);
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
+        CommanderUiTheme.KeepTooltip();
     }
 
     private void DrawButtons(Rect rect, FactionHQ hq)
     {
+        if (CommanderSupply.IsAtMost(hq, open))
+        {
+            GUI.Label(rect, new GUIContent("The most for one side", "More buildings only help if you lose some. The limit is GroundSupplyMax in Settings (Performance)."), CommanderUiTheme.MutedLabel);
+            return;
+        }
+
         CommanderSupplyRaise.Offer? level = CommanderSupplyRaise.Upgrade(open);
         CommanderSupplyRaise.Offer? built = CommanderSupplyRaise.NewBuilding(open);
         float half = level != null && built != null ? (rect.width - 8f) * 0.5f : rect.width;

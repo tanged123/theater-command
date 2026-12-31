@@ -5,7 +5,7 @@ namespace GroundControlRts;
 
 /// <summary>
 /// How much a side can support at once. Ground, air and sea each have a supply; every unit takes some of it, stronger
-/// ones more, and bases and buildings raise it without an upper end.
+/// ones more, and bases and buildings raise it. Ground supply stops at the setting for the most one side can use.
 /// </summary>
 /// <remarks>
 /// The same for players and AI commanders, wherever the RTS rules are on. Losing a base or a building takes its supply
@@ -63,6 +63,11 @@ internal static class CommanderSupply
     /// <summary>The level of each Supply Depot a side has standing; set by whoever keeps the list.</summary>
     internal static System.Func<FactionHQ, IReadOnlyList<int>>? DepotLevels { get; set; }
 
+    /// <summary>The host's setting for the most ground supply, as a guest was told it; -1 until then.</summary>
+    internal static int HostGroundMax { get; set; } = -1;
+
+    private static int GroundMax => CommanderNetwork.IsGuest && HostGroundMax >= 0 ? HostGroundMax : CommanderSettings.GroundSupplyMax;
+
     private static bool IsOpening
     {
         get
@@ -79,7 +84,17 @@ internal static class CommanderSupply
         Original.Clear();
         States.Clear();
         Told.Clear();
+        HostGroundMax = -1;
         originalRead = false;
+    }
+
+    /// <summary>Checks the upper end of the ground supply once at the start.</summary>
+    internal static void SelfCheck()
+    {
+        if (Capped(450, 200, 0) != 200 || Capped(90, 200, 0) != 90 || Capped(300, 200, 260) != 260 || Capped(450, 0, 0) != 450)
+        {
+            CommanderPlugin.Log.LogError("Self-check: the most ground supply is worked out wrongly.");
+        }
     }
 
     internal static Kind KindOf(UnitDefinition? definition)
@@ -117,6 +132,19 @@ internal static class CommanderSupply
     internal static int Limit(FactionHQ? hq, Kind kind)
     {
         return hq == null || kind == Kind.None || !CommanderFeatureGate.AdvancedFeaturesEnabled ? 0 : Of(hq).Limits[(int)kind];
+    }
+
+    /// <summary>True when the side has the most of a kind that the settings allow, so that another building adds nothing.</summary>
+    internal static bool IsAtMost(FactionHQ? hq, Kind kind)
+    {
+        return kind == Kind.Ground && hq != null && GroundMax > 0 && Limit(hq, kind) > 0 && Of(hq).Given[(int)kind] >= Limit(hq, kind)
+            && Limit(hq, kind) >= Mathf.Max(GroundMax, Of(hq).Began);
+    }
+
+    /// <summary>"+20 ground supply", or what a building is still good for once the side has the most.</summary>
+    internal static string GroundGain(FactionHQ? hq, int gives)
+    {
+        return IsAtMost(hq, Kind.Ground) ? "only a reserve, ground supply is at its most" : $"+{gives} ground supply";
     }
 
     /// <summary>What a side's units of a kind take, the blueprints of standing weapons included.</summary>
@@ -200,7 +228,9 @@ internal static class CommanderSupply
     {
         Kind kind = KindOf(unit.definition);
         FactionHQ? hq = unit.NetworkHQ;
-        int limit = Limit(hq, kind);
+
+        // By what the buildings give, not by the setting: lowering that in a match stops purchases and fines nobody.
+        int limit = Limit(hq, kind) > 0 ? Of(hq!).Given[(int)kind] : 0;
         if (hq == null || limit <= 0 || PointsOf(unit.definition) == 0 || Original.Contains(unit.persistentID))
         {
             return 1f;
@@ -267,6 +297,11 @@ internal static class CommanderSupply
             }
 
             return $"You have {Of(hq).Aircraft} aircraft, the most for one side in Settings (Performance).";
+        }
+
+        if (IsAtMost(hq, kind))
+        {
+            return $"Your army is as large as it can get: {Used(hq, kind)} of {Limit(hq, kind)} ground supply in use. You can send more once you lose some. The limit is GroundSupplyMax in Settings (Performance).";
         }
 
         string more = kind switch
@@ -448,6 +483,18 @@ internal static class CommanderSupply
         AddStart(state, Kind.Ground, 40);
         AddStart(state, Kind.Air, 12);
         AddStart(state, Kind.Sea, 4);
+
+        // After the start, which is worked out from what the buildings really give.
+        const int Ground = (int)Kind.Ground;
+        state.Began = IsOpening ? Mathf.Max(state.Began, state.Used[Ground]) : state.Began;
+        state.Limits.CopyTo(state.Given, 0);
+        state.Limits[Ground] = Capped(state.Given[Ground], GroundMax, state.Began);
+    }
+
+    /// <summary>What a side can use of what its buildings give. A side that a map starts with more keeps room for that.</summary>
+    private static int Capped(int gives, int most, int began)
+    {
+        return most <= 0 ? gives : Mathf.Min(gives, Mathf.Max(most, began));
     }
 
     /// <summary>What every side has without any building. A side that a map starts with more units than that supports gets
@@ -553,7 +600,14 @@ internal static class CommanderSupply
         /// <summary>What the side had without buildings when it was first read; kept for the match.</summary>
         internal int[] Start { get; } = new int[Kinds];
 
+        /// <summary>What the side can use: <see cref="Given"/>, up to the most that the settings allow.</summary>
         internal int[] Limits { get; } = new int[Kinds];
+
+        /// <summary>What bases and buildings give together.</summary>
+        internal int[] Given { get; } = new int[Kinds];
+
+        /// <summary>The ground supply in use when the match began.</summary>
+        internal int Began { get; set; }
 
         internal int[] Used { get; } = new int[Kinds];
 

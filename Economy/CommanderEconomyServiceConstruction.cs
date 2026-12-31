@@ -1530,7 +1530,7 @@ internal sealed partial class CommanderEconomyService
                 break;
             case CommanderBuildKind.SupplyDepot:
                 built = SpawnSupplyDepot(hq, site.Site, site.Rotation);
-                StatusText = $"Supply Depot built. +{CommanderSupply.SupplyDepotGives} ground supply.";
+                StatusText = $"Supply Depot built: {CommanderSupply.GroundGain(hq, CommanderSupply.SupplyDepotGives)}.";
                 break;
             case CommanderBuildKind.LaunchSite:
                 built = SpawnLaunchSite(hq, site.Site, site.Rotation);

@@ -14,7 +14,6 @@ internal sealed partial class CommanderOverlayUi
     private const float OrderButtonHeight = 34f;
     private const float OrderGap = 6f;
     private const float TypeCardHeight = 46f;
-    private const int TypeCardColumns = 4;
     private const int TypeCardRows = 2;
     private const int MoreColumns = 5;
 
@@ -25,6 +24,8 @@ internal sealed partial class CommanderOverlayUi
     private float nextTypeCardsAt;
     private int moreRevision = -1;
     private float nextMoreItemsAt;
+
+    private static int TypeCardColumns => (int)CommanderPanelLayout.Wider(4f, 5f);
 
     /// <summary>Height of the card block of a mixed selection.</summary>
     private float TypeCardsHeight =>
@@ -112,9 +113,7 @@ internal sealed partial class CommanderOverlayUi
             SelectionBarScaleId,
             new Rect(selectionBarRect.xMax - 12f, selectionBarRect.yMax - 12f, 10f, 10f),
             selectionBarRect.size);
-        Vector2 screenMin = ToSelectionSpace(Vector2.zero);
-        Vector2 screenMax = ToSelectionSpace(new Vector2(CommanderUiScale.Width, CommanderUiScale.Height));
-        CommanderUiTheme.DrawTooltip(Rect.MinMaxRect(screenMin.x, screenMin.y, screenMax.x, screenMax.y));
+        CommanderUiTheme.KeepTooltip();
     }
 
     /// <summary>The unit's map icon with its condition under it, its name, and in words how it is and what it does.</summary>
@@ -163,7 +162,7 @@ internal sealed partial class CommanderOverlayUi
     /// </summary>
     private void DrawTypeCards()
     {
-        const int room = TypeCardColumns * TypeCardRows;
+        int room = TypeCardColumns * TypeCardRows;
         bool overflow = typeCards.Count > room;
         int shown = overflow ? room - 1 : typeCards.Count;
         float width = (selectionBarRect.width - 28f - ((TypeCardColumns - 1) * OrderGap)) / TypeCardColumns;
@@ -192,7 +191,7 @@ internal sealed partial class CommanderOverlayUi
             float textX = rect.x + 48f;
             string number = card.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
             float numberWidth = CommanderUiTheme.Figure.CalcSize(new GUIContent(number)).x + 4f;
-            CommanderUiTheme.ClipLineLabel(new Rect(textX, rect.y + 5f, rect.xMax - textX - numberWidth - 12f, 24f), card.Name, CommanderUiTheme.Label);
+            CommanderUiTheme.FitClipLabel(new Rect(textX, rect.y + 5f, rect.xMax - textX - numberWidth - 12f, 24f), card.Name, CommanderUiTheme.Label, 14);
             GUI.Label(new Rect(rect.xMax - numberWidth - 6f, rect.y + 5f, numberWidth, 24f), number, CommanderUiTheme.Figure);
             float barWidth = (rect.width - 22f) * 0.5f;
             CommanderUiTheme.DrawBar(new Rect(rect.x + 8f, rect.yMax - 9f, barWidth, 3f), card.Condition, CommanderUiTheme.StatusColor(card.Condition));

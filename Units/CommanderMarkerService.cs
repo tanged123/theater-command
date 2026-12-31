@@ -137,7 +137,7 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
         }
 
         bool newcomers = false;
-        float marksPerRadian = CommanderMarkDistance.MarksPerRadian(camera.fieldOfView, Screen.height, markWidth);
+        CommanderMarkCamera view = new(camera, markWidth);
         unitsToRemove.Clear();
         foreach (KeyValuePair<Unit, CommanderMarkerView> pair in markerViews)
         {
@@ -149,19 +149,19 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
 
             Unit selectedUnit = CommanderSamSiteCoreRegistry.ResolveSelection(pair.Key) ?? pair.Key;
             bool selected = selectionService.IsSelected(selectedUnit);
-            CommanderMarkerView view = pair.Value;
-            if (view.Mark == null)
+            CommanderMarkerView marker = pair.Value;
+            if (marker.Mark == null)
             {
-                view.Update(camera, selected, marksPerRadian);
-                foundAgain += view.TakeFoundAgain() ? 1 : 0;
+                marker.Update(in view, selected);
+                foundAgain += marker.TakeFoundAgain() ? 1 : 0;
                 continue;
             }
 
-            view.Locate(camera, selected, marksPerRadian);
-            foundAgain += view.TakeFoundAgain() ? 1 : 0;
+            marker.Locate(in view, selected);
+            foundAgain += marker.TakeFoundAgain() ? 1 : 0;
             int kind = CommanderMapStacks.ClassOf(pair.Key, selected);
-            newcomers |= view.OnScreen && (view.Mark.Lead == null || view.Mark.Class != kind);
-            view.Mark.Class = kind;
+            newcomers |= marker.OnScreen && (marker.Mark.Lead == null || marker.Mark.Class != kind);
+            marker.Mark.Class = kind;
         }
 
         for (int i = 0; i < unitsToRemove.Count; i++)
@@ -173,7 +173,7 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
         if (now >= nextGrouping || (now >= soonestGrouping && newcomers) || LostLead())
         {
             GroupMarks();
-            nextGrouping = now + GroupingSeconds;
+            nextGrouping = now + CommanderScheduler.LookInterval(GroupingSeconds);
             soonestGrouping = now + SoonestGroupingSeconds;
         }
 
@@ -225,8 +225,7 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
     {
         foreach (CommanderMarkerView view in markerViews.Values)
         {
-            if (view.OnScreen && view.Mark?.Lead is CommanderMarkLayout.Mark lead && lead != view.Mark
-                && (!viewsByMark.TryGetValue(lead, out CommanderMarkerView standing) || !standing.OnScreen))
+            if (view.OnScreen && view.Standing is CommanderMarkerView standing && !standing.OnScreen)
             {
                 return true;
             }
@@ -271,6 +270,13 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
         }
 
         layout.Arrange(marks);
+        foreach (CommanderMarkerView view in viewsByMark.Values)
+        {
+            view.Standing = view.Mark!.Lead is CommanderMarkLayout.Mark lead && lead != view.Mark
+                && viewsByMark.TryGetValue(lead, out CommanderMarkerView standing)
+                    ? standing
+                    : null;
+        }
     }
 
     private void DrawShared()
@@ -279,7 +285,7 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
         {
             if (view.OnScreen && view.Mark != null)
             {
-                LeadOf(view).Add(view);
+                (view.Standing ?? view).Add(view);
             }
         }
 
@@ -287,17 +293,9 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
         {
             if (view.Mark != null)
             {
-                view.Draw(LeadOf(view));
+                view.Draw(view.Standing ?? view);
             }
         }
-    }
-
-    /// <summary>A unit that came into view since the last look stands for itself.</summary>
-    private CommanderMarkerView LeadOf(CommanderMarkerView view)
-    {
-        return view.Mark!.Lead is CommanderMarkLayout.Mark lead && viewsByMark.TryGetValue(lead, out CommanderMarkerView standing)
-            ? standing
-            : view;
     }
 
     private void RefreshBindings()
@@ -409,12 +407,8 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
 
     private bool TryCreateMarker(Unit? unit)
     {
-        if (markerRoot == null || !CommanderGameAccess.ShouldTrackUnit(unit, boundHq) || unit == null)
-        {
-            return false;
-        }
-
-        if (markerViews.ContainsKey(unit))
+        // The cheap question first: this is asked about every unit once a second, and nearly all have their mark.
+        if (markerRoot == null || unit == null || markerViews.ContainsKey(unit) || !CommanderGameAccess.ShouldTrackUnit(unit, boundHq))
         {
             return false;
         }
@@ -444,9 +438,20 @@ internal sealed class CommanderMarkerService : ICommanderActivate, ICommanderDea
 
         view.Dispose();
         markerViews.Remove(unit);
-        if (view.Mark != null)
+        if (view.Mark == null)
         {
-            viewsByMark.Remove(view.Mark);
+            return;
+        }
+
+        // Those it stood for stand for themselves until the groups are worked out again, which is in the next frame.
+        viewsByMark.Remove(view.Mark);
+        foreach (CommanderMarkerView other in viewsByMark.Values)
+        {
+            if (ReferenceEquals(other.Standing, view))
+            {
+                other.Standing = null;
+                nextGrouping = 0f;
+            }
         }
     }
 
