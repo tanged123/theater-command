@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Theater Command 0.36.27
+
+- What a button does, shown when you point at it, lies over every window. It could end up behind the map's bar or another panel, and inside a small window it had to squeeze in.
+- The map has no title bar any more. Radar, Routes, Large and X stand in its top right corner, and the six dots beside them move it.
+- The map fills its place to the edge, so it lines up with the panels under it, and route lines end at its edge.
+- A right click on the map's own buttons no longer gives an order.
+
 ## Theater Command 0.36.26
 
 - The command view's map has the panels' dark as its background, solid, and the names and grid numbers on it are in the windows' font instead of the game's typewriter font. It stays green.

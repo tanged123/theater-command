@@ -256,7 +256,7 @@ internal sealed partial class CommanderAirCommandUi
         }
 
         GUI.enabled = oldEnabled;
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
+        CommanderUiTheme.KeepTooltip();
         GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 128f, CommanderUiTheme.TitleHeight));
     }
 

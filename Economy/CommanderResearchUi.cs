@@ -393,7 +393,7 @@ internal sealed partial class CommanderResearchUi
             DrawUpgradePage(y, width, hq, funds, labs);
         }
 
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
+        CommanderUiTheme.KeepTooltip();
         GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 120f, CommanderUiTheme.TitleHeight));
     }
 

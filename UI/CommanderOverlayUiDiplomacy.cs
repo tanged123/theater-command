@@ -771,7 +771,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         GUI.Label(new Rect(CommanderUiTheme.Inside, y + 6f, width - 32f, 22f), "Chat works too: !ally, !pact, !decline, !war, !give <faction>, !diplo", CommanderUiTheme.MutedLabel);
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, width, diplomacyWindowRect.height));
+        CommanderUiTheme.KeepTooltip();
         GUI.DragWindow(new Rect(0f, 0f, width - 44f, CommanderUiTheme.TitleHeight));
     }
 
@@ -1049,7 +1049,7 @@ internal sealed partial class CommanderOverlayUi
             SetTyping(focused);
         }
 
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, width, treatyWindowRect.height));
+        CommanderUiTheme.KeepTooltip();
         GUI.DragWindow(new Rect(0f, 0f, width - 44f, CommanderUiTheme.TitleHeight));
     }
 

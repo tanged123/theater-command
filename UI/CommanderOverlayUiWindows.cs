@@ -190,7 +190,7 @@ internal sealed partial class CommanderOverlayUi
 
         // Laid out top down, so y is what the content needed; TickActive sizes the window to it.
         radarContentHeight = y + 8f;
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, radarWindowRect.width, radarWindowRect.height));
+        CommanderUiTheme.KeepTooltip();
         GUI.DragWindow(new Rect(0f, 0f, radarWindowRect.width - 44f, CommanderUiTheme.TitleHeight));
     }
 
