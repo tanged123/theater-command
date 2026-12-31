@@ -443,7 +443,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         Color dots = new(1f, 1f, 1f, rect.Contains(Event.current.mousePosition) ? 0.7f : 0.35f);
         for (int i = 0; i < 6; i++)
         {
-            CommanderUiTheme.DrawFlat(new Rect(rect.center.x - 3f + (i % 2 * 5f), rect.center.y - 6f + (i / 2 * 5f), 2f, 2f), dots);
+            CommanderUiTheme.DrawFlat(new Rect(rect.center.x - 3f + ((i % 2) * 5f), rect.center.y - 6f + ((i / 2) * 5f), 2f, 2f), dots);
         }
     }
 
