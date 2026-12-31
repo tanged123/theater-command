@@ -2,7 +2,8 @@
 
 ## Theater Command 0.36.28
 
-- The shapes of vehicles on the maps have no dark square behind them any more. Each has a thin dark line around it instead, like the numbers.
+- The shapes of vehicles on the maps have no dark square behind them any more. Shapes and numbers are plain, with nothing dark behind or around them.
+- Marks on the maps keep their size on the screen at every zoom. They swelled and shrank for a moment while you zoomed, and large buildings grew as you zoomed in. The number on a group of ships is as small as the numbers of vehicles.
 
 ## Theater Command 0.36.27
 
