@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## Theater Command 0.36.23
+
+- Unit bans and the army draft list their units as rows, like Buy, with a search field and the kinds as words above it. A wider screen gets another column. What you voted for or drafted stays lit in the list. The coloured bars are gone.
+- Group presets opens beside the map instead of over it. A click on a saved preset opens it, and each has one button, Spawn. Delete stands below the board, for the preset that is open.
+- Diplomacy is wider, so a long faction name stays on one line, and the archive reads as a list.
+- The price editor's kinds are plain words, and a changed price has its unit's name in gold.
+- Text that ran out of its box in the tutorial, the draft and the price editor fits.
+
 ## Theater Command 0.36.22
 
 - The alerts window stays in the command view. It used to open over the instruments while you flew. A pilot now gets the important news as a short line where the game reports everything else about the aircraft: a base or ship under attack, a base being captured, a rocket or superweapon, and the enemy working on one. Losses and captured bases are left out there, because the game tells them already.

@@ -11,7 +11,6 @@ namespace GroundControlRts;
 /// </summary>
 internal static class CommanderUiTheme
 {
-    internal const float CardGap = 6f;
 
     /// <summary>How much of a window its title takes; what is in it starts below.</summary>
     internal const float TitleHeight = 46f;
@@ -19,7 +18,6 @@ internal static class CommanderUiTheme
     /// <summary>The room between a window's side and what is in it.</summary>
     internal const float Inside = 16f;
 
-    private const float MinCardWidth = 150f;
 
     /// <summary>How far a tooltip stands off the mouse: one row and a half of a list.</summary>
     private const float TooltipGap = 44f;
@@ -453,71 +451,6 @@ internal static class CommanderUiTheme
         GUI.color = fill;
         GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width * Mathf.Clamp01(fraction), rect.height), Texture2D.whiteTexture);
         GUI.color = previous;
-    }
-
-    /// <summary>The width of a card in a grid filling <paramref name="width"/>: as many columns as
-    /// fit at the smallest card, then shared out so the rows always reach both edges.</summary>
-    internal static float CardWidth(float width, out int columns)
-    {
-        columns = Mathf.Max(1, Mathf.FloorToInt((width + CardGap) / (MinCardWidth + CardGap)));
-        return (width - (CardGap * (columns - 1))) / columns;
-    }
-
-    /// <summary>A card's height follows its width, so a wider window does not
-    /// stretch it. <see cref="DrawCard"/> keeps 42 of it for the name and price.</summary>
-    internal static float CardHeight(float cardWidth)
-    {
-        return Mathf.Clamp((cardWidth * 0.32f) + 42f, 96f, 132f);
-    }
-
-    /// <summary>
-    /// A purchase card: the unit's icon, its name, a price line and a small
-    /// corner tag. <paramref name="lockText"/> dims the card and says why it cannot be had;
-    /// <paramref name="selected"/> lights it. Returns true on a click anywhere on the card.
-    /// </summary>
-    internal static bool DrawCard(Rect rect, UnitDefinition? definition, string title, string price, string corner, bool selected, string? lockText = null, string? buildTime = null)
-    {
-        Ensure();
-        bool hovered = rect.Contains(Event.current.mousePosition) && GUI.enabled;
-        GUI.Box(rect, string.Empty, selected ? SelectedButton : Inset);
-        Rect picture = new(rect.x + 1f, rect.y + 1f, rect.width - 2f, rect.height - 42f);
-        CommanderUnitGlyph.Draw(picture, definition);
-        if (hovered && !selected)
-        {
-            DrawFlat(rect, Light(0.06f));
-        }
-
-        if (corner.Length > 0)
-        {
-            GUI.Label(new Rect(rect.x + 7f, rect.y + 4f, rect.width - 14f, 16f), corner, Caption);
-        }
-
-        if (!string.IsNullOrEmpty(buildTime))
-        {
-            TextAnchor anchor = Caption.alignment;
-            Caption.alignment = TextAnchor.UpperRight;
-            GUI.Label(new Rect(rect.x + 7f, rect.y + 4f, rect.width - 14f, 16f), buildTime, Caption);
-            Caption.alignment = anchor;
-        }
-
-        FitLabel(new Rect(rect.x + 8f, rect.yMax - 40f, rect.width - 16f, 20f), title, Label);
-        FitLineLabel(new Rect(rect.x + 8f, rect.yMax - 21f, rect.width - 16f, 18f), price, Label);
-        if (!string.IsNullOrEmpty(lockText) || !GUI.enabled)
-        {
-            Color previous = GUI.color;
-            GUI.color = new Color(background.r * 0.5f, background.g * 0.5f, background.b * 0.5f, 0.6f);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = previous;
-            if (!string.IsNullOrEmpty(lockText))
-            {
-                TextAnchor anchor = Caption.alignment;
-                Caption.alignment = TextAnchor.MiddleCenter;
-                GUI.Label(new Rect(rect.x, picture.center.y - 10f, rect.width, 20f), lockText, Caption);
-                Caption.alignment = anchor;
-            }
-        }
-
-        return GUI.Button(rect, GUIContent.none, GUIStyle.none);
     }
 
     /// <summary>The colour a 0-1 health-style fraction reads as: green, amber, red.</summary>
