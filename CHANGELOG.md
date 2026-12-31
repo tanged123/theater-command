@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.33
+
+- When you order several aircraft from one airfield, the rest of the flight no longer waits for good behind the first one if Ground Traffic keeps computer sides from launching that type there, such as an A-10E on a short runway. They still wait while the line to the runway is full.
+
 ## Theater Command 0.36.32
 
 - The command view costs less in very large battles. The marks over units read the camera once a frame instead of once for every unit, and one that hasn't moved isn't drawn again. The groups on the map and over the world, and the route lines, are worked out less often while the frame rate is low.
