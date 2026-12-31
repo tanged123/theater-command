@@ -131,7 +131,7 @@ internal sealed class CommanderTutorialUi
         }
         else
         {
-            GUI.Label(new Rect(Pad, y, width - 120f, 30f), "Do it and the next step follows by itself.", CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(Pad, y, width - 120f, 30f), "The next step follows by itself.", CommanderUiTheme.MutedLabel);
             if (CommanderUiTheme.Press(new Rect(windowRect.width - Pad - 110f, y, 110f, 30f), "Skip step", CommanderUiTheme.Button))
             {
                 tutorial.Skip();

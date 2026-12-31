@@ -24,6 +24,11 @@ internal sealed class CommanderShopList
     private const float WordGap = 20f;
     private const float GroupsGap = 8f;
     private const float CaptionHeight = 28f;
+
+    /// <summary>A roster gets another column for every this much width.</summary>
+    private const float LeastColumn = 300f;
+    private const float ColumnGap = 16f;
+
     private const int SmallestName = 14;
     private const string AllWord = "All";
     private const float RefreshSeconds = 0.5f;
@@ -37,6 +42,7 @@ internal sealed class CommanderShopList
 
     private readonly string searchField;
     private readonly bool opensWithAll;
+    private readonly bool roster;
     private readonly List<Row> rows = new();
     private readonly List<string> groups = new();
     private readonly Dictionary<string, int> groupCounts = new();
@@ -57,9 +63,12 @@ internal sealed class CommanderShopList
     /// <summary>Initializes a new instance of the <see cref="CommanderShopList"/> class.</summary>
     /// <param name="name">Unique among the lists; it names the search field for the keyboard focus.</param>
     /// <param name="opensWithAll">Lists every group under its name until the player clicks one of them.</param>
-    internal CommanderShopList(string name, bool opensWithAll = false)
+    /// <param name="roster">For choosing among everything there is instead of buying: opens with all, stands in as
+    /// many columns as there is room for, and has no filter for what can be bought.</param>
+    internal CommanderShopList(string name, bool opensWithAll = false, bool roster = false)
     {
-        this.opensWithAll = opensWithAll;
+        this.opensWithAll = opensWithAll || roster;
+        this.roster = roster;
         searchField = "gc.shop." + name;
     }
 
@@ -74,7 +83,7 @@ internal sealed class CommanderShopList
     {
         get
         {
-            float rowsHeight = ContentHeight();
+            float rowsHeight = ContentHeight(ColumnsIn(lastWidth));
             return SearchHeight + SearchGap + GroupsHeight(lastWidth) + (rowsHeight > 0f ? rowsHeight : 48f);
         }
     }
@@ -192,7 +201,8 @@ internal sealed class CommanderShopList
             return null;
         }
 
-        float contentHeight = ContentHeight();
+        int columns = ColumnsIn(view.width);
+        float contentHeight = ContentHeight(columns);
         if (contentHeight <= 0f)
         {
             GUI.Label(
@@ -204,6 +214,7 @@ internal sealed class CommanderShopList
 
         bool scrolls = contentHeight > view.height + 0.5f;
         float width = view.width - (scrolls ? 12f : 0f);
+        float columnWidth = (width - ((columns - 1) * ColumnGap)) / columns;
         scroll = GUI.BeginScrollView(view, scroll, new Rect(0f, 0f, width, Mathf.Max(contentHeight, view.height)));
         Row? clicked = null;
         float y = 0f;
@@ -234,21 +245,21 @@ internal sealed class CommanderShopList
                     continue;
                 }
 
-                Rect spot = new(0f, y + (place * RowHeight), width, RowHeight);
+                Rect spot = new((place % columns) * (columnWidth + ColumnGap), y + (place / columns * RowHeight), columnWidth, RowHeight);
                 place++;
                 if (spot.yMax < scroll.y || spot.y > scroll.y + view.height)
                 {
                     continue;
                 }
 
-                bool picked = ReferenceEquals(rows[i].Key, selected);
+                bool picked = rows[i].Picked || ReferenceEquals(rows[i].Key, selected);
                 if (DrawRow(spot, rows[i], picked))
                 {
                     clicked = rows[i];
                 }
             }
 
-            y += groupCounts[group] * RowHeight;
+            y += LinesOf(groupCounts[group], columns) * RowHeight;
         }
 
         GUI.EndScrollView();
@@ -326,13 +337,23 @@ internal sealed class CommanderShopList
         return pressed;
     }
 
-    private float ContentHeight()
+    private static int LinesOf(int count, int columns)
+    {
+        return (count + columns - 1) / columns;
+    }
+
+    private int ColumnsIn(float width)
+    {
+        return roster ? Mathf.Max(1, Mathf.FloorToInt((width + ColumnGap) / (LeastColumn + ColumnGap))) : 1;
+    }
+
+    private float ContentHeight(int columns)
     {
         float height = 0f;
         for (int g = 0; g < groups.Count; g++)
         {
             int count = groupCounts[groups[g]];
-            height += count == 0 || !IsOpen(groups[g]) ? 0f : (count * RowHeight) + (HasCaptions() ? CaptionHeight : 0f);
+            height += count == 0 || !IsOpen(groups[g]) ? 0f : (LinesOf(count, columns) * RowHeight) + (HasCaptions() ? CaptionHeight : 0f);
         }
 
         return height;
@@ -476,7 +497,7 @@ internal sealed class CommanderShopList
             GUI.FocusControl(null);
         }
 
-        Rect field = new(rect.x, rect.y, rect.width - FilterWidth - 8f, rect.height);
+        Rect field = new(rect.x, rect.y, rect.width - (roster ? 0f : FilterWidth + 8f), rect.height);
         GUI.SetNextControlName(searchField);
         string typed = GUI.TextField(field, search, 32);
         bool focused = GUI.GetNameOfFocusedControl() == searchField;
@@ -496,7 +517,7 @@ internal sealed class CommanderShopList
             SetTyping(focused);
         }
 
-        if (CommanderUiTheme.Press(
+        if (!roster && CommanderUiTheme.Press(
             new Rect(rect.xMax - FilterWidth, rect.y, FilterWidth, rect.height),
             new GUIContent("Can buy", "Lists only what you can pay for and have unlocked."),
             onlyBuyable ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
@@ -563,6 +584,9 @@ internal sealed class CommanderShopList
 
         /// <summary>What tells this row from the others: its unit, unless two rows can share one.</summary>
         internal object Key { get; }
+
+        /// <summary>Lit, whatever the list was told is selected: a roster can have several.</summary>
+        internal bool Picked { get; set; }
 
         /// <summary>Shown instead of the unit's own icon, or null.</summary>
         internal Texture2D? Symbol { get; }
