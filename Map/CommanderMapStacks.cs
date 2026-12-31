@@ -5,14 +5,18 @@ using UnityEngine.UI;
 namespace GroundControlRts;
 
 /// <summary>
-/// Keeps the marks on the command view's map apart: units of one side that would touch are one mark.
+/// Keeps the marks on the command view's map and on the game's full map apart: units of one side that would touch are one mark.
 /// Ground units show one shape per type of vehicle, each with its number. Ships and parked aircraft keep the game's mark of their most common
-/// kind, with one number. A flying aircraft's mark shows its heading and stays by itself.
+/// kind, with one number. A flying aircraft's mark shows its heading and stays by itself. On the game's map a vehicle by itself keeps the
+/// game's mark too, and so do targets and the player's own aircraft, whatever stands beside them.
 /// </summary>
 internal static class CommanderMapStacks
 {
     /// <summary>The command view's map draws unit marks this much larger than the game does.</summary>
     internal const float MarkScale = 1.4f;
+
+    /// <summary>The width of the game's own mark for a vehicle, where a group's shape takes <see cref="CommanderBlockRow.PicturePixels"/>.</summary>
+    private const float GameMarkPixels = 15f;
 
     private const float SecondsBetweenLooks = 0.25f;
     private const float ZoomStep = 0.03f;
@@ -21,9 +25,16 @@ internal static class CommanderMapStacks
     /// <summary>Units with a shape and those without never share a group.</summary>
     private const int ClassWithoutShape = 6;
 
+    /// <summary>Nor do units that the target filters of the game's map leave out with those that can be picked.</summary>
+    private const int ClassFilteredOut = 12;
+
     private static readonly CommanderMarkLayout Layout = new();
     private static readonly List<CommanderMarkLayout.Mark> Marks = new();
     private static readonly Dictionary<UnitMapIcon, Text> Badges = new();
+    private static readonly HashSet<MapIcon> Picked = new();
+
+    /// <summary>Marks inside a group on the game's map, where they must not be picked in place of the group's own mark.</summary>
+    private static readonly HashSet<UnitMapIcon> Muted = new();
     private static readonly Dictionary<(Sprite Symbol, bool Vehicle), int> ShapeBySymbol = new();
 
     private static Dictionary<UnitMapIcon, CommanderMarkLayout.Mark> placed = new();
@@ -31,13 +42,22 @@ internal static class CommanderMapStacks
     private static float nextLook;
     private static float width = 1f;
     private static int pickedCount;
+    private static bool forCommandView;
 
     /// <summary>Works out the groups a few times a second, and at once when the map is zoomed or a unit is picked on it.</summary>
-    internal static void Tick(DynamicMap map)
+    /// <param name="map">The map, which is open.</param>
+    /// <param name="commandView">Whether it is the command view's map and not the game's own.</param>
+    internal static void Tick(DynamicMap map, bool commandView)
     {
         if (map.mapImage == null)
         {
             return;
+        }
+
+        if (commandView != forCommandView)
+        {
+            Clear();
+            forCommandView = commandView;
         }
 
         float mapScale = map.mapImage.transform.localScale.x;
@@ -49,7 +69,12 @@ internal static class CommanderMapStacks
             return;
         }
 
+        // The command view has its own selection. On the game's map a picked unit is a target.
+        Unit? own = SceneSingleton<CombatHUD>.i?.aircraft;
+        TargetListSelector? filters = commandView ? null : SceneSingleton<TargetListSelector>.i;
         pickedCount = map.selectedIcons.Count;
+        Picked.Clear();
+        Picked.UnionWith(map.selectedIcons);
 
         nextLook = Time.unscaledTime + SecondsBetweenLooks;
         Marks.Clear();
@@ -78,29 +103,48 @@ internal static class CommanderMapStacks
                 }
 
                 mark.Side = icon.unit.NetworkHQ;
-                mark.Class = ClassOf(icon.unit, CommanderSelectionService.Instance?.IsSelected(icon.unit) == true);
+                mark.Class = ClassOf(icon.unit, commandView && CommanderSelectionService.Instance?.IsSelected(icon.unit) == true);
+                mark.Alone = !commandView && (Picked.Contains(icon) || ReferenceEquals(icon.unit, own));
                 mark.Shape = ShapeOf(icon.unit);
                 mark.Class += mark.Shape == CommanderBlockRow.NoShape ? ClassWithoutShape : 0;
+                mark.Class += filters != null && filters.CheckExclusions(icon.unit) ? ClassFilteredOut : 0;
                 mark.Kind = icon.unit.definition.mapIcon;
                 mark.Position = new Vector2(place.x, place.y) / width;
                 Marks.Add(mark);
                 placed[icon] = mark;
             }
+            else
+            {
+                Mute(icon, muted: false);
+            }
         }
 
+        // The game's marks may stand side by side; shapes and their numbers need the gap that a layout leaves by itself.
+        Layout.SingleVehicle = commandView ? 1f : GameMarkPixels / (CommanderBlockRow.PicturePixels * CommanderMarkLayout.JoinDistance);
         Layout.Arrange(Marks);
 
         // At once and not with the marks' own updates, which take several frames to get round.
         foreach (KeyValuePair<UnitMapIcon, CommanderMarkLayout.Mark> pair in placed)
         {
             CommanderMarkLayout.Mark mark = pair.Value;
-            if (mark.Shape != CommanderBlockRow.NoShape && mark.Lead == mark)
+            if (mark.Shape != CommanderBlockRow.NoShape && mark.Lead == mark && (commandView || mark.Count > 1))
             {
-                CommanderMapBlocks.Show(pair.Key, mark.Shapes!, PlaceOf(mark), mapScale);
+                CommanderMapBlocks.Show(pair.Key, mark.Shapes!, PlaceOf(mark), mapScale, clickable: !commandView);
             }
         }
 
         CommanderMapBlocks.EndLook();
+        foreach (KeyValuePair<UnitMapIcon, CommanderMarkLayout.Mark> pair in placed)
+        {
+            CommanderMarkLayout.Mark mark = pair.Value;
+            int drawnFor = mark.Lead == mark ? mark.Count : 0;
+            if (mark.DrawnFor != drawnFor)
+            {
+                mark.DrawnFor = drawnFor;
+                Mute(pair.Key, drawnFor == 0 && !commandView);
+                pair.Key.UpdateIcon(map.mapDisplayFactor, 1f / mapScale, map.mapImage.transform, mapMaximized: true);
+            }
+        }
     }
 
     /// <summary>The map closed: every mark goes back to its own place at its next update.</summary>
@@ -110,6 +154,16 @@ internal static class CommanderMapStacks
         placed.Clear();
         placedBefore.Clear();
         nextLook = 0f;
+        Picked.Clear();
+        foreach (UnitMapIcon icon in Muted)
+        {
+            if (icon != null && icon.iconImage != null)
+            {
+                icon.iconImage.raycastTarget = true;
+            }
+        }
+
+        Muted.Clear();
         CommanderMapBlocks.Clear();
         foreach (Text badge in Badges.Values)
         {
@@ -188,6 +242,15 @@ internal static class CommanderMapStacks
     internal static bool FliesAlone(Unit unit)
     {
         return unit is Aircraft aircraft && (aircraft.radarAlt >= ParkedBelowMeters || CommanderAces.IsAce(aircraft));
+    }
+
+    /// <summary>Takes a mark out of the game's reach, or gives it back. A target's mark is out of reach by the game's own doing.</summary>
+    private static void Mute(UnitMapIcon icon, bool muted)
+    {
+        if (muted ? Muted.Add(icon) : Muted.Remove(icon))
+        {
+            icon.iconImage.raycastTarget = !muted && !Picked.Contains(icon);
+        }
     }
 
     private static bool CanStack(UnitMapIcon icon)

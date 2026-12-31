@@ -1,12 +1,16 @@
 ﻿# Changelog
 
-## Theater Command 0.36.23
+## Theater Command 0.36.25
 
 - Unit bans and the army draft list their units as rows, like Buy, with a search field and the kinds as words above it. A wider screen gets another column. What you voted for or drafted stays lit in the list. The coloured bars are gone.
 - Group presets opens beside the map instead of over it. A click on a saved preset opens it, and each has one button, Spawn. Delete stands below the board, for the preset that is open.
 - Diplomacy is wider, so a long faction name stays on one line, and the archive reads as a list.
 - The price editor's kinds are plain words, and a changed price has its unit's name in gold.
 - Text that ran out of its box in the tutorial, the draft and the price editor fits.
+
+## Theater Command 0.36.24
+
+- The game's own full map groups vehicles as the command view's map does, in every mission: one solid shape per type, each with its number, and the game's single marks again as you zoom in. Ships and parked aircraft of one side that would cover each other share the game's mark with a number. Targets and your own aircraft always keep their own mark, and a click on a group picks one unit at a time. The minimap is unchanged.
 
 ## Theater Command 0.36.22
 
