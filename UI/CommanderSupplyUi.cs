@@ -51,9 +51,9 @@ internal sealed class CommanderSupplyUi
         }
     }
 
-    private static CommanderSupply.Kind[] Kinds => CommanderInfantry.Exists ? WithInfantry : WithoutInfantry;
-
     internal bool Visible => open != CommanderSupply.Kind.None;
+
+    private static CommanderSupply.Kind[] Kinds => CommanderInfantry.Exists ? WithInfantry : WithoutInfantry;
 
     internal void Hide()
     {

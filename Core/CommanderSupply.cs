@@ -19,6 +19,7 @@ internal static class CommanderSupply
     internal const int SupplyDepotGives = 20;
     internal const int VehicleDepotGives = 10;
     internal const int NavalDockGives = 5;
+
     /// <summary>Squads that one level of a vehicle depot adds, beside its ground supply.</summary>
     internal const int VehicleDepotSquads = 2;
 
