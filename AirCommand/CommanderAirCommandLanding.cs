@@ -1177,6 +1177,14 @@ internal sealed partial class CommanderAirCommandService
         };
     }
 
+    /// <summary>The aircraft's side holds a field it could land at now, asked the way the game's landing asks.</summary>
+    private static bool HasFieldToLandAt(Aircraft aircraft)
+    {
+        RunwayQuery query = BuildLandingQuery(aircraft, out _);
+        Airbase? field = aircraft.NetworkHQ?.GetNearestAirbase(aircraft.transform.position, query);
+        return field != null && field.RequestLanding(aircraft, query).HasValue;
+    }
+
     /// <summary>The field has a runway <see cref="TryOverrideLandingAirbase"/> would accept. A helicopter
     /// needs none: its capture landing brings its own pad.</summary>
     private static bool HasLandingRunway(Aircraft aircraft, Airbase airbase)

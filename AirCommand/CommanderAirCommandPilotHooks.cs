@@ -194,6 +194,7 @@ internal sealed partial class CommanderAirCommandService
         // A fighter whose missiles are gone goes home too. The gun still counts as ammunition below, and it would circle
         // with that until it is shot down. What the player told it to do comes first: a target, a route, hold fire.
         // An AI side picks targets for its aircraft too, and those don't keep an empty one in the fight.
+        // Without a runway left to land on it fights on: the game's landing would make the pilot bail out.
         bool playersTarget = IsPlayerMission(mission)
             && mission.ForcedTarget != null
             && (!mission.ForcedTarget.disabled || mission.QueuedTargets.Count > 0);
@@ -202,7 +203,8 @@ internal sealed partial class CommanderAirCommandService
             && (mission.RouteLoop || mission.RouteIndex >= mission.Route.Count)
             && !CommanderMoveService.IsHoldingFire(aircraft)
             && CommanderPackRules.IsSpent(aircraft)
-            && CommanderSupplyStoreService.GetMissingAmmoKg(aircraft) > 0f)
+            && CommanderSupplyStoreService.GetMissingAmmoKg(aircraft) > 0f
+            && HasFieldToLandAt(aircraft))
         {
             mission.ForcedTarget = null;
             mission.WantsResupply = true;
