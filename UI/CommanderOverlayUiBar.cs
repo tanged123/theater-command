@@ -504,7 +504,7 @@ internal sealed partial class CommanderOverlayUi
 
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
         float cost = CommanderEconomyService.GetDepotUpgradeCost(level);
-        BarButton(rows, "main", "upgrade depot", $"Upgrade to level {level + 1} {CommanderEconomyService.FundsLabel(cost)}", $"Gives {CommanderSupply.GroundGain(hq, CommanderSupply.VehicleDepotGives)}.", () => economyService.UpgradeDepot(depot), enabled: hq != null && hq.factionFunds >= cost);
+        BarButton(rows, "main", "upgrade depot", $"Upgrade to level {level + 1} {CommanderEconomyService.FundsLabel(cost)}", $"Gives {CommanderSupply.GroundGain(CommanderSupply.VehicleDepotGives)}.", () => economyService.UpgradeDepot(depot), enabled: hq != null && hq.factionFunds >= cost);
     }
 
     private void BarCargoRun(List<object[]> rows, Unit unit)
