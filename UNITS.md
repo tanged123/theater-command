@@ -84,6 +84,10 @@ What new bases and buildings add to the ground supply arrives at 4 points a minu
 for at once), so armies grow over the whole match; the frame rate falls with the vehicles. There is no upper end. AI
 commanders build no further Supply Depot while 40 points or more are still on their way.
 
+While you command and fly nothing, the game calculates 40 physics steps a second instead of 60
+(`Performance / PhysicsStepsWhileCommanding`, 60 for the game's own rate), which gives more frames in large battles. Flying
+and matches with other players keep 60.
+
 Behind the air supply, a side has at most 20 aircraft (`Performance / AircraftPerSide`, 0 for no limit), because each one
 costs frame rate.
 

@@ -96,6 +96,7 @@ public sealed class CommanderPlugin : BaseUnityPlugin
         CommanderFactionsBridge.Hook();
         CommanderMapSettings.SelfCheck();
         CommanderMissionUnits.SelfCheck();
+        CommanderPhysicsSteps.SelfCheck();
         CommanderScreenCover.SelfCheck();
         modeController = gameObject.AddComponent<CommanderModeController>();
         Log.LogInfo($"{PluginInfo.Name} {PluginInfo.Version} loaded.");

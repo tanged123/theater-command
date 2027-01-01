@@ -56,6 +56,10 @@ internal static class CommanderSettings
     // can no longer keep up. Holds for players and AI commanders behind their air supply; 0 switches it off.
     internal static int AircraftPerSide { get => Mathf.Clamp(Get("Performance", "AircraftPerSide", 20), 0, 100); set => Set("Performance", "AircraftPerSide", value); }
 
+    // Physics steps a second while commanding without an aircraft of one's own; 60 is the game's own rate.
+    // Late in a large battle the steps take most of the frame, so fewer of them give more frames.
+    internal static int PhysicsStepsWhileCommanding { get => Mathf.Clamp(Get("Performance", "PhysicsStepsWhileCommanding", 40), CommanderPhysicsSteps.FewestPerSecond, CommanderPhysicsSteps.MostPerSecond); set => Set("Performance", "PhysicsStepsWhileCommanding", value); }
+
     // How fast what bases and depots add to the ground supply arrives, in points a minute, so that armies grow over
     // the match: the frame rate falls with the vehicles. The same for players and AI commanders; 0 is at once.
     internal static int GroundSupplyPerMinute { get => Mathf.Clamp(Get("Performance", "GroundSupplyPerMinute", 4), 0, 1000); set => Set("Performance", "GroundSupplyPerMinute", value); }
@@ -572,6 +576,7 @@ internal static class CommanderSettings
         _ = AircraftCaptureStrength;
         _ = AircraftPerSide;
         _ = GroundSupplyPerMinute;
+        _ = PhysicsStepsWhileCommanding;
         _ = ResearchSpeed;
         _ = FogOfWar;
         _ = DisableCapture;
