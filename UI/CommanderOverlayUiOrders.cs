@@ -425,6 +425,14 @@ internal sealed partial class CommanderOverlayUi
             AddMore("Missiles only", "Shoots only at incoming missiles, not at aircraft.", CommanderMoveService.IsMissileOnly(irSam), ToggleMissilesOnly);
         }
 
+        if (!barDrawn && selected.Count == 1 && selected[0] is Aircraft carrier && CommanderDroneCarriers.CanTell(carrier))
+        {
+            string now = CommanderDroneCarriers.Current(carrier);
+            AddMore("Send drones", "Click this, then an enemy to attack or a place to search. The carrier stays where it is.", CommanderDroneCarriers.IsArmedFor(carrier) || now == CommanderDroneCarriers.SendOrder, () => CommanderDroneCarriers.ToggleSend(carrier));
+            AddMore("Keep drones close", "The drones stay beside the carrier and protect it.", now == CommanderDroneCarriers.KeepOrder, () => CommanderDroneCarriers.ToggleKeep(carrier));
+            AddMore("Recall drones", "The drones come back aboard and stay there.", now == CommanderDroneCarriers.RecallOrder, () => CommanderDroneCarriers.ToggleRecall(carrier));
+        }
+
         if (moveService.HasSelectedAircraft)
         {
             AddMore("Into reserve", "They land at the nearest base and go back into the hangar, ready to launch again.", picked: false, moveService.ReserveSelectedAircraft);

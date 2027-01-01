@@ -54,6 +54,30 @@ internal sealed partial class CommanderAirCommandService
         CommandFeed.Raise(CommandFeed.OrderAttack, aircraft);
     }
 
+    /// <summary>
+    /// An aircraft's task as Drone Orders counts them: 1 patrol, 2 fight aircraft, 3 help the army, 4 strike, 5 radar,
+    /// 6 stay ready. With it the middle of its area and the target it was ordered to attack. Null without a task.
+    /// </summary>
+    internal (int Task, GlobalPosition Place, Unit Target)? DroneTaskOf(Aircraft aircraft)
+    {
+        if (!missions.TryGetValue(aircraft, out AirMission mission))
+        {
+            return null;
+        }
+
+        int task = mission.Returning ? 6 : mission.Mode switch
+        {
+            AirCommandMode.Hybrid => 1,
+            AirCommandMode.AirGuard => 2,
+            AirCommandMode.Cas => 3,
+            AirCommandMode.StrategicStrike or AirCommandMode.Arad => 4,
+            AirCommandMode.AwacsJammer => 5,
+            AirCommandMode.Standby => 6,
+            _ => 0,
+        };
+        return (task, mission.AreaCenter, mission.ForcedTarget!);
+    }
+
     private static bool Contains(IReadOnlyList<Unit> units, Unit unit)
     {
         for (int i = 0; i < units.Count; i++)

@@ -335,6 +335,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
             "super.down" => ("Superweapon destroyed", own ? CommanderAlertBook.Tone.Bad : CommanderAlertBook.Tone.Good),
             "aces.arrive" => own ? ("Aces have joined your side", CommanderAlertBook.Tone.Good) : ("Enemy aces", CommanderAlertBook.Tone.Bad),
             "aces.defeated" => ("Ace squadron down", own ? CommanderAlertBook.Tone.Bad : CommanderAlertBook.Tone.Good),
+            "drones.lost" => ("Drone lost", CommanderAlertBook.Tone.Bad),
             _ => (string.Empty, CommanderAlertBook.Tone.Plain),
         };
         if (title.Length == 0)
@@ -343,7 +344,7 @@ internal sealed class CommanderAlertService : ICommanderTickPersistent, ICommand
         }
 
         AddLog(tone == CommanderAlertBook.Tone.Good ? LogKind.Gain : LogKind.Setback, name.Length > 0 ? $"{title}: {name}" : title, unit);
-        Post(new CommanderAlertBook.Entry(what == "aces.arrive" ? AcesKey(own) : $"{what} {name}", CommanderAlertBook.Rank.Major, tone, title, name)
+        Post(new CommanderAlertBook.Entry(what == "aces.arrive" ? AcesKey(own) : $"{what} {name}", what == "drones.lost" ? CommanderAlertBook.Rank.Normal : CommanderAlertBook.Rank.Major, tone, title, name)
         {
             Unit = own ? unit : null,
             Place = own ? place : SeenPlace(unit),

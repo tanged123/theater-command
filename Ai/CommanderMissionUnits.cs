@@ -30,10 +30,13 @@ internal static class CommanderMissionUnits
         return CommanderFeatureGate.IsTaggedMission && unit is GroundVehicle or Ship && IsKeptName(unit!.UniqueName);
     }
 
-    /// <summary>True for a unit that not even the player on its side may order.</summary>
+    /// <summary>
+    /// True for a unit that not even the player on its side may order: one the mission keeps for itself, or a drone,
+    /// which obeys the aircraft that launched it.
+    /// </summary>
     internal static bool IsLocked(Unit? unit)
     {
-        return Keeps(unit) && IsLockedName(unit!.UniqueName);
+        return (Keeps(unit) && IsLockedName(unit!.UniqueName)) || (unit != null && CommanderPackRules.IsCarriedDrone(unit));
     }
 
     /// <summary>

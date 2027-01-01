@@ -52,13 +52,17 @@ internal static class CommanderSettings
 
     internal static int UnitCapMode { get => CommanderMapSettings.OverrideInt(CommanderMapSettings.UnitCapPrefix) is int cap && cap > 0 ? cap - 1 : Get("Gameplay", "UnitCapMode", CommanderUnitCap.ModeNormal); set => Set("Gameplay", "UnitCapMode", value); }
 
+    // Squads of soldiers from NO Infantry each side may have, 0 for no limit but the ground supply. For players and AI
+    // commanders alike.
+    internal static int SquadsPerSide { get => Mathf.Clamp(Get("Performance", "SquadsPerSide", 0), 0, 200); set => Set("Performance", "SquadsPerSide", value); }
+
     // Every aircraft costs about the same frame time wherever it is, and past some forty in all the game
     // can no longer keep up. Holds for players and AI commanders behind their air supply; 0 switches it off.
     internal static int AircraftPerSide { get => Mathf.Clamp(Get("Performance", "AircraftPerSide", 20), 0, 100); set => Set("Performance", "AircraftPerSide", value); }
 
-    // Squads of soldiers from NO Infantry each side may have, 0 for no limit but the ground supply. For players and AI
-    // commanders alike.
-    internal static int SquadsPerSide { get => Mathf.Clamp(Get("Performance", "SquadsPerSide", 0), 0, 200); set => Set("Performance", "SquadsPerSide", value); }
+    // Physics steps a second while commanding without an aircraft of one's own; 60 is the game's own rate.
+    // Late in a large battle the steps take most of the frame, so fewer of them give more frames.
+    internal static int PhysicsStepsWhileCommanding { get => Mathf.Clamp(Get("Performance", "PhysicsStepsWhileCommanding", 40), CommanderPhysicsSteps.FewestPerSecond, CommanderPhysicsSteps.MostPerSecond); set => Set("Performance", "PhysicsStepsWhileCommanding", value); }
 
     // How fast what bases and depots add to the ground supply arrives, in points a minute, so that armies grow over
     // the match: the frame rate falls with the vehicles. The same for players and AI commanders; 0 is at once.
@@ -577,6 +581,7 @@ internal static class CommanderSettings
         _ = AircraftPerSide;
         _ = SquadsPerSide;
         _ = GroundSupplyPerMinute;
+        _ = PhysicsStepsWhileCommanding;
         _ = ResearchSpeed;
         _ = FogOfWar;
         _ = DisableCapture;

@@ -309,6 +309,7 @@ internal sealed class CommanderModeController : MonoBehaviour
             }
         }
 
+        CommanderPhysicsSteps.Follow(IsActive, IsPlayerInOperationalAircraft());
         if (!IsActive)
         {
             return;
@@ -497,6 +498,7 @@ internal sealed class CommanderModeController : MonoBehaviour
         }
 
         IsActive = false;
+        CommanderPhysicsSteps.Restore();
         inputController?.Cancel();
         services.Deactivate();
         tacticalMapService?.Close();

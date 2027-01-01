@@ -252,6 +252,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
         hostiles.Clear();
         CommanderOrderPing.Clear();
         CommanderAreaFire.Reset();
+        CommanderDroneCarriers.Cancel();
         CommanderGroupControl.Reset();
         pendingWaypointAction = CommanderWaypointAction.None;
         HasAttackOrders = false;
@@ -996,7 +997,7 @@ internal sealed partial class CommanderMoveService : ICommanderTickPersistent, I
 
         if (CommanderMissionUnits.IsLocked(unit))
         {
-            return "Follows its own route";
+            return unit is Aircraft ? "Flies for its carrier" : "Follows its own route";
         }
 
         if (!orders.TryGetValue(unit, out UnitOrder order))

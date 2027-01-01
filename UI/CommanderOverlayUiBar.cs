@@ -98,6 +98,7 @@ internal sealed partial class CommanderOverlayUi
             BarDepot(rows);
             BarCargoRun(rows, lead);
             BarSling(rows, lead);
+            BarDrones(rows, lead);
         }
 
         BarOrders(rows);
@@ -519,6 +520,22 @@ internal sealed partial class CommanderOverlayUi
         BarText(rows, "main", "cargo", supplyHeliService.GetCargoRunLabel(unit));
         BarButton(rows, "main", "zone", armed ? "Click the new zone" : "Set landing zone", "Click this, then click where the load should go.", armed ? supplyHeliService.CancelLzRetarget : () => supplyHeliService.BeginLzRetarget(unit), armed);
         BarButton(rows, "main", "delivery", !canLand || airdrop ? "Drop in flight" : "Land there", "Whether it lands to unload or drops the load as it flies over. Aeroplanes land on your nearest runway that fits.", () => supplyHeliService.ToggleCargoRunDelivery(unit), airdrop, canLand && supplyHeliService.IsCargoRunAircraft(unit));
+    }
+
+    /// <summary>What a carrier's drones do. By default they work for the carrier's own task.</summary>
+    private void BarDrones(List<object[]> rows, Unit unit)
+    {
+        if (unit is not Aircraft carrier || !CommanderDroneCarriers.CanTell(carrier))
+        {
+            return;
+        }
+
+        bool armed = CommanderDroneCarriers.IsArmedFor(carrier);
+        string now = CommanderDroneCarriers.Current(carrier);
+        BarText(rows, "main", "drones", now.Length == 0 ? "Its drones help with its task." : "Its drones follow your order. Click it again to end it.");
+        BarButton(rows, "main", "drones send", armed ? "Click a target" : "Send drones", "Click this, then an enemy to attack or a place to search. The carrier stays where it is.", () => CommanderDroneCarriers.ToggleSend(carrier), armed || now == CommanderDroneCarriers.SendOrder);
+        BarButton(rows, "main", "drones keep", "Keep close", "The drones stay beside the carrier and protect it.", () => CommanderDroneCarriers.ToggleKeep(carrier), now == CommanderDroneCarriers.KeepOrder);
+        BarButton(rows, "main", "drones recall", "Recall drones", "The drones come back aboard and stay there.", () => CommanderDroneCarriers.ToggleRecall(carrier), now == CommanderDroneCarriers.RecallOrder);
     }
 
     private void BarSling(List<object[]> rows, Unit unit)
