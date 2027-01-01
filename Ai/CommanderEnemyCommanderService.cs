@@ -2189,7 +2189,9 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             // so a bought trailer stands at the depot it spawned beside for the rest of the match.
             // Never a nuclear launcher either: ReviewGodNukes alone decides how many there are, against
             // the uranium in store (or the god's gift).
+            // Nor a squad of soldiers, which walks: TryBuyInfantry buys those.
             if (CommanderGameAccess.IsTrailerVehicleDefinition(definition)
+                || CommanderInfantry.IsSquad(definition)
                 || CommanderFactionVehicleService.GetWarheadCost(definition) > 0)
             {
                 continue;

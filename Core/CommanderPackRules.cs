@@ -400,6 +400,12 @@ internal static class CommanderPackRules
     /// </summary>
     internal static float VehicleShare(VehicleDefinition definition, FactionHQ hq)
     {
+        // Equalizer has no entry for squads of soldiers, which it takes for a vehicle that no side may have.
+        if (CommanderInfantry.IsSquad(definition))
+        {
+            return CommanderInfantry.IsCarriersOwn(definition) ? 0f : 1f;
+        }
+
         Look();
         return vehicleShare?.Invoke(definition, hq) ?? 1f;
     }

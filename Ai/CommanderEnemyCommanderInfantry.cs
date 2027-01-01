@@ -20,6 +20,9 @@ internal sealed partial class CommanderEnemyCommanderService
     /// <summary>How far a squad is sent on foot, about ten minutes.</summary>
     private const float SquadWalkMeters = 2000f;
 
+    /// <summary>What any squad is worth for holding a base, also when its rifles do nothing against the armour seen.</summary>
+    private const float SquadGuardWeight = 0.05f;
+
     private const float SquadPostMinMeters = 120f;
     private const float SquadPostStepMeters = 45f;
     private const int SquadPostRings = 5;
@@ -307,7 +310,7 @@ internal sealed partial class CommanderEnemyCommanderService
             }
 
             ScoreAgainstOpposition(squad, out float offence, out float exposure);
-            float weight = CounterWeight(offence, exposure, squad.value, 0) * VehicleNovelty(hq, squad);
+            float weight = (SquadGuardWeight + CounterWeight(offence, exposure, squad.value, 0)) * VehicleNovelty(hq, squad);
             total += weight;
             if (weight > 0f && Random.value * total <= weight)
             {
