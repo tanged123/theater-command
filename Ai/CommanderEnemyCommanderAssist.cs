@@ -36,14 +36,10 @@ internal sealed partial class CommanderEnemyCommanderService
         float now = Time.time;
         bool guard = now >= commander.NextGuardAt;
         bool review = !guard && now >= commander.NextReviewAt;
-        bool rollout = now >= commander.NextRolloutAt;
-        if ((guard || review) && !CommanderScheduler.TryClaimHeavyFrame())
-        {
-            guard = false;
-            review = false;
-        }
 
-        if (!guard && !review && !rollout)
+        // As with a hired commander, sending out what waits has a frame of its own.
+        bool rollout = !guard && !review && now >= commander.NextRolloutAt;
+        if ((!guard && !review && !rollout) || !CommanderScheduler.TryClaimHeavyFrame())
         {
             return;
         }
