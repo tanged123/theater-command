@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## Theater Command 0.36.36
+
+- Hover texts and other boxes that grow with their text no longer cut off its first and last line. A line that only just fitted when measured could break when drawn, and the box was then a line too short.
+
+## Theater Command 0.36.35
+
+- The headings Health and Ammo in Forces stay on one line. They were a hair wider than their columns, so each broke in two and was cut off. Now they also stand over their columns when the list is short. The remarks in the order menu can't break that way any more either.
+
 ## Theater Command 0.36.34
 
 - Ground supply now counts up to 200 for each side, however many depots a side builds, so that long matches stay smoother. In the last long matches it reached 450 to 580. That is still about 130 to 150 vehicles a side.

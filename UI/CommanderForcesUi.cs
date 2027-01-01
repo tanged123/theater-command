@@ -27,6 +27,7 @@ internal sealed partial class CommanderForcesUi
     private static GUIStyle? nameStyle;
     private static GUIStyle? rightStyle;
     private static GUIStyle? rightCaption;
+    private static GUIStyle? headingStyle;
     private static GUIStyle? rightMuted;
 
     private readonly CommanderSelectionService selectionService;
@@ -38,6 +39,7 @@ internal sealed partial class CommanderForcesUi
     private Page page = Page.Units;
     private Rect windowRect;
     private Vector2 scroll;
+    private float rowWidth;
     private bool positionInitialized;
     private bool helpVisible;
     private float nextRefresh;

@@ -147,7 +147,7 @@ internal sealed partial class CommanderEconomyUi
         if (count == 0)
         {
             // Measured, not a fixed row: the naval dock's note wraps to two lines and was cut in half.
-            float height = Mathf.Max(20f, CommanderUiTheme.MutedLabel.CalcHeight(new GUIContent(emptyText), viewRect.width - 24f));
+            float height = Mathf.Max(20f, CommanderUiTheme.TextHeight(CommanderUiTheme.MutedLabel, emptyText, viewRect.width - 24f));
             GUI.Label(new Rect(10f, rowY, viewRect.width - 24f, height), emptyText, CommanderUiTheme.MutedLabel);
             rowY += height + 4f;
         }
