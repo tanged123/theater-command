@@ -1,9 +1,5 @@
 ﻿# Changelog
 
-## Theater Command 0.36.46
-
-- Shorter single frames in large battles. Every five seconds each depot compared its walls with every vehicle on the map, which took over 8 ms in one frame late in an 88-minute match; the vehicles are now read once for all depots. The look for vehicles that left the ground is spread over 24 frames instead of taking one.
-
 ## Theater Command 0.36.44
 
 - Fewer long frames in long matches: when a side has no ground supply left, its depots no longer look over every waiting vehicle every five seconds. That took up to 39 ms in one frame late in an 88-minute match.
