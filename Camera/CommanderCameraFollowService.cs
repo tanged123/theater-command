@@ -347,7 +347,7 @@ internal sealed class CommanderCameraFollowService : ICommanderDeactivate, IComm
         if (seen)
         {
             selectionService.SelectUnit(unit, false);
-            Follow(CommanderSamSiteCoreRegistry.ResolveSelection(unit) ?? unit, closeUp: true);
+            Follow(CommanderRiders.ResolveSelection(CommanderSamSiteCoreRegistry.ResolveSelection(unit)) ?? unit, closeUp: true);
         }
         else if (hq != null && hq.TryGetKnownPosition(unit, out GlobalPosition known))
         {
