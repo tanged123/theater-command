@@ -113,6 +113,15 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
         return !(unit is Aircraft aircraft && aircraft.Player != null) && !CommanderMissionUnits.IsLocked(unit);
     }
 
+    /// <summary>
+    /// What a click on a unit selects: a site for one of its parts, a carrier for one of its drones, and the vehicle
+    /// a squad rides in.
+    /// </summary>
+    internal static Unit? ResolveClicked(Unit? unit)
+    {
+        return CommanderDroneCarriers.ResolveSelection(CommanderRiders.ResolveSelection(CommanderSamSiteCoreRegistry.ResolveSelection(unit)));
+    }
+
     /// <summary>Drops a single unit out of the selection, leaving the rest alone.</summary>
     internal static void DeselectUnit(Unit unit)
     {
@@ -394,15 +403,6 @@ internal sealed class CommanderSelectionService : ICommanderActivate, ICommander
         lastIdleUnit = idleScratch[next];
         SelectUnit(lastIdleUnit, false);
         return true;
-    }
-
-    /// <summary>
-    /// What a click on a unit selects: a site for one of its parts, a carrier for one of its drones, and the vehicle
-    /// a squad rides in.
-    /// </summary>
-    internal static Unit? ResolveClicked(Unit? unit)
-    {
-        return CommanderDroneCarriers.ResolveSelection(CommanderRiders.ResolveSelection(CommanderSamSiteCoreRegistry.ResolveSelection(unit)));
     }
 
     private void BindMap()
