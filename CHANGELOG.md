@@ -1,10 +1,21 @@
 ﻿# Changelog
 
+## Theater Command 0.36.40
+
+- Brings 0.36.38 (a carrier's drones) and 0.36.39 (the map's labels and buttons) together. Nothing else changes.
+
 ## Theater Command 0.36.39
 
 - The map's grid letters and numbers stay at its left and top edges, whatever its shape, and keep one size on the small map too. The game placed them for a square map, so on the wide one the letters stood somewhere in the middle. The square under the cursor is in the bottom right corner.
 - The map's Radar, Routes and size buttons look like buttons, lit while they are on, and stand inside the map below the numbers instead of hanging over its edge. The large map has one button to shrink it instead of two that did the same.
 - The map fills its frame and ends in a straight edge instead of a faded one.
+
+## Theater Command 0.36.38
+
+- Drones that a carrier aircraft launches take no supply and cost no upkeep of their own, and AI commanders leave them to their carrier. A click on a drone selects its carrier. They still count toward the most aircraft a side may have in the air, because they cost as much frame time as any other. Needs the pack's Drone Orders plugin. Nothing changes without it.
+- A carrier's drones work for the task its carrier has: they hunt in its patrol area, fight aircraft, go for ground targets or stay aboard, and the carrier keeps its distance. There is nothing to order for that.
+- The unit bar has three more buttons for a carrier with drones: Send drones, then a click on an enemy or a place, Keep close and Recall drones. A second click on the same button lets the drones follow the task again. Only the host of a match has them.
+- The command feed for other mods has these orders as "order.drones.send", "order.drones.keep" and "order.drones.recall".
 
 ## Theater Command 0.36.37
 

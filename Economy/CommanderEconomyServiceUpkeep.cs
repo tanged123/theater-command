@@ -111,12 +111,13 @@ internal sealed partial class CommanderEconomyService
         };
     }
 
-    /// <summary>Everything that carries weapons. Trucks, radars and unarmed buildings are free, and so are aces, who come on their own.</summary>
+    /// <summary>Everything that carries weapons. Trucks, radars and unarmed buildings are free, and so are aces, who come on their own, and a carrier's drones.</summary>
     internal static bool PaysUpkeep(Unit unit)
     {
         return unit.weaponStations.Count > 0
             && unit is Building or GroundVehicle or Aircraft or Ship
-            && !(unit is Aircraft aircraft && CommanderAces.IsAce(aircraft));
+            && !(unit is Aircraft aircraft && CommanderAces.IsAce(aircraft))
+            && !CommanderPackRules.IsCarriedDrone(unit);
     }
 
     internal static float GetHeldPrice(Unit unit)
