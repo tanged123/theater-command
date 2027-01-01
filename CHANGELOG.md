@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.42
+
+- Fewer single long frames while the assist or a base commander works for you: it no longer reviews the battle and launches an aircraft in the same frame, nor in the same frame as the other side's commander.
+
 ## Theater Command 0.36.41
 
 - More frames late in large battles: while you command and fly nothing, the game calculates 40 physics steps a second instead of 60. The battle runs at the same speed. By calculation, 15 frames a second become about 24; this has not been measured in the game yet.

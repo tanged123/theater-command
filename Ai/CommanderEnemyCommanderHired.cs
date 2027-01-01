@@ -22,14 +22,10 @@ internal sealed partial class CommanderEnemyCommanderService
         float now = Time.time;
         bool guard = now >= hired.NextGuardAt;
         bool review = !guard && now >= hired.NextReviewAt;
-        bool rollout = now >= hired.NextRolloutAt;
-        if ((guard || review) && !CommanderScheduler.TryClaimHeavyFrame())
-        {
-            guard = false;
-            review = false;
-        }
 
-        if (!guard && !review && !rollout)
+        // Sending out what waits, often with an aircraft's launch, has a frame of its own: on top of a review it was felt.
+        bool rollout = !guard && !review && now >= hired.NextRolloutAt;
+        if ((!guard && !review && !rollout) || !CommanderScheduler.TryClaimHeavyFrame())
         {
             return;
         }
