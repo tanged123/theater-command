@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.36.39
+
+- The map's grid letters and numbers stay at its left and top edges, whatever its shape, and keep one size on the small map too. The game placed them for a square map, so on the wide one the letters stood somewhere in the middle. The square under the cursor is in the bottom right corner.
+- The map's Radar, Routes and size buttons look like buttons, lit while they are on, and stand inside the map below the numbers instead of hanging over its edge. The large map has one button to shrink it instead of two that did the same.
+- The map fills its frame and ends in a straight edge instead of a faded one.
+
 ## Theater Command 0.36.37
 
 - Ground supply has no upper limit again. Instead, what bases and depots add arrives at 4 points a minute, for you and for AI commanders, so armies grow over the whole match. A side starts with everything its bases give at that moment, and a lost building still takes its share at once.
