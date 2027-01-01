@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.48
+
+- A squad that rides in a vehicle can be picked in Forces again: a click selects the vehicle and a double click takes the camera there. The row says which vehicle it is in, instead of an old move order.
+- Squads inside a vehicle no longer have a mark of their own on top of the vehicle's, and the key for the next idle unit skips them.
+
 ## Theater Command 0.36.46
 
 - Shorter single frames in large battles. Every five seconds each depot compared its walls with every vehicle on the map, which took over 8 ms in one frame late in an 88-minute match; the vehicles are now read once for all depots. The look for vehicles that left the ground is spread over 24 frames instead of taking one.

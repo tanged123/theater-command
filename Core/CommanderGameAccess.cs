@@ -78,6 +78,12 @@ internal static class CommanderGameAccess
             return false;
         }
 
+        // Its carrier has a mark, and a second one on top of it would catch the clicks.
+        if (CommanderRiders.IsRiding(unit, out _))
+        {
+            return false;
+        }
+
         // Mission-authored factories are everywhere and would bury the marker layer, but one this
         // commander paid for is a thing you need to click on to upgrade.
         if (unit is Building
