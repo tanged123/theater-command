@@ -50,6 +50,9 @@ internal static class CommanderDepotLane
     private static readonly Dictionary<Unit, (GlobalPosition Position, float Since)> Inside = new();
     private static readonly HashSet<Unit> InsideNow = new();
     private static readonly List<Unit> Gone = new();
+
+    /// <summary>Every vehicle and where it stands, read once a sweep and not again for each depot.</summary>
+    private static readonly List<(GroundVehicle Vehicle, Vector3 Position)> Standing = new();
     private static readonly Collider[] RescueHits = new Collider[64];
     private static readonly Dictionary<VehicleDepot, float> BusySince = new();
 
@@ -63,6 +66,7 @@ internal static class CommanderDepotLane
         BusySince.Clear();
         BusyThisRound.Clear();
         Inside.Clear();
+        Standing.Clear();
         nextStuckSweep = 0f;
     }
 
@@ -158,6 +162,7 @@ internal static class CommanderDepotLane
         }
 
         InsideNow.Clear();
+        ListStanding();
         foreach (FactionHQ hq in FactionRegistry.GetAllHQs())
         {
             if (!hq.IsServer)
@@ -275,42 +280,51 @@ internal static class CommanderDepotLane
     {
         Vector3 half = preview.GetFootprint(definition);
         Vector3 centre = preview.GetFootprintCentre(definition);
+        Matrix4x4 toLocal = depot.transform.worldToLocalMatrix;
+        for (int i = 0; i < Standing.Count; i++)
+        {
+            (GroundVehicle vehicle, Vector3 position) = Standing[i];
+            Vector3 local = toLocal.MultiplyPoint3x4(position) - centre;
+            if (Mathf.Abs(local.x) > half.x + WallMarginMeters || Mathf.Abs(local.z) > half.z + WallMarginMeters || vehicle.IsSlung())
+            {
+                continue;
+            }
+
+            InsideNow.Add(vehicle);
+            GlobalPosition here = vehicle.GlobalPosition();
+            if (!Inside.TryGetValue(vehicle, out (GlobalPosition Position, float Since) seen)
+                || !CommanderGameAccess.ApproximatelyEqual(seen.Position, here, StuckMoveMeters))
+            {
+                Inside[vehicle] = (here, Time.time);
+                continue;
+            }
+
+            if (Time.time - seen.Since < StuckSeconds)
+            {
+                continue;
+            }
+
+            // No room found keeps the clock running from now, so it asks again rather than every sweep.
+            Inside[vehicle] = (here, Time.time);
+            if (TryFindClearSpot(depot, preview.GetReach(definition), out GlobalPosition spot))
+            {
+                CommanderGameAccess.TeleportGroundVehicle(vehicle, spot);
+                CommanderRepairService.Instance?.SetHome(vehicle, spot);
+                CommanderPlugin.Log.LogInfo($"{vehicle.definition.unitName} was stuck inside {vehicle.NetworkHQ?.faction.factionName}'s {depot.name}: moved it outside.");
+            }
+        }
+    }
+
+    private static void ListStanding()
+    {
+        Standing.Clear();
         foreach (FactionHQ hq in FactionRegistry.GetAllHQs())
         {
             foreach (PersistentID id in hq.factionUnits)
             {
-                if (!id.TryGetUnit(out Unit unit) || unit is not GroundVehicle vehicle || vehicle.disabled || vehicle.IsSlung())
+                if (id.TryGetUnit(out Unit unit) && unit is GroundVehicle vehicle && !vehicle.disabled)
                 {
-                    continue;
-                }
-
-                Vector3 local = depot.transform.InverseTransformPoint(vehicle.transform.position) - centre;
-                if (Mathf.Abs(local.x) > half.x + WallMarginMeters || Mathf.Abs(local.z) > half.z + WallMarginMeters)
-                {
-                    continue;
-                }
-
-                InsideNow.Add(vehicle);
-                GlobalPosition here = vehicle.GlobalPosition();
-                if (!Inside.TryGetValue(vehicle, out (GlobalPosition Position, float Since) seen)
-                    || !CommanderGameAccess.ApproximatelyEqual(seen.Position, here, StuckMoveMeters))
-                {
-                    Inside[vehicle] = (here, Time.time);
-                    continue;
-                }
-
-                if (Time.time - seen.Since < StuckSeconds)
-                {
-                    continue;
-                }
-
-                // No room found keeps the clock running from now, so it asks again rather than every sweep.
-                Inside[vehicle] = (here, Time.time);
-                if (TryFindClearSpot(depot, preview.GetReach(definition), out GlobalPosition spot))
-                {
-                    CommanderGameAccess.TeleportGroundVehicle(vehicle, spot);
-                    CommanderRepairService.Instance?.SetHome(vehicle, spot);
-                    CommanderPlugin.Log.LogInfo($"{vehicle.definition.unitName} was stuck inside {hq.faction.factionName}'s {depot.name}: moved it outside.");
+                    Standing.Add((vehicle, vehicle.transform.position));
                 }
             }
         }
