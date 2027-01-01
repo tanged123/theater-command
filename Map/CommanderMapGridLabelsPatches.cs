@@ -10,7 +10,7 @@ namespace GroundControlRts;
 /// they shrink with a small one.
 /// </summary>
 [HarmonyPatch(typeof(GridLabels))]
-internal static class CommanderMapGridLabels
+internal static class CommanderMapGridLabelsPatches
 {
     /// <summary>Everything here is in GUI units, measured from the map's edge to a label's middle.</summary>
     private const float EdgeInset = 14f;

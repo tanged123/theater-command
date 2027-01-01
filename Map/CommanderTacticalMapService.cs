@@ -783,7 +783,7 @@ internal sealed class CommanderTacticalMapService : ICommanderTickActive, IComma
         // Less room around the words on a narrow map.
         float pad = Mathf.Clamp((mapWindowRect.width - (ToolsInset * 2f) - rest - words) / 3f, 2f, 16f);
         float width = words + (pad * 3f) + rest;
-        toolsRect = new Rect(mapWindowRect.xMax - ToolsInset - width, mapWindowRect.y + CommanderMapGridLabels.RowHeight, width, ToolsHeight);
+        toolsRect = new Rect(mapWindowRect.xMax - ToolsInset - width, mapWindowRect.y + CommanderMapGridLabelsPatches.RowHeight, width, ToolsHeight);
         float x = toolsRect.x + (large ? 0f : HandleWidth + ToolsGap);
 
         // Radar warning rings round every aircraft you command, on this map (CommanderRadarExposure).
