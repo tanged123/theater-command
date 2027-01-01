@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Theater Command 0.36.38
+
+- Drones that a carrier aircraft launches take no supply and cost no upkeep of their own, and AI commanders leave them to their carrier. A click on a drone selects its carrier. They still count toward the most aircraft a side may have in the air, because they cost as much frame time as any other. Needs the pack's Drone Orders plugin. Nothing changes without it.
+- A carrier's drones work for the task its carrier has: they hunt in its patrol area, fight aircraft, go for ground targets or stay aboard, and the carrier keeps its distance. There is nothing to order for that.
+- The unit bar has three more buttons for a carrier with drones: Send drones, then a click on an enemy or a place, Keep close and Recall drones. A second click on the same button lets the drones follow the task again. Only the host of a match has them.
+- The command feed for other mods has these orders as "order.drones.send", "order.drones.keep" and "order.drones.recall".
+
 ## Theater Command 0.36.37
 
 - Ground supply has no upper limit again. Instead, what bases and depots add arrives at 4 points a minute, for you and for AI commanders, so armies grow over the whole match. A side starts with everything its bases give at that moment, and a lost building still takes its share at once.

@@ -10,5 +10,5 @@ internal static class PluginInfo
     /// <summary>Ground Control and its 0.35 port, which patch the same methods.</summary>
     public const string OriginalGuid = "com.groundcontrol.rts";
     public const string Name = "Theater Command";
-    public const string Version = "0.36.37.0";
+    public const string Version = "0.36.38.0";
 }
