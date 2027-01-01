@@ -98,7 +98,7 @@ internal sealed partial class CommanderEconomyService
 
         hq.AddFunds(-cost);
         SetSupplyDepotLevel(depot, level + 1);
-        StatusText = $"Supply Depot at level {level + 1}: {CommanderSupply.GroundGain(hq, CommanderSupply.SupplyDepotGives * (level + 1))}.";
+        StatusText = $"Supply Depot at level {level + 1}: {CommanderSupply.GroundGain(CommanderSupply.SupplyDepotGives)}.";
     }
 
     /// <summary>Stacks shipping containers either side of the bunker door, one layer per level. Every peer adds its own.</summary>
@@ -178,7 +178,7 @@ internal sealed partial class CommanderEconomyService
         {
             CommanderSupply.Kind.Air => CommanderSettings.AircraftPerSide <= 0 || CommanderUnitCap.CountAircraft(hq) < CommanderSettings.AircraftPerSide,
             CommanderSupply.Kind.Sea => GetNavalDockLevel(hq) > 0,
-            _ => !CommanderSupply.IsAtMost(hq, kind) && (!CommanderUnitCap.Enabled || CommanderUnitCap.CountUnits(hq) < CommanderUnitCap.Cap),
+            _ => !CommanderSupply.IsBuiltAhead(hq, kind) && (!CommanderUnitCap.Enabled || CommanderUnitCap.CountUnits(hq) < CommanderUnitCap.Cap),
         };
     }
 

@@ -21,23 +21,23 @@ internal static class CommanderSupplyRaise
     internal static Offer? Upgrade(CommanderSupply.Kind kind)
     {
         Refresh();
-        return CommanderSupply.IsAtMost(CommanderGameAccess.GetLocalHq(), kind) ? null : Upgrades[(int)kind];
+        return Upgrades[(int)kind];
     }
 
     /// <summary>The building that gives the most of a kind for its price, or null when none can be built.</summary>
     internal static Offer? NewBuilding(CommanderSupply.Kind kind)
     {
         Refresh();
-        return CommanderSupply.IsAtMost(CommanderGameAccess.GetLocalHq(), kind) ? null : Buildings[(int)kind];
+        return Buildings[(int)kind];
     }
 
     /// <summary>What to do when a unit doesn't fit, as one sentence.</summary>
     internal static string Advice(FactionHQ hq, UnitDefinition definition)
     {
         CommanderSupply.Kind kind = CommanderSupply.KindOf(definition);
-        if (CommanderSupply.Free(hq, kind) >= CommanderSupply.PointsOf(definition) || CommanderSupply.IsAtMost(hq, kind))
+        if (CommanderSupply.Free(hq, kind) >= CommanderSupply.PointsOf(definition) || CommanderSupply.IsBuiltAhead(hq, kind))
         {
-            // A setting stops it, and no building changes that.
+            // The setting for the most aircraft stops it, or enough is on its way: another building changes neither.
             return CommanderSupply.Refusal(hq, definition);
         }
 
@@ -56,7 +56,7 @@ internal static class CommanderSupplyRaise
         }
 
         CommanderSupply.Kind kind = CommanderSupply.KindOf(definition);
-        if (CommanderSupply.Free(hq, kind) >= CommanderSupply.PointsOf(definition) || (Upgrade(kind) ?? NewBuilding(kind)) is not Offer offer)
+        if (CommanderSupply.Free(hq, kind) >= CommanderSupply.PointsOf(definition) || CommanderSupply.IsBuiltAhead(hq, kind) || (Upgrade(kind) ?? NewBuilding(kind)) is not Offer offer)
         {
             return false;
         }

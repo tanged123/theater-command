@@ -278,7 +278,7 @@ internal sealed class CommanderNetwork : ICommanderTickPersistent
         OnGuest("info", args => CommanderAlertService.Instance?.NotifyCommander(Arg(args, 1)));
         OnGuest("speed", args => HostTimeScale = Mathf.Max(0f, Float(args, 1)));
         OnGuest("cap", args => CommanderUnitCap.HostMode = Int(args, 1));
-        OnGuest("groundmax", args => CommanderSupply.HostGroundMax = Int(args, 1));
+        OnGuest("groundnow", args => CommanderSupply.HostGroundNow = Int(args, 1));
         OnGuest("aic", args => CommanderEnemyCommanderService.HostAiCommanders = Int(args, 1));
         OnGuest("adv", args => HostFeaturesUnlocked = Bool(args, 1));
         CommanderCallSigns.Initialize();
@@ -674,7 +674,7 @@ internal sealed class CommanderNetwork : ICommanderTickPersistent
             SyncScratch.Clear();
             SyncScratch.Add(new[] { "speed", Num(Time.timeScale) });
             SyncScratch.Add(new[] { "cap", Num(CommanderSettings.UnitCapEnabled ? CommanderSettings.UnitCapMode : -1) });
-            SyncScratch.Add(new[] { "groundmax", Num(CommanderSettings.GroundSupplyMax) });
+            SyncScratch.Add(new[] { "groundnow", Num(CommanderSupply.Limit(hq, CommanderSupply.Kind.Ground)) });
             SyncScratch.Add(new[] { "aic", Num(CommanderSettings.AiCommanders) });
             for (int source = 0; source < SyncSources.Count; source++)
             {
