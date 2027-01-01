@@ -1,10 +1,10 @@
 ﻿# Changelog
 
-## Unreleased (1.2)
+## Theater Command 0.36.37
 
 - Ground supply has no upper limit again. Instead, what bases and depots add arrives at 4 points a minute, for you and for AI commanders, so armies grow over the whole match. A side starts with everything its bases give at that moment, and a lost building still takes its share at once.
 - The supply window shows how fast it grows. AI commanders stop building Supply Depots while 40 points or more are still on their way.
-- `GroundSupplyPerMinute` under Performance changes the pace, 0 for at once. It replaces `GroundSupplyMax`.
+- `GroundSupplyPerMinute` under Performance changes the pace, 0 for at once. It replaces `GroundSupplyMax`; a value of that still in the settings file does nothing.
 
 ## Theater Command 0.36.36
 
