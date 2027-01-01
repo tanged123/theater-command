@@ -190,7 +190,7 @@ internal sealed class CommanderRecoveryService : ICommanderTickPersistent, IComm
             }
             else
             {
-                remote[helo] = (mode, $"RECOVERY {mode.ToString().ToUpperInvariant()}   starting");
+                remote[helo] = (mode, $"Recovery {mode}, starting");
             }
 
             CommanderNetwork.Forward("recovery", CommanderNetwork.Id(helo), CommanderNetwork.Num((int)mode));
@@ -252,27 +252,27 @@ internal sealed class CommanderRecoveryService : ICommanderTickPersistent, IComm
     {
         if (CommanderNetwork.IsGuest)
         {
-            return remote.TryGetValue(helo, out (RecoveryMode Mode, string Label) seen) ? seen.Label : "RECOVERY   off";
+            return remote.TryGetValue(helo, out (RecoveryMode Mode, string Label) seen) ? seen.Label : "Recovery off";
         }
 
         if (!duties.TryGetValue(helo, out Duty duty))
         {
-            return "RECOVERY   off";
+            return "Recovery off";
         }
 
-        string mode = duty.Mode.ToString().ToUpperInvariant();
+        string mode = duty.Mode.ToString();
         if (CommanderSlingLiftService.Instance?.TryGetRescue(helo, out bool winching) == true)
         {
-            return winching ? $"RECOVERY {mode}   winching the pilot aboard" : $"RECOVERY {mode}   flying to a downed pilot";
+            return winching ? $"Recovery {mode}, winching the pilot aboard" : $"Recovery {mode}, flying to a downed pilot";
         }
 
         int aboard = duty.Aboard.Count;
         if (aboard > 0)
         {
-            return $"RECOVERY {mode}   returning to base with {aboard} pilot{(aboard == 1 ? string.Empty : "s")}";
+            return $"Recovery {mode}, returning to base with {aboard} pilot{(aboard == 1 ? string.Empty : "s")}";
         }
 
-        return $"RECOVERY {mode}   standing by for downed pilots";
+        return $"Recovery {mode}, standing by for downed pilots";
     }
 
     /// <summary>Rescue or transport, never both: why this helicopter cannot go on rescue duty.</summary>

@@ -299,8 +299,8 @@ internal sealed class CommanderUnitBanService : ICommanderTickPersistent, IComma
             if (mine.Keys.Count >= MaxBans)
             {
                 CommanderNotice.Fail(MaxBans == 0
-                    ? "THE HOST ALLOWS NO VOTED BANS"
-                    : $"{MaxBans} BAN{(MaxBans == 1 ? string.Empty : "S")} AT MOST: TAKE ONE BACK FIRST");
+                    ? "The host allows no voted bans"
+                    : $"{MaxBans} ban{(MaxBans == 1 ? string.Empty : "s")} at most: take one back first");
                 return;
             }
 

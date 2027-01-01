@@ -16,10 +16,10 @@ internal sealed class CommanderSupplyUi
     private const int WindowId = 0x43535550;
     private const float BarWidth = 132f;
     private const float BarGap = 14f;
-    private const float Width = 330f;
-    private const float RowHeight = 21f;
-    private const float HeadingHeight = 24f;
-    private const float Pad = 12f;
+    private const float Width = 360f;
+    private const float RowHeight = 27f;
+    private const float HeadingHeight = 28f;
+    private const float Pad = CommanderUiTheme.Inside;
 
     /// <summary>From this share on a bar turns yellow; at the limit it is red.</summary>
     private const float NearlyFull = 0.85f;
@@ -72,7 +72,7 @@ internal sealed class CommanderSupplyUi
             Rect rect = new(x, 0f, BarWidth, height);
             if (open == kind)
             {
-                DrawFill(rect, CommanderUiTheme.Accent, 0.12f);
+                DrawFill(rect, Color.white, 0.1f);
             }
 
             string name = NameOf(kind);
@@ -83,9 +83,9 @@ internal sealed class CommanderSupplyUi
             }
 
             Rect inner = new(rect.x + 6f, rect.y, rect.width - 12f, rect.height);
-            GUI.Label(new Rect(inner.x, inner.y, inner.width, inner.height - 7f), name.ToUpperInvariant(), CommanderUiTheme.Caption);
-            GUI.Label(new Rect(inner.x, inner.y, inner.width, inner.height - 7f), $"{used} / {limit}", figureStyle);
-            Rect track = new(inner.x, rect.yMax - 8f, inner.width, 3f);
+            GUI.Label(new Rect(inner.x, inner.y, inner.width, inner.height - 8f), name, CommanderUiTheme.Caption);
+            GUI.Label(new Rect(inner.x, inner.y, inner.width, inner.height - 8f), $"{used} / {limit}", figureStyle);
+            Rect track = new(inner.x, rect.yMax - 11f, inner.width, 3f);
             DrawFill(track, Color.white, 0.18f);
             DrawFill(new Rect(track.x, track.y, Mathf.Round(track.width * Mathf.Clamp01(used / Mathf.Max(1f, limit))), track.height), ColorOf(used, limit), 1f);
             x += BarWidth + BarGap;
@@ -108,11 +108,11 @@ internal sealed class CommanderSupplyUi
         }
 
         int rows = CommanderSupply.Sources(hq, open).Count + Mathf.Max(1, CommanderSupply.Uses(hq, open).Count);
-        float height = 28f + 8f + (HeadingHeight * 2f) + 6f + (rows * RowHeight) + 10f + CommanderShopDetail.BuyRowHeight + Pad;
+        float height = CommanderUiTheme.TitleHeight + (HeadingHeight * 2f) + 6f + (rows * RowHeight) + 10f + CommanderShopDetail.BuyRowHeight + Pad;
         float under = barsX + (((int)open - 1) * (BarWidth + BarGap));
-        float x = Mathf.Min(Mathf.Max(under, left + CommanderPanelLayout.Margin), CommanderUiScale.Width - Width - CommanderPanelLayout.Margin);
+        float x = Mathf.Min(Mathf.Max(under, left + CommanderPanelLayout.Margin), CommanderUiScale.Width - Width - CommanderPanelLayout.Edge);
         windowRect = new Rect(x, CommanderPanelLayout.Top, Width, height);
-        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, $"{NameOf(open).ToUpperInvariant()} SUPPLY");
+        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, $"{NameOf(open)} supply");
     }
 
     private static void ReadFigures()
@@ -179,7 +179,7 @@ internal sealed class CommanderSupplyUi
     private void DrawWindow(int id)
     {
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
-        if (CommanderUiTheme.Press(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton) || hq == null || !Visible)
+        if (CommanderUiTheme.CloseButton(windowRect.width) || hq == null || !Visible)
         {
             Hide();
             return;
@@ -189,28 +189,34 @@ internal sealed class CommanderSupplyUi
         int limit = CommanderSupply.Limit(hq, open);
         float width = windowRect.width - (Pad * 2f);
         captionStyle ??= new GUIStyle(CommanderUiTheme.Caption) { alignment = TextAnchor.MiddleRight };
-        string state = used > limit ? $"{used} USED, {used - limit} OVER" : $"{used} USED, {limit - used} FREE";
-        GUI.Label(new Rect(Pad, 3f, width - 30f, 22f), new GUIContent(state, used > limit ? "What is over the limit costs up to twice its upkeep." : string.Empty), captionStyle);
+        string state = used > limit ? $"{used} used, {used - limit} over" : $"{used} used, {limit - used} free";
+        GUI.Label(new Rect(Pad, 11f, width - 34f, 24f), new GUIContent(state, used > limit ? "What is over the limit costs up to twice its upkeep." : string.Empty), captionStyle);
 
-        float y = DrawList(36f, width, "WHAT GIVES IT", CommanderSupply.Sources(hq, open), "+") + 6f;
-        y = DrawList(y, width, "WHAT USES IT", CommanderSupply.Uses(hq, open), string.Empty) + 10f;
+        float y = DrawList(CommanderUiTheme.TitleHeight, width, "What gives it", CommanderSupply.Sources(hq, open), "+") + 6f;
+        y = DrawList(y, width, "What uses it", CommanderSupply.Uses(hq, open), string.Empty) + 10f;
         DrawButtons(new Rect(Pad, y, width, CommanderShopDetail.BuyRowHeight), hq);
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
+        CommanderUiTheme.KeepTooltip();
     }
 
     private void DrawButtons(Rect rect, FactionHQ hq)
     {
+        if (CommanderSupply.IsAtMost(hq, open))
+        {
+            GUI.Label(rect, new GUIContent("The most for one side", "More buildings only help if you lose some. The limit is GroundSupplyMax in Settings (Performance)."), CommanderUiTheme.MutedLabel);
+            return;
+        }
+
         CommanderSupplyRaise.Offer? level = CommanderSupplyRaise.Upgrade(open);
         CommanderSupplyRaise.Offer? built = CommanderSupplyRaise.NewBuilding(open);
         float half = level != null && built != null ? (rect.width - 8f) * 0.5f : rect.width;
         if (level != null)
         {
-            CommanderSupplyRaise.DrawOffer(new Rect(rect.x, rect.y, half, rect.height), hq, level, $"LEVEL UP +{level.Gives}", CommanderUiTheme.Button);
+            CommanderSupplyRaise.DrawOffer(new Rect(rect.x, rect.y, half, rect.height), hq, level, $"Level up +{level.Gives}", CommanderUiTheme.Button);
         }
 
         if (built != null)
         {
-            CommanderSupplyRaise.DrawOffer(new Rect(rect.xMax - half, rect.y, half, rect.height), hq, built, $"BUILD NEW +{built.Gives}", CommanderUiTheme.PrimaryButton);
+            CommanderSupplyRaise.DrawOffer(new Rect(rect.xMax - half, rect.y, half, rect.height), hq, built, $"Build new +{built.Gives}", CommanderUiTheme.PrimaryButton);
         }
     }
 }

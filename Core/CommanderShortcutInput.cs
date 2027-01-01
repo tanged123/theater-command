@@ -33,6 +33,20 @@ internal static class CommanderShortcutInput
             && AreModifiersPressed(shortcut);
     }
 
+    /// <summary>What swallowed this frame's press of the key, or null when it wasn't pressed or gets through.</summary>
+    internal static string? DescribeBlockedPress(KeyboardShortcut shortcut)
+    {
+        if (shortcut.MainKey == KeyCode.None || !Input.GetKeyDown(shortcut.MainKey) || IsDown(shortcut))
+        {
+            return null;
+        }
+
+        return ModTextFieldOpen ? "a text field of the command view has the keyboard"
+            : InputFieldChecker.InsideInputField ? "a text field of the game or a menu has the keyboard"
+            : IsTyping ? "the chat has the keyboard"
+            : "its modifier key isn't held";
+    }
+
     internal static bool IsUp(KeyboardShortcut shortcut)
     {
         return shortcut.MainKey != KeyCode.None && Input.GetKeyUp(shortcut.MainKey);

@@ -80,31 +80,31 @@ internal sealed class CommanderBuildLines
         if (repairs)
         {
             string left = CommanderBuildTimes.Format(group.Soonest);
-            return group.Sites == 1 ? $"REPAIRING  {left}" : $"{group.Sites} REPAIRS, FIRST DONE IN {left}";
+            return group.Sites == 1 ? $"Repairing {left}" : $"{group.Sites} repairs, first done in {left}";
         }
 
         if (group.Sites == 1)
         {
-            return group.Building > 0 ? $"BUILDING  {CommanderBuildTimes.Format(group.Soonest)}"
-                : group.Coming > 0 ? "BUILDER COMING"
-                : "WAITING FOR BUILDER";
+            return group.Building > 0 ? $"Building {CommanderBuildTimes.Format(group.Soonest)}"
+                : group.Coming > 0 ? "Builder coming"
+                : "Waiting for builder";
         }
 
-        string text = $"{group.Sites} SITES:";
+        string text = $"{group.Sites} sites:";
         if (group.Building > 0)
         {
-            text += $" {group.Building} BUILDING,";
+            text += $" {group.Building} building,";
         }
 
         if (group.Coming > 0)
         {
-            text += group.Coming == 1 ? " 1 BUILDER COMING," : $" {group.Coming} BUILDERS COMING,";
+            text += group.Coming == 1 ? " 1 builder coming," : $" {group.Coming} builders coming,";
         }
 
         int without = group.Sites - group.Building - group.Coming;
         if (without > 0)
         {
-            text += $" {without} WITHOUT BUILDER,";
+            text += $" {without} without builder,";
         }
 
         return text.TrimEnd(',');

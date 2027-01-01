@@ -240,9 +240,9 @@ internal sealed partial class CommanderEconomyService
     /// <summary>Follows the enum's last member: add new techs at its end.</summary>
     internal const int TechCount = (int)CommanderTech.OrbitalProgramme + 1;
 
-    internal static readonly string[] ResearchBranchNames = { "ARMY", "AIR DEFENCE", "AIR", "ECONOMY", "INTEL", "STRATEGIC", "NAVAL" };
+    internal static readonly string[] ResearchBranchNames = { "Army", "Air defence", "Air", "Economy", "Intel", "Strategic", "Naval" };
 
-    internal static readonly string[] PriorityNames = { "LOW", "NORMAL", "HIGH" };
+    internal static readonly string[] PriorityNames = { "Low", "Normal", "High" };
 
     private const string RadomeName = "GCRTS Radome";
 

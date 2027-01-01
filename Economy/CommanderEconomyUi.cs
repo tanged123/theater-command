@@ -10,16 +10,13 @@ namespace GroundControlRts;
 internal sealed partial class CommanderEconomyUi
 {
     private const int WindowId = 0x434F4D42;
-    private const float PanelWidth = 440f;
-    private const float Side = 12f;
-    private const float RowHeight = 28f;
-    private const float TabHeight = 26f;
+    private const float PanelWidth = 460f;
+    private const float Side = CommanderUiTheme.Inside;
+    private const float RowHeight = 34f;
+    private const float TabHeight = 28f;
 
     private static readonly Vector2 MinSize = new(420f, 300f);
-    private static readonly string[] TabNames = { "NEW", "YOURS", "BASE COMMANDERS", "MONEY" };
-
-    /// <summary>What share of the row each tab takes, by how long its name is.</summary>
-    private static readonly float[] TabShares = { 0.17f, 0.2f, 0.42f, 0.21f };
+    private static readonly string[] TabNames = { "New", "Yours", "Base commanders", "Money" };
 
     private static GUIStyle? rightCaption;
     private static GUIStyle? rightMuted;
@@ -130,7 +127,7 @@ internal sealed partial class CommanderEconomyUi
         EnsurePosition();
         windowRect.size = CommanderWindowScale.Size(WindowId, DefaultSize, MinSize);
         windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
-        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "BUILD");
+        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "Build");
     }
 
     internal bool ContainsScreenPoint(Vector2 screenPoint)
@@ -150,7 +147,7 @@ internal sealed partial class CommanderEconomyUi
         if (count == 0)
         {
             // Measured, not a fixed row: the naval dock's note wraps to two lines and was cut in half.
-            float height = Mathf.Max(20f, CommanderUiTheme.MutedLabel.CalcHeight(new GUIContent(emptyText), viewRect.width - 24f));
+            float height = Mathf.Max(20f, CommanderUiTheme.TextHeight(CommanderUiTheme.MutedLabel, emptyText, viewRect.width - 24f));
             GUI.Label(new Rect(10f, rowY, viewRect.width - 24f, height), emptyText, CommanderUiTheme.MutedLabel);
             rowY += height + 4f;
         }
@@ -168,7 +165,7 @@ internal sealed partial class CommanderEconomyUi
 
     private void DrawWindow(int windowId)
     {
-        float y = 34f;
+        float y = CommanderUiTheme.TitleHeight;
         if (CommanderUiTheme.DrawHelpButton(windowRect.width, ref helpVisible))
         {
             string help = "Pick a building and click the ground. You pay for a blueprint, and a free M12 Jackknife within 3 km drives there and puts it up; "
@@ -177,7 +174,7 @@ internal sealed partial class CommanderEconomyUi
             y += CommanderUiTheme.DrawHelpOverlay(new Rect(Side, y, windowRect.width - (Side * 2f), 92f), help) + 8f;
         }
 
-        if (CommanderUiTheme.Press(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.CloseButton(windowRect.width))
         {
             Close();
             return;
@@ -202,8 +199,8 @@ internal sealed partial class CommanderEconomyUi
                 break;
         }
 
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
-        GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 72f, 28f));
+        CommanderUiTheme.KeepTooltip();
+        GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 128f, CommanderUiTheme.TitleHeight));
     }
 
     private float DrawTabs(float y)
@@ -213,12 +210,10 @@ internal sealed partial class CommanderEconomyUi
         {
             Tab value = (Tab)i;
 
-            float width = (windowRect.width - (Side * 2f)) * TabShares[i];
-
             // The number is what waits for a click: damaged buildings, and ranks to claim.
             int waiting = value == Tab.Yours ? repairService.DamagedBuildings.Count : value == Tab.Commanders ? service.PendingRankUps() : 0;
             string label = waiting > 0 ? $"{TabNames[i]} {waiting}" : TabNames[i];
-            if (CommanderUiTheme.PressTab(new Rect(x, y, width, TabHeight), label, tab == value) && tab != value)
+            if (CommanderUiTheme.PressTabAt(ref x, y, TabHeight, new GUIContent(label), tab == value) && tab != value)
             {
                 tab = value;
                 scroll = Vector2.zero;
@@ -227,8 +222,6 @@ internal sealed partial class CommanderEconomyUi
                 products.ReleaseKeyboard();
                 service.CancelBuild();
             }
-
-            x += width;
         }
 
         return y + TabHeight + 8f;
@@ -239,7 +232,7 @@ internal sealed partial class CommanderEconomyUi
     {
         bool scrolls = contentHeight > rect.height + 0.5f;
         listRoom = rect.height;
-        Rect viewRect = new(0f, 0f, rect.width - (scrolls ? 18f : 0f), Mathf.Max(rect.height, contentHeight));
+        Rect viewRect = new(0f, 0f, rect.width - (scrolls ? 12f : 0f), Mathf.Max(rect.height, contentHeight));
         scroll = GUI.BeginScrollView(rect, scroll, viewRect);
         return viewRect;
     }

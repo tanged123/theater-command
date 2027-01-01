@@ -53,7 +53,7 @@ internal static class CommanderResearchNeed
     {
         bool queued = CommanderEconomyService.GetProgrammePath(hq, programme).Count == 0;
         string tip = queued ? "It is in the queue. Click to see how far it is." : "Queues every missing programme, in order.";
-        if (CommanderUiTheme.Press(rect, new GUIContent(queued ? "SHOW RESEARCH ›" : "RESEARCH ›", tip), CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(rect, new GUIContent(queued ? "Show research ›" : "Research ›", tip), CommanderUiTheme.PrimaryButton))
         {
             if (!queued)
             {

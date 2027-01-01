@@ -14,7 +14,6 @@ internal sealed partial class CommanderOverlayUi
     private const float OrderButtonHeight = 34f;
     private const float OrderGap = 6f;
     private const float TypeCardHeight = 46f;
-    private const int TypeCardColumns = 4;
     private const int TypeCardRows = 2;
     private const int MoreColumns = 5;
 
@@ -25,6 +24,8 @@ internal sealed partial class CommanderOverlayUi
     private float nextTypeCardsAt;
     private int moreRevision = -1;
     private float nextMoreItemsAt;
+
+    private static int TypeCardColumns => (int)CommanderPanelLayout.Wider(4f, 5f);
 
     /// <summary>Height of the card block of a mixed selection.</summary>
     private float TypeCardsHeight =>
@@ -61,7 +62,7 @@ internal sealed partial class CommanderOverlayUi
 
     private static bool OrderButton(Rect rect, string label, string tip, bool picked)
     {
-        return CommanderUiTheme.FitWordButton(rect, new GUIContent(label, tip), picked ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button);
+        return CommanderUiTheme.Press(rect, new GUIContent(label, tip), picked ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button);
     }
 
     /// <summary>Per frame, before the box is measured: its height follows the cards and the panel follows the items.</summary>
@@ -83,7 +84,7 @@ internal sealed partial class CommanderOverlayUi
 
     private void DrawSelectionBarContent(int count)
     {
-        GUI.Box(selectionBarRect, string.Empty, CommanderUiTheme.CutPanel);
+        GUI.Box(selectionBarRect, string.Empty, CommanderUiTheme.Panel);
         DrawSelectionHeader(count);
         if (count > 1)
         {
@@ -112,9 +113,7 @@ internal sealed partial class CommanderOverlayUi
             SelectionBarScaleId,
             new Rect(selectionBarRect.xMax - 12f, selectionBarRect.yMax - 12f, 10f, 10f),
             selectionBarRect.size);
-        Vector2 screenMin = ToSelectionSpace(Vector2.zero);
-        Vector2 screenMax = ToSelectionSpace(new Vector2(CommanderUiScale.Width, CommanderUiScale.Height));
-        CommanderUiTheme.DrawTooltip(Rect.MinMaxRect(screenMin.x, screenMin.y, screenMax.x, screenMax.y));
+        CommanderUiTheme.KeepTooltip();
     }
 
     /// <summary>The unit's map icon with its condition under it, its name, and in words how it is and what it does.</summary>
@@ -134,11 +133,11 @@ internal sealed partial class CommanderOverlayUi
         float x = icon.xMax + 14f;
         float width = selectionBarRect.xMax - 14f - x;
         int group = groupService.GetGroupOf(focused);
-        string side = group > 0 ? $"GROUP {group}" : string.Empty;
+        string side = group > 0 ? $"Group {group}" : string.Empty;
         float upkeep = count == 1 ? CommanderEconomyService.GetUpkeepPerMinute(focused) : 0f;
         if (upkeep > 0f)
         {
-            side += (side.Length > 0 ? "    " : string.Empty) + $"UPKEEP {CommanderEconomyService.FundsLabel(upkeep)}/MIN";
+            side += (side.Length > 0 ? "    " : string.Empty) + $"Upkeep {CommanderEconomyService.FundsLabel(upkeep)}/min";
         }
 
         float sideWidth = side.Length > 0 ? CommanderUiTheme.Caption.CalcSize(new GUIContent(side)).x + 6f : 0f;
@@ -163,7 +162,7 @@ internal sealed partial class CommanderOverlayUi
     /// </summary>
     private void DrawTypeCards()
     {
-        const int room = TypeCardColumns * TypeCardRows;
+        int room = TypeCardColumns * TypeCardRows;
         bool overflow = typeCards.Count > room;
         int shown = overflow ? room - 1 : typeCards.Count;
         float width = (selectionBarRect.width - 28f - ((TypeCardColumns - 1) * OrderGap)) / TypeCardColumns;
@@ -192,7 +191,7 @@ internal sealed partial class CommanderOverlayUi
             float textX = rect.x + 48f;
             string number = card.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
             float numberWidth = CommanderUiTheme.Figure.CalcSize(new GUIContent(number)).x + 4f;
-            CommanderUiTheme.ClipLineLabel(new Rect(textX, rect.y + 5f, rect.xMax - textX - numberWidth - 12f, 24f), card.Name, CommanderUiTheme.Label);
+            CommanderUiTheme.FitClipLabel(new Rect(textX, rect.y + 5f, rect.xMax - textX - numberWidth - 12f, 24f), card.Name, CommanderUiTheme.Label, 14);
             GUI.Label(new Rect(rect.xMax - numberWidth - 6f, rect.y + 5f, numberWidth, 24f), number, CommanderUiTheme.Figure);
             float barWidth = (rect.width - 22f) * 0.5f;
             CommanderUiTheme.DrawBar(new Rect(rect.x + 8f, rect.yMax - 9f, barWidth, 3f), card.Condition, CommanderUiTheme.StatusColor(card.Condition));
@@ -282,13 +281,13 @@ internal sealed partial class CommanderOverlayUi
 
             GUI.enabled = oldEnabled;
             bool holding = moveService.SelectionStance == CommanderStance.HoldFire;
-            if (OrderButton(new Rect(x + step, y, width, OrderButtonHeight), "HOLD FIRE", "Nobody shoots until you turn it off. Aircraft still fire what you fire by hand.", holding))
+            if (OrderButton(new Rect(x + step, y, width, OrderButtonHeight), "Hold fire", "Nobody shoots until you turn it off. Aircraft still fire what you fire by hand.", holding))
             {
                 moveService.ToggleSelectionStance(CommanderStance.HoldFire);
             }
 
             GUI.enabled = oldEnabled && moveService.CanSelectionPatrol;
-            if (OrderButton(new Rect(x + (step * 2f), y, width, OrderButtonHeight), "PATROL", "Repeats the route you gave, round and round, until the next order.", moveService.IsSelectionPatrolling))
+            if (OrderButton(new Rect(x + (step * 2f), y, width, OrderButtonHeight), "Patrol", "Repeats the route you gave, round and round, until the next order.", moveService.IsSelectionPatrolling))
             {
                 moveService.ToggleSelectionPatrol();
             }
@@ -299,14 +298,14 @@ internal sealed partial class CommanderOverlayUi
                 CommanderMoveService.CycleFormation();
             }
 
-            if (OrderButton(new Rect(x + (step * 4f), y, width, OrderButtonHeight), "REPAIR", "Vehicles and ships go to the nearest unit that repairs and rearms them. Aircraft land, refuel and rearm, then go back to their task.", picked: false))
+            if (OrderButton(new Rect(x + (step * 4f), y, width, OrderButtonHeight), "Repair", "Vehicles and ships go to the nearest unit that repairs and rearms them. Aircraft land, refuel and rearm, then go back to their task.", picked: false))
             {
                 SendToRepair(commandable, hasAircraft);
             }
         }
 
         GUI.enabled = oldEnabled;
-        if (OrderButton(new Rect(x + (step * 5f), y, width, OrderButtonHeight), "MORE", "The orders only some units have.", selectionMoreVisible))
+        if (OrderButton(new Rect(x + (step * 5f), y, width, OrderButtonHeight), "More", "The orders only some units have.", selectionMoreVisible))
         {
             selectionMoreVisible = !selectionMoreVisible;
             nextMoreItemsAt = 0f;
@@ -315,7 +314,7 @@ internal sealed partial class CommanderOverlayUi
 
     private void DrawStopButton(Rect rect)
     {
-        if (OrderButton(rect, "STOP", $"Cancels every order; they stay where they are ({CommanderSettings.StopOrder}).", picked: false))
+        if (OrderButton(rect, "Stop", $"Cancels every order; they stay where they are ({CommanderSettings.StopOrder}).", picked: false))
         {
             moveService.StopSelectedUnits();
         }
@@ -338,7 +337,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         bool armed = CommanderAreaFire.AwaitingTarget;
-        if (OrderButton(place, armed ? "CLICK A SPOT" : "MOVE AREA", "Click the ground or the map to place the area. Right click cancels.", armed))
+        if (OrderButton(place, armed ? "Click a spot" : "Move area", "Click the ground or the map to place the area. Right click cancels.", armed))
         {
             ToggleAreaFire();
         }
@@ -346,7 +345,7 @@ internal sealed partial class CommanderOverlayUi
 
     private void DrawMorePanel()
     {
-        GUI.Box(selectionMoreRect, string.Empty, CommanderUiTheme.CutPanel);
+        GUI.Box(selectionMoreRect, string.Empty, CommanderUiTheme.Panel);
         float width = (selectionMoreRect.width - 28f - ((MoreColumns - 1) * OrderGap)) / MoreColumns;
         for (int i = 0; i < moreItems.Count; i++)
         {
@@ -357,7 +356,7 @@ internal sealed partial class CommanderOverlayUi
                 width,
                 OrderButtonHeight);
             GUIStyle style = item.Danger ? CommanderUiTheme.DangerButton : item.Picked ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button;
-            if (CommanderUiTheme.FitWordButton(rect, new GUIContent(item.Label, item.Tip), style))
+            if (CommanderUiTheme.Press(rect, new GUIContent(item.Label, item.Tip), style))
             {
                 item.Order();
                 nextMoreItemsAt = 0f;
@@ -385,45 +384,45 @@ internal sealed partial class CommanderOverlayUi
         CollectCameraItems();
         if (radarService.TryGetSelectionRadar(out bool radarOn))
         {
-            AddMore(radarOn ? "RADAR ON" : "RADAR OFF", "Off, missiles that home on radars can't find them, but they see nothing on radar either.", !radarOn, radarService.ToggleSelectionRadar);
+            AddMore(radarOn ? "Radar on" : "Radar off", "Off, missiles that home on radars can't find them, but they see nothing on radar either.", !radarOn, radarService.ToggleSelectionRadar);
         }
 
         if (selectionService.CanDeleteSelection)
         {
             bool sure = Time.unscaledTime <= deleteArmedUntil;
-            moreItems.Add(new MoreItem(sure ? "CLICK AGAIN" : "SCRAP", "Removes the selected units for good. No refund.", picked: false, danger: true, ScrapSelection));
+            moreItems.Add(new MoreItem(sure ? "Click again" : "Scrap", "Removes the selected units for good. No refund.", picked: false, danger: true, ScrapSelection));
         }
     }
 
     private void CollectUnitItems()
     {
         IReadOnlyList<Unit> selected = selectionService.SelectedUnits;
-        AddMore("STAND GROUND", "They stay where they are and shoot what comes in range.", moveService.SelectionStance == CommanderStance.HoldPosition, () => moveService.ToggleSelectionStance(CommanderStance.HoldPosition));
+        AddMore("Stand ground", "They stay where they are and shoot what comes in range.", moveService.SelectionStance == CommanderStance.HoldPosition, () => moveService.ToggleSelectionStance(CommanderStance.HoldPosition));
         if (GroupControlAvailable)
         {
-            AddMore("FIRE BY HAND", "Pick a target and fire missiles, rockets and bombs type by type.", GroupWindowShown, () => SetGroupWindowShown(!GroupWindowShown));
+            AddMore("Fire by hand", "Pick a target and fire missiles, rockets and bombs type by type.", GroupWindowShown, () => SetGroupWindowShown(!GroupWindowShown));
         }
 
         if (CommanderAreaFire.SelectionCanAreaFire(selected))
         {
-            AddMore("SHELL AREA", "Click a spot: the guns shell the area around it until the next order.", CommanderAreaFire.AwaitingTarget, ToggleAreaFire);
+            AddMore("Shell area", "Click a spot: the guns shell the area around it until the next order.", CommanderAreaFire.AwaitingTarget, ToggleAreaFire);
         }
 
         if (directPathService.HasConfigurableSelection())
         {
             bool offRoad = directPathService.IsSelectionOffRoad();
-            AddMore(offRoad ? "OFF ROAD" : "ON ROADS", "Whether they follow roads or drive straight across country.", offRoad, directPathService.ToggleSelection);
+            AddMore(offRoad ? "Off road" : "On roads", "Whether they follow roads or drive straight across country.", offRoad, directPathService.ToggleSelection);
         }
 
         if (radarService.TryGetSelectionIgnoreArtillery(out bool ignoreArtillery))
         {
-            AddMore("IGNORE SHELLS", "Lets shells and rockets through and keeps the missiles for aircraft and guided missiles.", ignoreArtillery, radarService.ToggleSelectionIgnoreArtillery);
+            AddMore("Ignore shells", "Lets shells and rockets through and keeps the missiles for aircraft and guided missiles.", ignoreArtillery, radarService.ToggleSelectionIgnoreArtillery);
         }
 
         Unit? irSam = FirstIrSam(selected);
         if (irSam != null)
         {
-            AddMore("MISSILES ONLY", "Shoots only at incoming missiles, not at aircraft.", CommanderMoveService.IsMissileOnly(irSam), ToggleMissilesOnly);
+            AddMore("Missiles only", "Shoots only at incoming missiles, not at aircraft.", CommanderMoveService.IsMissileOnly(irSam), ToggleMissilesOnly);
         }
 
         if (!barDrawn && selected.Count == 1 && selected[0] is Aircraft carrier && CommanderDroneCarriers.CanTell(carrier))
@@ -436,12 +435,12 @@ internal sealed partial class CommanderOverlayUi
 
         if (moveService.HasSelectedAircraft)
         {
-            AddMore("INTO RESERVE", "They land at the nearest base and go back into the hangar, ready to launch again.", picked: false, moveService.ReserveSelectedAircraft);
+            AddMore("Into reserve", "They land at the nearest base and go back into the hangar, ready to launch again.", picked: false, moveService.ReserveSelectedAircraft);
         }
 
         if (moveService.HasCommandableSelection)
         {
-            AddMore("HAND TO AI", "The game's own AI picks their moves and targets until your next order.", picked: false, moveService.ResumeAiForSelectedUnits);
+            AddMore("Hand to AI", "The game's own AI picks their moves and targets until your next order.", picked: false, moveService.ResumeAiForSelectedUnits);
         }
     }
 
@@ -454,9 +453,9 @@ internal sealed partial class CommanderOverlayUi
             return;
         }
 
-        AddMore(queue.OffRoad ? "NEW: OFF ROAD" : "NEW: ON ROADS", "Whether the vehicles built here follow roads or drive straight across country.", queue.OffRoad, () => queue.OffRoad = !queue.OffRoad);
-        AddMore(queue.RadarOff ? "NEW: RADAR OFF" : "NEW: RADAR ON", "Whether the vehicles built here roll out with their radar on.", queue.RadarOff, () => queue.RadarOff = !queue.RadarOff);
-        AddMore("NEW: HOLD FIRE", "Whether the vehicles built here hold their fire until you say otherwise.", queue.HoldFire, () => queue.HoldFire = !queue.HoldFire);
+        AddMore(queue.OffRoad ? "New: off road" : "New: on roads", "Whether the vehicles built here follow roads or drive straight across country.", queue.OffRoad, () => queue.OffRoad = !queue.OffRoad);
+        AddMore(queue.RadarOff ? "New: radar off" : "New: radar on", "Whether the vehicles built here roll out with their radar on.", queue.RadarOff, () => queue.RadarOff = !queue.RadarOff);
+        AddMore("New: hold fire", "Whether the vehicles built here hold their fire until you say otherwise.", queue.HoldFire, () => queue.HoldFire = !queue.HoldFire);
     }
 
     /// <summary>The camera goes along with the unit, or looks out of it.</summary>
@@ -468,8 +467,8 @@ internal sealed partial class CommanderOverlayUi
             return;
         }
 
-        AddMore("FOLLOW", "The camera goes along with the unit. Drag with the right button to circle it.", camera.IsCircling(selectionService.FocusedSelection), camera.Toggle);
-        AddMore("VIEW FROM IT", "Look out from the unit itself.", camera.IsAboard(selectionService.FocusedSelection), camera.TogglePov);
+        AddMore("Follow", "The camera goes along with the unit. Drag with the right button to circle it.", camera.IsCircling(selectionService.FocusedSelection), camera.Toggle);
+        AddMore("View from it", "Look out from the unit itself.", camera.IsAboard(selectionService.FocusedSelection), camera.TogglePov);
     }
 
     private void AddMore(string label, string tip, bool picked, Action order)

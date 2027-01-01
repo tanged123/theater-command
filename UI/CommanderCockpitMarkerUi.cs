@@ -15,6 +15,11 @@ internal static class CommanderCockpitMarkerUi
     private const float PulseSeconds = 2f;
     private const float FadeSeconds = 5f;
     private const float EdgeMargin = 56f;
+
+    /// <summary>In the cockpit a mark for something out of view stays this near the middle, where no instruments are.</summary>
+    private const float CockpitReachX = 420f;
+    private const float CockpitReachY = 270f;
+
     private const float RefreshSeconds = 0.5f;
     private const int MaxTargets = 12;
 
@@ -69,7 +74,7 @@ internal static class CommanderCockpitMarkerUi
 
         if (CommanderPingService.Objective is GlobalPosition objective)
         {
-            string label = $"OBJECTIVE  {CommanderPingService.ObjectiveLabel}";
+            string label = $"Objective {CommanderPingService.ObjectiveLabel}";
             if (!sceneHidden)
             {
                 DrawTracked(camera, objective, label, ObjectiveColor, 40f, clampToEdge: true);
@@ -124,20 +129,20 @@ internal static class CommanderCockpitMarkerUi
                 continue;
             }
 
-            DrawPing(ping, DrawTracked(camera, position, label, color, PingSize(ping), clampToEdge: true), color, onMap: false);
+            DrawPing(ping, DrawTracked(camera, position, label, color, PingSize(ping), clampToEdge: true, cockpit: true), color, onMap: false);
             DrawPulse(camera, position, ping.Age, color);
         }
 
         if (CommanderPingService.Objective is GlobalPosition objective)
         {
-            string label = $"OBJECTIVE  {CommanderPingService.ObjectiveLabel}  {Distance(eye, objective)}";
+            string label = $"Objective {CommanderPingService.ObjectiveLabel} {Distance(eye, objective)}";
             if (mapOpen)
             {
                 DrawOnMap(objective, label, ObjectiveColor);
             }
             else
             {
-                DrawTracked(camera, objective, label, ObjectiveColor, 40f, clampToEdge: true);
+                DrawTracked(camera, objective, label, ObjectiveColor, 40f, clampToEdge: true, cockpit: true);
             }
         }
 
@@ -153,7 +158,7 @@ internal static class CommanderCockpitMarkerUi
             Unit target = Targets[i];
             if (target != null && !target.disabled && hq.TryGetKnownPosition(target, out GlobalPosition position))
             {
-                string label = $"TARGET  {CommanderGameAccess.GetUnitLabel(target).ToUpperInvariant()}  {Distance(eye, position)}";
+                string label = $"Target {CommanderGameAccess.GetUnitLabel(target)} {Distance(eye, position)}";
                 DrawTracked(camera, position, label, TargetColor, 30f, clampToEdge: false);
             }
         }
@@ -167,7 +172,7 @@ internal static class CommanderCockpitMarkerUi
             }
 
             bool ours = target.IsCapturedBy(hq);
-            string label = $"{(ours ? "CAPTURING" : "ENEMY CAPTURING")}  {target.Label.ToUpperInvariant()}  "
+            string label = $"{(ours ? "Capturing" : "Enemy capturing")}  {target.Label}  "
                 + $"{Mathf.RoundToInt(target.CaptureProgress * 100f)}%  {Distance(eye, target.HoldPoint)}";
             DrawTracked(camera, target.HoldPoint, label, ours ? CapturingColor : LosingColor, 34f, clampToEdge: false);
         }
@@ -180,10 +185,10 @@ internal static class CommanderCockpitMarkerUi
             }
 
             GlobalPosition point = airbase.center.GlobalPosition();
-            string label = $"BEING CAPTURED  {CommanderCaptureService.GetAirbaseLabel(airbase).ToUpperInvariant()}  {Distance(eye, point)}";
+            string label = $"Being captured {CommanderCaptureService.GetAirbaseLabel(airbase)} {Distance(eye, point)}";
 
-            // Losing a base is the one thing worth an edge marker without anyone pinging it.
-            DrawTracked(camera, point, label, LosingColor, 34f, clampToEdge: true);
+            // Losing a base is the one thing worth pointing at without anyone pinging it.
+            DrawTracked(camera, point, label, LosingColor, 34f, clampToEdge: true, cockpit: true);
         }
     }
 
@@ -217,8 +222,8 @@ internal static class CommanderCockpitMarkerUi
 
         bool permanent = CommanderPingService.ShiftHeld;
         string mode = hover == null
-            ? "RELEASE HERE TO CANCEL"
-            : permanent ? "PERMANENT MARKER" : "TEMPORARY, SHIFT FOR PERMANENT";
+            ? "Release here to cancel"
+            : permanent ? "Permanent marker" : "Temporary, Shift for permanent";
         CommanderUiTheme.DrawWorldMarker(center, string.Empty, new Color(1f, 1f, 1f, 0.6f), 10f);
         CommanderUiTheme.DrawWorldLabel(
             center + new Vector2(0f, CommanderPingService.WheelRadius + 58f),
@@ -250,7 +255,7 @@ internal static class CommanderCockpitMarkerUi
         float meters = FastMath.Distance(from, to);
         return meters < 1000f
             ? $"{meters.ToString("0", CultureInfo.InvariantCulture)} M"
-            : $"{(meters / 1000f).ToString("0.0", CultureInfo.InvariantCulture)} KM";
+            : $"{(meters / 1000f).ToString("0.0", CultureInfo.InvariantCulture)} km";
     }
 
     private static Color KindColor(CommanderPingService.PingKind kind)
@@ -279,8 +284,8 @@ internal static class CommanderCockpitMarkerUi
         if (ping.Unit != null)
         {
             unit = ping.Unit.disabled
-                ? "  DESTROYED"
-                : $"  {CommanderGameAccess.GetUnitLabel(ping.Unit).ToUpperInvariant()}";
+                ? " destroyed"
+                : $"  {CommanderGameAccess.GetUnitLabel(ping.Unit)}";
         }
 
         return $"{number}{CommanderPingService.NameOf(ping)}{unit}{CommanderPingService.SenderLabel(ping, "  ")}";
@@ -360,10 +365,10 @@ internal static class CommanderCockpitMarkerUi
 
     /// <summary>
     /// A bracket on the point, or with <paramref name="clampToEdge"/> a smaller one on the screen edge
-    /// in its direction, with a tick pointing out toward it, so a ping behind you still says where to turn.
+    /// in its direction (in the <paramref name="cockpit"/> well inside it), with a tick pointing out toward it, so a ping behind you still says where to turn.
     /// Returns where it drew, or null when it drew nothing.
     /// </summary>
-    private static Vector2? DrawTracked(Camera camera, GlobalPosition position, string label, Color color, float size, bool clampToEdge)
+    private static Vector2? DrawTracked(Camera camera, GlobalPosition position, string label, Color color, float size, bool clampToEdge, bool cockpit = false)
     {
         Vector3 world = position.ToLocalPosition();
         Vector3 screen = camera.WorldToScreenPoint(world);
@@ -394,6 +399,12 @@ internal static class CommanderCockpitMarkerUi
         direction.Normalize();
         float halfWidth = (CommanderUiScale.Width * 0.5f) - EdgeMargin;
         float halfHeight = (CommanderUiScale.Height * 0.5f) - EdgeMargin;
+        if (cockpit)
+        {
+            halfWidth = Mathf.Min(halfWidth, CockpitReachX);
+            halfHeight = Mathf.Min(halfHeight, CockpitReachY);
+        }
+
         float reach = Mathf.Min(
             halfWidth / Mathf.Max(Mathf.Abs(direction.x), 0.0001f),
             halfHeight / Mathf.Max(Mathf.Abs(direction.y), 0.0001f));

@@ -347,41 +347,6 @@ internal static class CommanderGameAccess
         return iconSize * userScale;
     }
 
-    internal static bool TryGetWorldMarkerState(Unit unit, Camera camera, out Vector3 screenPosition, out float scale)
-    {
-        return TryGetWorldMarkerState(unit.GlobalPosition(), camera, out screenPosition, out scale);
-    }
-
-    internal static bool TryGetWorldMarkerState(GlobalPosition unitPosition, Camera camera, out Vector3 screenPosition, out float scale)
-    {
-        screenPosition = default;
-        scale = 1f;
-        Vector3 worldPosition = GlobalPositionExtensions.ToLocalPosition(unitPosition);
-        Vector3 cameraPosition = camera.transform.position;
-        Vector3 direction = worldPosition - cameraPosition;
-        if (Vector3.Dot(direction, camera.transform.forward) <= 0f)
-        {
-            return false;
-        }
-
-        Vector3 worldToScreen = camera.WorldToScreenPoint(worldPosition);
-        if (worldToScreen.z <= 0f)
-        {
-            return false;
-        }
-
-        if (worldToScreen.x < 0f || worldToScreen.x > Screen.width || worldToScreen.y < 0f || worldToScreen.y > Screen.height)
-        {
-            return false;
-        }
-
-        float distance = Vector3.Distance(cameraPosition, worldPosition);
-        float distanceFactor = Mathf.Clamp01((distance * 0.00004f) - 0.5f);
-        scale = Mathf.Lerp(1f, 0.45f, distanceFactor);
-        screenPosition = new Vector3(worldToScreen.x, worldToScreen.y, 0f);
-        return true;
-    }
-
     internal static bool TryRaycastSelectableUnit(Vector2 screenPosition, out Unit unit)
     {
         unit = null!;

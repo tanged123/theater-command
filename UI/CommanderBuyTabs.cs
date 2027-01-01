@@ -4,17 +4,16 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// The GROUND, AIR and SEA tabs. Buying is one panel to the player: the three kinds are drawn by their
+/// The Ground, Air and Sea tabs. Buying is one panel to the player: the three kinds are drawn by their
 /// own classes in the same place and size, and these tabs step between them.
 /// </summary>
 internal static class CommanderBuyTabs
 {
     /// <summary>Every buying panel has this width, so that a tab changes what is in it and nothing else.</summary>
-    internal const float PanelWidth = 400f;
+    internal const float PanelWidth = 440f;
 
-    private const float FirstTab = 58f;
-    private const float TabWidth = 66f;
-    private static readonly string[] Names = { "GROUND", "AIR", "SEA" };
+    private const float FirstTab = 68f;
+    private static readonly string[] Names = { "Ground", "Air", "Sea" };
 
     internal enum Kind
     {
@@ -39,10 +38,11 @@ internal static class CommanderBuyTabs
         }
 
         Last = current;
+        float x = FirstTab;
         for (int i = 0; i < Names.Length; i++)
         {
             Kind kind = (Kind)i;
-            if (CommanderUiTheme.PressTab(new Rect(FirstTab + (i * TabWidth), 2f, TabWidth, 24f), Names[i], kind == current) && kind != current)
+            if (CommanderUiTheme.PressTabAt(ref x, 10f, 26f, new GUIContent(Names[i]), kind == current) && kind != current)
             {
                 Open?.Invoke(kind);
             }

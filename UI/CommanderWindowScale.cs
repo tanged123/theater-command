@@ -24,7 +24,7 @@ internal static class CommanderWindowScale
     private const float MaxScale = 2.5f;
     private const float GripSize = 14f;
     private const float EdgeSize = 6f;
-    private const float TitleHeight = 28f;
+    private const float TitleHeight = CommanderUiTheme.TitleHeight;
     private const float NotchLength = 48f;
     private const string SplitterHint = "Drag to give this space to the section beside it. Right-click to reset.";
     private const float NotchThickness = 3f;
@@ -35,6 +35,9 @@ internal static class CommanderWindowScale
     private static readonly Dictionary<int, Rect> Rects = new();
     private static readonly Dictionary<int, (GUI.WindowFunction Inner, GUI.WindowFunction Outer)> Wrapped = new();
     private static readonly Dictionary<int, Vector2> MinSizes = new();
+
+    /// <summary>Where each window last stood, and how wide the screen was then.</summary>
+    private static readonly Dictionary<int, (float X, float ScreenWidth)> Stood = new();
 
     /// <summary>What the player dragged: per window, slot 0 its width, 1 its height, 2 and up its sections.</summary>
     private static readonly Dictionary<(int Id, int Slot), float> Extents = new();
@@ -157,11 +160,23 @@ internal static class CommanderWindowScale
         return new Rect(rect.x, rect.y, rect.width * scale, rect.height * scale);
     }
 
-    /// <summary><see cref="CommanderUiTheme.ClampWindow"/> for a scaled window: keeps what is on screen on screen.</summary>
+    /// <summary>
+    /// <see cref="CommanderUiTheme.ClampWindow"/> for a scaled window: keeps what is on screen on screen.
+    /// When the screen's width changes, the window goes along with its edge, unless it was placed anew since.
+    /// </summary>
     internal static Rect Clamp(int id, Rect rect)
     {
         float scale = Get(id);
-        Rect visual = CommanderUiTheme.ClampWindow(Visual(id, rect));
+        Rect visual = Visual(id, rect);
+        if (Stood.TryGetValue(id, out (float X, float ScreenWidth) stood)
+            && !Mathf.Approximately(stood.ScreenWidth, CommanderUiScale.Width)
+            && Mathf.Approximately(stood.X, rect.x))
+        {
+            visual.x = CommanderPanelLayout.FollowScreen(visual.x, visual.width, stood.ScreenWidth);
+        }
+
+        visual = CommanderUiTheme.ClampWindow(visual);
+        Stood[id] = (visual.x, CommanderUiScale.Width);
         return new Rect(visual.x, visual.y, visual.width / scale, visual.height / scale);
     }
 
@@ -203,6 +218,11 @@ internal static class CommanderWindowScale
         else if (resizingId == id && resizeRightEdge >= 0f)
         {
             result.x = resizeRightEdge - ((resizingSize ? Section(id, WidthSlot) : result.width) * scale);
+        }
+
+        if (Stood.ContainsKey(id))
+        {
+            Stood[id] = (result.x, CommanderUiScale.Width);
         }
 
         return result;
@@ -431,8 +451,7 @@ internal static class CommanderWindowScale
         // Shown only under the mouse, like a window's edges: idle, the panel keeps its clean corner.
         if (resizingId == id || grip.Contains(Event.current.mousePosition))
         {
-            GUI.Box(grip, string.Empty, CommanderUiTheme.Panel);
-            CommanderUiTheme.DrawOutline(grip);
+            CommanderUiTheme.DrawPatch(grip, 0.3f);
         }
 
         HandleGripPress(id, grip);

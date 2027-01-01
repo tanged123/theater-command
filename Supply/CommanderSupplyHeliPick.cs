@@ -242,7 +242,7 @@ internal sealed partial class CommanderSupplyHeliService
             return;
         }
 
-        landingQuestion = reason.ToUpperInvariant();
+        landingQuestion = reason;
     }
 
     /// <summary>
@@ -273,8 +273,8 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         landingQuestion = runwayPick.Threat != null
-            ? $"COVERED BY {CommanderGameAccess.GetUnitLabel(runwayPick.Threat).ToUpperInvariant()}"
-            : definition.unitName.ToUpperInvariant();
+            ? $"Covered by {CommanderGameAccess.GetUnitLabel(runwayPick.Threat)}"
+            : definition.unitName;
     }
 
     /// <summary>Gives the order: the new LZ, or the run waiting to be launched.</summary>

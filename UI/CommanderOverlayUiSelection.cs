@@ -6,15 +6,15 @@ namespace GroundControlRts;
 
 internal sealed partial class CommanderOverlayUi
 {
-    private const string AltitudeTip = "Drag to set cruise altitude. Helicopters use metres above terrain (up to 3000 m). AUTO uses the mission default. Terrain clearance and landing approaches can override cruise height.";
+    private const string AltitudeTip = "Drag to set cruise altitude. Helicopters use metres above terrain (up to 3000 m). Auto uses the mission default. Terrain clearance and landing approaches can override cruise height.";
     private const string FireTip = "Fires this weapon now: at the unit's current target, or the nearest enemy it can reach. Hold it down to keep firing until this weapon is empty. An aircraft given several targets puts one round on each of them. A bomb drops on the target it was sent at, or on whatever is below. A scouting pod is sent wherever the unit is looking, in range or not.";
 
     private static readonly string[] RecoveryButtons =
     {
-        "TRANSPORT",
-        "RESCUE TEAM",
-        "RESCUE ENEMY",
-        "RESCUE BOTH",
+        "Transport",
+        "Rescue team",
+        "Rescue enemy",
+        "Rescue both",
     };
 
     /// <summary>
@@ -165,7 +165,7 @@ internal sealed partial class CommanderOverlayUi
             new Rect(rect.x, rect.y, 36f, rect.height),
             new GUIContent(
                 CommanderSupplyStoreService.PurchaseSizeLabel,
-                "How much of the shelf one BUY delivers, at the same price per kilogram. Drag to change."),
+                "How much of the shelf one Buy delivers, at the same price per kilogram. Drag to change."),
             CommanderUiTheme.MutedLabel);
         Rect slider = new(rect.x + 38f, rect.y + (rect.height * 0.5f) - 6f, rect.width - 38f, 12f);
         float picked = GUI.HorizontalSlider(slider, CommanderSupplyStoreService.PurchasePercent, 1f, 100f);
@@ -184,7 +184,7 @@ internal sealed partial class CommanderOverlayUi
             rect,
             on,
             new GUIContent(
-                fuel ? "AUTO FUEL" : "AUTO AMMO",
+                fuel ? "Auto fuel" : "Auto ammo",
                 $"Keeps this depot's {(fuel ? "fuel" : "ammunition")} at the order size, buying whatever it falls short."),
             CommanderUiTheme.Toggle);
         if (picked != on)
@@ -201,7 +201,7 @@ internal sealed partial class CommanderOverlayUi
     {
         const float buttonWidth = 104f;
         float fraction = shelfKg > 0f ? haveKg / shelfKg : 0f;
-        DrawSupplyBar(new Rect(area.x, area.y, area.width, 22f), fuel ? "FUEL" : "AMMO", fraction);
+        DrawSupplyBar(new Rect(area.x, area.y, area.width, 22f), fuel ? "Fuel" : "Ammo", fraction);
         float kgWidth = truck ? area.width : area.width - (buttonWidth * 2f) - 8f;
 
         // Wedged beside the buttons: a wrapped second line would be centred and cut in half.
@@ -225,13 +225,13 @@ internal sealed partial class CommanderOverlayUi
         bool buy = CommanderUiTheme.FitButton(
             new Rect(buttonX, area.y + 26f, buttonWidth, 26f),
             new GUIContent(
-                $"BUY {CommanderEconomyService.FundsLabel(buyCost)}",
+                $"Buy {CommanderEconomyService.FundsLabel(buyCost)}",
                 $"Delivers {CommanderSupplyStoreService.PurchaseSizeLabel} of {what} to this depot."),
             CommanderUiTheme.Button);
         bool max = CommanderUiTheme.FitButton(
             new Rect(buttonX + buttonWidth + 4f, area.y + 26f, buttonWidth, 26f),
             new GUIContent(
-                $"MAX {CommanderEconomyService.FundsLabel(maxCost)}",
+                $"Max {CommanderEconomyService.FundsLabel(maxCost)}",
                 $"Fills this depot's {(fuel ? "fuel" : "ammunition")} shelf to the top."),
             CommanderUiTheme.Button);
         GUI.enabled = oldEnabled;
@@ -334,7 +334,7 @@ internal sealed partial class CommanderOverlayUi
         float altitude = air.GetMissionAltitude(lead);
         GUI.Label(
             new Rect(x, y, labelWidth, 20f),
-            new GUIContent("ALTITUDE", AltitudeTip),
+            new GUIContent("Altitude", AltitudeTip),
             CommanderUiTheme.MutedLabel);
         float delta = CommanderAirCommandUi.AltitudeSlider(
             new Rect(x + labelWidth, y + 4f, width - labelWidth - valueWidth - 6f, 12f),
@@ -564,7 +564,7 @@ internal sealed partial class CommanderOverlayUi
             GUI.Label(
                 new Rect(x, y, width, 22f),
                 new GUIContent(
-                    "STOCK: right-click this dump with a munitions or fuel truck selected.",
+                    "Stock: right-click this dump with a munitions or fuel truck selected.",
                     "An ammo dump cannot be bought into. A supply truck sent here unloads what it carries."),
                 CommanderUiTheme.MutedLabel);
         }
@@ -574,14 +574,14 @@ internal sealed partial class CommanderOverlayUi
             GUI.Label(
                 new Rect(x, y, width - loadWidth - 8f, 22f),
                 new GUIContent(
-                    "REFILL: right-click a munitions bunker or fuel depot. A dump is unloaded into.",
+                    "Refill: right-click a munitions bunker or fuel depot. A dump is unloaded into.",
                     "A supply truck cannot be bought into. It drives to the building and fills up from that building's stock, or unloads into an ammo dump."),
                 CommanderUiTheme.MutedLabel);
             bool oldEnabled = GUI.enabled;
             GUI.enabled = oldEnabled && owned;
             if (CommanderUiTheme.FitButton(
                 new Rect(x + width - loadWidth, y - 1f, loadWidth, 24f),
-                new GUIContent("LOAD FROM DUMP", "Takes stock back out of the nearest friendly ammo dump within 300 m."),
+                new GUIContent("Load from dump", "Takes stock back out of the nearest friendly ammo dump within 300 m."),
                 CommanderUiTheme.Button))
             {
                 LoadFromDump(stores, depot);
@@ -591,7 +591,7 @@ internal sealed partial class CommanderOverlayUi
         }
         else
         {
-            GUI.Label(new Rect(x, y, 96f, 22f), "ORDER SIZE", CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(x, y, 96f, 22f), "Order size", CommanderUiTheme.MutedLabel);
             float sliderWidth = Mathf.Clamp(width - 100f - 240f, 80f, 260f);
             DrawPurchaseSizeButton(new Rect(x + 100f, y - 1f, sliderWidth, 24f), GUI.enabled && owned);
             bool oldEnabled = GUI.enabled;
@@ -647,7 +647,7 @@ internal sealed partial class CommanderOverlayUi
             if (hasFire
                 && GUI.RepeatButton(
                     new Rect(x + columnWidth - fireWidth, rowY + 1f, fireWidth, LoadoutRowHeight - 2f),
-                    new GUIContent("FIRE", FireTip),
+                    new GUIContent("Fire", FireTip),
                     CommanderUiTheme.Button))
             {
                 FireWhileHeld(loadoutFireKeys[i]);
@@ -706,7 +706,7 @@ internal sealed partial class CommanderOverlayUi
         }
         else
         {
-            GUI.Label(new Rect(x, y, half, 36f), "NO UPGRADE", CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(x, y, half, 36f), "No upgrade", CommanderUiTheme.MutedLabel);
         }
 
         GUI.enabled = oldEnabled;
@@ -785,7 +785,7 @@ internal sealed partial class CommanderOverlayUi
 
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && funds >= CommanderRepairService.CrewCost;
-        if (CommanderUiTheme.Press(rect, $"REPAIR   {CommanderEconomyService.FundsLabel(CommanderRepairService.CrewCost)}", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(rect, $"Repair {CommanderEconomyService.FundsLabel(CommanderRepairService.CrewCost)}", CommanderUiTheme.Button))
         {
             repairService.SendRepairCrew(building);
         }
@@ -813,16 +813,16 @@ internal sealed partial class CommanderOverlayUi
         float width = selectionBarRect.width - 28f;
         bool disabled = hangar.Disabled;
         int types = CountAircraftTypes(hangar);
-        string state = disabled ? "WRECKED" : hangar.Available ? "READY" : "DOORS BUSY";
+        string state = disabled ? "Wrecked" : hangar.Available ? "Ready" : "Doors busy";
         GUI.Label(
             new Rect(x, y, width, 22f),
-            $"{(CommanderGameAccess.IsRotaryHangar(hangar) ? "LANDING PAD" : "HANGAR")}   {state}   |   {types} airframe type(s)",
+            $"{(CommanderGameAccess.IsRotaryHangar(hangar) ? "Landing pad" : "Hangar")}   {state}   |   {types} airframe type(s)",
             CommanderUiTheme.MutedLabel);
         y += 24f;
 
         bool oldEnabled = GUI.enabled;
         GUI.enabled = oldEnabled && !disabled && types > 0;
-        if (CommanderUiTheme.Press(new Rect(x, y, width, 32f), "SPAWN AIRCRAFT HERE", CommanderUiTheme.PrimaryButton))
+        if (CommanderUiTheme.Press(new Rect(x, y, width, 32f), "Spawn aircraft here", CommanderUiTheme.PrimaryButton))
         {
             ShowAirCommandForHangar(hangar);
         }
@@ -849,26 +849,26 @@ internal sealed partial class CommanderOverlayUi
         const float autoWidth = 170f;
         bool autoAttack = spawnService.IsAutoAttackOn();
         GUI.Label(
-            new Rect(x, y, width - autoWidth - 8f, 22f),
-            autoAttack ? "NEW UNITS ATTACK:  nearest enemy base" : $"NEW UNITS GATHER:  {spawnService.GetRallyLabel()}",
+            new Rect(x, y, width - autoWidth - 8f, 30f),
+            autoAttack ? "New units attack: nearest enemy base" : $"New units gather: {spawnService.GetRallyLabel()}",
             CommanderUiTheme.MutedLabel);
         if (CommanderUiTheme.Press(
-            new Rect(x + width - autoWidth, y - 2f, autoWidth, 24f),
+            new Rect(x + width - autoWidth, y, autoWidth, 30f),
             new GUIContent(
-                autoAttack ? "AUTO ATTACK: ON" : "AUTO ATTACK: OFF",
+                autoAttack ? "Auto attack: on" : "Auto attack: off",
                 "On: every new unit from this depot drives straight at the nearest enemy base and fights its way in. Off: new units wait at the rally point."),
             autoAttack ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             spawnService.ToggleAutoAttack();
         }
 
-        y += 24f;
+        y += 36f;
 
         bool armed = spawnService.AwaitingRallyPointSelection;
         if (CommanderUiTheme.Press(
             new Rect(x, y, half, 32f),
             new GUIContent(
-                armed ? "CLICK THE SPOT  (CANCEL)" : "SET RALLY POINT",
+                armed ? "Click the spot (cancel)" : "Set rally point",
                 "Click this, then click where this depot's new units should drive to, in the 3D world or on the map. Right-click cancels."),
             armed ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
@@ -884,7 +884,7 @@ internal sealed partial class CommanderOverlayUi
 
         if (CommanderUiTheme.Press(
             new Rect(x + half + 8f, y, half, 32f),
-            new GUIContent("RESET RALLY POINT", "New units park on open ground beside the depot again."),
+            new GUIContent("Reset rally point", "New units park on open ground beside the depot again."),
             CommanderUiTheme.Button))
         {
             spawnService.ClearRallyPoint();
@@ -896,7 +896,7 @@ internal sealed partial class CommanderOverlayUi
         int level = CommanderEconomyService.GetDepotLevel(depot);
         if (level >= CommanderEconomyService.DepotMaxLevel)
         {
-            GUI.Label(new Rect(x, y, width, 32f), $"DEPOT LEVEL {level}, the highest: +{CommanderSupply.VehicleDepotGives * level} ground supply.", CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(x, y, width, 32f), $"Depot level {level}, the highest: +{CommanderSupply.VehicleDepotGives * level} ground supply.", CommanderUiTheme.MutedLabel);
             return;
         }
 
@@ -907,8 +907,8 @@ internal sealed partial class CommanderOverlayUi
         if (CommanderUiTheme.Press(
             new Rect(x, y, width, 32f),
             new GUIContent(
-                $"UPGRADE DEPOT TO LEVEL {level + 1}   {CommanderEconomyService.FundsLabel(cost)}",
-                $"{CommanderSupply.VehicleDepotGives} more ground supply, for a larger army."),
+                $"Upgrade depot to level {level + 1} {CommanderEconomyService.FundsLabel(cost)}",
+                $"Gives {CommanderSupply.GroundGain(hq, CommanderSupply.VehicleDepotGives)}."),
             CommanderUiTheme.PrimaryButton)
             && depot != null)
         {
@@ -945,7 +945,7 @@ internal sealed partial class CommanderOverlayUi
         bool armed = supplyHeliService.AwaitingLzSelection;
         if (CommanderUiTheme.Press(
             new Rect(x, y, half, 32f),
-            armed ? "CLICK THE NEW LZ" : "SET LZ",
+            armed ? "Click the new LZ" : "Set LZ",
             armed ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
         {
             if (armed)
@@ -967,7 +967,7 @@ internal sealed partial class CommanderOverlayUi
         GUI.enabled = oldEnabled && canLand && supplyHeliService.IsCargoRunAircraft(unit);
         if (CommanderUiTheme.Press(
             new Rect(x + half + 8f, y, half, 32f),
-            !canLand ? "FLY-BY ONLY" : airdrop ? "FLY-BY DROP" : "LAND AT LZ",
+            !canLand ? "Fly-by only" : airdrop ? "Fly-by drop" : "Land at LZ",
             airdrop ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             supplyHeliService.ToggleCargoRunDelivery(unit);
@@ -1024,7 +1024,7 @@ internal sealed partial class CommanderOverlayUi
             bool armed = sling.IsArmedFor(helo);
             if (CommanderUiTheme.Press(
                 new Rect(x, y, width, 32f),
-                armed ? "CLICK THE VEHICLE (CANCEL)" : "SLING LIFT",
+                armed ? "Click the vehicle (cancel)" : "Sling lift",
                 armed ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
             {
                 if (armed)
@@ -1045,7 +1045,7 @@ internal sealed partial class CommanderOverlayUi
         bool lzArmed = sling.IsLzArmedFor(helo);
         if (CommanderUiTheme.Press(
             new Rect(x, y, half, 32f),
-            lzArmed ? "CLICK THE LZ" : "SET LZ",
+            lzArmed ? "Click the LZ" : "Set LZ",
             lzArmed ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
         {
             if (lzArmed)
@@ -1060,7 +1060,7 @@ internal sealed partial class CommanderOverlayUi
 
         if (CommanderUiTheme.Press(
             new Rect(x + half + 8f, y, half, 32f),
-            sling.IsCarrying(helo) ? "SET IT DOWN HERE" : "CANCEL LIFT",
+            sling.IsCarrying(helo) ? "Set it down here" : "Cancel lift",
             CommanderUiTheme.Button))
         {
             sling.CancelJob(helo);
@@ -1078,15 +1078,15 @@ internal sealed partial class CommanderOverlayUi
         if (economyService.IsBuiltNavalDock(building))
         {
             int level = economyService.GetNavalDockLevel(building);
-            return $"NAVAL DOCK   LVL {level}/{CommanderEconomyService.MaxLevel}   "
-                + $"+{CommanderSupply.NavalDockGives * level} SEA SUPPLY";
+            return $"Naval dock, level {level}/{CommanderEconomyService.MaxLevel}, "
+                + $"+{CommanderSupply.NavalDockGives * level} sea supply";
         }
 
         if (building.TryGetComponent(out Factory factory) && factory.ProductionUnit != null)
         {
             int level = economyService.GetFactoryLevel(factory);
-            return $"{factory.ProductionUnit.code} FACTORY   LVL {level}/{CommanderEconomyService.GetFactoryMaxLevel(factory)}"
-                + $"   NEXT {level} IN {FormatCountdown(factory)} (EVERY {FormatDuration(factory.ProductionInterval)})";
+            return $"{factory.ProductionUnit.code} factory, level {level}/{CommanderEconomyService.GetFactoryMaxLevel(factory)}"
+                + $", next {level} in {FormatCountdown(factory)} (every {FormatDuration(factory.ProductionInterval)})";
         }
 
         if (building.TryGetComponent(out Factory plant) && plant.factoryType == Factory.FactoryType.Nukes
@@ -1094,15 +1094,15 @@ internal sealed partial class CommanderOverlayUi
         {
             if (building.NetworkHQ != null && CommanderEconomyService.WorkingWarheadStores(building.NetworkHQ) == 0)
             {
-                return "ENRICHMENT PLANT   NO STORAGE   BUILD A MUNITIONS BUNKER";
+                return "Enrichment plant, no storage, build a munitions bunker";
             }
 
-            return $"ENRICHMENT PLANT   NEXT WARHEAD IN {FormatCountdown(plant)}"
-                + $" (EVERY {FormatDuration(plant.ProductionInterval)})"
-                + $"   URANIUM IN STORE {CommanderEconomyService.GetFriendlyWarheads()}";
+            return $"Enrichment plant, next warhead in {FormatCountdown(plant)}"
+                + $" (every {FormatDuration(plant.ProductionInterval)})"
+                + $", uranium in store {CommanderEconomyService.GetFriendlyWarheads()}";
         }
 
-        return CommanderGameAccess.GetUnitLabel(building).ToUpperInvariant();
+        return CommanderGameAccess.GetUnitLabel(building);
     }
 
     /// <summary>The next level of a building, and how to buy it.</summary>

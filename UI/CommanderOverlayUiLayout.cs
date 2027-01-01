@@ -11,10 +11,13 @@ namespace GroundControlRts;
 internal sealed partial class CommanderOverlayUi
 {
     private const float SelectionWidth = 860f;
-    private const float SelectionMinWidth = 680f;
-    private const float LeaveButtonWidth = 150f;
 
-    private static GUIStyle? keyCapStyle;
+    /// <summary>Several types of unit on an ultrawide screen: a fifth card in each row.</summary>
+    private const float WideSelectionWidth = 1080f;
+    private const float SelectionMinWidth = 680f;
+    private const float LeaveButtonWidth = 116f;
+
+    private static GUIStyle? keyStyle;
 
     private readonly List<SidePanel> sidePanels = new();
     private readonly Action leaveCommander;
@@ -38,11 +41,7 @@ internal sealed partial class CommanderOverlayUi
     /// <summary>Where NOWT draws the selection, empty while it doesn't.</summary>
     internal Rect BarArea => barDrawn ? barRect : default;
 
-    private static GUIStyle KeyCapStyle => keyCapStyle ??= new GUIStyle(CommanderUiTheme.Caption)
-    {
-        alignment = TextAnchor.MiddleCenter,
-        normal = { textColor = Color.white },
-    };
+    private static GUIStyle KeyStyle => keyStyle ??= new GUIStyle(CommanderUiTheme.Caption) { normal = { textColor = CommanderUiTheme.Ink(Color.white) } };
 
     /// <summary>The left edge of the small map window on the right, or of nothing: the screen's own edge.</summary>
     private static float MapLeft => CommanderTacticalMapService.Instance is { IsLarge: false } map
@@ -63,21 +62,19 @@ internal sealed partial class CommanderOverlayUi
     /// <summary>How wide <see cref="DrawKeyHint"/> gets, without the gap to the next one.</summary>
     private static float KeyHintWidth(string key, string action)
     {
-        float cap = Mathf.Max(22f, KeyCapStyle.CalcSize(new GUIContent(key.ToUpperInvariant())).x + 12f);
+        float cap = KeyStyle.CalcSize(new GUIContent(key)).x + 1f;
         return cap + 7f + CommanderUiTheme.Caption.CalcSize(new GUIContent(action)).x + 2f;
     }
 
-    /// <summary>One key hint: the key in an outlined cap, what it does after it. Returns where the next one starts.</summary>
+    /// <summary>One key hint: the key in white, what it does after it. Returns where the next one starts.</summary>
     private static float DrawKeyHint(float x, Rect strip, string key, string action)
     {
-        string cap = key.ToUpperInvariant();
-        float capWidth = Mathf.Max(22f, KeyCapStyle.CalcSize(new GUIContent(cap)).x + 12f);
-        Rect box = new(x, strip.center.y - 10f, capWidth, 20f);
-        CommanderUiTheme.DrawOutline(box);
-        GUI.Label(box, cap, KeyCapStyle);
+        float keyWidth = KeyStyle.CalcSize(new GUIContent(key)).x + 1f;
+        GUI.Label(new Rect(x, strip.y, keyWidth, strip.height), key, KeyStyle);
+        x += keyWidth + 7f;
         float textWidth = CommanderUiTheme.Caption.CalcSize(new GUIContent(action)).x + 2f;
-        GUI.Label(new Rect(box.xMax + 7f, strip.y, textWidth, strip.height), action, CommanderUiTheme.Caption);
-        return box.xMax + 7f + textWidth + 20f;
+        GUI.Label(new Rect(x, strip.y, textWidth, strip.height), action, CommanderUiTheme.Caption);
+        return x + textWidth + 22f;
     }
 
     /// <summary>The key hints along the bottom, read live so a rebound key shows its new name.</summary>
@@ -85,24 +82,24 @@ internal sealed partial class CommanderOverlayUi
     {
         if (economyService.AwaitingPlacement)
         {
-            yield return ("LMB", "PLACE");
-            yield return (CommanderKeys.Name(CommanderSettings.RotateBuilding.MainKey), "TURN");
-            yield return (CommanderKeys.Name(CommanderSettings.AddModifier.MainKey), "PLACE SEVERAL");
-            yield return ("RMB", "CANCEL");
+            yield return ("LMB", "Place");
+            yield return (CommanderKeys.Name(CommanderSettings.RotateBuilding.MainKey), "Turn");
+            yield return (CommanderKeys.Name(CommanderSettings.AddModifier.MainKey), "Place several");
+            yield return ("RMB", "Cancel");
             yield break;
         }
 
-        yield return ("DRAG RMB", "TURN THE VIEW");
-        yield return ("RMB", "MOVE OR ATTACK");
-        yield return ("HOLD RMB", "MORE ORDERS");
-        yield return (CommanderKeys.Name(CommanderSettings.StopOrder.MainKey), "STOP");
+        yield return ("Drag RMB", "Turn the view");
+        yield return ("RMB", "Move or attack");
+        yield return ("Hold RMB", "More orders");
+        yield return (CommanderKeys.Name(CommanderSettings.StopOrder.MainKey), "Stop");
         if (CommanderCameraFollowService.Instance?.Enabled != true)
         {
             // While following, the sign at the top names the key.
-            yield return ("HOLD " + CommanderKeys.Name(CommanderSettings.CameraCenterFollow.MainKey), "FOLLOW");
+            yield return ("Hold " + CommanderKeys.Name(CommanderSettings.CameraCenterFollow.MainKey), "Follow");
         }
 
-        yield return (CommanderKeys.Name(CommanderSettings.ToggleUi.MainKey), "HIDE PANELS");
+        yield return (CommanderKeys.Name(CommanderSettings.ToggleUi.MainKey), "Hide panels");
     }
 
     private void RegisterSidePanels()
@@ -164,8 +161,9 @@ internal sealed partial class CommanderOverlayUi
             right = map.x;
         }
 
-        float minimum = Mathf.Min(SelectionMinWidth, CommanderUiScale.Width - (CommanderPanelLayout.Margin * 2f));
-        (float x, float width) = CommanderPanelLayout.Between(left, right, SelectionWidth, minimum);
+        float minimum = Mathf.Min(SelectionMinWidth, CommanderUiScale.Width - (CommanderPanelLayout.Edge * 2f));
+        float wanted = selectionService.SelectedUnits.Count > 1 ? CommanderPanelLayout.Wider(SelectionWidth, WideSelectionWidth) : SelectionWidth;
+        (float x, float width) = CommanderPanelLayout.Between(left, right, wanted, minimum);
         return new Rect(x, CommanderPanelLayout.Bottom - height, width, height);
     }
 
@@ -176,12 +174,12 @@ internal sealed partial class CommanderOverlayUi
             CommanderUiScale.Height - CommanderPanelLayout.BottomStripHeight,
             footerWidth,
             CommanderPanelLayout.BottomStripHeight);
-        CommanderUiTheme.DrawStrip(footerRect, lineOnTop: true);
-        Rect leave = new(CommanderPanelLayout.Margin, footerRect.y + 5f, LeaveButtonWidth, footerRect.height - 9f);
+        CommanderUiTheme.DrawStrip(footerRect);
+        Rect leave = new(CommanderPanelLayout.Edge, footerRect.y, LeaveButtonWidth, footerRect.height);
         if (CommanderUiTheme.Press(
             leave,
-            new GUIContent("‹ BACK TO BASE", $"Leaves the command view ({CommanderSettings.ToggleCommander})."),
-            CommanderUiTheme.Button))
+            new GUIContent("‹ Back to base", $"Leaves the command view ({CommanderSettings.ToggleCommander})."),
+            CommanderUiTheme.OpenTab))
         {
             leaveCommander();
             return;
@@ -195,6 +193,12 @@ internal sealed partial class CommanderOverlayUi
         float x = leave.xMax + 20f;
         foreach ((string key, string action) in FooterHints())
         {
+            if (x + KeyHintWidth(key, action) > CommanderUiScale.Width)
+            {
+                // A narrow screen shows as many hints as fit whole.
+                break;
+            }
+
             x = DrawKeyHint(x, footerRect, key, action);
         }
 

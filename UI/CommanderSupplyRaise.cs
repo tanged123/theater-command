@@ -21,23 +21,23 @@ internal static class CommanderSupplyRaise
     internal static Offer? Upgrade(CommanderSupply.Kind kind)
     {
         Refresh();
-        return Upgrades[(int)kind];
+        return CommanderSupply.IsAtMost(CommanderGameAccess.GetLocalHq(), kind) ? null : Upgrades[(int)kind];
     }
 
     /// <summary>The building that gives the most of a kind for its price, or null when none can be built.</summary>
     internal static Offer? NewBuilding(CommanderSupply.Kind kind)
     {
         Refresh();
-        return Buildings[(int)kind];
+        return CommanderSupply.IsAtMost(CommanderGameAccess.GetLocalHq(), kind) ? null : Buildings[(int)kind];
     }
 
     /// <summary>What to do when a unit doesn't fit, as one sentence.</summary>
     internal static string Advice(FactionHQ hq, UnitDefinition definition)
     {
         CommanderSupply.Kind kind = CommanderSupply.KindOf(definition);
-        if (CommanderSupply.Free(hq, kind) >= CommanderSupply.PointsOf(definition))
+        if (CommanderSupply.Free(hq, kind) >= CommanderSupply.PointsOf(definition) || CommanderSupply.IsAtMost(hq, kind))
         {
-            // The setting for the most aircraft stops it, and no building changes that.
+            // A setting stops it, and no building changes that.
             return CommanderSupply.Refusal(hq, definition);
         }
 
@@ -61,7 +61,7 @@ internal static class CommanderSupplyRaise
             return false;
         }
 
-        DrawOffer(rect, hq, offer, $"{(offer.IsNew ? "BUILD" : "LEVEL UP")} {offer.Short} +{offer.Gives}", CommanderUiTheme.Button);
+        DrawOffer(rect, hq, offer, $"{(offer.IsNew ? "Build" : "Level up")} {offer.Short} +{offer.Gives}", CommanderUiTheme.Button);
         return true;
     }
 
@@ -72,7 +72,7 @@ internal static class CommanderSupplyRaise
         GUI.enabled = oldEnabled && hq.factionFunds >= offer.Cost;
         string price = CommanderEconomyService.FundsLabel(offer.Cost);
         string hint = offer.IsNew ? $"{offer.Name}, {price}. Opens Build with it picked." : $"The next level of a {offer.Name}, {price}.";
-        if (CommanderUiTheme.FitWordButton(rect, new GUIContent(label, hint), style))
+        if (CommanderUiTheme.Press(rect, new GUIContent(label, hint), style))
         {
             offer.Take();
             nextRefresh = 0f;
@@ -114,7 +114,7 @@ internal static class CommanderSupplyRaise
                 int level = CommanderEconomyService.GetDepotLevel(unit);
                 if (level < CommanderEconomyService.DepotMaxLevel)
                 {
-                    Keep(CommanderSupply.Kind.Ground, new Offer("vehicle depot", "DEPOT", CommanderSupply.VehicleDepotGives, CommanderEconomyService.GetDepotUpgradeCost(level), () => economy.UpgradeDepot(unit)));
+                    Keep(CommanderSupply.Kind.Ground, new Offer("vehicle depot", "Depot", CommanderSupply.VehicleDepotGives, CommanderEconomyService.GetDepotUpgradeCost(level), () => economy.UpgradeDepot(unit)));
                 }
             }
             else if (CommanderEconomyService.IsSupplyDepot(unit))
@@ -122,7 +122,7 @@ internal static class CommanderSupplyRaise
                 int level = economy.GetSupplyDepotLevel(unit);
                 if (level < CommanderEconomyService.MaxLevel)
                 {
-                    Keep(CommanderSupply.Kind.Ground, new Offer("Supply Depot", "DEPOT", CommanderSupply.SupplyDepotGives, CommanderEconomyService.GetSupplyDepotUpgradeCost(level), () => economy.UpgradeSupplyDepot(unit)));
+                    Keep(CommanderSupply.Kind.Ground, new Offer("Supply Depot", "Depot", CommanderSupply.SupplyDepotGives, CommanderEconomyService.GetSupplyDepotUpgradeCost(level), () => economy.UpgradeSupplyDepot(unit)));
                 }
             }
             else if (economy.IsBuiltNavalDock(unit))
@@ -130,7 +130,7 @@ internal static class CommanderSupplyRaise
                 int level = economy.GetNavalDockLevel(unit);
                 if (level < CommanderEconomyService.MaxLevel)
                 {
-                    Keep(CommanderSupply.Kind.Sea, new Offer("naval dock", "DOCK", CommanderSupply.NavalDockGives, CommanderEconomyService.GetNavalDockUpgradeCost(level), () => economy.UpgradeNavalDock(unit)));
+                    Keep(CommanderSupply.Kind.Sea, new Offer("naval dock", "Dock", CommanderSupply.NavalDockGives, CommanderEconomyService.GetNavalDockUpgradeCost(level), () => economy.UpgradeNavalDock(unit)));
                 }
             }
         }
@@ -161,7 +161,7 @@ internal static class CommanderSupplyRaise
             float cost = CommanderEconomyService.BuildPriceFor(hq, CommanderEconomyService.GetStructureCost(building));
             if (Buildings[(int)kind] is not Offer known || cost / gives < known.Cost / known.Gives)
             {
-                Buildings[(int)kind] = new Offer(CommanderEconomyService.GetStructureLabel(building), "NEW", gives, cost, () => CommanderEconomyUi.Instance?.ShowNew(CommanderBuildKind.Structure, building), isNew: true);
+                Buildings[(int)kind] = new Offer(CommanderEconomyService.GetStructureLabel(building), "New", gives, cost, () => CommanderEconomyUi.Instance?.ShowNew(CommanderBuildKind.Structure, building), isNew: true);
             }
         }
     }
@@ -169,7 +169,7 @@ internal static class CommanderSupplyRaise
     private static Offer OfKind(FactionHQ hq, CommanderBuildKind kind, string name, int gives)
     {
         float cost = CommanderEconomyService.BuildPriceFor(hq, CommanderEconomyService.GetBuildCost(kind));
-        return new Offer(name, "NEW", gives, cost, () => CommanderEconomyUi.Instance?.ShowNew(kind, null), isNew: true);
+        return new Offer(name, "New", gives, cost, () => CommanderEconomyUi.Instance?.ShowNew(kind, null), isNew: true);
     }
 
     /// <summary>One way to raise a supply.</summary>

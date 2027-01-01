@@ -26,6 +26,18 @@ public sealed class CommanderPlugin : BaseUnityPlugin
 
     internal bool IsCommanderModeActive => modeController != null && modeController.IsActive;
 
+    /// <inheritdoc cref="CommanderModeController.PlaceMarkers"/>
+    internal void PlaceMarkers()
+    {
+        modeController?.PlaceMarkers();
+    }
+
+    /// <inheritdoc cref="CommanderModeController.GroupMapMarks"/>
+    internal void GroupMapMarks(DynamicMap map)
+    {
+        modeController?.GroupMapMarks(map);
+    }
+
     /// <summary>Overwatch's radio and names go on while the player commands without an aircraft.</summary>
     internal void KeepOverwatchOnAir()
     {
@@ -40,30 +52,6 @@ public sealed class CommanderPlugin : BaseUnityPlugin
         modeController?.EndForLocalAircraftSpawn(aircraft);
     }
 
-    // Unity mixes at most numRealVoices sources (the game ships 64) and silences the rest; big battles
-    // exceed that and all sound cuts out. Reset restarts the audio system and stops every source, so it
-    // runs here, before any scene plays. The virtual cap (512) is raised too, since Unity logs a
-    // warning for every sound past it.
-    private static void RaiseAudioVoiceLimit()
-    {
-        const int WantedVirtualVoices = 2048;
-        AudioConfiguration audio = AudioSettings.GetConfiguration();
-        int wanted = Mathf.Clamp(CommanderSettings.RealAudioVoices, 1, 255);
-        if (audio.numRealVoices >= wanted && audio.numVirtualVoices >= WantedVirtualVoices)
-        {
-            return;
-        }
-
-        int was = audio.numRealVoices;
-        int wasVirtual = audio.numVirtualVoices;
-        audio.numRealVoices = Mathf.Max(audio.numRealVoices, wanted);
-        audio.numVirtualVoices = Mathf.Max(audio.numVirtualVoices, WantedVirtualVoices);
-        bool reset = AudioSettings.Reset(audio);
-        AudioConfiguration now = AudioSettings.GetConfiguration();
-        Log.LogInfo($"Audio voices: {now.numRealVoices} real (was {was}), {now.numVirtualVoices} virtual (was {wasVirtual}), "
-            + $"buffer {now.dspBufferSize} samples at {now.sampleRate} Hz{(reset ? string.Empty : ", the audio reset failed")}.");
-    }
-
     private void Awake()
     {
         Instance = this;
@@ -74,7 +62,6 @@ public sealed class CommanderPlugin : BaseUnityPlugin
             return;
         }
 
-        RaiseAudioVoiceLimit();
         CommanderSymbols.LoadAll();
         harmony = new Harmony(PluginInfo.Guid);
         harmony.PatchAll();
@@ -88,6 +75,8 @@ public sealed class CommanderPlugin : BaseUnityPlugin
         CommanderAlertBook.SelfCheck();
         CommanderContactMemory.SelfCheck();
         CommanderMarkDistance.SelfCheck();
+        CommanderMarkCamera.SelfCheck();
+        CommanderBlockRow.SelfCheck();
         CommanderSiteNames.SelfCheck();
         CommanderNetwork.SelfCheck();
         CommanderEnemyCommanderService.SelfCheck();
@@ -97,6 +86,7 @@ public sealed class CommanderPlugin : BaseUnityPlugin
         CommanderBuildPreview.SelfCheck();
         CommanderCameraTuning.SelfCheck();
         CommanderSupplyStoreService.SelfCheck();
+        CommanderSupply.SelfCheck();
         CommanderAirCommandService.SelfCheck();
         CommanderTerrainRouteService.SelfCheck();
         CommanderRepairRatePatches.SelfCheck();

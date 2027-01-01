@@ -45,17 +45,17 @@ internal sealed partial class CommanderEconomyUi
 
         const float candidateHeight = 48f;
         Rect viewRect = BeginList(body);
-        string about = $"A commander runs one of your bases for you. Hiring costs {CommanderEconomyService.FundsLabel(CommanderEconomyService.HireCost)}, then {CommanderEconomyService.FundsLabel(CommanderEconomyService.HiredWagePerMinute)} a minute. For your whole side, use ASSIST in the top bar.";
-        float aboutHeight = CommanderUiTheme.MutedLabel.CalcHeight(new GUIContent(about), viewRect.width - 16f);
+        string about = $"A commander runs one of your bases for you. Hiring costs {CommanderEconomyService.FundsLabel(CommanderEconomyService.HireCost)}, then {CommanderEconomyService.FundsLabel(CommanderEconomyService.HiredWagePerMinute)} a minute. For your whole side, use Assist in the top bar.";
+        float aboutHeight = CommanderUiTheme.TextHeight(CommanderUiTheme.MutedLabel, about, viewRect.width - 16f);
         GUI.Label(new Rect(8f, 0f, viewRect.width - 16f, aboutHeight), about, CommanderUiTheme.MutedLabel);
-        float rowY = DrawSection(viewRect, aboutHeight, "CANDIDATES: PICK ONE, THEN A BASE", candidates.Count, string.Empty);
+        float rowY = DrawSection(viewRect, aboutHeight, "Candidates: pick one, then a base", candidates.Count, string.Empty);
         for (int i = 0; i < candidates.Count; i++)
         {
             DrawCandidateRow(new Rect(0f, rowY, viewRect.width, candidateHeight - 6f), candidates[i]);
             rowY += candidateHeight;
         }
 
-        rowY = DrawSection(viewRect, rowY, "YOUR BASES AND CARRIERS", hireableBases.Count, "You hold no land base or carrier.");
+        rowY = DrawSection(viewRect, rowY, "Your bases and carriers", hireableBases.Count, "You hold no land base or carrier.");
         for (int i = 0; i < hireableBases.Count; i++)
         {
             Airbase airbase = hireableBases[i];
@@ -109,8 +109,8 @@ internal sealed partial class CommanderEconomyUi
             CommanderCaptureService.GetAirbaseLabel(airbase),
             CommanderUiTheme.Label);
         string hireLabel = selectedCandidate != null
-            ? $"HIRE {selectedCandidate.Name.ToUpperInvariant()}"
-            : "PICK A CANDIDATE";
+            ? $"Hire {selectedCandidate.Name}"
+            : "Pick a candidate";
         string hireTip = CommanderEconomyService.IsCarrierDeck(airbase, out _)
             ? "A carrier commander buys and flies this carrier's aircraft and helicopters on the share of your income you give it, "
                 + "and sails the ships you assign to it: an escort screen ahead, the carrier held back out of reach, "
@@ -144,7 +144,7 @@ internal sealed partial class CommanderEconomyUi
         if (hired.PendingRanks > 0
             && CommanderUiTheme.Press(
                 new Rect(rect.xMax - 200f, rect.y + 4f, 104f, 22f),
-                new GUIContent(hired.PendingRanks > 1 ? $"RANK UP x{hired.PendingRanks}" : "RANK UP", "Pick the upgrade this rank buys."),
+                new GUIContent(hired.PendingRanks > 1 ? $"Rank up x{hired.PendingRanks}" : "Rank up", "Pick the upgrade this rank buys."),
                 picking ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             rankUpBase = picking ? null : airbase;
@@ -152,7 +152,7 @@ internal sealed partial class CommanderEconomyUi
 
         if (CommanderUiTheme.Press(
             new Rect(rect.xMax - 92f, rect.y + 4f, 84f, 22f),
-            new GUIContent("DISMISS", "Dismiss the commander. The fee is not refunded."),
+            new GUIContent("Dismiss", "Dismiss the commander. The fee is not refunded."),
             CommanderUiTheme.DangerButton))
         {
             service.DismissCommander(airbase);
@@ -187,7 +187,7 @@ internal sealed partial class CommanderEconomyUi
         y += 30f;
 
         // Its share of your net income: PAY - 10% +
-        GUI.Label(new Rect(x, y + 2f, 40f, 20f), "PAY", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(x, y + 2f, 40f, 20f), "Pay", CommanderUiTheme.Caption);
         if (CommanderUiTheme.Press(new Rect(x + 40f, y, 24f, 24f), "-", CommanderUiTheme.Button))
         {
             service.AdjustHiredShare(airbase, -CommanderEconomyService.HiredShareStep);
@@ -203,7 +203,7 @@ internal sealed partial class CommanderEconomyUi
         }
 
         // Most units it may field at once: CAP - 20 +
-        GUI.Label(new Rect(x + 150f, y + 2f, 40f, 20f), "CAP", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(x + 150f, y + 2f, 40f, 20f), "Cap", CommanderUiTheme.Caption);
         if (CommanderUiTheme.Press(new Rect(x + 190f, y, 24f, 24f), "-", CommanderUiTheme.Button))
         {
             service.AdjustHiredUnitCap(airbase, -CommanderEconomyService.HiredUnitCapStep);
@@ -211,7 +211,7 @@ internal sealed partial class CommanderEconomyUi
 
         GUI.Label(
             new Rect(x + 216f, y + 2f, 44f, 20f),
-            new GUIContent(hired.UnitCap > 0 ? $"{hired.UnitCap}" : "NONE", "Most vehicles, ships and aircraft this commander fields at once. It stops buying at the cap."),
+            new GUIContent(hired.UnitCap > 0 ? $"{hired.UnitCap}" : "None", "Most vehicles, ships and aircraft this commander fields at once. It stops buying at the cap."),
             CommanderUiTheme.Header);
         if (CommanderUiTheme.Press(new Rect(x + 260f, y, 24f, 24f), "+", CommanderUiTheme.Button))
         {
@@ -220,8 +220,8 @@ internal sealed partial class CommanderEconomyUi
 
         // DEFENCE ----o---- ATTACK
         y += 28f;
-        GUI.Label(new Rect(x, y, 76f, 20f), "DEFENCE", CommanderUiTheme.Caption);
-        GUI.Label(new Rect(x + width - 66f, y, 66f, 20f), "ATTACK", RightAligned(CommanderUiTheme.Caption));
+        GUI.Label(new Rect(x, y, 76f, 20f), "Defence", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(x + width - 66f, y, 66f, 20f), "Attack", RightAligned(CommanderUiTheme.Caption));
         float focus = GUI.HorizontalSlider(new Rect(x + 80f, y + 5f, width - 154f, 12f), hired.Focus, 0f, 1f);
 
         // Snaps to the middle so BALANCED is easy to hit.
@@ -237,7 +237,7 @@ internal sealed partial class CommanderEconomyUi
     private void DrawGiveRow(Rect rect, Airbase airbase, CommanderEconomyService.HiredCommander hired)
     {
         float funds = CommanderGameAccess.GetLocalHq()?.factionFunds ?? 0f;
-        GUI.Label(new Rect(rect.x, rect.y + 2f, 40f, 20f), "GIVE", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(rect.x, rect.y + 2f, 40f, 20f), "Give", CommanderUiTheme.Caption);
         bool oldEnabled = GUI.enabled;
         for (int i = 0; i < GiveAmounts.Length; i++)
         {
@@ -260,7 +260,7 @@ internal sealed partial class CommanderEconomyUi
     {
         GUI.Label(
             new Rect(rect.x, rect.y + 2f, rect.width - 270f, 20f),
-            new GUIContent($"FLEET {hired.FleetSize}", "The ships this commander sails. Release them before giving them orders of your own."),
+            new GUIContent($"Fleet {hired.FleetSize}", "The ships this commander sails. Release them before giving them orders of your own."),
             CommanderUiTheme.Caption);
         IReadOnlyList<Unit>? selection = CommanderSelectionService.Instance?.SelectedUnits;
         int ships = 0;
@@ -273,14 +273,14 @@ internal sealed partial class CommanderEconomyUi
         GUI.enabled = oldEnabled && ships > 0;
         if (CommanderUiTheme.Press(
             new Rect(rect.xMax - 266f, rect.y, 176f, rect.height),
-            new GUIContent(ships > 0 ? $"ASSIGN {ships} SHIPS" : "SELECT SHIPS", "Put the selected ships under this carrier's commander."),
+            new GUIContent(ships > 0 ? $"Assign {ships} ships" : "Select ships", "Put the selected ships under this carrier's commander."),
             CommanderUiTheme.Button))
         {
             service.AssignFleet(airbase, selection!);
         }
 
         GUI.enabled = oldEnabled && hired.FleetSize > 0;
-        if (CommanderUiTheme.Press(new Rect(rect.xMax - 86f, rect.y, 86f, rect.height), new GUIContent("RELEASE", "Hand every assigned ship back to you where it stands."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(rect.xMax - 86f, rect.y, 86f, rect.height), new GUIContent("Release", "Hand every assigned ship back to you where it stands."), CommanderUiTheme.Button))
         {
             service.ReleaseFleet(airbase);
         }

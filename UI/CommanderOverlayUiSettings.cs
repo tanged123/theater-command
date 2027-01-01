@@ -18,11 +18,11 @@ internal sealed partial class CommanderOverlayUi
     private const float SettingsLabelWidth = 210f;
     private const float KeyCapWidth = 130f;
 
-    private static readonly string[] SettingsPages = { "GAME", "CAMERA", "SCREEN", "KEYS", "HELP" };
-    private static readonly string[] RepairModes = { "MOST NEEDED", "NEAREST", "OFF" };
-    private static readonly string[] AfterBuild = { "RETURN", "STAY" };
-    private static readonly string[] Difficulties = { "NORMAL", "CHALLENGING" };
-    private static readonly string[] NightTints = { "GREEN", "WHITE", "COLOUR" };
+    private static readonly string[] SettingsPages = { "Game", "Camera", "Screen", "Keys", "Help" };
+    private static readonly string[] RepairModes = { "Most needed", "Nearest", "Off" };
+    private static readonly string[] AfterBuild = { "Return", "Stay" };
+    private static readonly string[] Difficulties = { "Normal", "Challenging" };
+    private static readonly string[] NightTints = { "Green", "White", "Colour" };
 
     /// <summary>What each page needed last time, so its scroll bar only shows when it is too tall.</summary>
     private readonly float[] settingsPageHeights = new float[SettingsPages.Length];
@@ -38,7 +38,7 @@ internal sealed partial class CommanderOverlayUi
 
     private static float DrawGamePage(float width)
     {
-        float y = SettingsSection(0f, width, "THIS MATCH");
+        float y = SettingsSection(0f, width, "This match");
         GUI.Label(new Rect(6f, y, SettingsLabelWidth, SettingsRow), "Game speed", CommanderUiTheme.Label);
         DrawSpeedButtons(SettingsLabelWidth, y + 2f, 28f);
         y += SettingsRow + 4f;
@@ -50,16 +50,16 @@ internal sealed partial class CommanderOverlayUi
             Difficulties,
             CommanderSettings.EnemyDifficulty);
 
-        y = SettingsSection(y + 10f, width, "YOUR UNITS");
+        y = SettingsSection(y + 10f, width, "Your units");
         CommanderSettings.RetargetAfterKill = SettingsCheck(ref y, width, CommanderSettings.RetargetAfterKill, "Look for the next target after a kill", "Off: they hold where they stand.");
         CommanderSettings.AttackMoveRoutes = SettingsCheck(ref y, width, CommanderSettings.AttackMoveRoutes, "Fight enemies they pass on the way", "Only units that are free to fire.");
         CommanderSettings.AutoRetreatDamaged = SettingsCheck(ref y, width, CommanderSettings.AutoRetreatDamaged, $"Drive back for repairs below {CommanderSettings.RetreatConditionPercent:0}%", string.Empty);
 
-        y = SettingsSection(y + 10f, width, "BUILDERS");
+        y = SettingsSection(y + 10f, width, "Builders");
         CommanderSettings.BuilderRepairMode = SettingsChoice(ref y, width, "Repair", "What a builder repairs when it has nothing to build. Each builder has its own switch too.", RepairModes, CommanderSettings.BuilderRepairMode);
         CommanderSettings.BuilderStayAfterBuild = SettingsChoice(ref y, width, "After building", "Drive back to where they came from, or wait at the new building.", AfterBuild, CommanderSettings.BuilderStayAfterBuild ? 1 : 0) == 1;
 
-        y = SettingsSection(y + 10f, width, "MESSAGES");
+        y = SettingsSection(y + 10f, width, "Messages");
         CommanderSettings.CombatAlerts = SettingsCheck(ref y, width, CommanderSettings.CombatAlerts, "Alert when units are attacked or lost", string.Empty);
         CommanderSettings.OrderSounds = SettingsCheck(ref y, width, CommanderSettings.OrderSounds, "Sound when an order is taken or refused", string.Empty);
         return y;
@@ -67,29 +67,28 @@ internal sealed partial class CommanderOverlayUi
 
     private static float DrawCameraPage(float width)
     {
-        float y = SettingsSection(0f, width, "MOVEMENT");
+        float y = SettingsSection(0f, width, "Movement");
         CommanderSettings.CameraPanSpeed = SettingsSlider(ref y, width, "Speed", CommanderSettings.CameraPanSpeed, 50f, 1200f, "0", " m/s");
         CommanderSettings.CameraZoomSpeed = SettingsSlider(ref y, width, "Zoom", CommanderSettings.CameraZoomSpeed, 0.2f, 3f, "0.0", "x");
         CommanderSettings.CameraSmoothing = SettingsSlider(ref y, width, "Smoothing", CommanderSettings.CameraSmoothing, 0f, 0.4f, "0.00", " s");
         CommanderSettings.CameraHeightScaledSpeed = SettingsCheck(ref y, width, CommanderSettings.CameraHeightScaledSpeed, "Faster the higher it is", string.Empty);
         CommanderSettings.CameraEdgeScroll = SettingsCheck(ref y, width, CommanderSettings.CameraEdgeScroll, "Move when the mouse touches the edge of the screen", string.Empty);
 
-        y = SettingsSection(y + 10f, width, "SELECTION");
+        y = SettingsSection(y + 10f, width, "Selection");
         CommanderSettings.AutoFollowSelection = SettingsCheck(ref y, width, CommanderSettings.AutoFollowSelection, "Follow the selected unit", string.Empty);
         CommanderSettings.AutoFrameSelection = SettingsCheck(ref y, width, CommanderSettings.AutoFrameSelection, "Go to a selected unit that is off the screen", string.Empty);
 
-        y = SettingsSection(y + 10f, width, "MAP");
+        y = SettingsSection(y + 10f, width, "Map");
         CommanderSettings.MapDragSpeed = SettingsSlider(ref y, width, "Dragging", CommanderSettings.MapDragSpeed, 0.25f, 4f, "0.0", "x");
         CommanderSettings.MapZoomSpeed = SettingsSlider(ref y, width, "Zoom", CommanderSettings.MapZoomSpeed, 0.25f, 4f, "0.0", "x");
         CommanderSettings.MapJumpKeepHeight = SettingsCheck(ref y, width, CommanderSettings.MapJumpKeepHeight, "Keep the height when jumping to a place", $"Off: it lands {CommanderSettings.MapJumpHeight:0} m up.");
         return y;
     }
 
-    /// <summary>A heading with a line under it. Returns where the first row goes.</summary>
+    /// <summary>A dim heading. Returns where the first row goes.</summary>
     private static float SettingsSection(float y, float width, string title)
     {
-        GUI.Label(new Rect(6f, y, width - 12f, 24f), title, CommanderUiTheme.Caption);
-        CommanderUiTheme.DrawQuietLine(new Rect(0f, y + 25f, width, 1f));
+        GUI.Label(new Rect(0f, y, width, 24f), title, CommanderUiTheme.Caption);
         return y + 32f;
     }
 
@@ -103,12 +102,12 @@ internal sealed partial class CommanderOverlayUi
     /// <summary>A row of buttons of which one is picked.</summary>
     private static int SettingsChoice(ref float y, float width, string label, string tooltip, string[] options, int value)
     {
-        GUI.Label(new Rect(6f, y, SettingsLabelWidth - 10f, SettingsRow), new GUIContent(label, tooltip), CommanderUiTheme.Label);
+        GUI.Label(new Rect(0f, y, SettingsLabelWidth - 4f, SettingsRow), new GUIContent(label, tooltip), CommanderUiTheme.Label);
         float optionWidth = (width - SettingsLabelWidth) / options.Length;
         for (int i = 0; i < options.Length; i++)
         {
             Rect rect = new(SettingsLabelWidth + (i * optionWidth), y + 2f, optionWidth - 4f, 28f);
-            if (CommanderUiTheme.FitWordButton(rect, new GUIContent(options[i], tooltip), i == value ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(rect, new GUIContent(options[i], tooltip), i == value ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
             {
                 value = i;
             }
@@ -122,7 +121,7 @@ internal sealed partial class CommanderOverlayUi
     private static float SettingsSlider(ref float y, float width, string label, float value, float min, float max, string format, string suffix)
     {
         const float valueWidth = 76f;
-        GUI.Label(new Rect(6f, y, SettingsLabelWidth - 10f, SettingsRow), label, CommanderUiTheme.Label);
+        GUI.Label(new Rect(0f, y, SettingsLabelWidth - 4f, SettingsRow), label, CommanderUiTheme.Label);
         float slid = GUI.HorizontalSlider(new Rect(SettingsLabelWidth, y + 10f, width - SettingsLabelWidth - valueWidth - 12f, 16f), value, min, max);
         GUI.Label(new Rect(width - valueWidth, y, valueWidth, SettingsRow), slid.ToString(format, CultureInfo.CurrentCulture) + suffix, CommanderUiTheme.Label);
         y += SettingsRow;
@@ -148,7 +147,7 @@ internal sealed partial class CommanderOverlayUi
     {
         if (settingsVisible)
         {
-            settingsWindowRect = CommanderWindowScale.Window(SettingsWindowId, settingsWindowRect, DrawSettingsWindow, "SETTINGS");
+            settingsWindowRect = CommanderWindowScale.Window(SettingsWindowId, settingsWindowRect, DrawSettingsWindow, "Settings");
         }
     }
 
@@ -168,24 +167,23 @@ internal sealed partial class CommanderOverlayUi
 
     private void DrawSettingsWindow(int windowId)
     {
-        if (CommanderUiTheme.Press(new Rect(settingsWindowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.CloseButton(settingsWindowRect.width))
         {
             settingsVisible = false;
             capturing = null;
         }
 
-        const float inset = 14f;
-        float tabWidth = (settingsWindowRect.width - (inset * 2f)) / SettingsPages.Length;
+        const float inset = CommanderUiTheme.Inside;
+        float x = inset;
         for (int i = 0; i < SettingsPages.Length; i++)
         {
-            Rect tab = new(inset + (i * tabWidth), 36f, tabWidth - 8f, 32f);
-            if (CommanderUiTheme.PressTab(tab, SettingsPages[i], (int)settingsPage == i) && (int)settingsPage != i)
+            if (CommanderUiTheme.PressTabAt(ref x, 46f, 28f, new GUIContent(SettingsPages[i]), (int)settingsPage == i) && (int)settingsPage != i)
             {
                 OpenSettingsPage((SettingsPage)i);
             }
         }
 
-        Rect view = new(inset, 80f, settingsWindowRect.width - (inset * 2f), settingsWindowRect.height - 92f);
+        Rect view = new(inset, 86f, settingsWindowRect.width - (inset * 2f), settingsWindowRect.height - 98f);
         float height = settingsPageHeights[(int)settingsPage];
         float width = view.width - (height > view.height ? 18f : 0f);
         SettingsPage drawn = settingsPage;
@@ -200,13 +198,13 @@ internal sealed partial class CommanderOverlayUi
         };
         GUI.EndScrollView();
 
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, settingsWindowRect.width, settingsWindowRect.height));
-        GUI.DragWindow(new Rect(0f, 0f, settingsWindowRect.width - 40f, 28f));
+        CommanderUiTheme.KeepTooltip();
+        GUI.DragWindow(new Rect(0f, 0f, settingsWindowRect.width - 40f, CommanderUiTheme.TitleHeight));
     }
 
     private float DrawScreenPage(float width)
     {
-        float y = SettingsSection(0f, width, "SIZE");
+        float y = SettingsSection(0f, width, "Size");
 
         // Applied on release: rescaling mid-drag would move the slider out from under the cursor.
         float shown = pendingUiScale > 0f ? pendingUiScale : CommanderSettings.UiScale;
@@ -229,12 +227,12 @@ internal sealed partial class CommanderOverlayUi
             CommanderUiTheme.Refresh();
         }
 
-        y = SettingsSection(y + 10f, width, "SHOWN");
+        y = SettingsSection(y + 10f, width, "Shown");
         CommanderSettings.ShowWorldMarkers = SettingsCheck(ref y, width, CommanderSettings.ShowWorldMarkers, "Markers over units, bases and orders", string.Empty);
         CommanderSettings.AlertWindow = SettingsCheck(ref y, width, CommanderSettings.AlertWindow, "List of alerts", string.Empty);
         CommanderSettings.CockpitMarkers = SettingsCheck(ref y, width, CommanderSettings.CockpitMarkers, "Pings, targets and contested bases while flying", string.Empty);
 
-        y = SettingsSection(y + 10f, width, "NIGHT VISION");
+        y = SettingsSection(y + 10f, width, "Night vision");
         CommanderSettings.EnhanceNightVision = SettingsCheck(ref y, width, CommanderSettings.EnhanceNightVision, "Brighter, with less glare from fires and lamps", string.Empty);
         bool enabled = GUI.enabled;
         GUI.enabled = enabled && CommanderSettings.EnhanceNightVision;
@@ -243,7 +241,7 @@ internal sealed partial class CommanderOverlayUi
         GUI.enabled = enabled;
 
         y += 10f;
-        if (CommanderUiTheme.Press(new Rect(0f, y, 260f, 32f), new GUIContent("RESET WINDOWS", "Puts every window back where it started, at its first size."), CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(0f, y, 260f, 32f), new GUIContent("Reset windows", "Puts every window back where it started, at its first size."), CommanderUiTheme.Button))
         {
             ResetUiLayout();
         }
@@ -266,7 +264,7 @@ internal sealed partial class CommanderOverlayUi
         }
 
         y += 12f;
-        if (CommanderUiTheme.Press(new Rect(0f, y, 260f, 32f), "RESET KEYS", CommanderUiTheme.Button))
+        if (CommanderUiTheme.Press(new Rect(0f, y, 260f, 32f), "Reset keys", CommanderUiTheme.Button))
         {
             CommanderKeys.ResetAll();
             capturing = null;
@@ -284,23 +282,23 @@ internal sealed partial class CommanderOverlayUi
         Rect cap = new(nameWidth, y + 2f, KeyCapWidth, 26f);
         if (row.Get == null || row.Set == null)
         {
-            GUI.Label(new Rect(cap.x + 8f, cap.y, cap.width - 8f, cap.height), row.FixedKeys?.ToUpperInvariant(), CommanderUiTheme.Caption);
+            GUI.Label(new Rect(cap.x + 8f, cap.y, cap.width - 8f, cap.height), row.FixedKeys, CommanderUiTheme.Caption);
         }
         else if (ReferenceEquals(capturing, row))
         {
             // Drawn first, so a click on NONE is that button's and never becomes the new key.
-            if (CommanderUiTheme.Press(new Rect(cap.xMax + 10f, cap.y, 80f, cap.height), new GUIContent("NONE", "No key does this."), CommanderUiTheme.Button))
+            if (CommanderUiTheme.Press(new Rect(cap.xMax + 10f, cap.y, 80f, cap.height), new GUIContent("None", "No key does this."), CommanderUiTheme.Button))
             {
                 row.Set(new KeyboardShortcut(KeyCode.None));
                 capturing = null;
             }
 
             GUI.Label(new Rect(cap.xMax + 100f, y, width - cap.xMax - 100f, SettingsRow - 2f), "Esc keeps the old one.", CommanderUiTheme.MutedLabel);
-            GUI.Box(cap, "PRESS A KEY", CommanderUiTheme.SelectedButton);
+            GUI.Box(cap, "Press a key", CommanderUiTheme.SelectedButton);
             CaptureKey(row);
             return y + height;
         }
-        else if (CommanderUiTheme.FitWordButton(cap, new GUIContent(CommanderKeys.Name(row.Get()).ToUpperInvariant()), CommanderUiTheme.Button))
+        else if (CommanderUiTheme.Press(cap, new GUIContent(CommanderKeys.Name(row.Get())), CommanderUiTheme.Button))
         {
             capturing = row;
         }
@@ -341,34 +339,34 @@ internal sealed partial class CommanderOverlayUi
         y = HelpText(
             y,
             width,
-            "THE IDEA",
+            "The idea",
             "Both sides start with bases and money. Take more bases, build an economy, buy an army and break the other side. You command from above, and you can still fly yourself: leave the command view and pick an aircraft.");
         y = HelpText(
             y,
             width,
-            "MONEY",
-            "Income comes from bases and from buildings such as mines and factories. The gold line under your income at the top fills up until the next payment. Most things you buy also need fuel and ammunition from the base they come from; Forces shows what each base has left.");
+            "Money",
+            "Income comes from bases and from buildings such as mines and factories. The line under your income at the top fills up until the next payment. Most things you buy also need fuel and ammunition from the base they come from; Forces shows what each base has left.");
         y = HelpText(
             y,
             width,
-            "ORDERS",
+            "Orders",
             "Select units with a click or a box. The right mouse button sends them: to a place, at an enemy, or to take a base. Hold it to see the other orders for that spot. Only units that carry troops can take a base.");
         y = HelpText(
             y,
             width,
-            "SUPPLY",
+            "Supply",
             "Units run out of ammunition. Trucks and helicopters bring more on their own while their base has some. Forces marks who is running low.");
         return HelpText(
             y,
             width,
-            "AIR DEFENCE",
+            "Air defence",
             "A radar-guided launcher needs its fire control vehicle and a radar within 300 m, or it never fires. Its selection box says what is missing.");
     }
 
     /// <summary>In a mission that is not made for commanding, building and buying are off until the host turns them on.</summary>
     private float DrawUnlockSection(float width)
     {
-        float y = SettingsSection(0f, width, "BUILDING AND BUYING ARE OFF");
+        float y = SettingsSection(0f, width, "Building and buying are off");
         const string text = "This mission isn't made for commanding, so you can only give orders. You can turn the rest on, but it was made for large missions such as Escalation and Terminal Control and may break this one.";
         float height = CommanderUiTheme.RowHeight(CommanderUiTheme.Label, width - 12f, text, 24f);
         GUI.Label(new Rect(6f, y, width - 12f, height), text, CommanderUiTheme.Label);
@@ -377,7 +375,7 @@ internal sealed partial class CommanderOverlayUi
         {
             GUI.Label(new Rect(6f, y, width - 12f, SettingsRow), "Only the host can turn it on, for everyone.", CommanderUiTheme.MutedLabel);
         }
-        else if (CommanderUiTheme.Press(new Rect(0f, y, 260f, 32f), advancedUnlockConfirmation ? "YES, TURN IT ON" : "TURN IT ON", CommanderUiTheme.DangerButton))
+        else if (CommanderUiTheme.Press(new Rect(0f, y, 260f, 32f), advancedUnlockConfirmation ? "Yes, turn it on" : "Turn it on", CommanderUiTheme.DangerButton))
         {
             if (advancedUnlockConfirmation)
             {

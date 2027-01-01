@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 namespace GroundControlRts;
 
 /// <summary>
-/// UNIT PRICES, the economy profile editor, opened from the Edit Unit Prices button on the Theater Command
+/// Unit prices, the economy profile editor, opened from the Edit Unit Prices button on the Theater Command
 /// Settings page before a match: the profile picker, the income multiplier and one row per unit and
 /// building with its default and the player's price.
 /// Everything it changes goes through <see cref="CommanderPriceProfile"/>, which saves as it goes.
@@ -23,11 +23,11 @@ internal static class CommanderPriceEditorUi
 {
     private const int WindowId = 0x47435052;
     private const float RowHeight = 30f;
+    private const float Inside = CommanderUiTheme.Inside;
     private const string PriceFieldPrefix = "gc.price.";
     private const string ProfileNameField = "gc.profile";
     private const string SearchField = "gc.search";
-    private static readonly string[] FilterLabels = { "ALL", "GROUND", "AIR", "NAVAL", "CARGO", "BUILDINGS", "CHANGED" };
-    private static readonly float[] FilterWidths = { 52f, 78f, 52f, 66f, 66f, 96f, 86f };
+    private static readonly string[] FilterLabels = { "All", "Ground", "Air", "Naval", "Cargo", "Buildings", "Changed" };
     private static readonly List<PriceRow> Rows = new();
     private static readonly HashSet<string> RowNames = new(StringComparer.Ordinal);
 
@@ -120,7 +120,7 @@ internal static class CommanderPriceEditorUi
             new Vector2(Mathf.Min(780f, CommanderUiScale.Width - 24f), Mathf.Min(900f, CommanderUiScale.Height - 48f)),
             new Vector2(480f, 360f));
         windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
-        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "UNIT PRICES");
+        windowRect = CommanderWindowScale.Window(WindowId, windowRect, DrawWindow, "Unit prices");
     }
 
     /// <summary>A clear, screen-sized plate on top of every canvas that takes the menu's clicks.</summary>
@@ -142,32 +142,31 @@ internal static class CommanderPriceEditorUi
 
     private static void DrawWindow(int id)
     {
-        float width = windowRect.width - 24f;
+        float width = windowRect.width - (Inside * 2f);
         HandleKeys();
-        if (GUI.Button(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.CloseButton(windowRect.width))
         {
             Close();
             return;
         }
 
-        float y = 38f;
-        float panelHeight = 146f;
-        GUI.Box(new Rect(12f, y, width, panelHeight), string.Empty, CommanderUiTheme.Panel);
-        GUI.Label(new Rect(24f, y + 10f, width - 24f, 22f), "ECONOMY PROFILE", CommanderUiTheme.Header);
+        float y = CommanderUiTheme.TitleHeight;
+        float panelHeight = 142f;
+        GUI.Label(new Rect(Inside, y + 6f, width, 26f), "Economy profile", CommanderUiTheme.Header);
         DrawProfileRow(y + 38f, width);
 
         float income = CommanderPriceProfile.IncomeMultiplier;
         GUI.Label(
-            new Rect(24f, y + 78f, 250f, 24f),
+            new Rect(Inside, y + 78f, 250f, 24f),
             new GUIContent($"Income buildings pay   x{income:0.00}", "Multiplies what every gold mine, fuel exchange and gas terminal pays, for every side."),
             CommanderUiTheme.Label);
-        float slid = Mathf.Round(GUI.HorizontalSlider(new Rect(280f, y + 84f, width - 280f, 20f), income, 0.25f, 3f) * 20f) / 20f;
+        float slid = Mathf.Round(GUI.HorizontalSlider(new Rect(272f, y + 84f, Inside + width - 272f, 20f), income, 0.25f, 3f) * 20f) / 20f;
         if (!Mathf.Approximately(slid, income))
         {
             CommanderPriceProfile.SetIncome(slid);
         }
 
-        GUI.Label(new Rect(24f, y + 112f, width - 24f, 24f), GetProfileStatus(), CommanderUiTheme.MutedLabel);
+        GUI.Label(new Rect(Inside, y + 112f, width, 24f), GetProfileStatus(), CommanderUiTheme.MutedLabel);
 
         float listY = y + panelHeight + 12f;
         float footerY = windowRect.height - 50f;
@@ -177,8 +176,8 @@ internal static class CommanderPriceEditorUi
         GUI.enabled = wasEnabled && CommanderPriceProfile.ChangeCount(CommanderPriceProfile.Active) > 0;
         bool armed = Time.realtimeSinceStartup < resetArmedUntil;
         if (GUI.Button(
-            new Rect(12f, footerY, 220f, 34f),
-            new GUIContent(armed ? "CLICK AGAIN TO RESET" : "RESET ALL PRICES", "Puts every unit, building and the income back to the mod's own numbers in this profile."),
+            new Rect(Inside, footerY, 180f, 34f),
+            new GUIContent(armed ? "Click again to reset" : "Reset all prices", "Puts every unit, building and the income back to the mod's own numbers in this profile."),
             armed ? CommanderUiTheme.DangerButton : CommanderUiTheme.Button))
         {
             if (armed)
@@ -195,17 +194,17 @@ internal static class CommanderPriceEditorUi
 
         GUI.enabled = wasEnabled;
         GUI.Label(
-            new Rect(244f, footerY, width - 244f - 120f, 34f),
+            new Rect(Inside + 196f, footerY - 5f, width - 196f - 126f, 44f),
             "Prices are in millions and are fixed once the match starts. Units you leave alone follow the mod's updates.",
             CommanderUiTheme.MutedLabel);
-        if (GUI.Button(new Rect(12f + width - 110f, footerY, 110f, 34f), "DONE", CommanderUiTheme.PrimaryButton))
+        if (GUI.Button(new Rect(Inside + width - 110f, footerY, 110f, 34f), "Done", CommanderUiTheme.PrimaryButton))
         {
             Close();
             return;
         }
 
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, windowRect.width, windowRect.height));
-        GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 40f, 28f));
+        CommanderUiTheme.KeepTooltip();
+        GUI.DragWindow(new Rect(0f, 0f, windowRect.width - 40f, CommanderUiTheme.TitleHeight));
     }
 
     /// <summary>Enter ends an edit, Escape too, or closes the window when nothing is being typed.</summary>
@@ -251,19 +250,19 @@ internal static class CommanderPriceEditorUi
     {
         List<string> names = CommanderPriceProfile.ListProfiles();
         int index = Mathf.Max(0, names.IndexOf(CommanderPriceProfile.ProfileName));
-        if (GUI.Button(new Rect(24f, y, 30f, 30f), new GUIContent("<", "Previous profile"), CommanderUiTheme.Button))
+        if (GUI.Button(new Rect(Inside, y, 30f, 30f), new GUIContent("<", "Previous profile"), CommanderUiTheme.Button))
         {
             SwitchProfile(names[(index + names.Count - 1) % names.Count]);
             return;
         }
 
-        Rect nameRect = new(58f, y, 230f, 30f);
+        Rect nameRect = new(Inside + 34f, y, 230f, 30f);
         if (CommanderPriceProfile.IsStandard)
         {
             GUI.Box(nameRect, string.Empty, CommanderUiTheme.Inset);
             TextAnchor anchor = CommanderUiTheme.Header.alignment;
             CommanderUiTheme.Header.alignment = TextAnchor.MiddleCenter;
-            GUI.Label(nameRect, new GUIContent(CommanderPriceProfile.StandardName, "The mod's own prices. Change one and a profile of your own is started."), CommanderUiTheme.Header);
+            GUI.Label(nameRect, new GUIContent("Standard", "The mod's own prices. Change one and a profile of your own is started."), CommanderUiTheme.Header);
             CommanderUiTheme.Header.alignment = anchor;
         }
         else
@@ -277,14 +276,14 @@ internal static class CommanderPriceEditorUi
             }
         }
 
-        if (GUI.Button(new Rect(292f, y, 30f, 30f), new GUIContent(">", "Next profile"), CommanderUiTheme.Button))
+        if (GUI.Button(new Rect(Inside + 268f, y, 30f, 30f), new GUIContent(">", "Next profile"), CommanderUiTheme.Button))
         {
             SwitchProfile(names[(index + 1) % names.Count]);
             return;
         }
 
-        float right = 24f + width - 12f;
-        if (GUI.Button(new Rect(right - 118f, y, 118f, 30f), new GUIContent("OPEN FOLDER", "Where profiles are saved. Share one by copying its file into a friend's folder."), CommanderUiTheme.Button))
+        float right = Inside + width;
+        if (GUI.Button(new Rect(right - 118f, y, 118f, 30f), new GUIContent("Open folder", "Where profiles are saved. Share one by copying its file into a friend's folder."), CommanderUiTheme.Button))
         {
             CommanderPriceProfile.OpenFolder();
         }
@@ -294,7 +293,7 @@ internal static class CommanderPriceEditorUi
         GUI.enabled = wasEnabled && !CommanderPriceProfile.IsStandard;
         if (GUI.Button(
             new Rect(right - 222f, y, 100f, 30f),
-            armed ? "SURE?" : "DELETE",
+            armed ? "Sure?" : "Delete",
             armed ? CommanderUiTheme.DangerButton : CommanderUiTheme.Button))
         {
             if (armed)
@@ -310,7 +309,7 @@ internal static class CommanderPriceEditorUi
         }
 
         GUI.enabled = wasEnabled;
-        if (GUI.Button(new Rect(right - 326f, y, 100f, 30f), new GUIContent("COPY", "A new profile starting from this one."), CommanderUiTheme.Button))
+        if (GUI.Button(new Rect(right - 326f, y, 100f, 30f), new GUIContent("Copy", "A new profile starting from this one."), CommanderUiTheme.Button))
         {
             CommanderPriceProfile.Duplicate();
             ClearEdits();
@@ -351,24 +350,19 @@ internal static class CommanderPriceEditorUi
 
     private static void DrawList(float y, float width, float height)
     {
-        GUI.Box(new Rect(12f, y, width, height), string.Empty, CommanderUiTheme.Panel);
-
         // Filters on the left, search on the right.
-        float x = 20f;
+        float x = Inside;
         for (int i = 0; i < FilterLabels.Length; i++)
         {
-            float w = FilterWidths[i];
-            if (GUI.Button(new Rect(x, y + 8f, w, 28f), FilterLabels[i], filter == i ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+            if (CommanderUiTheme.PressTabAt(ref x, y + 8f, 28f, new GUIContent(FilterLabels[i]), filter == i) && filter != i)
             {
                 filter = i;
                 scroll = Vector2.zero;
                 rowsRevision = -1;
             }
-
-            x += w + 2f;
         }
 
-        Rect searchRect = new(x + 8f, y + 8f, 12f + width - x - 16f, 28f);
+        Rect searchRect = new(x, y + 6f, Inside + width - x, 32f);
         GUI.SetNextControlName(SearchField);
         string typedSearch = GUI.TextField(searchRect, search, 32);
         if (typedSearch.Length == 0 && GUI.GetNameOfFocusedControl() != SearchField)
@@ -389,15 +383,14 @@ internal static class CommanderPriceEditorUi
         }
 
         // Column header. The rows below read the same numbers.
-        Rect view = new(16f, y + 66f, width - 8f, height - 74f);
+        Rect view = new(Inside, y + 70f, width, height - 70f);
         float inner = view.width - 14f;
         PriceColumns columns = new(inner);
-        float headerY = y + 44f;
-        GUI.Label(new Rect(view.x + columns.Name, headerY, columns.TypeX - columns.Name, 18f), $"NAME ({Rows.Count})", CommanderUiTheme.Caption);
-        GUI.Label(new Rect(view.x + columns.TypeX, headerY, 90f, 18f), "TYPE", CommanderUiTheme.Caption);
-        GUI.Label(new Rect(view.x + columns.DefaultX, headerY, columns.DefaultWidth, 18f), "DEFAULT", CommanderUiTheme.Caption);
-        GUI.Label(new Rect(view.x + columns.PriceX, headerY, columns.PriceWidth + 20f, 18f), "YOUR PRICE (M)", CommanderUiTheme.Caption);
-        CommanderUiTheme.DrawRule(new Rect(view.x, y + 63f, view.width, 1f));
+        float headerY = y + 46f;
+        GUI.Label(new Rect(view.x + columns.Name, headerY, columns.TypeX - columns.Name, 22f), $"Name ({Rows.Count})", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(view.x + columns.TypeX, headerY, 90f, 22f), "Type", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(view.x + columns.DefaultX, headerY, columns.DefaultWidth, 22f), "Default", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(view.x + columns.PriceX, headerY, columns.PriceWidth + 20f, 22f), "Your price (m)", CommanderUiTheme.Caption);
 
         if (Rows.Count == 0)
         {
@@ -427,16 +420,10 @@ internal static class CommanderPriceEditorUi
             : CommanderPriceProfile.TryGetUnitPrice(row.Name, out float unit) ? unit : row.DefaultPrice;
         bool changed = !Mathf.Approximately(price, row.DefaultPrice);
 
-        CommanderUiTheme.DrawRule(new Rect(0f, y + RowHeight - 1f, columns.ResetX + columns.ResetWidth, 1f), 0.12f);
-        if (changed)
-        {
-            Color previous = GUI.color;
-            GUI.color = CommanderUiTheme.Accent;
-            GUI.DrawTexture(new Rect(0f, y + 4f, 3f, RowHeight - 8f), Texture2D.whiteTexture);
-            GUI.color = previous;
-        }
-
+        Color previous = GUI.contentColor;
+        GUI.contentColor = changed ? CommanderUiTheme.Accent : previous;
         CommanderUiTheme.FitLabel(new Rect(columns.Name, y, columns.TypeX - columns.Name - 6f, RowHeight), row.Name, CommanderUiTheme.Label);
+        GUI.contentColor = previous;
         GUI.Label(new Rect(columns.TypeX, y + 6f, columns.DefaultX - columns.TypeX - 4f, 20f), row.Type, CommanderUiTheme.Caption);
         GUI.Label(new Rect(columns.DefaultX, y, columns.DefaultWidth, RowHeight), row.DefaultLabel, CommanderUiTheme.MutedLabel);
 
@@ -463,7 +450,7 @@ internal static class CommanderPriceEditorUi
 
         bool wasEnabled = GUI.enabled;
         GUI.enabled = wasEnabled && changed;
-        if (GUI.Button(new Rect(columns.ResetX, y + 2f, columns.ResetWidth, RowHeight - 4f), new GUIContent("RESET", "Back to the default price."), CommanderUiTheme.Button))
+        if (GUI.Button(new Rect(columns.ResetX, y + 2f, columns.ResetWidth, RowHeight - 4f), new GUIContent("Reset", "Back to the default price."), CommanderUiTheme.Button))
         {
             CommanderPriceProfile.ResetUnit(row.Name);
             editKey = null;
@@ -490,7 +477,7 @@ internal static class CommanderPriceEditorUi
         {
             if (RowNames.Add(cargo.unitName))
             {
-                AddRow(new PriceRow(PriceKind.Cargo, cargo.unitName, "CARGO", CommanderSupplyHeliService.GetDefaultCargoUnitCost(cargo)));
+                AddRow(new PriceRow(PriceKind.Cargo, cargo.unitName, "Cargo", CommanderSupplyHeliService.GetDefaultCargoUnitCost(cargo)));
             }
         }
 
@@ -512,8 +499,8 @@ internal static class CommanderPriceEditorUi
             string type = definition switch
             {
                 VehicleDefinition vehicle => CommanderGameAccess.GetVehicleCategoryLabel(vehicle),
-                AircraftDefinition => "AIRCRAFT",
-                _ => "SHIP",
+                AircraftDefinition => "Aircraft",
+                _ => "Ship",
             };
             float defaultPrice = CommanderEconomyService.ModPrices.TryGetValue(definition.unitName, out float mod) ? mod : definition.value;
             AddRow(new PriceRow(kind, definition.unitName, type, defaultPrice));
@@ -528,7 +515,7 @@ internal static class CommanderPriceEditorUi
                 string name = CommanderEconomyService.GetIncomePriceName(incomeKinds[i], level);
                 if (RowNames.Add("building:" + name))
                 {
-                    AddRow(new PriceRow(PriceKind.Building, name, "INCOME", CommanderEconomyService.GetModIncomeCost(incomeKinds[i], level)));
+                    AddRow(new PriceRow(PriceKind.Building, name, "Income", CommanderEconomyService.GetModIncomeCost(incomeKinds[i], level)));
                 }
             }
         }
@@ -563,7 +550,7 @@ internal static class CommanderPriceEditorUi
                 AddRow(new PriceRow(
                     PriceKind.Building,
                     CommanderEconomyService.GetFactoryLabel(definition),
-                    "FACTORY",
+                    "Factory",
                     CommanderEconomyService.GetModFactoryBuildCost(definition)));
             }
         }
@@ -649,8 +636,8 @@ internal static class CommanderPriceEditorUi
             PriceX = ResetX - PriceWidth - 14f;
             DefaultWidth = 76f;
             DefaultX = PriceX - DefaultWidth - 6f;
-            TypeX = DefaultX - 92f;
-            Name = 10f;
+            TypeX = DefaultX - 100f;
+            Name = 0f;
         }
 
         internal float Name { get; }

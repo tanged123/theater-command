@@ -6,8 +6,8 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// The Theater Command Draft screen: a roster down the middle, the army being drafted on the right,
-/// the points budget and the opponent's state across the top, and READY at the bottom. Opens by
+/// The Theater Command Draft screen: a roster on the left, the army being drafted on the right,
+/// the points budget and the opponent's state across the top, and Ready at the bottom. Opens by
 /// itself when RTS mode is entered during the draft; outside RTS mode a banner on the map offers it.
 /// </summary>
 /// <remarks>
@@ -20,90 +20,39 @@ internal sealed class CommanderDraftUi
     private const int WindowId = 0x44524654;
     private const float HeaderHeight = 74f;
     private const float FooterHeight = 58f;
-    private const float TabWidth = 164f;
-    private const float SummaryWidth = 330f;
-    private const float CardHeight = 124f;
-    private const float CardGap = 6f;
+    private const float SummaryWidth = 320f;
+    private const float Inside = CommanderUiTheme.Inside;
+    private const float ColumnGap = 28f;
     private const int ShiftAddCount = 5;
     private const float SummaryRefreshSeconds = 0.25f;
 
     private const string HelpText =
         "Spend the points on everything your side will have: there is no money and no production once the battle starts. "
-        + "Ground units roll out of your depots when it begins; aircraft wait in stock and launch from AIR COMMAND. "
+        + "Ground units roll out of your depots when it begins; aircraft wait in stock and launch from Air command. "
         + "Your base's bunker never runs out of fuel or ammunition; units away from it rearm from supply trucks. "
-        + "Repair vehicles, supply trucks and RECOVERY helicopters (a rescued pilot returns his airframe to stock) are the only ways to keep the army going. "
-        + "The side that runs out of fighting units loses. Click a card to draft one, Shift-click for five; the - on a drafted card takes one back. AUTO-FILL spends what is left the way the enemy drafts.";
+        + "Repair vehicles, supply trucks and Recovery helicopters (a rescued pilot returns his airframe to stock) are the only ways to keep the army going. "
+        + "The side that runs out of fighting units loses. Click a unit to draft one, Shift-click for five; the - beside it in your army takes one back. Auto-fill spends what is left the way the enemy drafts.";
 
-    private static readonly DraftGroup?[] Tabs =
-    {
-        null,
-        DraftGroup.Armor,
-        DraftGroup.Light,
-        DraftGroup.Artillery,
-        DraftGroup.AirDefence,
-        DraftGroup.Support,
-        DraftGroup.Aircraft,
-    };
+    private static readonly DraftGroup[] Groups = (DraftGroup[])Enum.GetValues(typeof(DraftGroup));
 
-    private static GUIStyle? rightFigure;
-
-    private readonly List<DraftEntry> filtered = new();
-    private readonly List<string> filteredPrices = new();
+    private readonly CommanderShopList list = new("draft", roster: true);
     private readonly List<(DraftEntry Entry, int Count)> picked = new();
     private readonly List<string> warnings = new();
-    private readonly float[] groupCost = new float[Enum.GetValues(typeof(DraftGroup)).Length];
-    private readonly int[] groupCount = new int[Enum.GetValues(typeof(DraftGroup)).Length];
 
     private Rect windowRect;
     private Rect pillRect;
-    private Vector2 rosterScroll;
     private Vector2 pickedScroll;
-    private DraftGroup? tab;
-    private bool sortByName;
     private bool positioned;
     private bool userHidden;
     private bool helpVisible;
     private bool clearArmed;
     private float clearArmedUntil;
     private float nextSummaryAt;
-    private IReadOnlyList<DraftEntry>? filteredFrom;
-    private int filteredFromCount = -1;
-    private DraftGroup? filteredTab;
-    private bool filteredByName;
     private int groundUnits;
     private int airUnits;
     private float spent;
 
     internal bool Visible { get; private set; }
-
-    private static GUIStyle RightFigure => rightFigure ??= new GUIStyle(CommanderUiTheme.Header) { alignment = TextAnchor.MiddleRight };
-
-    internal static Color GetGroupColor(DraftGroup group)
-    {
-        return group switch
-        {
-            DraftGroup.Armor => new Color(0.86f, 0.47f, 0.30f, 1f),
-            DraftGroup.Light => new Color(0.92f, 0.78f, 0.36f, 1f),
-            DraftGroup.Artillery => new Color(0.82f, 0.38f, 0.60f, 1f),
-            DraftGroup.AirDefence => new Color(0.36f, 0.70f, 0.96f, 1f),
-            DraftGroup.Support => new Color(0.62f, 0.67f, 0.72f, 1f),
-            _ => new Color(0.52f, 0.88f, 0.58f, 1f),
-        };
-    }
-
-    internal static string GetGroupLabel(DraftGroup? group)
-    {
-        return group switch
-        {
-            null => "ALL",
-            DraftGroup.Armor => "ARMOR",
-            DraftGroup.Light => "LIGHT",
-            DraftGroup.Artillery => "ARTILLERY",
-            DraftGroup.AirDefence => "AIR DEFENCE",
-            DraftGroup.Support => "SUPPORT",
-            _ => "AIRCRAFT",
-        };
-    }
 
     internal static string Points(float points)
     {
@@ -120,6 +69,7 @@ internal sealed class CommanderDraftUi
     {
         Visible = false;
         userHidden = true;
+        list.ReleaseKeyboard();
     }
 
     /// <summary>Opens itself for the draft and closes itself once the battle starts.</summary>
@@ -132,6 +82,7 @@ internal sealed class CommanderDraftUi
             Visible = false;
             userHidden = false;
             clearArmed = false;
+            list.ReleaseKeyboard();
             return;
         }
 
@@ -142,7 +93,7 @@ internal sealed class CommanderDraftUi
 
         Vector2 size = CommanderWindowScale.Size(
             WindowId,
-            new Vector2(Mathf.Min(1140f, CommanderUiScale.Width - 32f), Mathf.Min(740f, CommanderUiScale.Height - 32f)),
+            new Vector2(Mathf.Min(CommanderPanelLayout.Wider(1140f, 1440f), CommanderUiScale.Width - 32f), Mathf.Min(740f, CommanderUiScale.Height - 32f)),
             new Vector2(600f, 400f));
         float width = size.x;
         float height = size.y;
@@ -189,7 +140,7 @@ internal sealed class CommanderDraftUi
             return;
         }
 
-        windowRect = CommanderWindowScale.Window(WindowId, windowRect, id => DrawWindow(service), "ARMY DRAFT");
+        windowRect = CommanderWindowScale.Window(WindowId, windowRect, id => DrawWindow(service), "Army draft");
         windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
     }
 
@@ -206,14 +157,13 @@ internal sealed class CommanderDraftUi
         float width = Mathf.Min(560f, CommanderUiScale.Width - 32f);
         Rect plate = new((CommanderUiScale.Width - width) * 0.5f, 14f, width, 70f);
         GUI.Box(plate, string.Empty, CommanderUiTheme.Panel);
-        CommanderUiTheme.DrawFrame(plate, 1f);
-        GUI.Label(new Rect(plate.x + 14f, plate.y + 10f, width - 180f, 24f), "ARMY DRAFT", CommanderUiTheme.Header);
+        GUI.Label(new Rect(plate.x + 14f, plate.y + 10f, width - 180f, 24f), "Army draft", CommanderUiTheme.Header);
         GUI.Label(
             new Rect(plate.x + 14f, plate.y + 36f, width - 180f, 22f),
             service.Mine.Ready ? "Your army is locked in. Waiting for the other side." : "Pick your army before the battle starts.",
             CommanderUiTheme.MutedLabel);
         EventType activation = Event.current.type;
-        if (CommanderUiTheme.Press(new Rect(plate.xMax - 158f, plate.y + 14f, 144f, 42f), "OPEN DRAFT", CommanderUiTheme.PrimaryButton)
+        if (CommanderUiTheme.Press(new Rect(plate.xMax - 158f, plate.y + 14f, 144f, 42f), "Open draft", CommanderUiTheme.PrimaryButton)
             && activation == EventType.MouseUp)
         {
             GUI.FocusControl(null);
@@ -222,12 +172,17 @@ internal sealed class CommanderDraftUi
         }
     }
 
-    private static void DrawSwatch(Rect rect, Color color)
+    private static string GetGroupLabel(DraftGroup group)
     {
-        Color previous = GUI.color;
-        GUI.color = color;
-        GUI.DrawTexture(rect, Texture2D.whiteTexture);
-        GUI.color = previous;
+        return group switch
+        {
+            DraftGroup.Armor => "Armor",
+            DraftGroup.Light => "Light",
+            DraftGroup.Artillery => "Artillery",
+            DraftGroup.AirDefence => "Air defence",
+            DraftGroup.Support => "Support",
+            _ => "Aircraft",
+        };
     }
 
     private static string FormatClock(float seconds)
@@ -236,38 +191,12 @@ internal sealed class CommanderDraftUi
         return $"{whole / 60}:{whole % 60:00}";
     }
 
-    private static void DrawRosterCard(CommanderDraftService service, DraftEntry entry, string price, Rect card)
-    {
-        int count = service.GetCount(entry.Key);
-        int room = service.GetRoomFor(entry);
-        int step = Event.current.shift ? ShiftAddCount : 1;
-        if (count > 0 && CommanderUiTheme.Press(new Rect(card.xMax - 30f, card.y + 4f, 26f, 22f), new GUIContent("-", "Take one back. Shift takes five."), CommanderUiTheme.Button))
-        {
-            service.Remove(entry, step);
-        }
-
-        string? lockText = room > 0 || count > 0 ? null : "NO POINTS";
-        string tip = $"{entry.Label}: {entry.Detail}. Shift-click adds {ShiftAddCount}.";
-        bool clicked = CommanderUiTheme.DrawCard(card, entry.Definition, entry.Label, price, GetGroupLabel(entry.Group), count > 0, lockText) && room > 0;
-        DrawSwatch(new Rect(card.x + 1f, card.y + 1f, card.width - 2f, 2f), GetGroupColor(entry.Group));
-        if (count > 0)
-        {
-            GUI.Label(new Rect(card.x, card.yMax - 21f, card.width - 8f, 18f), $"x{count}", RightFigure);
-        }
-
-        GUI.Label(card, new GUIContent(string.Empty, tip), GUIStyle.none);
-        if (clicked)
-        {
-            service.Add(entry, step);
-        }
-    }
-
     private void DrawPill(CommanderDraftService service)
     {
         float width = 360f;
-        pillRect = new Rect((CommanderUiScale.Width - width) * 0.5f, 48f, width, 34f);
-        string clock = service.SecondsLeft >= 0f ? $"  |  {FormatClock(service.SecondsLeft)}" : string.Empty;
-        string text = $"ARMY DRAFT  {Points(service.GetSpent())} / {Points(service.Budget)} PTS{clock}   OPEN";
+        pillRect = new Rect((CommanderUiScale.Width - width) * 0.5f, CommanderPanelLayout.Top + 2f, width, 34f);
+        string clock = service.SecondsLeft >= 0f ? $", {FormatClock(service.SecondsLeft)}" : string.Empty;
+        string text = $"Army draft {Points(service.GetSpent())} / {Points(service.Budget)} pts{clock}, open";
         if (CommanderUiTheme.Press(pillRect, text, service.Mine.Ready ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
         {
             Show();
@@ -281,15 +210,15 @@ internal sealed class CommanderDraftUi
 
         float width = windowRect.width;
         float height = windowRect.height;
-        float y = 36f;
+        float y = CommanderUiTheme.TitleHeight;
         if (CommanderUiTheme.DrawHelpButton(width, ref helpVisible))
         {
             y += CommanderUiTheme.DrawHelpOverlay(
-                new Rect(12f, 36f, width - 24f, 90f),
+                new Rect(Inside, y, width - (Inside * 2f), 90f),
                 HelpText) + 8f;
         }
 
-        if (CommanderUiTheme.Press(new Rect(width - 34f, 3f, 26f, 22f), new GUIContent("X", "Hide the draft. It stays open: bring it back from the DRAFT tab on the command bar."), CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.CloseButton(width, "Hide the draft. It stays open: bring it back from the Draft tab on the command bar."))
         {
             Hide();
             return;
@@ -297,19 +226,17 @@ internal sealed class CommanderDraftUi
 
         DrawHeader(service, y, width);
         y += HeaderHeight;
-        CommanderUiTheme.DrawRule(new Rect(12f, y - 6f, width - 24f, 1f));
 
         float bodyHeight = Mathf.Max(120f, height - y - FooterHeight - 8f);
-        DrawTabs(y, bodyHeight);
-        float rosterX = 12f + TabWidth + 8f;
-        float rosterWidth = Mathf.Max(260f, width - rosterX - SummaryWidth - 20f);
-        DrawRoster(service, roster, new Rect(rosterX, y, rosterWidth, bodyHeight));
-        DrawSummary(service, new Rect(rosterX + rosterWidth + 8f, y, width - rosterX - rosterWidth - 20f, bodyHeight));
+        float rosterWidth = Mathf.Max(260f, width - SummaryWidth - ColumnGap - (Inside * 2f));
+        DrawRoster(service, roster, new Rect(Inside, y, rosterWidth, bodyHeight));
+        float summaryX = Inside + rosterWidth + ColumnGap;
+        DrawSummary(service, new Rect(summaryX, y, width - Inside - summaryX, bodyHeight));
 
         DrawFooter(service, height - FooterHeight + 6f, width);
 
-        CommanderUiTheme.DrawTooltip(new Rect(0f, 0f, width, height));
-        GUI.DragWindow(new Rect(0f, 0f, width - 72f, 28f));
+        CommanderUiTheme.KeepTooltip();
+        GUI.DragWindow(new Rect(0f, 0f, width - 128f, CommanderUiTheme.TitleHeight));
     }
 
     private void DrawHeader(CommanderDraftService service, float y, float width)
@@ -318,31 +245,31 @@ internal sealed class CommanderDraftUi
         float left = service.Budget - spent;
 
         // Points: the one number the whole screen is about.
-        GUI.Label(new Rect(12f, y, 200f, 18f), "POINTS SPENT", CommanderUiTheme.Caption);
-        GUI.Label(new Rect(12f, y + 16f, 300f, 28f), $"{Points(spent)}  /  {Points(service.Budget)}", CommanderUiTheme.Figure);
-        GUI.Label(new Rect(200f, y + 18f, 170f, 24f), $"{Points(left)} LEFT", left <= 0f ? CommanderUiTheme.WarningLabel : CommanderUiTheme.Label);
-        CommanderUiTheme.DrawBar(new Rect(12f, y + 48f, 360f, 8f), spent / budget, CommanderUiTheme.Accent);
+        GUI.Label(new Rect(Inside, y, 200f, 20f), "Points spent", CommanderUiTheme.Caption);
+        GUI.Label(new Rect(Inside, y + 16f, 300f, 28f), $"{Points(spent)}  /  {Points(service.Budget)}", CommanderUiTheme.Figure);
+        GUI.Label(new Rect(208f, y + 18f, 170f, 24f), $"{Points(left)} left", left <= 0f ? CommanderUiTheme.WarningLabel : CommanderUiTheme.Label);
+        CommanderUiTheme.DrawBar(new Rect(Inside, y + 48f, 360f, 8f), spent / budget, CommanderUiTheme.Accent);
 
         // What the rest of the match is waiting on.
-        float midX = 392f;
+        float midX = 408f;
         float midWidth = Mathf.Max(120f, width - midX - 230f);
         string clock = service.SecondsLeft >= 0f
-            ? $"LOCKS IN {FormatClock(service.SecondsLeft)}"
-            : CommanderDraftService.IsSolo ? "SINGLEPLAYER" : "HOSTED";
-        GUI.Label(new Rect(midX, y, midWidth, 18f), clock, CommanderUiTheme.Caption);
+            ? $"Locks in {FormatClock(service.SecondsLeft)}"
+            : CommanderDraftService.IsSolo ? "Singleplayer" : "Hosted";
+        GUI.Label(new Rect(midX, y, midWidth, 20f), clock, CommanderUiTheme.Caption);
         GUI.Label(new Rect(midX, y + 18f, midWidth, 24f), service.OpponentStatus, service.OpponentReady ? CommanderUiTheme.Label : CommanderUiTheme.MutedLabel);
         GUI.Label(
             new Rect(midX, y + 40f, midWidth, 20f),
-            service.Mine.Ready ? "YOU: READY" : "YOU: DRAFTING",
+            service.Mine.Ready ? "You: ready" : "You: drafting",
             service.Mine.Ready ? CommanderUiTheme.Label : CommanderUiTheme.MutedLabel);
 
         // The budget is the host's to set, and changing it unreadies everyone.
-        Rect budgetRect = new(width - 222f, y + 6f, 210f, 40f);
+        Rect budgetRect = new(width - Inside - 210f, y + 6f, 210f, 40f);
         if (service.CanChangeBudget)
         {
             if (CommanderUiTheme.Press(
                 budgetRect,
-                new GUIContent($"BUDGET  {Points(service.Budget)}", "Cycle the points each side gets. Every side is fitted to the new budget and has to ready up again."),
+                new GUIContent($"Budget {Points(service.Budget)}", "Cycle the points each side gets. Every side is fitted to the new budget and has to ready up again."),
                 CommanderUiTheme.Button))
             {
                 service.CycleBudget();
@@ -350,161 +277,74 @@ internal sealed class CommanderDraftUi
         }
         else
         {
-            GUI.Label(budgetRect, $"BUDGET {Points(service.Budget)}\nSET BY THE HOST", CommanderUiTheme.MutedLabel);
-        }
-    }
-
-    private void DrawTabs(float y, float height)
-    {
-        for (int i = 0; i < Tabs.Length; i++)
-        {
-            DraftGroup? group = Tabs[i];
-            int count = group.HasValue ? groupCount[(int)group.Value] : groundUnits + airUnits;
-            string label = count > 0 ? $"{GetGroupLabel(group)}   {count}" : GetGroupLabel(group);
-            Rect rect = new(12f, y + (i * 34f), TabWidth, 30f);
-            if (CommanderUiTheme.Press(rect, label, tab == group ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
-            {
-                tab = group;
-                rosterScroll = Vector2.zero;
-            }
-
-            if (group.HasValue)
-            {
-                DrawSwatch(new Rect(rect.x + 3f, rect.y + 5f, 3f, rect.height - 10f), GetGroupColor(group.Value));
-            }
-        }
-
-        float sortY = y + (Tabs.Length * 34f) + 10f;
-        if (sortY + 30f <= y + height
-            && CommanderUiTheme.Press(
-                new Rect(12f, sortY, TabWidth, 30f),
-                new GUIContent(sortByName ? "SORT: NAME" : "SORT: PRICE", "Order the roster by price or by name."),
-                CommanderUiTheme.Button))
-        {
-            sortByName = !sortByName;
-        }
-    }
-
-    private void RefreshFiltered(IReadOnlyList<DraftEntry> roster)
-    {
-        if (ReferenceEquals(filteredFrom, roster)
-            && filteredFromCount == roster.Count
-            && filteredTab == tab
-            && filteredByName == sortByName)
-        {
-            return;
-        }
-
-        filteredFrom = roster;
-        filteredFromCount = roster.Count;
-        filteredTab = tab;
-        filteredByName = sortByName;
-        filtered.Clear();
-        for (int i = 0; i < roster.Count; i++)
-        {
-            if (!tab.HasValue || roster[i].Group == tab.Value)
-            {
-                filtered.Add(roster[i]);
-            }
-        }
-
-        if (sortByName)
-        {
-            filtered.Sort(static (a, b) =>
-            {
-                int group = a.Group.CompareTo(b.Group);
-                return group != 0 ? group : string.Compare(a.Label, b.Label, StringComparison.OrdinalIgnoreCase);
-            });
-        }
-
-        filteredPrices.Clear();
-        for (int i = 0; i < filtered.Count; i++)
-        {
-            filteredPrices.Add($"{Points(filtered[i].Cost)} PTS");
+            GUI.Label(budgetRect, $"Budget {Points(service.Budget)}\nSet by the host", CommanderUiTheme.MutedLabel);
         }
     }
 
     private void DrawRoster(CommanderDraftService service, IReadOnlyList<DraftEntry> roster, Rect view)
     {
-        RefreshFiltered(roster);
-        GUI.Box(view, string.Empty, CommanderUiTheme.Inset);
-        if (filtered.Count == 0)
+        if (list.NeedsRows)
         {
-            GUI.Label(
-                new Rect(view.x + 14f, view.y + 12f, view.width - 28f, 44f),
-                roster.Count == 0 ? "Waiting for the mission to finish loading your side." : "Nothing on this tab can be drafted here.",
-                CommanderUiTheme.MutedLabel);
-            return;
+            FillRoster(service, roster);
         }
 
-        Rect scrollView = new(view.x + 6f, view.y + 6f, view.width - 8f, view.height - 12f);
-        float innerWidth = scrollView.width - 16f;
-        int columns = Mathf.Max(1, Mathf.FloorToInt((innerWidth + CardGap) / (150f + CardGap)));
-        float cardWidth = (innerWidth - (CardGap * (columns - 1))) / columns;
-        int rows = (filtered.Count + columns - 1) / columns;
-        Rect inner = new(0f, 0f, innerWidth, Mathf.Max(scrollView.height, (rows * (CardHeight + CardGap)) - CardGap));
-        rosterScroll = GUI.BeginScrollView(scrollView, rosterScroll, inner);
-        for (int i = 0; i < filtered.Count; i++)
+        if (list.Draw(view, null, "Waiting for the mission to finish loading your side.") is { Reason: null, Key: DraftEntry entry })
         {
-            Rect card = new((i % columns) * (cardWidth + CardGap), (i / columns) * (CardHeight + CardGap), cardWidth, CardHeight);
-
-            // Only cards in view are drawn: a full roster is well over a hundred of them.
-            if (card.yMax < rosterScroll.y || card.y > rosterScroll.y + scrollView.height)
-            {
-                continue;
-            }
-
-            DrawRosterCard(service, filtered[i], filteredPrices[i], card);
+            service.Add(entry, Event.current.shift ? ShiftAddCount : 1);
+            list.Refresh();
         }
-
-        GUI.EndScrollView();
     }
 
-    /// <summary>
-    /// One roster card: click drafts one (Shift five), the - in its corner takes one back. The -
-    /// is drawn before the card because IMGUI gives a click to the control drawn first.
-    /// </summary>
-    private void DrawSummary(CommanderDraftService service, Rect view)
+    private void FillRoster(CommanderDraftService service, IReadOnlyList<DraftEntry> roster)
     {
-        GUI.Box(view, string.Empty, CommanderUiTheme.Inset);
-        float x = view.x + 12f;
-        float width = view.width - 24f;
-        float y = CommanderUiTheme.DrawSection(new Rect(x, view.y + 8f, width, 18f), "YOUR ARMY");
-
-        // Where the points went, as one bar: the shape of the army at a glance.
-        float total = Mathf.Max(1f, spent);
-        float barX = x;
-        for (int i = 0; i < groupCost.Length; i++)
+        list.Clear();
+        for (int i = 0; i < Groups.Length; i++)
         {
-            float share = groupCost[i] / total;
-            if (share <= 0f)
+            list.AddGroup(GetGroupLabel(Groups[i]));
+        }
+
+        for (int i = 0; i < roster.Count; i++)
+        {
+            DraftEntry entry = roster[i];
+            if (entry.Definition == null)
             {
                 continue;
             }
 
-            float segment = width * share;
-            DrawSwatch(new Rect(barX, y, Mathf.Max(1f, segment - 1f), 10f), GetGroupColor((DraftGroup)i));
-            barX += segment;
+            int count = service.GetCount(entry.Key);
+            list.Add(new CommanderShopList.Row(
+                entry.Definition,
+                GetGroupLabel(entry.Group),
+                entry.Label,
+                $"{Points(entry.Cost)} pts",
+                service.GetRoomFor(entry) > 0 ? null : count > 0 ? $"x{count}, no points for more" : "No points",
+                $"{entry.Label}: {entry.Detail}. Shift-click adds {ShiftAddCount}.",
+                count > 0 ? $"x{count}" : string.Empty,
+                entry)
+            {
+                Picked = count > 0,
+            });
         }
+    }
 
-        if (spent <= 0f)
-        {
-            CommanderUiTheme.DrawBar(new Rect(x, y, width, 10f), 0f, CommanderUiTheme.Accent);
-        }
+    /// <summary>What was drafted, each with a button to take it back, and what the army lacks.</summary>
+    private void DrawSummary(CommanderDraftService service, Rect view)
+    {
+        float x = view.x;
+        float width = view.width;
+        float y = CommanderUiTheme.DrawSection(new Rect(x, view.y, width, 18f), "Your army");
 
-        y += 16f;
-        GUI.Label(new Rect(x, y, width * 0.5f, 20f), $"GROUND  {groundUnits}", CommanderUiTheme.Label);
-        GUI.Label(new Rect(x + (width * 0.5f), y, width * 0.5f, 20f), $"AIR  {airUnits}", CommanderUiTheme.Label);
+        GUI.Label(new Rect(x, y, width * 0.5f, 20f), $"Ground {groundUnits}", CommanderUiTheme.Label);
+        GUI.Label(new Rect(x + (width * 0.5f), y, width * 0.5f, 20f), $"Air {airUnits}", CommanderUiTheme.Label);
         y += 20f;
-        GUI.Label(new Rect(x, y, width, 20f), "BUNKER  UNLIMITED FUEL AND AMMO", CommanderUiTheme.MutedLabel);
+        GUI.Label(new Rect(x, y, width, 20f), "Your bunker never runs out of fuel or ammo", CommanderUiTheme.MutedLabel);
         y += 26f;
-        CommanderUiTheme.DrawRule(new Rect(x, y - 3f, width, 1f));
 
         // Warnings take the bottom of the column; the picked list gets what is left.
         float warningHeight = 0f;
         for (int i = 0; i < warnings.Count; i++)
         {
-            warningHeight += CommanderUiTheme.WarningLabel.CalcHeight(new GUIContent(warnings[i]), width) + 4f;
+            warningHeight += CommanderUiTheme.TextHeight(CommanderUiTheme.WarningLabel, warnings[i], width) + 4f;
         }
 
         float listHeight = Mathf.Max(40f, view.yMax - y - warningHeight - 12f);
@@ -513,15 +353,14 @@ internal sealed class CommanderDraftUi
         pickedScroll = GUI.BeginScrollView(listView, pickedScroll, inner);
         if (picked.Count == 0)
         {
-            GUI.Label(new Rect(4f, 4f, inner.width - 8f, 40f), "Nothing drafted yet. Pick from the roster, or press AUTO-FILL.", CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(4f, 4f, inner.width - 8f, 40f), "Nothing drafted yet. Pick from the roster, or press Auto-fill.", CommanderUiTheme.MutedLabel);
         }
 
         for (int i = 0; i < picked.Count; i++)
         {
             (DraftEntry entry, int count) = picked[i];
             float rowY = 2f + (i * 28f);
-            DrawSwatch(new Rect(4f, rowY + 5f, 3f, 16f), GetGroupColor(entry.Group));
-            CommanderUiTheme.FitLabel(new Rect(12f, rowY + 2f, inner.width - 118f, 22f), $"{count} x {entry.Label}", CommanderUiTheme.Label);
+            CommanderUiTheme.FitLabel(new Rect(4f, rowY + 2f, inner.width - 110f, 22f), $"{count} x {entry.Label}", CommanderUiTheme.Label);
             GUI.Label(new Rect(inner.width - 104f, rowY + 2f, 70f, 22f), Points(entry.Cost * count), CommanderUiTheme.MutedLabel);
             if (CommanderUiTheme.Press(new Rect(inner.width - 30f, rowY + 1f, 26f, 24f), "-", CommanderUiTheme.Button))
             {
@@ -534,7 +373,7 @@ internal sealed class CommanderDraftUi
         float warnY = view.yMax - warningHeight - 6f;
         for (int i = 0; i < warnings.Count; i++)
         {
-            float lineHeight = CommanderUiTheme.WarningLabel.CalcHeight(new GUIContent(warnings[i]), width);
+            float lineHeight = CommanderUiTheme.TextHeight(CommanderUiTheme.WarningLabel, warnings[i], width);
             GUI.Label(new Rect(x, warnY, width, lineHeight), warnings[i], CommanderUiTheme.WarningLabel);
             warnY += lineHeight + 4f;
         }
@@ -552,8 +391,8 @@ internal sealed class CommanderDraftUi
 
         GUI.enabled = enabled && editable && mine.Picks.Count > 0;
         if (CommanderUiTheme.Press(
-            new Rect(12f, y, 130f, 40f),
-            new GUIContent(clearArmed ? "CLEAR? CONFIRM" : "CLEAR", "Empty the whole draft. Click twice."),
+            new Rect(Inside, y, 130f, 40f),
+            new GUIContent(clearArmed ? "Clear? confirm" : "Clear", "Empty the whole draft. Click twice."),
             CommanderUiTheme.DangerButton))
         {
             if (clearArmed)
@@ -570,8 +409,8 @@ internal sealed class CommanderDraftUi
 
         GUI.enabled = enabled && editable && CommanderDraftService.HasLastDraft;
         if (CommanderUiTheme.Press(
-            new Rect(150f, y, 130f, 40f),
-            new GUIContent("LOAD LAST", "The army you took into your last draft battle, fitted to this budget."),
+            new Rect(Inside + 138f, y, 130f, 40f),
+            new GUIContent("Load last", "The army you took into your last draft battle, fitted to this budget."),
             CommanderUiTheme.Button))
         {
             service.LoadLast();
@@ -579,8 +418,8 @@ internal sealed class CommanderDraftUi
 
         GUI.enabled = enabled && editable && service.Budget - spent > 0f;
         if (CommanderUiTheme.Press(
-            new Rect(288f, y, 150f, 40f),
-            new GUIContent("AUTO-FILL", "Spend the points you have left the way the enemy commander drafts, keeping what you picked."),
+            new Rect(Inside + 276f, y, 150f, 40f),
+            new GUIContent("Auto-fill", "Spend the points you have left the way the enemy commander drafts, keeping what you picked."),
             CommanderUiTheme.Button))
         {
             service.AutoFill();
@@ -588,15 +427,15 @@ internal sealed class CommanderDraftUi
 
         GUI.enabled = enabled;
         string readyLabel = mine.Ready
-            ? (CommanderDraftService.IsSolo ? "STARTING..." : "READY  (CLICK TO EDIT)")
-            : CommanderDraftService.IsSolo ? "START BATTLE" : "READY";
+            ? (CommanderDraftService.IsSolo ? "Starting..." : "Ready (click to edit)")
+            : CommanderDraftService.IsSolo ? "Start battle" : "Ready";
         string readyTip = mine.Ready
             ? "Unlock the draft to change it."
             : CommanderDraftService.IsSolo
                 ? "Lock in this army and start the battle."
                 : "Lock in this army. The battle starts when every side is ready, or when the clock runs out.";
         if (CommanderUiTheme.Press(
-            new Rect(width - 232f, y, 220f, 40f),
+            new Rect(width - Inside - 220f, y, 220f, 40f),
             new GUIContent(readyLabel, readyTip),
             mine.Ready ? CommanderUiTheme.SelectedButton : CommanderUiTheme.PrimaryButton))
         {
@@ -614,8 +453,6 @@ internal sealed class CommanderDraftUi
             return;
         }
 
-        Array.Clear(groupCost, 0, groupCost.Length);
-        Array.Clear(groupCount, 0, groupCount.Length);
         picked.Clear();
         warnings.Clear();
         groundUnits = 0;
@@ -640,8 +477,6 @@ internal sealed class CommanderDraftUi
 
             picked.Add((entry, count));
             spent += entry.Cost * count;
-            groupCost[(int)entry.Group] += entry.Cost * count;
-            groupCount[(int)entry.Group] += count;
 
             if (entry.Definition is AircraftDefinition)
             {

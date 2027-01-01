@@ -96,9 +96,9 @@ internal sealed partial class CommanderEconomyService
     {
         return product switch
         {
-            AircraftDefinition => "AIRCRAFT",
-            ShipDefinition => "NAVAL",
-            _ => "GROUND VEHICLES",
+            AircraftDefinition => "Aircraft",
+            ShipDefinition => "Naval",
+            _ => "Ground vehicles",
         };
     }
 

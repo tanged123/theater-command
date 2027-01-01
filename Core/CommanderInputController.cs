@@ -153,6 +153,7 @@ internal sealed class CommanderInputController
         // RTS windows always win, even when they sit on top of the fullscreen map: without
         // this, clicking a row in FORCES also panned the map underneath it.
         bool overUi = overlayUi.ContainsScreenPoint(mousePosition)
+            || tacticalMapService.OwnsPointer(mousePosition)
             || (!overMap
                 && (povCrewUi?.ContainsScreenPoint(mousePosition) == true
                     || tacticalMapService.ContainsScreenPoint(mousePosition)));

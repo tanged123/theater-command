@@ -21,7 +21,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
     private const float HangarRowHeight = 62f;
     private const float CargoRunRowHeight = 62f;
     private const float SlingRowHeight = 94f;
-    private const float DepotRowHeight = 100f;
+    private const float DepotRowHeight = 112f;
 
     /// <summary>What the altitude row adds to the bar: its 20 px less the gap above the order row.</summary>
     private const float AltitudeRowHeight = 12f;
@@ -318,7 +318,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
             return true;
         }
 
-        if (supplyUi.ContainsScreenPoint(screenPoint) || aceUi.ContainsScreenPoint(screenPoint) || (AssistWidth > 0f && assistUi.ContainsScreenPoint(screenPoint)))
+        if (supplyUi.ContainsScreenPoint(screenPoint) || aceUi.ContainsScreenPoint(screenPoint) || rocketUi.Area.Contains(guiPoint) || (AssistWidth > 0f && assistUi.ContainsScreenPoint(screenPoint)))
         {
             return true;
         }
@@ -388,6 +388,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         DrawTopBar();
         DrawFooter();
         DrawFollowSign();
+        rocketUi.Draw(UnderSigns);
         if (AssistWidth > 0f)
         {
             assistUi.Draw(topBarRect.yMax + 6f);
@@ -398,7 +399,7 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
 
         // Before the Air Command early-out, for the same reason the funds box is: the window a
         // refusal came from is usually the window that is covering the screen.
-        CommanderNotice.Draw();
+        CommanderNotice.Draw(Mathf.Max(CommanderPanelLayout.Top + 36f, rocketUi.Area.yMax + 6f));
 
         // So is the unit ban vote, which comes first: nothing spawns until it locks.
         if (CommanderUnitBanService.IsVoting)
@@ -439,8 +440,8 @@ internal sealed partial class CommanderOverlayUi : ICommanderActivate, ICommande
         if (advanced && TryGetUnitSystemsTarget(out _))
         {
             string title = samSiteService.IsConstructionCore(selectionService.FocusedSelection)
-                ? "SAM SITE LOGISTICS"
-                : "UNIT SYSTEMS";
+                ? "SAM site logistics"
+                : "Unit systems";
             radarWindowRect = CommanderWindowScale.Window(RadarWindowId, radarWindowRect, DrawRadarWindow, title);
         }
 

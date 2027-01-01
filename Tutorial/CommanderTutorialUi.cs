@@ -3,7 +3,8 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// The tutorial's step card, on the left under the command bar. Drawn in command mode and in the
+/// The tutorial's step card, on the left under the command bar, and in the cockpit in the bottom left
+/// corner, which its instruments leave free. Drawn in command mode and in the
 /// cockpit alike (the cockpit steps need it), and registered in <c>ContainsScreenPoint</c> through
 /// <see cref="Instance"/> like the alerts window.
 /// </summary>
@@ -11,15 +12,15 @@ internal sealed class CommanderTutorialUi
 {
     private const int WindowId = 0x54555452;
     private const float WindowWidth = 400f;
-    private const float TitleHeight = 28f;
-    private const float Pad = 12f;
+    private const float TitleHeight = CommanderUiTheme.TitleHeight;
+    private const float Pad = CommanderUiTheme.Inside;
 
     private static readonly Color DoneColor = new(0.45f, 1f, 0.55f, 1f);
 
     private readonly System.Func<bool> commanderActive;
     private readonly GUI.WindowFunction drawWindow;
     private float bodyHeight;
-    private Rect windowRect = new(12f, 110f, WindowWidth, 200f);
+    private Rect windowRect = new(CommanderPanelLayout.Margin, 110f, WindowWidth, 200f);
     private Rect reopenRect;
 
     internal CommanderTutorialUi(System.Func<bool> commanderActive)
@@ -64,11 +65,19 @@ internal sealed class CommanderTutorialUi
         float width = CommanderWindowScale.Size(WindowId, new Vector2(WindowWidth, 0f), min).x;
         bodyHeight = CommanderUiTheme.RowHeight(CommanderUiTheme.Label, width - (Pad * 2f), tutorial.Body, 40f);
         windowRect.size = CommanderWindowScale.Size(WindowId, new Vector2(width, TitleHeight + 8f + 26f + bodyHeight + 10f + 32f + Pad), min);
-        windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
         string title = tutorial.Finished
-            ? "TUTORIAL"
-            : $"TUTORIAL  {tutorial.StepIndex + 1} / {tutorial.StepCount}";
-        windowRect = CommanderWindowScale.Window(WindowId, windowRect, drawWindow, title);
+            ? "Tutorial"
+            : $"Tutorial {tutorial.StepIndex + 1} / {tutorial.StepCount}";
+        if (commanderActive())
+        {
+            windowRect = CommanderWindowScale.Clamp(WindowId, windowRect);
+            windowRect = CommanderWindowScale.Window(WindowId, windowRect, drawWindow, title);
+        }
+        else
+        {
+            Rect corner = new(CommanderPanelLayout.Edge, CommanderUiScale.Height - CommanderPanelLayout.Edge - windowRect.height, windowRect.width, windowRect.height);
+            CommanderWindowScale.Window(WindowId, corner, drawWindow, title);
+        }
 
         // Every window a step asks for can open over this corner, and a newer IMGUI window draws on
         // top. The card is what the player is following.
@@ -84,8 +93,8 @@ internal sealed class CommanderTutorialUi
             return;
         }
 
-        reopenRect = new Rect(12f, 110f, 120f, 30f);
-        if (CommanderUiTheme.Press(reopenRect, "TUTORIAL", CommanderUiTheme.Button))
+        reopenRect = new Rect(CommanderPanelLayout.Edge, 110f, 120f, 30f);
+        if (CommanderUiTheme.Press(reopenRect, "Tutorial", CommanderUiTheme.Button))
         {
             tutorial.Dismissed = false;
         }
@@ -107,7 +116,7 @@ internal sealed class CommanderTutorialUi
             GUI.color = DoneColor;
         }
 
-        GUI.Label(new Rect(Pad, y, width, 24f), tutorial.ShowingDone ? $"{tutorial.Title}   DONE" : tutorial.Title, CommanderUiTheme.Header);
+        GUI.Label(new Rect(Pad, y, width, 24f), tutorial.ShowingDone ? $"{tutorial.Title}, done" : tutorial.Title, CommanderUiTheme.Header);
         GUI.color = previous;
         y += 26f;
         GUI.Label(new Rect(Pad, y, width, bodyHeight), tutorial.Body, CommanderUiTheme.Label);
@@ -115,22 +124,22 @@ internal sealed class CommanderTutorialUi
 
         if (tutorial.Finished)
         {
-            if (CommanderUiTheme.Press(new Rect(Pad, y, width, 30f), "CLOSE", CommanderUiTheme.PrimaryButton))
+            if (CommanderUiTheme.Press(new Rect(Pad, y, width, 30f), "Close", CommanderUiTheme.PrimaryButton))
             {
                 tutorial.Dismissed = true;
             }
         }
         else
         {
-            GUI.Label(new Rect(Pad, y, width - 120f, 30f), "Do it and the next step follows by itself.", CommanderUiTheme.MutedLabel);
-            if (CommanderUiTheme.Press(new Rect(windowRect.width - Pad - 110f, y, 110f, 30f), "SKIP STEP", CommanderUiTheme.Button))
+            GUI.Label(new Rect(Pad, y, width - 120f, 30f), "The next step follows by itself.", CommanderUiTheme.MutedLabel);
+            if (CommanderUiTheme.Press(new Rect(windowRect.width - Pad - 110f, y, 110f, 30f), "Skip step", CommanderUiTheme.Button))
             {
                 tutorial.Skip();
             }
         }
 
         // Hides the card, not the tutorial: steps still pass, and the TUTORIAL tab brings it back.
-        if (CommanderUiTheme.Press(new Rect(windowRect.width - 34f, 3f, 26f, 22f), "X", CommanderUiTheme.ChromeButton))
+        if (CommanderUiTheme.CloseButton(windowRect.width))
         {
             tutorial.Dismissed = true;
         }

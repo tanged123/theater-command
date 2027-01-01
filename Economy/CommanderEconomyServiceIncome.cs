@@ -120,7 +120,7 @@ internal sealed partial class CommanderEconomyService
     {
         CommanderBuildKind kind = GetIncomeKind(unit);
         int level = GetIncomeLevel(unit);
-        return $"{GetIncomeName(kind).ToUpperInvariant()}   LVL {level}/{MaxLevel}   "
+        return $"{GetIncomeName(kind)}, level {level}/{MaxLevel}, "
             + $"+{FundsLabel(GetIncomePerMinute(kind, level))}/min";
     }
 

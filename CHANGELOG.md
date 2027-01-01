@@ -1,5 +1,123 @@
 ﻿# Changelog
 
+## Theater Command 0.36.36
+
+- Hover texts and other boxes that grow with their text no longer cut off its first and last line. A line that only just fitted when measured could break when drawn, and the box was then a line too short.
+
+## Theater Command 0.36.35
+
+- The headings Health and Ammo in Forces stay on one line. They were a hair wider than their columns, so each broke in two and was cut off. Now they also stand over their columns when the list is short. The remarks in the order menu can't break that way any more either.
+
+## Theater Command 0.36.34
+
+- Ground supply now counts up to 200 for each side, however many depots a side builds, so that long matches stay smoother. In the last long matches it reached 450 to 580. That is still about 130 to 150 vehicles a side.
+- The rule is the same for you and for AI commanders. No unit is removed: you can send more as soon as you lose some, and the supply window says when you are at the most.
+- Air and sea supply are as before. Change the limit with `GroundSupplyMax` under Performance in the settings, 0 for none.
+
+## Theater Command 0.36.33
+
+- When you order several aircraft from one airfield, the rest of the flight no longer waits for good behind the first one if Ground Traffic keeps computer sides from launching that type there, such as an A-10E on a short runway. They still wait while the line to the runway is full.
+
+## Theater Command 0.36.32
+
+- The command view costs less in very large battles. The marks over units read the camera once a frame instead of once for every unit, and one that hasn't moved isn't drawn again. The groups on the map and over the world, and the route lines, are worked out less often while the frame rate is low.
+- Nothing about the units themselves changes, and marks still follow their units in every frame.
+- Buildings keep clear of the ground beyond both ends of a runway, 200 metres of it, so that an aircraft that lifts off late doesn't roll into one.
+- The cost line in the log now also names the windows, the marks over units and the marks on the map.
+
+## Theater Command 0.36.31
+
+- Rockets stand on a launch pad: a concrete pad with a lattice tower, three arms, a red light and fuel tanks, made of the game's own pieces. Both sides get one, on every map. Until now the rocket stood on bare ground.
+- Shots, aircraft and vehicles hit the pad and the tower, but neither can be destroyed. What stops the launches is still the rocket itself or the building beside it.
+- A launch site needs more room beside it than before: about 44 metres square of fairly level ground, away from roads and runways. It looks for that up to 160 metres away.
+- Leaving a match while vehicles were grouped on the map no longer writes an error to the log.
+
+## Theater Command 0.36.30
+
+- Rockets on their way stand in a small panel under the top bar, one line for each side's: how far it is, and a countdown to its launch, orbit or impact. A click goes to the rocket if your side knows where it is. In the command view this replaces the line Star Front writes there itself, in the game's message font.
+- The words over a place in the news, such as "Enemy rocket is on the pad", are white and stand still, and words over marks have a soft shadow instead of a hard black edge.
+- The messages of the God difficulty are in the windows' font.
+
+## Theater Command 0.36.29
+
+- You can call your aces. Once your side's bar under Aces is full it lights up, and a click on it shows the button Call aces. The squadron comes as soon as the enemy has an aircraft in the air. AI commanders call theirs too, when you have three aircraft up or are flying yourself.
+- A squadron uses the bar up, so it has to fill again. Aces still come by themselves now and then if nobody calls.
+- The bar fills much faster in missions made for commanding: a kill by a commanded unit counts eight times as much for a side's first squadron. The second squadron takes twice as many kills as the first, the third three times.
+- In those missions the aces fit the state of the match. They fly ordinary fighters until a side has researched Modern Fighters or Bombers, then advanced jets. Superplanes come now and then once a side has Air Dominance or Heavy Bombers, and always after Superplanes. Other missions are unchanged.
+
+## Theater Command 0.36.28
+
+- The shapes of vehicles on the maps have no dark square behind them any more. Shapes and numbers are plain, with nothing dark behind or around them.
+- Marks on the maps keep their size on the screen at every zoom. They swelled and shrank for a moment while you zoomed, and large buildings grew as you zoomed in. The number on a group of ships is as small as the numbers of vehicles.
+- Sounds of other mods that load before Theater Command stay audible. Raising the number of sounds restarts the game's audio, which emptied recordings those mods had already read. It now happens before any other mod starts, in a small plugin of its own: `TheaterCommandSound.dll`, which belongs in the same folder as `TheaterCommand.dll`. The setting is still `RealAudioVoices`.
+
+## Theater Command 0.36.27
+
+- What a button does, shown when you point at it, lies over every window. It could end up behind the map's bar or another panel, and inside a small window it had to squeeze in.
+- The map has no title bar any more. Radar, Routes, Large and X stand in its top right corner, and the six dots beside them move it.
+- The map fills its place to the edge, so it lines up with the panels under it, and route lines end at its edge.
+- A right click on the map's own buttons no longer gives an order.
+
+## Theater Command 0.36.26
+
+- The command view's map has the panels' dark as its background, solid, and the names and grid numbers on it are in the windows' font instead of the game's typewriter font. It stays green.
+
+## Theater Command 0.36.25
+
+- Unit bans and the army draft list their units as rows, like Buy, with a search field and the kinds as words above it. A wider screen gets another column. What you voted for or drafted stays lit in the list. The coloured bars are gone.
+- Group presets opens beside the map instead of over it. A click on a saved preset opens it, and each has one button, Spawn. Delete stands below the board, for the preset that is open.
+- Diplomacy is wider, so a long faction name stays on one line, and the archive reads as a list.
+- The price editor's kinds are plain words, and a changed price has its unit's name in gold.
+- Text that ran out of its box in the tutorial, the draft and the price editor fits.
+
+## Theater Command 0.36.24
+
+- The game's own full map groups vehicles as the command view's map does, in every mission: one solid shape per type, each with its number, and the game's single marks again as you zoom in. Ships and parked aircraft of one side that would cover each other share the game's mark with a number. Targets and your own aircraft always keep their own mark, and a click on a group picks one unit at a time. The minimap is unchanged.
+
+## Theater Command 0.36.22
+
+- The alerts window stays in the command view. It used to open over the instruments while you flew. A pilot now gets the important news as a short line where the game reports everything else about the aircraft: a base or ship under attack, a base being captured, a rocket or superweapon, and the enemy working on one. Losses and captured bases are left out there, because the game tells them already.
+- In the cockpit, marks for a ping, an objective or a base being captured outside your view stay near the middle instead of at the screen's edge, where the instruments are.
+- The tutorial's card stands in the bottom left corner while you fly.
+
+## Theater Command 0.36.21
+
+- The command view uses an ultrawide screen better. The map and the alerts are 400 wide instead of 340, the upgrades page of Research shows its whole tree instead of cutting it off at the right, and the tech tree and Forces are wide enough that names and tasks are no longer cut. A selection of several types shows five of them in a row.
+- Panels stand 24 from the left and right edge there, as in NOWT's menus. Other screen shapes keep their layout.
+- Windows follow the screen when its size changes, as when the game starts at 1920 x 1080 and switches to 3440 x 1440: the map stayed where the smaller screen had ended.
+- The name of a unit type in a mixed selection gets smaller before it is cut.
+
+## Theater Command 0.36.20
+
+- The command view's map shows what a group is made of: one solid shape per type of vehicle, side by side, each with its number. There are eight shapes: tank, light vehicle, AA gun, SAM, radar, artillery, command and supply. A click anywhere on the group picks all of it, and groups still come apart as you zoom in. Aircraft, ships and buildings keep the game's own marks, and so does the game's own map.
+
+## Theater Command 0.36.19
+
+- Buy lists one row per vehicle, aircraft and ship, with its symbol, full name and price, as the hangar does, instead of three pictures beside each other. It opens with every group listed under its name, superplanes last; a click on a group shows only that one, and "All" goes back.
+
+## Theater Command 0.36.18
+
+- When the key for the command view is pressed and nothing opens, the log says why: a text field has the keyboard, or no side is chosen yet. No such line means the press never reached the game.
+- Units share a mark with a number on the command view's map only. The game's own full map shows every unit by itself again, as in the plain game.
+
+## Theater Command 0.36.17
+
+- A calmer look for every panel of the command view: flat dark panels without frames, side bars, dividers or nested boxes, words in normal case, and more room between lines. Names and numbers are white, the rest is dim, and at most one button per panel is gold: the one that goes ahead. A main button that can't be pressed yet no longer stands out.
+- Buy shows vehicles, aircraft and ships as pictures with name and price, three to a row, with their groups as words above the list. Search and "Can buy" stay in view.
+- Research names are larger and the tech tree's lines are quiet; finished programmes have a green symbol, queued ones a number.
+- Tabs, filters and settings pages are plain words, white while open. All panels use one typeface.
+- Below 1280 x 900 every panel shrinks with the screen (it was 1280 x 800), so that nothing is cut off on a small stream.
+
+## Theater Command 0.36.16
+
+- The first search for a landing spot no longer stops the game for about 0.14 seconds. The map's trees are now sorted beside the game from the start of the mission.
+- When a hangar or ship turns down an aircraft at the launch itself, AI commanders stop sending that type from there for ten minutes instead of trying again at once. A frigate had refused the same two helicopters ten times in a few minutes. The log now says what each hangar answered.
+
+## Theater Command 0.36.15
+
+- The command view fits small and narrow screens, such as 1024 x 768 over a stream. The tabs, the assist, MAP and SETTINGS ran off the right edge there. Where the strip along the top is too narrow for everything on it, the tabs get a row of their own, and below 1280 x 800 every panel shrinks with the screen. The strip along the bottom shows only the key hints that fit whole.
+- The UI scale setting stops where the panels would no longer fit: at 135% on a 1080p screen. Nothing changes at 100% on screens of 1600 x 900 and up.
+
 ## Theater Command 0.36.14
 
 - An FQ-102 Hydra whose launch sled doesn't get it into the air counts as a failed takeoff in every case, so AI commanders stop sending the type from that airfield after three in a row. One that had already turned to land was missed. The log now says what its sled did and how far the drone got.

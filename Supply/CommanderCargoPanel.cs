@@ -11,7 +11,7 @@ internal static class CommanderCargoPanel
         "NOWT.UI.CargoPicker",
         "Cargo panel",
         "transports are loaded in NOWT's cargo panel.",
-        "the BUY panel shows its own list of loads.");
+        "the Buy panel shows its own list of loads.");
 
     private static OpenCall? open;
 

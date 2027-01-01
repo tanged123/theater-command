@@ -12,11 +12,11 @@ internal sealed partial class CommanderSupplyHeliService
         CargoAircraftOption? option = FindNavalSupplyAircraft();
         if (option == null)
         {
-            return "NAVAL SUPPLY UNAVAILABLE";
+            return "Naval supply unavailable";
         }
 
         string price = UnitConverter.ValueReading(CommanderEconomyService.PriceOf(option.Definition)) ?? CommanderEconomyService.PriceOf(option.Definition).ToString("F1", CultureInfo.CurrentCulture);
-        return $"REQUEST NAVAL SUPPLY  |  {price}";
+        return $"Request naval supply, {price}";
     }
 
     internal void RequestNavalSupply(Ship ship)

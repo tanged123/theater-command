@@ -69,9 +69,9 @@ internal sealed partial class CommanderAirCommandService
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
         int supply = hq?.GetUnitSupply(option.Definition) ?? 0;
         string cost = supply > 0
-            ? $"IN STOCK x{supply}"
+            ? $"In stock x{supply}"
             : CommanderDraftService.IsDraftMission
-                ? "NONE LEFT"
+                ? "None left"
                 : CommanderEconomyService.FundsLabel(CommanderEconomyService.AirframePriceOf(option.Definition, hq));
         return $"{GetAircraftLabel(option.Definition)}\n{GetAirframeRole(option.Definition)}  |  {cost}";
     }
@@ -768,8 +768,8 @@ internal sealed partial class CommanderAirCommandService
         FactionHQ? hq = CommanderGameAccess.GetLocalHq();
         if (hq != null && CommanderDraftService.IsDraftMission && hq.GetUnitSupply(option.Definition) <= 0)
         {
-            RefuseLaunch($"DRAFT: no {GetAircraftLabel(option.Definition)} left in your air wing. "
-                + "Only what you drafted flies; a pilot brought home by RECOVERY returns his airframe to it.");
+            RefuseLaunch($"Draft: no {GetAircraftLabel(option.Definition)} left in your air wing. "
+                + "Only what you drafted flies; a pilot brought home by Recovery returns his airframe to it.");
             return;
         }
 
@@ -855,7 +855,7 @@ internal sealed partial class CommanderAirCommandService
     /// <summary>Rotary or fixed wing, and what it is carrying it for.</summary>
     private static string GetAirframeRole(AircraftDefinition definition)
     {
-        return IsRotaryAirframe(definition) ? "ROTARY" : "FIXED WING";
+        return IsRotaryAirframe(definition) ? "Rotary" : "Fixed wing";
     }
 
     /// <summary>The two area-less modes, answered here rather than by asking for a circle nobody uses.

@@ -6,10 +6,10 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>TheaterCommand</AssemblyName>
     <RootNamespace>GroundControlRts</RootNamespace>
-    <Version>0.36.14.0</Version>
-    <AssemblyVersion>0.36.14.0</AssemblyVersion>
-    <FileVersion>0.36.14.0</FileVersion>
-    <InformationalVersion>0.36.14.0</InformationalVersion>
+    <Version>0.36.36.0</Version>
+    <AssemblyVersion>0.36.36.0</AssemblyVersion>
+    <FileVersion>0.36.36.0</FileVersion>
+    <InformationalVersion>0.36.36.0</InformationalVersion>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <!-- The SDK would otherwise stamp the git remote into the .pdb as a source link. -->
     <EnableSourceLink>false</EnableSourceLink>
@@ -52,6 +52,7 @@
     <EmbeddedResource Include="UI\Fonts\fonts.bundle" LogicalName="TheaterCommand.Fonts.%(Filename)%(Extension)" />
     <EmbeddedResource Include="UI\Symbols\Building\*.png" LogicalName="TheaterCommand.Symbols.Building.%(Filename)" />
     <EmbeddedResource Include="UI\Symbols\Research\*.png" LogicalName="TheaterCommand.Symbols.Research.%(Filename)" />
+    <EmbeddedResource Include="UI\Symbols\Blocks.png" LogicalName="TheaterCommand.Symbols.Blocks" />
   </ItemGroup>
 
   <ItemGroup>
@@ -66,9 +67,20 @@
     <PluginInstallDir>$(MSBuildProjectDirectory)\bin\stage</PluginInstallDir>
   </PropertyGroup>
 
-  <Target Name="InstallIntoGame" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' And Exists('$(GameDir)\BepInEx\plugins')">
+  <!-- The sound plugin is a DLL of its own, see Sound/TheaterCommandSound.csproj. -->
+  <ItemGroup>
+    <Compile Remove="Sound\**" />
+    <None Remove="Sound\**" />
+  </ItemGroup>
+
+  <Target Name="BuildSound" AfterTargets="Build">
+    <MSBuild Projects="Sound\TheaterCommandSound.csproj" Targets="Restore" Properties="Configuration=$(Configuration);GameDir=$(GameDir);Restoring=true" />
+    <MSBuild Projects="Sound\TheaterCommandSound.csproj" Targets="Build" Properties="Configuration=$(Configuration);GameDir=$(GameDir)" />
+  </Target>
+
+  <Target Name="InstallIntoGame" AfterTargets="BuildSound" Condition="'$(Configuration)' == 'Release' And Exists('$(GameDir)\BepInEx\plugins')">
     <ItemGroup>
-      <PluginFiles Include="$(OutDir)$(AssemblyName).dll;$(OutDir)*.json" Exclude="$(OutDir)*.deps.json" />
+      <PluginFiles Include="$(OutDir)$(AssemblyName).dll;Sound\bin\$(Configuration)\netstandard2.1\TheaterCommandSound.dll;$(OutDir)*.json" Exclude="$(OutDir)*.deps.json" />
     </ItemGroup>
     <Copy SourceFiles="@(PluginFiles)" DestinationFolder="$(PluginInstallDir)" />
     <Message Importance="high" Text="Installed into $(PluginInstallDir)" />

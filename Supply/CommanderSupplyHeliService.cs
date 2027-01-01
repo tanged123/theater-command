@@ -635,7 +635,7 @@ internal sealed partial class CommanderSupplyHeliService : ICommanderActivate, I
     internal static string GetAirbaseButtonLabel(AirbaseOption option)
     {
         string distance = UnitConverter.DistanceReading(option.Distance) ?? $"{option.Distance:F0} m";
-        return $"{(option.Ready ? "READY" : "WAIT")} | {option.Label} | {distance}";
+        return $"{(option.Ready ? "Ready" : "Wait")} | {option.Label} | {distance}";
     }
 
     internal void CopyActiveDeliveryTargets(List<GlobalPosition> targets)
