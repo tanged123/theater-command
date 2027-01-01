@@ -5,7 +5,8 @@ namespace GroundControlRts;
 
 /// <summary>
 /// How much a side can support at once. Ground, air and sea each have a supply; every unit takes some of it, stronger
-/// ones more, and bases and buildings raise it. Ground supply stops at the setting for the most one side can use.
+/// ones more, and bases and buildings raise it. What new buildings add to the ground supply
+/// arrives a few points a minute, so an army grows over the match instead of in a few minutes.
 /// </summary>
 /// <remarks>
 /// The same for players and AI commanders, wherever the RTS rules are on. Losing a base or a building takes its supply
@@ -37,6 +38,9 @@ internal static class CommanderSupply
     /// <summary>A ship worth this much in the game counts as a capital ship, whatever its author filed it under.</summary>
     private const float CapitalShipValue = 2500f;
 
+    /// <summary>Ground supply still arriving from which on AI commanders stop building for more: two buildings' worth.</summary>
+    private const int BuiltAhead = 40;
+
     /// <summary>The first seconds of a match, while the map's own units are still arriving.</summary>
     private const float OpeningSeconds = 10f;
 
@@ -63,10 +67,10 @@ internal static class CommanderSupply
     /// <summary>The level of each Supply Depot a side has standing; set by whoever keeps the list.</summary>
     internal static System.Func<FactionHQ, IReadOnlyList<int>>? DepotLevels { get; set; }
 
-    /// <summary>The host's setting for the most ground supply, as a guest was told it; -1 until then.</summary>
-    internal static int HostGroundMax { get; set; } = -1;
+    /// <summary>The guest's side's ground supply as the host counts it; -1 until it is told.</summary>
+    internal static int HostGroundNow { get; set; } = -1;
 
-    private static int GroundMax => CommanderNetwork.IsGuest && HostGroundMax >= 0 ? HostGroundMax : CommanderSettings.GroundSupplyMax;
+    private static float Now => NetworkSceneSingleton<MissionManager>.i is { } manager ? manager.MissionTime : Time.time;
 
     private static bool IsOpening
     {
@@ -84,16 +88,16 @@ internal static class CommanderSupply
         Original.Clear();
         States.Clear();
         Told.Clear();
-        HostGroundMax = -1;
+        HostGroundNow = -1;
         originalRead = false;
     }
 
-    /// <summary>Checks the upper end of the ground supply once at the start.</summary>
+    /// <summary>Checks how the ground supply grows once at the start.</summary>
     internal static void SelfCheck()
     {
-        if (Capped(450, 200, 0) != 200 || Capped(90, 200, 0) != 90 || Capped(300, 200, 260) != 260 || Capped(450, 0, 0) != 450)
+        if (Grow(90f, 150, 60f, 4) != 94f || Grow(149f, 150, 60f, 4) != 150f || Grow(120f, 100, 0f, 4) != 100f || Grow(90f, 450, 0f, 0) != 450f)
         {
-            CommanderPlugin.Log.LogError("Self-check: the most ground supply is worked out wrongly.");
+            CommanderPlugin.Log.LogError("Self-check: the ground supply grows wrongly.");
         }
     }
 
@@ -134,17 +138,29 @@ internal static class CommanderSupply
         return hq == null || kind == Kind.None || !CommanderFeatureGate.AdvancedFeaturesEnabled ? 0 : Of(hq).Limits[(int)kind];
     }
 
-    /// <summary>True when the side has the most of a kind that the settings allow, so that another building adds nothing.</summary>
-    internal static bool IsAtMost(FactionHQ? hq, Kind kind)
+    /// <summary>What bases and buildings give a side together, whether it has arrived yet or not.</summary>
+    internal static int Given(FactionHQ? hq, Kind kind)
     {
-        return kind == Kind.Ground && hq != null && GroundMax > 0 && Limit(hq, kind) > 0 && Of(hq).Given[(int)kind] >= Limit(hq, kind)
-            && Limit(hq, kind) >= Mathf.Max(GroundMax, Of(hq).Began);
+        return hq == null || Limit(hq, kind) <= 0 ? 0 : Of(hq).Given[(int)kind];
     }
 
-    /// <summary>"+20 ground supply", or what a building is still good for once the side has the most.</summary>
-    internal static string GroundGain(FactionHQ? hq, int gives)
+    /// <summary>True while part of what a side's buildings give is still arriving.</summary>
+    internal static bool IsGrowing(FactionHQ? hq, Kind kind)
     {
-        return IsAtMost(hq, Kind.Ground) ? "only a reserve, ground supply is at its most" : $"+{gives} ground supply";
+        return Given(hq, kind) > Limit(hq, kind);
+    }
+
+    /// <summary>True when so much is still arriving that another building wouldn't help for a good while.</summary>
+    internal static bool IsBuiltAhead(FactionHQ? hq, Kind kind)
+    {
+        return Given(hq, kind) - Limit(hq, kind) >= BuiltAhead;
+    }
+
+    /// <summary>"+20 ground supply, arriving at 4 a minute".</summary>
+    internal static string GroundGain(int gives)
+    {
+        int perMinute = CommanderSettings.GroundSupplyPerMinute;
+        return perMinute > 0 ? $"+{gives} ground supply, arriving at {perMinute} a minute" : $"+{gives} ground supply";
     }
 
     /// <summary>What a side's units of a kind take, the blueprints of standing weapons included.</summary>
@@ -229,8 +245,8 @@ internal static class CommanderSupply
         Kind kind = KindOf(unit.definition);
         FactionHQ? hq = unit.NetworkHQ;
 
-        // By what the buildings give, not by the setting: lowering that in a match stops purchases and fines nobody.
-        int limit = Limit(hq, kind) > 0 ? Of(hq!).Given[(int)kind] : 0;
+        // By what the buildings give, not by what has arrived of it: nobody pays for having to wait.
+        int limit = Given(hq, kind);
         if (hq == null || limit <= 0 || PointsOf(unit.definition) == 0 || Original.Contains(unit.persistentID))
         {
             return 1f;
@@ -299,9 +315,9 @@ internal static class CommanderSupply
             return $"You have {Of(hq).Aircraft} aircraft, the most for one side in Settings (Performance).";
         }
 
-        if (IsAtMost(hq, kind))
+        if (IsGrowing(hq, kind))
         {
-            return $"Your army is as large as it can get: {Used(hq, kind)} of {Limit(hq, kind)} ground supply in use. You can send more once you lose some. The limit is GroundSupplyMax in Settings (Performance).";
+            return $"Not enough ground supply yet: {Used(hq, kind)} of {Limit(hq, kind)} in use, and this takes {PointsOf(definition)}. It grows by {CommanderSettings.GroundSupplyPerMinute} a minute, up to {Given(hq, kind)}.";
         }
 
         string more = kind switch
@@ -486,15 +502,19 @@ internal static class CommanderSupply
 
         // After the start, which is worked out from what the buildings really give.
         const int Ground = (int)Kind.Ground;
-        state.Began = IsOpening ? Mathf.Max(state.Began, state.Used[Ground]) : state.Began;
+        float now = Now;
+        int given = state.Limits[Ground];
         state.Limits.CopyTo(state.Given, 0);
-        state.Limits[Ground] = Capped(state.Given[Ground], GroundMax, state.Began);
+        state.Arrived = state.Arrived < 0f || IsOpening ? given
+            : Grow(state.Arrived, given, Mathf.Max(0f, now - state.ArrivedAt), CommanderSettings.GroundSupplyPerMinute);
+        state.ArrivedAt = now;
+        state.Limits[Ground] = CommanderNetwork.IsGuest && HostGroundNow >= 0 ? Mathf.Min(given, HostGroundNow) : (int)state.Arrived;
     }
 
-    /// <summary>What a side can use of what its buildings give. A side that a map starts with more keeps room for that.</summary>
-    private static int Capped(int gives, int most, int began)
+    /// <summary>How much has arrived of what the buildings give. A lost building takes its share at once.</summary>
+    private static float Grow(float arrived, int given, float seconds, int perMinute)
     {
-        return most <= 0 ? gives : Mathf.Min(gives, Mathf.Max(most, began));
+        return perMinute <= 0 ? given : Mathf.Min(given, arrived + (seconds * perMinute / 60f));
     }
 
     /// <summary>What every side has without any building. A side that a map starts with more units than that supports gets
@@ -600,14 +620,17 @@ internal static class CommanderSupply
         /// <summary>What the side had without buildings when it was first read; kept for the match.</summary>
         internal int[] Start { get; } = new int[Kinds];
 
-        /// <summary>What the side can use: <see cref="Given"/>, up to the most that the settings allow.</summary>
+        /// <summary>What the side can use: <see cref="Given"/>, for the ground as much of it as has arrived.</summary>
         internal int[] Limits { get; } = new int[Kinds];
 
         /// <summary>What bases and buildings give together.</summary>
         internal int[] Given { get; } = new int[Kinds];
 
-        /// <summary>The ground supply in use when the match began.</summary>
-        internal int Began { get; set; }
+        /// <summary>The ground supply that has arrived, -1 before the first count.</summary>
+        internal float Arrived { get; set; } = -1f;
+
+        /// <summary>The match's time of that count.</summary>
+        internal float ArrivedAt { get; set; }
 
         internal int[] Used { get; } = new int[Kinds];
 

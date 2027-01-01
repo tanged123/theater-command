@@ -80,9 +80,9 @@ naval docks right after its income.
 A lost building or base takes its supply along, but no unit. A side over its limit buys nothing more of that kind, and what
 is over costs double upkeep.
 
-Ground supply counts up to 200 for each side, about 130 to 150 vehicles (`Performance / GroundSupplyMax`, 0 for no limit),
-because the frame rate drops fast beyond that. A map that starts a side with more keeps room for it. No unit is removed: the
-side buys again once it has lost some. AI commanders stop building Supply Depots there.
+What new bases and buildings add to the ground supply arrives at 4 points a minute (`Performance / GroundSupplyPerMinute`, 0
+for at once), so armies grow over the whole match; the frame rate falls with the vehicles. There is no upper end. AI
+commanders build no further Supply Depot while 40 points or more are still on their way.
 
 Behind the air supply, a side has at most 20 aircraft (`Performance / AircraftPerSide`, 0 for no limit), because each one
 costs frame rate.
