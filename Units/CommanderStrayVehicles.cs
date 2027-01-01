@@ -12,9 +12,6 @@ internal static class CommanderStrayVehicles
 {
     private const float SweepSeconds = 2f;
 
-    /// <summary>Over how many frames one sweep is spread.</summary>
-    private const int SweepFrames = 24;
-
     /// <summary>Higher than any jump off a slope or a bridge.</summary>
     private const float StrayMeters = 60f;
 
@@ -34,10 +31,6 @@ internal static class CommanderStrayVehicles
     /// <summary>Put back before, so one that keeps flying off is logged once.</summary>
     private static readonly HashSet<GroundVehicle> Returned = new();
     private static readonly List<GroundVehicle> Strays = new();
-
-    /// <summary>The vehicles of this sweep. Each look costs a ray, so they are shared out over the frames.</summary>
-    private static readonly List<GroundVehicle> Sweep = new();
-    private static int nextInSweep;
     private static float nextSweep;
 
     internal static void Reset()
@@ -45,47 +38,17 @@ internal static class CommanderStrayVehicles
         LastGround.Clear();
         Returned.Clear();
         Strays.Clear();
-        Sweep.Clear();
-        nextInSweep = 0;
         nextSweep = 0f;
     }
 
     /// <summary>Host only: elsewhere the host's positions count.</summary>
     internal static void Tick()
     {
-        if (nextInSweep >= Sweep.Count)
+        if (!CommanderScheduler.IsDue(ref nextSweep, SweepSeconds))
         {
-            if (!CommanderScheduler.IsDue(ref nextSweep, SweepSeconds))
-            {
-                return;
-            }
-
-            ListVehicles();
+            return;
         }
 
-        int until = Mathf.Min(Sweep.Count, nextInSweep + Mathf.CeilToInt((float)Sweep.Count / SweepFrames));
-        for (; nextInSweep < until; nextInSweep++)
-        {
-            GroundVehicle vehicle = Sweep[nextInSweep];
-            if (vehicle != null && IsStray(vehicle))
-            {
-                Strays.Add(vehicle);
-            }
-        }
-
-        // After the walk: moving one must not touch the list it came from.
-        for (int i = 0; i < Strays.Count; i++)
-        {
-            Return(Strays[i]);
-        }
-
-        Strays.Clear();
-    }
-
-    private static void ListVehicles()
-    {
-        Sweep.Clear();
-        nextInSweep = 0;
         foreach (FactionHQ hq in FactionRegistry.GetAllHQs())
         {
             if (!hq.IsServer)
@@ -95,12 +58,20 @@ internal static class CommanderStrayVehicles
 
             foreach (PersistentID id in hq.factionUnits)
             {
-                if (id.TryGetUnit(out Unit unit) && unit is GroundVehicle vehicle && !vehicle.disabled)
+                if (id.TryGetUnit(out Unit unit) && unit is GroundVehicle vehicle && IsStray(vehicle))
                 {
-                    Sweep.Add(vehicle);
+                    Strays.Add(vehicle);
                 }
             }
         }
+
+        // After the walk: moving one must not touch the list of units it came from.
+        for (int i = 0; i < Strays.Count; i++)
+        {
+            Return(Strays[i]);
+        }
+
+        Strays.Clear();
     }
 
     private static bool IsStray(GroundVehicle vehicle)
