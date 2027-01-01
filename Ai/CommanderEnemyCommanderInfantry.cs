@@ -47,6 +47,11 @@ internal sealed partial class CommanderEnemyCommanderService
         return CommanderUnitCap.IsAiSide(hq) && !CommanderBaseScope.WholeSide && !CommanderBaseScope.Covers(hq);
     }
 
+    private static bool IsSquadToPost(Unit unit)
+    {
+        return CommanderInfantry.IsSquad(unit) && !CommanderInfantry.IsCarriersOwn(unit.definition);
+    }
+
     private static void OrderSquad(FactionHQ hq, CommanderState state, Unit squad)
     {
         GlobalPosition at = squad.GlobalPosition();
@@ -246,7 +251,7 @@ internal sealed partial class CommanderEnemyCommanderService
 
         foreach (PersistentID id in CommanderBaseScope.UnitsOf(hq))
         {
-            if (id.TryGetUnit(out Unit unit) && !unit.disabled && CommanderInfantry.IsSquad(unit) && !CommanderMissionUnits.Keeps(unit))
+            if (id.TryGetUnit(out Unit unit) && !unit.disabled && IsSquadToPost(unit) && !CommanderMissionUnits.Keeps(unit))
             {
                 OrderSquad(hq, state, unit);
             }
@@ -258,7 +263,7 @@ internal sealed partial class CommanderEnemyCommanderService
         squadsAtBase.Clear();
         foreach (PersistentID id in CommanderBaseScope.UnitsOf(hq))
         {
-            if (id.TryGetUnit(out Unit unit) && !unit.disabled && CommanderInfantry.IsSquad(unit)
+            if (id.TryGetUnit(out Unit unit) && !unit.disabled && IsSquadToPost(unit)
                 && FindBaseOnFoot(hq, unit.GlobalPosition()) is Airbase airbase)
             {
                 squadsAtBase.TryGetValue(airbase, out int present);

@@ -18,6 +18,9 @@ internal static class CommanderInfantry
 
     private const string KeyStart = "LEO_INF_";
 
+    /// <summary>The two kinds that the mod puts into every troop carrier for free, which nobody can buy.</summary>
+    private const string CrewKeyStart = KeyStart + "MECH_";
+
     /// <summary>A squad costs the game next to nothing. Five times that puts it a little under a light vehicle.</summary>
     private const float PriceFactor = 5f;
 
@@ -40,6 +43,15 @@ internal static class CommanderInfantry
         return unit != null && IsSquad(unit.definition);
     }
 
+    /// <summary>
+    /// A squad that came with its carrier. The mod lets it out and picks it up again by itself, and an order from outside
+    /// breaks that off. So it isn't the commander's to post, and it takes no supply beside the carrier's.
+    /// </summary>
+    internal static bool IsCarriersOwn(UnitDefinition? definition)
+    {
+        return IsSquad(definition) && definition!.jsonKey.StartsWith(CrewKeyStart, StringComparison.Ordinal);
+    }
+
     internal static float Price(VehicleDefinition definition, float gamePrice)
     {
         return Prices.TryGetValue(definition.jsonKey.Substring(KeyStart.Length), out float price) ? price : gamePrice * PriceFactor;
@@ -57,7 +69,7 @@ internal static class CommanderInfantry
         int count = 0;
         foreach (PersistentID id in hq.factionUnits)
         {
-            count += id.TryGetUnit(out Unit unit) && !unit.disabled && IsSquad(unit) ? 1 : 0;
+            count += id.TryGetUnit(out Unit unit) && !unit.disabled && IsSquad(unit) && !IsCarriersOwn(unit.definition) ? 1 : 0;
         }
 
         return count;

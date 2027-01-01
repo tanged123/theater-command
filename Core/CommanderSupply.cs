@@ -120,6 +120,7 @@ internal static class CommanderSupply
         {
             points = definition switch
             {
+                VehicleDefinition when CommanderInfantry.IsCarriersOwn(definition) => 0,
                 VehicleDefinition vehicle => Vehicle(vehicle),
                 ShipDefinition ship => Ship(ship),
                 AircraftDefinition aircraft => Aircraft(aircraft),
