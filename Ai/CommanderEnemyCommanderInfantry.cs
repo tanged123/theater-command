@@ -14,7 +14,7 @@ namespace GroundControlRts;
 /// </remarks>
 internal sealed partial class CommanderEnemyCommanderService
 {
-    /// <summary>Squads that a base with a depot asks for. They take supply like a vehicle, so there is no limit beside it.</summary>
+    /// <summary>Squads that a base with a depot asks for, within the side's infantry supply.</summary>
     private const int SquadsPerGuardedBase = 3;
 
     /// <summary>How far a squad is sent on foot, about ten minutes.</summary>

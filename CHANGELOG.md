@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.36.49
+
+- Infantry has a supply of its own, beside Ground, Air and Sea, and takes no ground supply any more. Headquarters support 6 squads, each base 4 and each level of a vehicle depot 2, up to 30 a side (`InfantryPerSide` under Performance, 0 for no end; it replaces `SquadsPerSide`). The squads that come with APCs and IFVs take nothing, as before. AI commanders go on buying squads while their ground supply is used up.
+- Infantry in the tech tree: Infantry Support opens assault squads, paratroopers and mortar teams, and Missile Teams after it the squads with anti-tank and anti-aircraft missiles. The plain squad, the machine gun and the scouts need no research. Three upgrades for all squads: Body Armour, Marksmanship and Barracks. AI commanders research them too.
+- Without NO Infantry none of this is shown.
+
 ## Theater Command 0.36.47
 
 - Squads of soldiers from the mod NO Infantry can be bought at a depot, under Infantry, ordered like any vehicle, flown in by helicopter and dropped by parachute. Each takes one ground supply and belongs to the Motor Pool. The setting `SquadsPerSide` under Performance limits them for both sides, 0 for no limit. Without that mod nothing changes.

@@ -1258,6 +1258,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         // vehicle: the reserve climbed past twenty with none on the field while its air wing went
         // short. Ground buying waits for a land base; the air and naval buys below do not.
         bool landless = IsLandless(hq);
+        bool mayBuySquads = !landless;
 
         // Ground's share of the unit cap is full: spend like a landless commander, on air and sea.
         landless |= CommanderUnitCap.IsGroundFull(hq);
@@ -1360,8 +1361,8 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             dearLean = Mathf.Max(dearLean, CappedDearLean);
         }
 
-        // Squads take ground too, so they are bought while the army is still being held back.
-        spendable -= landless ? 0f : TryBuyInfantry(hq, state, spendable);
+        // Squads have a supply of their own: a side whose ground supply is used up, or that holds its army back, goes on with them.
+        spendable -= !mayBuySquads ? 0f : TryBuyInfantry(hq, state, spendable);
 
         spendable -= holdArmy ? 0f : TryRenewArmy(hq, state, spendable);
 

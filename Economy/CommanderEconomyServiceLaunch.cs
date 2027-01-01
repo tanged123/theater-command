@@ -15,6 +15,11 @@ internal sealed partial class CommanderEconomyService
     /// has nothing standing on it.</summary>
     internal static bool IsTechOffered(CommanderTech tech)
     {
+        if (IsForInfantry(tech))
+        {
+            return CommanderInfantry.Exists;
+        }
+
         if (!GrantedBy.ContainsKey(tech))
         {
             return true;

@@ -217,6 +217,11 @@ internal enum CommanderTech
 
     // STRATEGIC: orbital rockets. Only with Star Front installed.
     OrbitalProgramme,
+
+    // ARMY: squads of soldiers. Only with NO Infantry installed.
+    BodyArmour,
+    Marksmanship,
+    Barracks,
 }
 
 /// <summary>
@@ -238,7 +243,7 @@ internal sealed partial class CommanderEconomyService
     internal const float ResearchLabBuildCost = 600f;
 
     /// <summary>Follows the enum's last member: add new techs at its end.</summary>
-    internal const int TechCount = (int)CommanderTech.OrbitalProgramme + 1;
+    internal const int TechCount = (int)CommanderTech.Barracks + 1;
 
     internal static readonly string[] ResearchBranchNames = { "Army", "Air defence", "Air", "Economy", "Intel", "Strategic", "Naval" };
 
@@ -518,6 +523,11 @@ internal sealed partial class CommanderEconomyService
         // Both came with the units they opened, which the tech tree does now.
         new("Superweapon Programme", "The biggest guns.", 0f, 5, 3, 1, (int)CommanderTech.EnrichmentProgramme),
         new("Orbital Programme", "The launch site.", 0f, 5, 4, 1, (int)CommanderTech.SuperweaponProgramme),
+
+        // ARMY: infantry. The step of Barracks is in CommanderSupply.
+        new("Body Armour", "Squads of soldiers take {0}% less damage from weapons per level.", -0.08f, 0, 1, 5, (int)CommanderTech.DrillSergeants),
+        new("Marksmanship", "Squads of soldiers hit {0}% harder per level.", 0.08f, 0, 2, 3, (int)CommanderTech.BodyArmour),
+        new("Barracks", "Your headquarters support 2 more squads per level.", 0f, 0, 2, 3, (int)CommanderTech.BodyArmour),
     };
 
     private static readonly AccessTools.FieldRef<TargetDetector, float> VisualRangeRef = AccessTools.FieldRefAccess<TargetDetector, float>("visualRange");
@@ -573,12 +583,14 @@ internal sealed partial class CommanderEconomyService
         CommanderTech.FocusingOptics,
         CommanderTech.CompositeArmour,
         CommanderTech.SpacedArmour,
+        CommanderTech.BodyArmour,
         CommanderTech.RapidReloading,
         CommanderTech.BarrelCooling,
         CommanderTech.RapidLaunchRails,
         CommanderTech.BeamDirectors,
         CommanderTech.Autoloaders,
         CommanderTech.QuickChangeBarrels,
+        CommanderTech.Marksmanship,
         CommanderTech.GasTurbines,
         CommanderTech.ArmouredGunCarriages,
         CommanderTech.ArmouredAaMounts,
@@ -598,6 +610,7 @@ internal sealed partial class CommanderEconomyService
         CommanderTech.LowObservableCoatings,
         CommanderTech.PalletisedMunitions,
         CommanderTech.FuelBladders,
+        CommanderTech.Barracks,
     };
 
     private readonly Dictionary<FactionHQ, ResearchState> research = new();
@@ -893,6 +906,11 @@ internal sealed partial class CommanderEconomyService
         if (!ResearchEnabled)
         {
             return "Research is off for this match.";
+        }
+
+        if (IsForInfantry(tech) && !CommanderInfantry.Exists)
+        {
+            return "Needs the NO Infantry mod.";
         }
 
         if (IsTechMaxed(hq, tech))

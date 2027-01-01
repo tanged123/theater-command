@@ -13,7 +13,7 @@ namespace GroundControlRts;
 /// </remarks>
 internal static class CommanderInfantry
 {
-    /// <summary>The heading squads stand under in the depot's list and among what uses supply.</summary>
+    /// <summary>The heading squads stand under in the depot's list.</summary>
     internal const string Category = "Infantry";
 
     private const string KeyStart = "LEO_INF_";
@@ -32,6 +32,39 @@ internal static class CommanderInfantry
         ["AT_SQUAD"] = 4f,
         ["MANPADS"] = 4f,
     };
+
+    private static bool? exists;
+
+    /// <summary>Whether this game has squads to buy. Without NO Infantry there is no infantry supply and no research for it.</summary>
+    internal static bool Exists
+    {
+        get
+        {
+            if (exists == null && Encyclopedia.i?.vehicles is { Count: > 0 } vehicles)
+            {
+                exists = vehicles.Exists(static vehicle => IsSquad(vehicle) && !IsCarriersOwn(vehicle));
+            }
+
+            return exists == true;
+        }
+    }
+
+    /// <summary>What each kind has to be researched for. The plain squad, the machine gun and the scouts need nothing.</summary>
+    internal static CommanderProgramme Programme(UnitDefinition definition)
+    {
+        return definition.jsonKey.Substring(KeyStart.Length) switch
+        {
+            "ASSAULT_SQUAD" or "PARATROOPER" or "GROUND_MORTAR" => CommanderProgramme.InfantrySupport,
+            "AT_SQUAD" or "MANPADS" => CommanderProgramme.MissileTeams,
+            _ => CommanderProgramme.MotorPool,
+        };
+    }
+
+    /// <summary>Forgets whether there are squads, for a game whose mods changed its lists since.</summary>
+    internal static void Reset()
+    {
+        exists = null;
+    }
 
     internal static bool IsSquad(UnitDefinition? definition)
     {
@@ -55,23 +88,5 @@ internal static class CommanderInfantry
     internal static float Price(VehicleDefinition definition, float gamePrice)
     {
         return Prices.TryGetValue(definition.jsonKey.Substring(KeyStart.Length), out float price) ? price : gamePrice * PriceFactor;
-    }
-
-    /// <summary>True when the player has set a limit for squads and the side has that many. Holds for AI sides too.</summary>
-    internal static bool IsFull(FactionHQ hq)
-    {
-        int limit = CommanderSettings.SquadsPerSide;
-        return limit > 0 && Count(hq) >= limit;
-    }
-
-    internal static int Count(FactionHQ hq)
-    {
-        int count = 0;
-        foreach (PersistentID id in hq.factionUnits)
-        {
-            count += id.TryGetUnit(out Unit unit) && !unit.disabled && IsSquad(unit) && !IsCarriersOwn(unit.definition) ? 1 : 0;
-        }
-
-        return count;
     }
 }

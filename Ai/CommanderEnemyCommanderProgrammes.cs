@@ -77,6 +77,8 @@ internal sealed partial class CommanderEnemyCommanderService
             CommanderProgramme.TacticalNuclear or CommanderProgramme.StrategicNuclear => 0.5f,
             CommanderProgramme.ReconSatellites or CommanderProgramme.LaunchSite => 0.5f,
             CommanderProgramme.StrikeSatellites => 1.6f,
+            CommanderProgramme.InfantrySupport => 0.9f + (0.5f * ground),
+            CommanderProgramme.MissileTeams => 0.9f + (0.8f * armour) + (0.8f * air),
             _ => 0f,
         };
         bool suitsPlan = plan switch

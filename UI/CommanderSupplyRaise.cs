@@ -12,8 +12,8 @@ internal static class CommanderSupplyRaise
 {
     private const float RefreshSeconds = 0.5f;
 
-    private static readonly Offer?[] Upgrades = new Offer?[4];
-    private static readonly Offer?[] Buildings = new Offer?[4];
+    private static readonly Offer?[] Upgrades = new Offer?[CommanderSupply.KindCount];
+    private static readonly Offer?[] Buildings = new Offer?[CommanderSupply.KindCount];
 
     private static float nextRefresh;
 
@@ -35,9 +35,9 @@ internal static class CommanderSupplyRaise
     internal static string Advice(FactionHQ hq, UnitDefinition definition)
     {
         CommanderSupply.Kind kind = CommanderSupply.KindOf(definition);
-        if (CommanderSupply.Free(hq, kind) >= CommanderSupply.PointsOf(definition) || CommanderSupply.IsBuiltAhead(hq, kind))
+        if (CommanderSupply.Free(hq, kind) >= CommanderSupply.PointsOf(definition) || CommanderSupply.IsBuiltAhead(hq, kind) || CommanderSupply.IsAtMost(hq, kind))
         {
-            // The setting for the most aircraft stops it, or enough is on its way: another building changes neither.
+            // The setting for the most aircraft or squads stops it, or enough is on its way: another building changes neither.
             return CommanderSupply.Refusal(hq, definition);
         }
 
@@ -98,6 +98,11 @@ internal static class CommanderSupplyRaise
 
         FindUpgrades(hq, economy);
         FindBuildings(hq, economy);
+        if (CommanderSupply.IsAtMost(hq, CommanderSupply.Kind.Infantry))
+        {
+            Upgrades[(int)CommanderSupply.Kind.Infantry] = null;
+            Buildings[(int)CommanderSupply.Kind.Infantry] = null;
+        }
     }
 
     private static void FindUpgrades(FactionHQ hq, CommanderEconomyService economy)
@@ -115,6 +120,7 @@ internal static class CommanderSupplyRaise
                 if (level < CommanderEconomyService.DepotMaxLevel)
                 {
                     Keep(CommanderSupply.Kind.Ground, new Offer("vehicle depot", "Depot", CommanderSupply.VehicleDepotGives, CommanderEconomyService.GetDepotUpgradeCost(level), () => economy.UpgradeDepot(unit)));
+                    Keep(CommanderSupply.Kind.Infantry, new Offer("vehicle depot", "Depot", CommanderSupply.VehicleDepotSquads, CommanderEconomyService.GetDepotUpgradeCost(level), () => economy.UpgradeDepot(unit)));
                 }
             }
             else if (CommanderEconomyService.IsSupplyDepot(unit))
@@ -159,10 +165,19 @@ internal static class CommanderSupplyRaise
             }
 
             float cost = CommanderEconomyService.BuildPriceFor(hq, CommanderEconomyService.GetStructureCost(building));
-            if (Buildings[(int)kind] is not Offer known || cost / gives < known.Cost / known.Gives)
+            KeepNew(kind, building, gives, cost);
+            if (CommanderSupply.IsVehicleDepot(building))
             {
-                Buildings[(int)kind] = new Offer(CommanderEconomyService.GetStructureLabel(building), "New", gives, cost, () => CommanderEconomyUi.Instance?.ShowNew(CommanderBuildKind.Structure, building), isNew: true);
+                KeepNew(CommanderSupply.Kind.Infantry, building, CommanderSupply.VehicleDepotSquads, cost);
             }
+        }
+    }
+
+    private static void KeepNew(CommanderSupply.Kind kind, BuildingDefinition building, int gives, float cost)
+    {
+        if (Buildings[(int)kind] is not Offer known || cost / gives < known.Cost / known.Gives)
+        {
+            Buildings[(int)kind] = new Offer(CommanderEconomyService.GetStructureLabel(building), "New", gives, cost, () => CommanderEconomyUi.Instance?.ShowNew(CommanderBuildKind.Structure, building), isNew: true);
         }
     }
 

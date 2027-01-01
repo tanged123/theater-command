@@ -35,7 +35,7 @@ AI commanders and the assist follow the same rules. Units a map starts with, ace
 
 | | Tier I, free | Tier II, 3 min | Tier III, 5 min | Tier IV, 8 min | Tier V, 13 min |
 | --- | --- | --- | --- | --- | --- |
-| Ground | Motor Pool | Main Battle Tanks, Field Artillery, Radar SAMs | Heavy Armour, Long-Range Fires, Layered Defence | Superguns | |
+| Ground | Motor Pool | Main Battle Tanks, Field Artillery, Radar SAMs, Infantry Support | Heavy Armour, Long-Range Fires, Layered Defence, Missile Teams | Superguns | |
 | Air | Light Wing | Frontline Fighters, Strike Wing, Air Support | Modern Fighters, Bombers, Airlift and Jamming | Air Dominance, Heavy Bombers | Superplanes |
 | Sea | Coastal Force | Escorts | Surface Fleet, Submarines | Carriers, Battle Line, Missile Submarines | Superfleet |
 | Strategic | | Recon Satellites | Tactical Nuclear, Launch Site | Strategic Nuclear | Strike Satellites |
@@ -44,6 +44,7 @@ AI commanders and the assist follow the same rules. Units a map starts with, ace
 - Speed is x0.5 without a lab, x1 with one, x1.25 with two, x1.38 with three, and never more than x1.5. Labs make research points for the upgrades at the same rate, but none without a lab.
 - A programme that an enemy has already takes 30% less time.
 - Superplanes need Air Dominance or Heavy Bombers. The Superfleet needs Carriers, the Battle Line or Missile Submarines.
+- Infantry Support and Missile Teams are only there with the mod NO Infantry.
 - The other side is warned when a tier V programme begins.
 - `Gameplay / ResearchSpeed` in the settings file makes all of it faster or slower, for both sides.
 
@@ -61,6 +62,7 @@ is the same for players and AI commanders.
 | Ground | 40 | 20 | Supply Depot 20 a level, vehicle depot 10 a level |
 | Air | 12 | 4 | Medium Aircraft Hangar 4, Hardened Aircraft Shelter 2, Helipad 1, those built in the match |
 | Sea | 4 | 2 | Naval dock 5 a level |
+| Infantry | 6 | 4 | Vehicle depot 2 a level, the upgrade Barracks 2 a level |
 
 | Takes | Ground | Air | Sea |
 | --- | --- | --- | --- |
@@ -69,6 +71,10 @@ is the same for players and AI commanders.
 | 3 | Radar SAMs, nuclear and standing launchers, superweapons | | Destroyers, submarines |
 | 4 | | Bombers, superplanes | |
 | 6 | | | Carriers, battleships |
+
+The infantry supply is only there with the mod NO Infantry. Every squad you buy takes one of it and no ground supply. The
+squads that come with APCs and IFVs take nothing. It ends at 30 a side, whatever bases and depots give
+(`Performance / InfantryPerSide`, 0 for no end), and arrives at once.
 
 Supply trucks, builders, aces and the standing weapons a map starts with take nothing. A side that starts with more units
 than its supply gets the difference for the whole match.
@@ -118,19 +124,22 @@ costs frame rate.
 
 ### Infantry
 
-Only with the mod NO Infantry. A squad is one unit, takes one ground supply and walks at 3.4 m/s, so it is best flown to where
-it is needed: it fits a transport's cargo bay and lands there or comes down by parachute. All belong to the Motor Pool.
+Only with the mod NO Infantry. A squad is one unit, takes one infantry supply and walks at 3.4 m/s, so it is best flown to where
+it is needed: it fits a transport's cargo bay and lands there or comes down by parachute.
 
-| Unit | Price | Role |
-| --- | --- | --- |
-| `Infantry Machine Gun Position` | 1 | Three soldiers with a machine gun on a tripod. |
-| `Infantry Recon Team` | 1.3 | Four scouts who see far. |
-| `Infantry Squad` | 2.5 | Eight soldiers with a little of everything. Takes bases. |
-| `Assault Squad` | 3 | Eight soldiers with heavier weapons. Takes bases. |
-| `Mortar Team` | 3.5 | Four soldiers with a mortar. |
-| `Infantry AT Squad` | 4 | Four soldiers with anti-tank missiles and rockets. |
-| `Infantry MANPADS Team` | 4 | Two soldiers with short-range missiles against aircraft. |
-| `Paratrooper Infantry Squad` | 5.3 | Ten soldiers who can guide their parachutes. |
+| Unit | Price | Programme | Role |
+| --- | --- | --- | --- |
+| `Infantry Machine Gun Position` | 1 | Motor Pool | Three soldiers with a machine gun on a tripod. |
+| `Infantry Recon Team` | 1.3 | Motor Pool | Four scouts who see far. |
+| `Infantry Squad` | 2.5 | Motor Pool | Eight soldiers with a little of everything. Takes bases. |
+| `Assault Squad` | 3 | Infantry Support | Eight soldiers with heavier weapons. Takes bases. |
+| `Mortar Team` | 3.5 | Infantry Support | Four soldiers with a mortar. |
+| `Infantry AT Squad` | 4 | Missile Teams | Four soldiers with anti-tank missiles and rockets. |
+| `Infantry MANPADS Team` | 4 | Missile Teams | Two soldiers with short-range missiles against aircraft. |
+| `Paratrooper Infantry Squad` | 5.3 | Infantry Support | Ten soldiers who can guide their parachutes. |
+
+Three upgrades under Research > Upgrades > Army are for squads, those in APCs and IFVs included: Body Armour (8% less damage a
+level, five levels), Marksmanship (8% more damage a level, three levels) and Barracks (room for two more squads a level, three levels).
 
 ## Stationary launchers
 
