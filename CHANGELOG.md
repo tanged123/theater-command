@@ -4,6 +4,7 @@
 
 - A squad that rides in a vehicle can be picked in Forces again: a click selects the vehicle and a double click takes the camera there. The row says which vehicle it is in, instead of an old move order.
 - Squads inside a vehicle no longer have a mark of their own on top of the vehicle's, and the key for the next idle unit skips them.
+- With the Winchester plugin installed, a fighter that has only its gun left goes home to rearm instead of circling until it is shot down. A target, a route or hold fire from you comes first.
 
 ## Theater Command 0.36.46
 

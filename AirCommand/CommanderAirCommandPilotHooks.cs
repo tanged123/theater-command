@@ -191,6 +191,20 @@ internal sealed partial class CommanderAirCommandService
             }
         }
 
+        // A fighter whose missiles are gone goes home too. The gun still counts as ammunition below, and it would circle
+        // with that until it is shot down. What the player told it to do comes first: a target, a route, hold fire.
+        if (mission.ForcedTarget == null
+            && mission.Mode != AirCommandMode.AwacsJammer
+            && (mission.RouteLoop || mission.RouteIndex >= mission.Route.Count)
+            && !CommanderMoveService.IsHoldingFire(aircraft)
+            && CommanderPackRules.IsSpent(aircraft)
+            && CommanderSupplyStoreService.GetMissingAmmoKg(aircraft) > 0f)
+        {
+            mission.WantsResupply = true;
+            result = new CombatAI.TargetSearchResults(null!, null!, 0f, true, false);
+            return true;
+        }
+
         result = ChooseMissionTarget(aircraft, stations, mission);
 
         // An empty rack ends a sortie, not an order: a commanded aircraft with travel points left keeps
