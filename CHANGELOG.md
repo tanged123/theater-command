@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.36.41
+
+- More frames late in large battles: while you command and fly nothing, the game calculates 40 physics steps a second instead of 60. The battle runs at the same speed. By calculation, 15 frames a second become about 24; this has not been measured in the game yet.
+- Flying always has the game's own 60, and so has a match with other players.
+- `PhysicsStepsWhileCommanding` under Performance changes it, from 30 to 60. 60 switches it off, at once and during a match.
+
 ## Theater Command 0.36.40
 
 - Brings 0.36.38 (a carrier's drones) and 0.36.39 (the map's labels and buttons) together. Nothing else changes.
