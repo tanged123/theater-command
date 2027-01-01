@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.44
+
+- Fewer long frames in long matches: when a side has no ground supply left, its depots no longer look over every waiting vehicle every five seconds. That took up to 39 ms in one frame late in an 88-minute match.
+
 ## Theater Command 0.36.42
 
 - Fewer single long frames while the assist or a base commander works for you: it no longer reviews the battle and launches an aircraft in the same frame, nor in the same frame as the other side's commander.
