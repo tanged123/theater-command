@@ -533,9 +533,9 @@ internal sealed partial class CommanderOverlayUi
         bool armed = CommanderDroneCarriers.IsArmedFor(carrier);
         string now = CommanderDroneCarriers.Current(carrier);
         BarText(rows, "main", "drones", now.Length == 0 ? "Its drones help with its task." : "Its drones follow your order. Click it again to end it.");
-        BarButton(rows, "main", "drones send", armed ? "CLICK A TARGET" : "SEND DRONES", "Click this, then an enemy to attack or a place to search. The carrier stays where it is.", () => CommanderDroneCarriers.ToggleSend(carrier), armed || now == CommanderDroneCarriers.SendOrder);
-        BarButton(rows, "main", "drones keep", "KEEP CLOSE", "The drones stay beside the carrier and protect it.", () => CommanderDroneCarriers.ToggleKeep(carrier), now == CommanderDroneCarriers.KeepOrder);
-        BarButton(rows, "main", "drones recall", "RECALL DRONES", "The drones come back aboard and stay there.", () => CommanderDroneCarriers.ToggleRecall(carrier), now == CommanderDroneCarriers.RecallOrder);
+        BarButton(rows, "main", "drones send", armed ? "Click a target" : "Send drones", "Click this, then an enemy to attack or a place to search. The carrier stays where it is.", () => CommanderDroneCarriers.ToggleSend(carrier), armed || now == CommanderDroneCarriers.SendOrder);
+        BarButton(rows, "main", "drones keep", "Keep close", "The drones stay beside the carrier and protect it.", () => CommanderDroneCarriers.ToggleKeep(carrier), now == CommanderDroneCarriers.KeepOrder);
+        BarButton(rows, "main", "drones recall", "Recall drones", "The drones come back aboard and stay there.", () => CommanderDroneCarriers.ToggleRecall(carrier), now == CommanderDroneCarriers.RecallOrder);
     }
 
     private void BarSling(List<object[]> rows, Unit unit)
