@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.40
+
+- Brings 0.36.38 (a carrier's drones) and 0.36.39 (the map's labels and buttons) together. Nothing else changes.
+
 ## Theater Command 0.36.39
 
 - The map's grid letters and numbers stay at its left and top edges, whatever its shape, and keep one size on the small map too. The game placed them for a square map, so on the wide one the letters stood somewhere in the middle. The square under the cursor is in the bottom right corner.
