@@ -1,10 +1,14 @@
 ﻿# Changelog
 
-## Theater Command 0.36.45
+## Theater Command 0.36.47
 
 - Squads of soldiers from the mod NO Infantry can be bought at a depot, under Infantry, ordered like any vehicle, flown in by helicopter and dropped by parachute. Each takes one ground supply and belongs to the Motor Pool. The setting `SquadsPerSide` under Performance limits them for both sides, 0 for no limit. Without that mod nothing changes.
 - AI commanders keep up to three squads at each base with a depot, chosen against the enemies they have seen. Squads walk to a base that can be taken within two kilometres, and are flown to empty bases that no known enemy stands near. The free squads in APCs and IFVs take no ground supply and stay with their carrier.
 - An AI commander's builder now takes off from the field nearest to where it is needed.
+
+## Theater Command 0.36.46
+
+- Shorter single frames in large battles. Every five seconds each depot compared its walls with every vehicle on the map, which took over 8 ms in one frame late in an 88-minute match; the vehicles are now read once for all depots. The look for vehicles that left the ground is spread over 24 frames instead of taking one.
 
 ## Theater Command 0.36.44
 
