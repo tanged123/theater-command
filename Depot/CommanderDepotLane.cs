@@ -52,12 +52,16 @@ internal static class CommanderDepotLane
     private static readonly List<Unit> Gone = new();
     private static readonly Collider[] RescueHits = new Collider[64];
     private static readonly Dictionary<VehicleDepot, float> BusySince = new();
+
+    /// <summary>What <see cref="IsDoorBusy"/> found in this round of the game's own roll-out.</summary>
+    private static readonly Dictionary<VehicleDepot, bool> BusyThisRound = new();
     private static float nextStuckSweep;
 
     internal static void Reset()
     {
         NextCheck.Clear();
         BusySince.Clear();
+        BusyThisRound.Clear();
         Inside.Clear();
         nextStuckSweep = 0f;
     }
@@ -115,24 +119,30 @@ internal static class CommanderDepotLane
 
     /// <summary>
     /// Whether the last vehicle is still on the doorstep, so the next one waits its turn. The game sends one
-    /// out every five seconds, and a slow one had the next pushed on top of it.
+    /// out every five seconds, and a slow one had the next pushed on top of it. Looked up once a round for each
+    /// depot: the game asks for every type in the reserve, and each look walks all the side's units.
     /// </summary>
     internal static bool IsDoorBusy(VehicleDepot depot)
     {
-        Transform? door = CommanderGameAccess.GetDepotSpawnTransform(depot);
-        if (depot.HQ == null || door == null || !IsOnDoorstep(depot.HQ, door))
+        if (!BusyThisRound.TryGetValue(depot, out bool busy))
         {
-            BusySince.Remove(depot);
-            return false;
+            busy = LookAtDoor(depot);
+            BusyThisRound[depot] = busy;
         }
 
-        if (!BusySince.TryGetValue(depot, out float since))
-        {
-            BusySince[depot] = Time.time;
-            return true;
-        }
+        return busy;
+    }
 
-        return Time.time - since < MaxHoldSeconds;
+    /// <summary>A new round of the game's own roll-out begins, in which every door is looked at afresh.</summary>
+    internal static void BeginRound()
+    {
+        BusyThisRound.Clear();
+    }
+
+    /// <summary>A vehicle leaves this depot now, so nothing else does in the same round.</summary>
+    internal static void NoteSentOut(VehicleDepot depot)
+    {
+        BusyThisRound[depot] = true;
     }
 
     /// <summary>
@@ -216,6 +226,24 @@ internal static class CommanderDepotLane
         }
 
         return false;
+    }
+
+    private static bool LookAtDoor(VehicleDepot depot)
+    {
+        Transform? door = CommanderGameAccess.GetDepotSpawnTransform(depot);
+        if (depot.HQ == null || door == null || !IsOnDoorstep(depot.HQ, door))
+        {
+            BusySince.Remove(depot);
+            return false;
+        }
+
+        if (!BusySince.TryGetValue(depot, out float since))
+        {
+            BusySince[depot] = Time.time;
+            return true;
+        }
+
+        return Time.time - since < MaxHoldSeconds;
     }
 
     private static bool IsOnDoorstep(FactionHQ hq, Transform door)

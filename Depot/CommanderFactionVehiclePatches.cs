@@ -24,6 +24,7 @@ internal static class CommanderFactionVehiclePatches
     {
         CommanderFactionVehicleService.AutomaticDeploymentHq = __instance;
         automaticSpawns = 0;
+        CommanderDepotLane.BeginRound();
 
         // The game never sends out the last few of a type (two, unless the mission says otherwise). Its missions
         // hand out stock by the dozen, but a commander buys one or two of each, so most of its army stayed in store.
@@ -141,6 +142,14 @@ internal static class CommanderFactionVehiclePatches
             return false;
         }
 
+        // Asked early because it costs next to nothing. In a long match both sides are at their ground limit most of
+        // the time, and every type in the reserve went through all the looks below at every depot: up to 39 ms a round.
+        if (automatic && CommanderSupply.IsFull(__instance!.HQ, vehicleDefinition, tellPlayer: false))
+        {
+            __result = false;
+            return false;
+        }
+
         if (automatic
             && (CommanderEnemyCommanderService.HoldsArtilleryAt(__instance!, vehicleDefinition)
                 || CommanderEnemyCommanderService.HoldsSamLauncherAt(__instance!, vehicleDefinition)
@@ -220,6 +229,11 @@ internal static class CommanderFactionVehiclePatches
 
         warheadStore?.RemoveWarheads(CommanderFactionVehicleService.GetWarheadCost(vehicleDefinition));
         spawningDepot = __instance;
+        if (automatic)
+        {
+            CommanderDepotLane.NoteSentOut(__instance!);
+        }
+
         return true;
     }
 
