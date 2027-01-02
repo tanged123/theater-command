@@ -178,9 +178,10 @@ internal static class CommanderSupplyHeliPatches
 
     [HarmonyPatch(typeof(Autopilot), nameof(Autopilot.Hover))]
     [HarmonyPrefix]
-    private static void HoverPrefix(Autopilot __instance, GlobalPosition __0, ref float altitudeHold)
+    private static void HoverPrefix(Autopilot __instance, ref GlobalPosition __0, ref float altitudeHold)
     {
         CommanderSupplyHeliService.HoldCargoRunHoverClearance(__instance, __0, ref altitudeHold);
+        CommanderSupplyHeliService.CalmCargoRunHover(__instance, ref __0);
     }
 
     [HarmonyPatch(typeof(SwivelDuctSystem), "FixedUpdate")]

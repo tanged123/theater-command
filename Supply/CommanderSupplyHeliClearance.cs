@@ -1,3 +1,4 @@
+using HarmonyLib;
 using UnityEngine;
 
 namespace GroundControlRts;
@@ -57,6 +58,24 @@ internal sealed partial class CommanderSupplyHeliService
     /// <summary>Blown further off than this, a landing settles over its spot again before it goes on.</summary>
     private const float LandingRestartMeters = 40f;
 
+    /// <summary>Inside this distance of its spot a cargo run steers by <see cref="CalmCargoRunHover"/>.</summary>
+    private const float CalmHoverMeters = 60f;
+
+    /// <summary>Metres per second asked for per metre off the spot.</summary>
+    private const float CalmHoverPull = 0.2f;
+
+    /// <summary>The share of the base game's tilt per metre per second of speed error.</summary>
+    private const float CalmHoverGain = 0.4f;
+
+    /// <summary>What <c>Autopilot.Hover</c> multiplies the square root of the distance with.</summary>
+    private const float BaseHoverPull = 1.5f;
+
+    /// <summary>Short of the 200 m from which <c>Autopilot.Hover</c> turns the nose to its destination.</summary>
+    private const float CalmHoverMaxOffset = 130f;
+
+    private static readonly AccessTools.FieldRef<Autopilot, GlobalPosition> HoverDestinationPrev =
+        AccessTools.FieldRefAccess<Autopilot, GlobalPosition>("destinationPrev");
+
     /// <summary>
     /// <c>AIHeloTransportState</c> cuts its terrain-following height to 30 % inside 1500 m of the
     /// touchdown and to nothing inside 200 m, a profile for flat ground. A cargo run keeps the full
@@ -99,6 +118,44 @@ internal sealed partial class CommanderSupplyHeliService
         }
 
         HoldLandingSink(aircraft!, mission!, destination, ref altitudeHold);
+    }
+
+    /// <summary>
+    /// <c>Autopilot.Hover</c> asks for a speed of 1.5 times the square root of the distance, which is
+    /// steepest right over the spot, and tilts 0.1 for each metre per second it is off that. An
+    /// airframe slow to tilt, like the 60 t Behemoth, always answers too late and swings about the
+    /// spot at up to 10 m/s. Here the speed falls off evenly with the distance and the tilt is
+    /// weaker. The destination passed on is the one from which the base game's own sum gives that
+    /// tilt; its height is left alone. Cargo runs land on fixed ground, so the base game's term for a
+    /// moving destination is kept at zero.
+    /// </summary>
+    internal static void CalmCargoRunHover(Autopilot autopilot, ref GlobalPosition destination)
+    {
+        if (!TryGetTransportRun(autopilot, out Aircraft? aircraft, out CargoMission? mission)
+            || mission!.Airdrop
+            || mission.RouteTransitActive)
+        {
+            return;
+        }
+
+        Vector3 offset = destination - aircraft!.GlobalPosition();
+        offset.y = 0f;
+        float distance = offset.magnitude;
+        if (distance > CalmHoverMeters)
+        {
+            return;
+        }
+
+        float pull = distance > 0.01f
+            ? Mathf.Min(CalmHoverPull * distance, BaseHoverPull * Mathf.Sqrt(distance)) / distance
+            : 0f;
+        Vector3 velocity = aircraft.rb.velocity;
+        Vector3 asked = velocity + (((offset * pull) - velocity) * CalmHoverGain);
+        destination = new GlobalPosition(
+            destination.x - offset.x + GetHoverOffset(asked.x),
+            destination.y,
+            destination.z - offset.z + GetHoverOffset(asked.z));
+        HoverDestinationPrev(autopilot) = destination;
     }
 
     /// <summary>
@@ -396,6 +453,13 @@ internal sealed partial class CommanderSupplyHeliService
             && CommanderGameAccess.HorizontalDistance(aircraft.transform.position, touchdown.ToLocalPosition()) < 30f;
         mission.RestingPasses = resting ? mission.RestingPasses + 1 : 0;
         return mission.RestingPasses >= 2;
+    }
+
+    /// <summary>How far off a destination has to be for <c>Autopilot.Hover</c> to ask for this speed along one axis.</summary>
+    private static float GetHoverOffset(float speed)
+    {
+        float root = speed / BaseHoverPull;
+        return Mathf.Clamp(root * Mathf.Abs(root), -CalmHoverMaxOffset, CalmHoverMaxOffset);
     }
 
     private static bool TryGetTransportRun(Autopilot autopilot, out Aircraft? aircraft, out CargoMission? mission)

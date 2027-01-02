@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.60
+
+- Helicopters on a cargo run settle over their landing spot. The heavy CAH-621 Behemoth swung about it at up to 10 m/s all the way down, because the game's hover steers too sharply for a helicopter that is slow to tilt.
+- AI sides fly a builder out with the cheapest helicopter that has room for it, no longer with the first in the list, which was a $660m Behemoth.
+
 ## Theater Command 0.36.59
 
 - An aircraft you fly yourself takes a base too: land inside the capture ring and stand still. Until now only aircraft sent there from the RTS view, or carrying troops, had any capture strength, so a player's helicopter could sit on a neutral runway for ever. The mission's "Aircraft Capture Strength" applies, and 0 turns it off.
