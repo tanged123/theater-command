@@ -149,18 +149,13 @@ internal sealed partial class CommanderEconomyService
     };
 
     /// <summary>
-    /// Buildings a naval dock prefers to look like, best first. The game ships no dock, so the
-    /// harbour crane stands in for one — it is the only structure that reads as a quayside.
+    /// What a naval dock looks like. The game has no dock, and its cranes (<c>HarborCrane</c>) are
+    /// scenery: a mission that lists one among its buildings loses its whole starting force to the
+    /// exception that <c>Spawner.SpawnBuilding</c> throws.
     /// </summary>
-    private static readonly string[] VehicleDepotKeys = { "VehicleDepot1" };
+    private static readonly string[] NavalDockPrefabKeys = { "VehicleDepot1" };
 
-    private static readonly string[] NavalDockPrefabKeys =
-    {
-        "HarborCrane",
-        "TowerCrane",
-        "Platform_large",
-        "VehicleDepot1",
-    };
+    private static readonly string[] VehicleDepotKeys = { "VehicleDepot1" };
 
     private readonly Dictionary<Unit, int> incomeLevels = new();
     private readonly Dictionary<Unit, int> factoryLevels = new();

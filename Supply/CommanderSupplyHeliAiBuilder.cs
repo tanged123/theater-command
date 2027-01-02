@@ -9,14 +9,14 @@ internal sealed partial class CommanderSupplyHeliService
 {
     /// <summary>
     /// An AI faction's builder delivery: a rotary airframe with a Jackknife in its bay, launched off <paramref name="destination"/> when
-    /// that field can fly it, lands at <paramref name="lz"/> and unloads it, the same landing run the
+    /// that field can fly it, the cheapest that has room for one, lands at <paramref name="lz"/> and unloads it, the same landing run the
     /// SUPPLY RUN window sends, more reliable than slinging a builder. Run as that faction, so the options, the price and
     /// the spawn are its own; the player's own selection in the window is put back afterwards.
     /// Null when no airframe on its fields carries a Jackknife, else what the window would have said.
     /// </summary>
     internal string? LaunchAiBuilderRun(FactionHQ hq, Airbase destination, GlobalPosition lz)
     {
-        return LaunchAiRun(hq, destination, lz, SelectJackknifeCargo);
+        return LaunchAiRun(hq, destination, lz, SelectJackknifeCargo, cheapestFirst: true);
     }
 
     /// <summary>
@@ -26,7 +26,7 @@ internal sealed partial class CommanderSupplyHeliService
     /// </summary>
     internal string? LaunchAiSquadRun(FactionHQ hq, Airbase destination, GlobalPosition lz, float budget, int most)
     {
-        return LaunchAiRun(hq, destination, lz, option => SelectSquadCargo(option, hq, budget, most));
+        return LaunchAiRun(hq, destination, lz, option => SelectSquadCargo(option, hq, budget, most), cheapestFirst: false);
     }
 
     /// <summary>One Jackknife in the first bay that offers one, every other bay empty.</summary>
@@ -91,7 +91,7 @@ internal sealed partial class CommanderSupplyHeliService
     }
 
     /// <summary>One flight with the first helicopter that <paramref name="load"/> finds a load for.</summary>
-    private string? LaunchAiRun(FactionHQ hq, Airbase destination, GlobalPosition lz, Func<CargoAircraftOption, bool> load)
+    private string? LaunchAiRun(FactionHQ hq, Airbase destination, GlobalPosition lz, Func<CargoAircraftOption, bool> load, bool cheapestFirst)
     {
         string? result = null;
 
@@ -104,15 +104,25 @@ internal sealed partial class CommanderSupplyHeliService
         CommanderNetwork.RunAs(hq, () =>
         {
             RefreshOptions();
-            for (int i = 0; i < aircraftOptions.Count && result == null; i++)
+            List<CargoAircraftOption> candidates = new(aircraftOptions);
+            if (cheapestFirst)
             {
-                CargoAircraftOption option = aircraftOptions[i];
+                candidates.Sort((a, b) => a.Definition.value.CompareTo(b.Definition.value));
+            }
+
+            foreach (CargoAircraftOption option in candidates)
+            {
+                if (result != null)
+                {
+                    break;
+                }
+
                 if (!option.Rotary || !load(option))
                 {
                     continue;
                 }
 
-                SelectAircraft(i);
+                SelectAircraft(aircraftOptions.IndexOf(option));
                 Airbase? field = null;
                 float nearest = float.MaxValue;
                 foreach (AirbaseOption airbase in airbaseOptions)
