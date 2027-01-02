@@ -158,13 +158,6 @@ internal sealed partial class CommanderSupplyHeliService
         HoverDestinationPrev(autopilot) = destination;
     }
 
-    /// <summary>How far off a destination has to be for <c>Autopilot.Hover</c> to ask for this speed along one axis.</summary>
-    private static float GetHoverOffset(float speed)
-    {
-        float root = speed / BaseHoverPull;
-        return Mathf.Clamp(root * Mathf.Abs(root), -CalmHoverMaxOffset, CalmHoverMaxOffset);
-    }
-
     /// <summary>
     /// The transport state only unloads, and only counts down to its takeoff, below 2 m of radar
     /// altitude, so a helicopter set on unloading from the hover is run here: one load per
@@ -460,6 +453,13 @@ internal sealed partial class CommanderSupplyHeliService
             && CommanderGameAccess.HorizontalDistance(aircraft.transform.position, touchdown.ToLocalPosition()) < 30f;
         mission.RestingPasses = resting ? mission.RestingPasses + 1 : 0;
         return mission.RestingPasses >= 2;
+    }
+
+    /// <summary>How far off a destination has to be for <c>Autopilot.Hover</c> to ask for this speed along one axis.</summary>
+    private static float GetHoverOffset(float speed)
+    {
+        float root = speed / BaseHoverPull;
+        return Mathf.Clamp(root * Mathf.Abs(root), -CalmHoverMaxOffset, CalmHoverMaxOffset);
     }
 
     private static bool TryGetTransportRun(Autopilot autopilot, out Aircraft? aircraft, out CargoMission? mission)
