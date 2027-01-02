@@ -276,7 +276,14 @@ internal sealed class CommanderDepotUi
             string price = draft ? $"{held} left"
                 : held > 0 ? $"{held} free"
                 : CommanderEconomyService.FundsLabel(CommanderFactionVehicleService.GetPurchaseCost(vehicle));
-            list.Add(new CommanderShopList.Row(vehicle, GroupOf(vehicle), CommanderGameAccess.GetVehicleLabel(vehicle), price, GetReason(vehicle, hq), locked: spawnService.IsLockedAtSelectedDepot(vehicle)));
+            string label = CommanderGameAccess.GetVehicleLabel(vehicle);
+            list.Add(new CommanderShopList.Row(vehicle, GroupOf(vehicle), label, price, GetReason(vehicle, hq), locked: spawnService.IsLockedAtSelectedDepot(vehicle))
+            {
+                Family = CommanderUnitFamilies.Of(vehicle, label),
+                Cost = draft ? null : CommanderFactionVehicleService.GetPurchaseCost(vehicle),
+                Held = held,
+                HeldWord = draft ? "left" : "free",
+            });
         }
 
         if ((detailDefinition == null || !vehicles.Contains(detailDefinition)) && vehicles.Count > 0)

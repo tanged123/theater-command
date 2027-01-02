@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.36.61
+
+- The versions of one vehicle, ship or aircraft share a row in the Buy lists: its name, how many versions, and what they cost. A click lists them under it, and a search opens what it finds. Each version is still bought, researched and ordered by itself.
+- The research window names such a vehicle once: "AFV8 (4 versions)". Hovering a programme still lists every unit.
+- Which units belong together comes from Modpack Balance 1.88.32 or later and, for aircraft, from NOWT. Without them the lists are as before.
+
 ## Theater Command 0.36.60
 
 - Helicopters on a cargo run settle over their landing spot. The heavy CAH-621 Behemoth swung about it at up to 10 m/s all the way down, because the game's hover steers too sharply for a helicopter that is slow to tilt.

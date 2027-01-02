@@ -289,7 +289,14 @@ internal sealed partial class CommanderAirCommandUi
             int held = hq == null ? 0 : hq.GetUnitSupply(definition);
             float price = CommanderEconomyService.AirframePriceOf(definition, hq);
             string label = held > 0 ? $"{held} in stock" : draft ? "none left" : CommanderEconomyService.FundsLabel(price);
-            list.Add(new CommanderShopList.Row(definition, GroupOf(definition), CommanderAirCommandService.GetAircraftLabel(definition), label, GetReason(definition, hq, held, price), locked: CommanderEconomyService.IsResearchLocked(hq, definition)));
+            string name = CommanderAirCommandService.GetAircraftLabel(definition);
+            list.Add(new CommanderShopList.Row(definition, GroupOf(definition), name, label, GetReason(definition, hq, held, price), locked: CommanderEconomyService.IsResearchLocked(hq, definition))
+            {
+                Family = CommanderUnitFamilies.Of(definition, name),
+                Cost = draft ? null : price,
+                Held = held,
+                HeldWord = "in stock",
+            });
         }
 
         if (!revealed && service.SelectedOption != null)
