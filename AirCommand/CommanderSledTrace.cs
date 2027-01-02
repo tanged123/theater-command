@@ -86,7 +86,7 @@ internal static class CommanderSledTrace
             if (gone || age > TraceSeconds)
             {
                 CommanderPlugin.Log.LogInfo(
-                    $"Launch of {label}, as seconds: metres away, metres up, m/s, nose up, throttle, S = on its sled.{samples}"
+                    $"Launch of {label}, as seconds: metres away, metres up, m/s, nose up, throttle, S = on its sled, F = far from the camera, so flown as one body.{samples}"
                         + (gone ? $" Gone after {age:0} s." : string.Empty));
                 return false;
             }
@@ -98,7 +98,8 @@ internal static class CommanderSledTrace
                 float nose = Mathf.Asin(Mathf.Clamp(body.forward.y, -1f, 1f)) * Mathf.Rad2Deg;
                 samples.Append(
                     $" {age:0.#}: {FastMath.Distance(start, aircraft.GlobalPosition()):0}, {aircraft.radarAlt:0}, {aircraft.speed:0}, "
-                        + $"{nose:0}, {aircraft.GetInputs().throttle:0.#}{(CommanderPackRules.IsOnLaunchSled(aircraft) ? " S" : string.Empty)};");
+                        + $"{nose:0}, {aircraft.GetInputs().throttle:0.#}{(CommanderPackRules.IsOnLaunchSled(aircraft) ? " S" : string.Empty)}"
+                        + $"{(aircraft.simplePhysics ? " F" : string.Empty)};");
             }
 
             return true;

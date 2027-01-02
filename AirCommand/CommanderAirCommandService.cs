@@ -269,6 +269,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
         SledWaits.Clear();
         CommanderSledLane.Reset();
         CommanderSledTrace.Reset();
+        CommanderSledLift.Reset();
         AbandonLogged.Clear();
         ResetRunwayOverruns();
         ResetServiceStands();

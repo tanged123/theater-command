@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.58
+
+- FQ-102 Hydras of a commander get off the ground. Their rocket sled pushed some of them along flat on their belly until they stopped about 400 m from the hangar, because it is too weak to lift the nose of a drone that lies on the ground. Once clear of the hangar the nose now gets a push until it is up.
+- The log line for a Hydra's launch also says whether it was flown as one body, which the game does far from the camera.
+
 ## Theater Command 0.36.57
 
 - A base is taken from anywhere inside its capture ring. The game only looked at part of the ring, often not its eastern or northern side, so a helicopter, a squad or a vehicle standing there was not counted and the base stayed neutral. At Punta Ceniza on Marisol that was about 40% of the ring.

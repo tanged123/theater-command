@@ -346,6 +346,11 @@ internal sealed class CommanderModeController : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (CommanderFeatureGate.AdvancedFeaturesEnabled && !CommanderNetwork.IsGuest)
+        {
+            CommanderSledLift.FixedTick();
+        }
+
         if (IsActive)
         {
             cameraFollowService?.FixedTick();
