@@ -268,6 +268,17 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     }
 
     /// <summary>
+    /// The parts of a commander's turn. A turn in one frame stopped the game for up to 0.8 s at the start of a
+    /// match, when the first transport took off in the same frame as the first purchases.
+    /// </summary>
+    private enum ReviewPart
+    {
+        Orders,
+        Transports,
+        Spending,
+    }
+
+    /// <summary>
     /// OFF, for this match only. Deliberately not saved: a saved OFF would silently leave every
     /// later duel without an opponent, and the duel is meant to have one out of the box. Cleared on
     /// scene change, so the next match starts with one.
@@ -1156,7 +1167,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         double milliseconds = (System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000d / System.Diagnostics.Stopwatch.Frequency;
         if (milliseconds >= SlowPartMilliseconds)
         {
-            CommanderPlugin.Log.LogInfo($"Enemy commander ({hq.faction.name}) took {milliseconds:0} ms over its {part.ToString().ToLower(System.Globalization.CultureInfo.InvariantCulture)}.");
+            CommanderPlugin.Log.LogInfo($"Enemy commander ({hq.faction.name}) took {milliseconds:0} ms in one frame, part: {part}.");
         }
     }
 
@@ -2469,17 +2480,6 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         state.AirFund -= spent;
         state.NextAirLaunchAt = Time.unscaledTime + AirLaunchGapSeconds;
         nextAirLaunchAt = Time.unscaledTime + (AirLaunchGapSeconds * 0.5f);
-    }
-
-    /// <summary>
-    /// The parts of a commander's turn. A turn in one frame stopped the game for up to 0.8 s at the start of a
-    /// match, when the first transport took off in the same frame as the first purchases.
-    /// </summary>
-    private enum ReviewPart
-    {
-        Orders,
-        Transports,
-        Spending,
     }
 
     /// <summary>One vehicle's parking spot: the post, its place in that post's cluster, and where
