@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.52
+
+- FQ-102 Hydras launch only from shelters with a clear way out. Their rocket sled pushes them straight ahead, and at some bases every one of them was stopped right outside the doors and given up. The log names what stands in the way, and the computer tries another base after one failure instead of three.
+- An AI commander's turn is spread over three frames: orders, transport flights and purchases. Together they froze the game for up to 0.8 seconds at the start of a match. A part that takes 30 ms or more is named in the log.
+
 ## Theater Command 0.36.51
 
 - Infantry has a shape of its own on the large maps, a head over shoulders, with the number of squads beside it. Squads were drawn as tanks, and MANPADS teams as SAMs. Needs Vanilla Markers 1.7.7.

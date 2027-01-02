@@ -68,6 +68,16 @@ internal sealed partial class CommanderAirCommandService
             fuel = Mathf.Min(fuel, definition.aircraftParameters.DefaultFuelLevel);
         }
 
+        // The airbase would take its first free hangar, also one that a drone on a sled can't get out of.
+        if (hangar == null && CommanderSledLane.UsesSled(definition))
+        {
+            hangar = airbase.hangars.Find(candidate => CommanderHangarStock.CanLaunch(candidate, definition));
+            if (hangar == null)
+            {
+                return RefuseAiLaunch(hq, airbase, definition, "no free shelter there has a clear way out for it");
+            }
+        }
+
         // A named hangar or landing pad is what "spawn it out of this one" means; otherwise the
         // airbase picks whichever of its hangars will take the airframe.
         bool doorsFree = hangar != null
