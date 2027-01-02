@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
+using NuclearOption.SavedMission;
 using UnityEngine;
 
 namespace GroundControlRts;
@@ -49,6 +50,10 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
     /// Hung at the rope's length the rope takes the weight at once; a drop onto a slack rope jolts past
     /// the hook's break force.</summary>
     private const float SpawnRopeSlackMeters = 0.5f;
+
+    /// <summary>How many times a load's weight a hook must hold. A load that jolts onto the rope
+    /// pulls about three times its weight (175 kN measured under the 6 t M12 Jackknife).</summary>
+    private const float HookSafetyFactor = 3f;
 
     /// <summary>Least radar altitude to spawn a vehicle under the hook: rope, vehicle and a margin.</summary>
     private const float SpawnUnderHookMinAltitude = 30f;
@@ -195,6 +200,9 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
 
     /// <summary>Radius of the downward probes, so a tower a few metres off the line still counts.</summary>
     private const float ObstacleScanRadius = 8f;
+
+    private static readonly AccessTools.FieldRef<SlingloadHook, float> HookBreakForceRef =
+        AccessTools.FieldRefAccess<SlingloadHook, float>("breakForce");
 
     /// <summary>Where along the look-ahead the probes go, as fractions of it.</summary>
     private static readonly float[] ScanFractions = { 0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f };
@@ -455,6 +463,32 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
         return null;
     }
 
+    /// <summary>
+    /// Whether the hook is strong enough for the load. Hooks differ: the Ibis's parts at 2,000 kN, the
+    /// BT-01 Thunderbolt's is a rescue hoist that parts at 90 kN and lost every Jackknife at once.
+    /// </summary>
+    internal static bool CanHold(SlingloadHook? hook, UnitDefinition? load)
+    {
+        return hook != null
+            && load != null
+            && HookBreakForceRef(hook) >= HookSafetyFactor * load.mass * -Physics.gravity.y;
+    }
+
+    /// <summary>The same for an aircraft not launched yet, from the hook among its mounts.</summary>
+    internal static bool CanHold(Loadout loadout, UnitDefinition? load)
+    {
+        for (int i = 0; i < loadout.mounts.Count; i++)
+        {
+            WeaponMount? mount = loadout.mounts[i].WeaponMount;
+            if (mount != null && mount.info?.sling == true && mount.prefab != null)
+            {
+                return CanHold(mount.prefab.GetComponentInChildren<SlingloadHook>(true), load);
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Whether the selection bar offers SLING LIFT for this unit.</summary>
     internal static bool CanLift(Unit? unit)
     {
@@ -645,7 +679,7 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
             return;
         }
 
-        string? refusal = GetLoadRefusal(unit);
+        string? refusal = GetLoadRefusal(helo, unit);
         if (refusal != null)
         {
             CommanderNotice.Fail(refusal);
@@ -733,8 +767,8 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
         if (helo == null
             || helo.disabled
             || jobs.ContainsKey(helo)
-            || GetHook(helo) == null
             || load is not GroundVehicle
+            || !CanHold(GetHook(helo), load.definition)
             || load.disabled
             || load.IsSlung()
             || !load.definition.CanSlingLoad)
@@ -777,7 +811,7 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
     /// </summary>
     internal bool TryBeginAiSpawnLift(Aircraft helo, VehicleDefinition definition, GlobalPosition drop)
     {
-        if (GetHook(helo) == null
+        if (!CanHold(GetHook(helo), definition)
             || NetworkSceneSingleton<Spawner>.i == null
             || helo.disabled
             || jobs.ContainsKey(helo)
@@ -1297,7 +1331,7 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
             return;
         }
 
-        string? refusal = GetLoadRefusal(load);
+        string? refusal = GetLoadRefusal(helo, load);
         if (refusal != null)
         {
             CommanderNotice.Fail(refusal);
@@ -1472,7 +1506,7 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
         }
     }
 
-    private string? GetLoadRefusal(Unit unit)
+    private string? GetLoadRefusal(Aircraft helo, Unit unit)
     {
         if (unit is not GroundVehicle
             || unit.disabled
@@ -1491,6 +1525,11 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
         if (!unit.definition.CanSlingLoad)
         {
             return $"The game does not allow {label} on a hook.";
+        }
+
+        if (!CanHold(GetHook(helo), unit.definition))
+        {
+            return $"{label} is too heavy for the hook of {CommanderGameAccess.GetUnitLabel(helo)}.";
         }
 
         foreach (SlingJob job in jobs.Values)

@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.53
+
+- Helicopters lift only what their hook can hold. AI commanders bought the BT-01 Thunderbolt to fly builders out because it was the cheapest helicopter with a hook, but it has a light rescue hoist, and every M12 Jackknife broke off at once. They now take one with a strong enough hook, such as the UH-90 Ibis, and a player who picks a load that is too heavy is told so. Rescues with the hoist work as before.
+
 ## Theater Command 0.36.52
 
 - FQ-102 Hydras launch only from shelters with a clear way out. Their rocket sled pushes them straight ahead, and at some bases every one of them was stopped right outside the doors and given up. The log names what stands in the way, and the computer tries another base after one failure instead of three.
