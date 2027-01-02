@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.55
+
+- A base that never had a building for ammunition no longer asks units for any. In The Strait no vehicle could leave Marisol Main and no aircraft could launch from it, so the assist, the AI commander and the player were all stuck. Fuel is still needed, and a base whose bunker was destroyed still needs ammunition.
+- A side whose only stores are ships can still launch and deploy after they have sailed.
+
 ## Theater Command 0.36.54
 
 - "Unlocked" beside "Can buy" in Buy and Build lists only what needs no more research, also what you can't pay for yet. It is there while research still locks something on the list.
