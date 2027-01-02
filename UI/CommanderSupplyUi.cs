@@ -11,8 +11,6 @@ namespace GroundControlRts;
 internal sealed class CommanderSupplyUi
 {
     /// <summary>How much of the top bar the three take.</summary>
-    internal const float BarsWidth = (BarWidth * 3f) + (BarGap * 2f);
-
     private const int WindowId = 0x43535550;
     private const float BarWidth = 132f;
     private const float BarGap = 14f;
@@ -25,11 +23,12 @@ internal sealed class CommanderSupplyUi
     private const float NearlyFull = 0.85f;
     private const float RefreshSeconds = 0.25f;
 
-    private static readonly CommanderSupply.Kind[] Kinds = { CommanderSupply.Kind.Ground, CommanderSupply.Kind.Air, CommanderSupply.Kind.Sea };
+    private static readonly CommanderSupply.Kind[] WithoutInfantry = { CommanderSupply.Kind.Ground, CommanderSupply.Kind.Air, CommanderSupply.Kind.Sea };
+    private static readonly CommanderSupply.Kind[] WithInfantry = { CommanderSupply.Kind.Ground, CommanderSupply.Kind.Air, CommanderSupply.Kind.Sea, CommanderSupply.Kind.Infantry };
 
     // The bars are always on screen, and counting goes through every unit of the side.
-    private static readonly int[] UsedNow = new int[4];
-    private static readonly int[] LimitNow = new int[4];
+    private static readonly int[] UsedNow = new int[CommanderSupply.KindCount];
+    private static readonly int[] LimitNow = new int[CommanderSupply.KindCount];
     private static float nextRead;
 
     private static GUIStyle? figureStyle;
@@ -38,6 +37,9 @@ internal sealed class CommanderSupplyUi
 
     private CommanderSupply.Kind open;
     private Rect windowRect;
+
+    /// <summary>How much of the top bar the figures take.</summary>
+    internal static float BarsWidth => (Kinds.Length * (BarWidth + BarGap)) - BarGap;
 
     /// <summary>False where nothing is limited: missions without the RTS rules, and drafts, which buy nothing.</summary>
     internal static bool Shown
@@ -51,6 +53,8 @@ internal sealed class CommanderSupplyUi
 
     internal bool Visible => open != CommanderSupply.Kind.None;
 
+    private static CommanderSupply.Kind[] Kinds => CommanderInfantry.Exists ? WithInfantry : WithoutInfantry;
+
     internal void Hide()
     {
         open = CommanderSupply.Kind.None;
@@ -61,7 +65,7 @@ internal sealed class CommanderSupplyUi
         return Visible && CommanderWindowScale.Visual(WindowId, windowRect).Contains(CommanderUiScale.ScreenToGui(screenPoint));
     }
 
-    /// <summary>The three figures in the top bar, from <paramref name="x"/> rightward.</summary>
+    /// <summary>The figures in the top bar, from <paramref name="x"/> rightward.</summary>
     internal void DrawBars(float x, float height)
     {
         figureStyle ??= new GUIStyle(CommanderUiTheme.Label) { alignment = TextAnchor.MiddleRight, wordWrap = false };
@@ -136,6 +140,7 @@ internal sealed class CommanderSupplyUi
         {
             CommanderSupply.Kind.Ground => "Ground",
             CommanderSupply.Kind.Air => "Air",
+            CommanderSupply.Kind.Infantry => "Infantry",
             _ => "Sea",
         };
     }
@@ -199,6 +204,10 @@ internal sealed class CommanderSupplyUi
         else if (used > limit)
         {
             hint = "What is over the limit costs up to twice its upkeep.";
+        }
+        else if (CommanderSupply.IsAtMost(hq, open))
+        {
+            hint = $"{limit} is the most for one side, from Settings (Performance).";
         }
 
         GUI.Label(new Rect(Pad, 11f, width - 34f, 24f), new GUIContent(state, hint), captionStyle);

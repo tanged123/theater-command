@@ -52,6 +52,10 @@ internal static class CommanderSettings
 
     internal static int UnitCapMode { get => CommanderMapSettings.OverrideInt(CommanderMapSettings.UnitCapPrefix) is int cap && cap > 0 ? cap - 1 : Get("Gameplay", "UnitCapMode", CommanderUnitCap.ModeNormal); set => Set("Gameplay", "UnitCapMode", value); }
 
+    // The most infantry supply a side can get, in squads of soldiers from NO Infantry, whatever its bases and depots
+    // give. 0 for no end. For players and AI commanders alike.
+    internal static int InfantryPerSide { get => Mathf.Clamp(Get("Performance", "InfantryPerSide", 30), 0, 200); set => Set("Performance", "InfantryPerSide", value); }
+
     // Every aircraft costs about the same frame time wherever it is, and past some forty in all the game
     // can no longer keep up. Holds for players and AI commanders behind their air supply; 0 switches it off.
     internal static int AircraftPerSide { get => Mathf.Clamp(Get("Performance", "AircraftPerSide", 20), 0, 100); set => Set("Performance", "AircraftPerSide", value); }
@@ -575,6 +579,7 @@ internal static class CommanderSettings
         _ = EnrichmentPlantCost;
         _ = AircraftCaptureStrength;
         _ = AircraftPerSide;
+        _ = InfantryPerSide;
         _ = GroundSupplyPerMinute;
         _ = PhysicsStepsWhileCommanding;
         _ = ResearchSpeed;

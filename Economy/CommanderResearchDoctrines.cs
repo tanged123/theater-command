@@ -247,6 +247,11 @@ internal sealed partial class CommanderEconomyService
             return If(hq, CommanderTech.PointDefence, 1.15f) * GetResearchFactor(hq, CommanderTech.ProximityFuzes);
         }
 
+        if (CommanderInfantry.IsSquad(dealer))
+        {
+            return GetResearchFactor(hq, CommanderTech.Marksmanship);
+        }
+
         return (dealer.definition as VehicleDefinition)?.vehicleType switch
         {
             VehicleType.MBT => GetResearchFactor(hq, CommanderTech.TankHunterRounds),

@@ -43,6 +43,10 @@ internal enum CommanderProgramme
     ReconSatellites,
     LaunchSite,
     StrikeSatellites,
+
+    // Only with NO Infantry installed.
+    InfantrySupport,
+    MissileTeams,
 }
 
 /// <summary>
@@ -56,7 +60,7 @@ internal enum CommanderProgramme
 /// </remarks>
 internal static class CommanderProgrammes
 {
-    internal const int Count = (int)CommanderProgramme.StrikeSatellites + 1;
+    internal const int Count = (int)CommanderProgramme.MissileTeams + 1;
 
     internal const int TopTier = 5;
 
@@ -132,6 +136,9 @@ internal static class CommanderProgrammes
         new("Recon Satellites", "Every 2 minutes a satellite pass puts every enemy building on your map.", 3, 1, 2, "Research.SatelliteReconnaissance"),
         new("Launch Site", "The launch site and its radar satellites, which find enemy aircraft and ships.", 3, 1, 3, "Building.launch_site", CommanderProgramme.ReconSatellites),
         new("Strike Satellites", "Satellites that hit a whole base, once each, from your launch site.", 3, 1, 5, "Research.OrbitalProgramme", CommanderProgramme.LaunchSite),
+
+        new("Infantry Support", "Assault squads, paratroopers and mortar teams.", 0, 3, 2, "Research.InfantrySupport", CommanderProgramme.MotorPool),
+        new("Missile Teams", "Squads with anti-tank and anti-aircraft missiles.", 0, 3, 3, "Research.MissileTeams", CommanderProgramme.InfantrySupport),
     };
 
     internal static Info Of(CommanderProgramme programme)

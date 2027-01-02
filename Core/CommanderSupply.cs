@@ -4,8 +4,8 @@ using UnityEngine;
 namespace GroundControlRts;
 
 /// <summary>
-/// How much a side can support at once. Ground, air and sea each have a supply; every unit takes some of it, stronger
-/// ones more, and bases and buildings raise it. What new buildings add to the ground supply
+/// How much a side can support at once. Ground, air, sea and infantry each have a supply; every unit takes some of it,
+/// stronger ones more, and bases and buildings raise it. What new buildings add to the ground supply
 /// arrives a few points a minute, so an army grows over the match instead of in a few minutes.
 /// </summary>
 /// <remarks>
@@ -19,6 +19,15 @@ internal static class CommanderSupply
     internal const int SupplyDepotGives = 20;
     internal const int VehicleDepotGives = 10;
     internal const int NavalDockGives = 5;
+
+    /// <summary>Squads that one level of a vehicle depot adds, beside its ground supply.</summary>
+    internal const int VehicleDepotSquads = 2;
+
+    /// <summary>How many kinds there are, <see cref="Kind.None"/> included, for lists by kind.</summary>
+    internal const int KindCount = (int)Kind.Infantry + 1;
+
+    /// <summary>Squads that each level of the upgrade Barracks adds to the headquarters.</summary>
+    private const int BarracksSquads = 2;
     private const int HangarGives = 4;
     private const int ShelterGives = 2;
     private const int HelipadGives = 1;
@@ -62,6 +71,9 @@ internal static class CommanderSupply
         Ground,
         Air,
         Sea,
+
+        /// <summary>Squads of soldiers. Only with NO Infantry, see <see cref="CommanderInfantry.Exists"/>.</summary>
+        Infantry,
     }
 
     /// <summary>The level of each Supply Depot a side has standing; set by whoever keeps the list.</summary>
@@ -84,6 +96,7 @@ internal static class CommanderSupply
     /// <summary>Forgets the last match.</summary>
     internal static void Reset()
     {
+        CommanderInfantry.Reset();
         Points.Clear();
         Original.Clear();
         States.Clear();
@@ -105,6 +118,7 @@ internal static class CommanderSupply
     {
         return definition switch
         {
+            VehicleDefinition when CommanderInfantry.IsSquad(definition) => Kind.Infantry,
             VehicleDefinition => Kind.Ground,
             BuildingDefinition { buildingType: BuildingType.DEF } => Kind.Ground,
             ShipDefinition => Kind.Sea,
@@ -120,6 +134,7 @@ internal static class CommanderSupply
         {
             points = definition switch
             {
+                VehicleDefinition when CommanderInfantry.IsSquad(definition) => CommanderInfantry.IsCarriersOwn(definition) ? 0 : Light,
                 VehicleDefinition vehicle => Vehicle(vehicle),
                 ShipDefinition ship => Ship(ship),
                 AircraftDefinition aircraft => Aircraft(aircraft),
@@ -161,6 +176,20 @@ internal static class CommanderSupply
     {
         int perMinute = CommanderSettings.GroundSupplyPerMinute;
         return perMinute > 0 ? $"+{gives} ground supply, arriving at {perMinute} a minute" : $"+{gives} ground supply";
+    }
+
+    /// <summary>What a level of a vehicle depot gives: "+10 ground supply, arriving at 4 a minute, and room for 2 squads".</summary>
+    internal static string VehicleDepotGain()
+    {
+        string ground = GroundGain(VehicleDepotGives);
+        return CommanderInfantry.Exists ? $"{ground}, and room for {VehicleDepotSquads} squads" : ground;
+    }
+
+    /// <summary>True when a side has as many squads' worth of supply as the settings allow, so that no building adds more.</summary>
+    internal static bool IsAtMost(FactionHQ? hq, Kind kind)
+    {
+        int most = CommanderSettings.InfantryPerSide;
+        return kind == Kind.Infantry && hq != null && most > 0 && Limit(hq, kind) >= most;
     }
 
     /// <summary>What a side's units of a kind take, the blueprints of standing weapons included.</summary>
@@ -217,7 +246,7 @@ internal static class CommanderSupply
         return kind switch
         {
             Kind.Ground => 20,
-            Kind.Air => 4,
+            Kind.Air or Kind.Infantry => 4,
             _ => 2,
         };
     }
@@ -305,6 +334,11 @@ internal static class CommanderSupply
             return $"You have {Of(hq).Aircraft} aircraft, the most for one side in Settings (Performance).";
         }
 
+        if (IsAtMost(hq, kind))
+        {
+            return $"You have {Used(hq, kind)} squads, and {Limit(hq, kind)} are the most for one side in Settings (Performance).";
+        }
+
         if (IsGrowing(hq, kind))
         {
             return $"Not enough ground supply yet: {Used(hq, kind)} of {Limit(hq, kind)} in use, and this takes {PointsOf(definition)}. It grows by {CommanderSettings.GroundSupplyPerMinute} a minute, up to {Given(hq, kind)}.";
@@ -314,12 +348,14 @@ internal static class CommanderSupply
         {
             Kind.Ground => "Supply Depots, vehicle depots",
             Kind.Air => "Hangars, shelters",
+            Kind.Infantry => "Vehicle depots",
             _ => "Naval docks",
         };
         string name = kind switch
         {
             Kind.Ground => "ground",
             Kind.Air => "air",
+            Kind.Infantry => "infantry",
             _ => "sea",
         };
         return $"Not enough {name} supply: {Used(hq, kind)} of {Limit(hq, kind)} in use, and this takes {PointsOf(definition)}. {more} and bases add more.";
@@ -489,9 +525,21 @@ internal static class CommanderSupply
         state.Add(Kind.Air, "Helipads", helipads, HelipadGives * helipads);
         state.Add(Kind.Sea, "Bases", bases, BaseGives(Kind.Sea) * bases);
         state.Add(Kind.Sea, "Naval docks", docks, NavalDockGives * dockLevels);
+        state.Add(Kind.Infantry, "Bases", bases, BaseGives(Kind.Infantry) * bases);
+        state.Add(Kind.Infantry, "Vehicle depots", depots, VehicleDepotSquads * depotLevels);
+        int barracks = CommanderEconomyService.GetTechLevel(hq, CommanderTech.Barracks);
+        state.Add(Kind.Infantry, "Barracks", barracks, BarracksSquads * barracks);
         AddStart(state, Kind.Ground, 40);
         AddStart(state, Kind.Air, 12);
         AddStart(state, Kind.Sea, 4);
+        AddStart(state, Kind.Infantry, 6);
+
+        // A mission may start a side with more squads than the settings allow, and keeps them.
+        const int Infantry = (int)Kind.Infantry;
+        if (CommanderSettings.InfantryPerSide > 0)
+        {
+            state.Limits[Infantry] = Mathf.Min(state.Limits[Infantry], Mathf.Max(CommanderSettings.InfantryPerSide, state.Start[Infantry]));
+        }
 
         // After the start, which is worked out from what the buildings really give.
         const int Ground = (int)Kind.Ground;
@@ -551,6 +599,7 @@ internal static class CommanderSupply
         return definition switch
         {
             BuildingDefinition => "Standing weapons",
+            VehicleDefinition when CommanderInfantry.IsSquad(definition) => "Squads",
             VehicleDefinition { vehicleType: VehicleType.MBT } => "Tanks",
             VehicleDefinition { vehicleType: VehicleType.ART } => "Artillery",
             VehicleDefinition { vehicleType: VehicleType.R_SAM } => "Radar SAMs",
@@ -594,11 +643,9 @@ internal static class CommanderSupply
     /// <summary>One side's supply as it was read this frame, by <see cref="Kind"/>.</summary>
     private sealed class State
     {
-        private const int Kinds = 4;
-
         internal State()
         {
-            for (int i = 0; i < Kinds; i++)
+            for (int i = 0; i < KindCount; i++)
             {
                 Sources[i] = new List<Entry>();
                 Uses[i] = new List<Entry>();
@@ -610,13 +657,13 @@ internal static class CommanderSupply
         internal int Aircraft { get; set; }
 
         /// <summary>What the side had without buildings when it was first read; kept for the match.</summary>
-        internal int[] Start { get; } = new int[Kinds];
+        internal int[] Start { get; } = new int[KindCount];
 
         /// <summary>What the side can use: <see cref="Given"/>, for the ground as much of it as has arrived.</summary>
-        internal int[] Limits { get; } = new int[Kinds];
+        internal int[] Limits { get; } = new int[KindCount];
 
         /// <summary>What bases and buildings give together.</summary>
-        internal int[] Given { get; } = new int[Kinds];
+        internal int[] Given { get; } = new int[KindCount];
 
         /// <summary>The ground supply that has arrived, -1 before the first count.</summary>
         internal float Arrived { get; set; } = -1f;
@@ -624,16 +671,16 @@ internal static class CommanderSupply
         /// <summary>The match's time of that count.</summary>
         internal float ArrivedAt { get; set; }
 
-        internal int[] Used { get; } = new int[Kinds];
+        internal int[] Used { get; } = new int[KindCount];
 
-        internal List<Entry>[] Sources { get; } = new List<Entry>[Kinds];
+        internal List<Entry>[] Sources { get; } = new List<Entry>[KindCount];
 
-        internal List<Entry>[] Uses { get; } = new List<Entry>[Kinds];
+        internal List<Entry>[] Uses { get; } = new List<Entry>[KindCount];
 
         internal void Clear()
         {
             Aircraft = 0;
-            for (int i = 0; i < Kinds; i++)
+            for (int i = 0; i < KindCount; i++)
             {
                 Limits[i] = 0;
                 Used[i] = 0;

@@ -54,10 +54,15 @@ internal sealed partial class CommanderEconomyService
     private float researchSince = -1f;
     private bool idleReminderDone;
 
-    /// <summary>Whether a programme exists in this match. Rockets need Star Front.</summary>
+    /// <summary>Whether a programme exists in this match. Rockets need Star Front, and infantry needs NO Infantry.</summary>
     internal static bool IsProgrammeOffered(CommanderProgramme programme)
     {
-        return programme is not (CommanderProgramme.LaunchSite or CommanderProgramme.StrikeSatellites) || CommanderStarFront.IsLinked;
+        return programme switch
+        {
+            CommanderProgramme.LaunchSite or CommanderProgramme.StrikeSatellites => CommanderStarFront.IsLinked,
+            CommanderProgramme.InfantrySupport or CommanderProgramme.MissileTeams => CommanderInfantry.Exists,
+            _ => true,
+        };
     }
 
     /// <summary>True once <paramref name="hq"/> has finished the programme; the first tier is there from the start.
@@ -283,6 +288,7 @@ internal sealed partial class CommanderEconomyService
                 CommanderPackRules.IsSuperplane(aircraft),
                 CommanderPackRules.IsBoat(aircraft))),
             ShipDefinition ship => CommanderProgrammes.PlaceShip(ship.shipType, CommanderPackRules.IsSuperShip(ship), CommanderPackRules.IsSubmarine(ship), price),
+            VehicleDefinition when CommanderInfantry.IsSquad(definition) => CommanderInfantry.Programme(definition),
             VehicleDefinition vehicle => CommanderProgrammes.PlaceVehicle(new CommanderProgrammes.VehicleFacts(
                 vehicle.vehicleType,
                 price,
@@ -465,7 +471,7 @@ internal sealed partial class CommanderEconomyService
         string name = CommanderProgrammes.Of(programme).Name;
         ProgrammeState state = GetResearchState(hq).Programmes;
         StatusText = !ResearchEnabled ? "Research is off for this match."
-            : !IsProgrammeOffered(programme) ? "Needs the Star Front mod."
+            : !IsProgrammeOffered(programme) ? programme is CommanderProgramme.InfantrySupport or CommanderProgramme.MissileTeams ? "Needs the NO Infantry mod." : "Needs the Star Front mod."
             : HasProgramme(hq, programme) ? $"{name} is researched."
             : state.Queue.Contains(programme) ? $"{name} is queued."
             : string.Empty;

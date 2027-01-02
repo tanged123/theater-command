@@ -1258,6 +1258,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         // vehicle: the reserve climbed past twenty with none on the field while its air wing went
         // short. Ground buying waits for a land base; the air and naval buys below do not.
         bool landless = IsLandless(hq);
+        bool mayBuySquads = !landless;
 
         // Ground's share of the unit cap is full: spend like a landless commander, on air and sea.
         landless |= CommanderUnitCap.IsGroundFull(hq);
@@ -1359,6 +1360,9 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         {
             dearLean = Mathf.Max(dearLean, CappedDearLean);
         }
+
+        // Squads have a supply of their own: a side whose ground supply is used up, or that holds its army back, goes on with them.
+        spendable -= !mayBuySquads ? 0f : TryBuyInfantry(hq, state, spendable);
 
         spendable -= holdArmy ? 0f : TryRenewArmy(hq, state, spendable);
 
@@ -1564,6 +1568,8 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
             ReviewAirlift(hq, state);
         }
+
+        ReviewInfantry(hq, state);
     }
 
     /// <summary>
@@ -2183,7 +2189,9 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
             // so a bought trailer stands at the depot it spawned beside for the rest of the match.
             // Never a nuclear launcher either: ReviewGodNukes alone decides how many there are, against
             // the uranium in store (or the god's gift).
+            // Nor a squad of soldiers, which walks: TryBuyInfantry buys those.
             if (CommanderGameAccess.IsTrailerVehicleDefinition(definition)
+                || CommanderInfantry.IsSquad(definition)
                 || CommanderFactionVehicleService.GetWarheadCost(definition) > 0)
             {
                 continue;
@@ -2451,6 +2459,16 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         /// combat vehicle: counted there they would eat the ring's targets and its half-the-army
         /// cap, and the guard would be launchers on paper and trucks on the ground.</summary>
         internal Dictionary<Unit, int> Support { get; } = new();
+
+        /// <summary>Where each squad of soldiers was sent, and how many posts have been handed out.</summary>
+        internal Dictionary<Unit, SquadOrder> SquadOrders { get; } = new();
+
+        internal int SquadPosts { get; set; }
+
+        /// <summary>The next flight with squads, and until when each base has had one.</summary>
+        internal float NextSquadFlightAt { get; set; }
+
+        internal Dictionary<Airbase, float> SquadFlights { get; } = new();
 
         /// <summary>Where in its post's cluster each guard and support vehicle parks, picked once so
         /// it does not shuffle every review.</summary>

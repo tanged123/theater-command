@@ -896,7 +896,7 @@ internal sealed partial class CommanderOverlayUi
         int level = CommanderEconomyService.GetDepotLevel(depot);
         if (level >= CommanderEconomyService.DepotMaxLevel)
         {
-            GUI.Label(new Rect(x, y, width, 32f), $"Depot level {level}, the highest: +{CommanderSupply.VehicleDepotGives * level} ground supply.", CommanderUiTheme.MutedLabel);
+            GUI.Label(new Rect(x, y, width, 32f), $"Depot level {level}, the highest: +{CommanderSupply.VehicleDepotGives * level} ground supply{(CommanderInfantry.Exists ? $", room for {CommanderSupply.VehicleDepotSquads * level} squads" : string.Empty)}.", CommanderUiTheme.MutedLabel);
             return;
         }
 
@@ -908,7 +908,7 @@ internal sealed partial class CommanderOverlayUi
             new Rect(x, y, width, 32f),
             new GUIContent(
                 $"Upgrade depot to level {level + 1} {CommanderEconomyService.FundsLabel(cost)}",
-                $"Gives {CommanderSupply.GroundGain(CommanderSupply.VehicleDepotGives)}."),
+                $"Gives {CommanderSupply.VehicleDepotGain()}."),
             CommanderUiTheme.PrimaryButton)
             && depot != null)
         {

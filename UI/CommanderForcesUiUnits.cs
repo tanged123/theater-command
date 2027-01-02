@@ -92,6 +92,12 @@ internal sealed partial class CommanderForcesUi
             return unit is Aircraft ? "Flies for its carrier" : "Follows its own route";
         }
 
+        // The mod that moves the squads leaves an old destination in them, so "Move" would be wrong here.
+        if (CommanderRiders.IsRiding(unit, out Unit? carrier))
+        {
+            return carrier != null ? $"Riding, {carrier.definition.unitName}" : "Riding";
+        }
+
         if (CommanderUnitReport.TryDescribe(unit, out string order, out string work, out _) && order.Length > 0)
         {
             return work.Length > 0 ? $"{order} {work}" : order;
@@ -201,6 +207,7 @@ internal sealed partial class CommanderForcesUi
                 && KindOf(unit) >= 0
                 && !CommanderGameAccess.IsFriendlyUnit(unit, hq)
                 && !IsAce(unit)
+                && !CommanderRiders.IsRiding(unit, out _)
                 && CommanderGameAccess.ShouldAllowCommanderSelection(unit, hq))
             {
                 filterCounts[(int)Filter.Enemy]++;
@@ -467,7 +474,7 @@ internal sealed partial class CommanderForcesUi
         for (int i = 0; i < line.States.Count; i++)
         {
             State state = line.States[i];
-            picked = picked && state.Unit != null && selectionService.IsSelected(state.Unit);
+            picked = picked && state.Target != null && selectionService.IsSelected(state.Target);
             condition += state.Condition;
             idle += state.Idle ? 1 : 0;
             if (state.Ammo >= 0f)
@@ -510,7 +517,7 @@ internal sealed partial class CommanderForcesUi
             return;
         }
 
-        bool picked = selectionService.IsSelected(state.Unit);
+        bool picked = state.Target != null && selectionService.IsSelected(state.Target);
         CommanderUiTheme.DrawListRow(rect, picked, rect.Contains(Event.current.mousePosition));
         int group = groupService.GetGroupOf(state.Unit);
         string name = group > 0 ? $"{line.Name}  {index + 1}, group {group}" : $"{line.Name}  {index + 1}";
@@ -637,6 +644,7 @@ internal sealed partial class CommanderForcesUi
         internal State(Unit unit, float condition, float ammo, string doing, bool idle)
         {
             Unit = unit;
+            Target = CommanderSelectionService.ResolveClicked(unit) ?? unit;
             Condition = condition;
             Ammo = ammo;
             Doing = doing;
@@ -644,6 +652,9 @@ internal sealed partial class CommanderForcesUi
         }
 
         internal Unit Unit { get; }
+
+        /// <summary>Gets what a click on it selects, which is the vehicle when it rides in one.</summary>
+        internal Unit Target { get; }
 
         internal float Condition { get; }
 

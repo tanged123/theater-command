@@ -25,7 +25,7 @@ internal sealed partial class CommanderResearchUi
 
     private static readonly string[] TierNumerals = { string.Empty, "I", "II", "III", "IV", "V" };
 
-    private static readonly int[] AreaRows = CountAreaRows();
+    private static int[]? areaRows;
 
     private static GUIStyle? programmeName;
 
@@ -33,6 +33,9 @@ internal sealed partial class CommanderResearchUi
     private bool treePage = true;
     private CommanderProgramme selectedProgramme = CommanderProgramme.BattleTanks;
     private float lastProgrammeClickAt = -1f;
+
+    /// <summary>Rows of each area, without those that only hold programmes of a mod that isn't there.</summary>
+    private static int[] AreaRows => areaRows ??= CountAreaRows();
 
     private static float ProgrammesHeight => (TreePad * 2f) + TierHeadHeight + (AreaRows.Sum() * ProgrammeRowStep) + ((AreaRows.Length - 1) * AreaGap);
 
@@ -49,7 +52,10 @@ internal sealed partial class CommanderResearchUi
         for (int i = 0; i < CommanderProgrammes.Count; i++)
         {
             CommanderProgrammes.Info info = CommanderProgrammes.Of((CommanderProgramme)i);
-            rows[info.Area] = Mathf.Max(rows[info.Area], info.Row + 1);
+            if (CommanderEconomyService.IsProgrammeOffered((CommanderProgramme)i))
+            {
+                rows[info.Area] = Mathf.Max(rows[info.Area], info.Row + 1);
+            }
         }
 
         return rows;

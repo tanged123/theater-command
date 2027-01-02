@@ -58,6 +58,7 @@ internal static class CommanderPackRules
     private static Func<Aircraft, bool>? wasPutAway;
     private static Func<Aircraft, bool>? isSledAttached;
     private static Func<Aircraft, bool>? isCarried;
+    private static Func<Aircraft, bool>? isSpent;
     private static Func<VehicleDefinition, FactionHQ, float>? vehicleShare;
     private static Func<string, string, bool>? isVehicleUsedBy;
     private static Func<VehicleDefinition, bool>? isVanillaVehicle;
@@ -365,6 +366,16 @@ internal static class CommanderPackRules
         return isCarried != null && unit is Aircraft aircraft && isCarried(aircraft);
     }
 
+    /// <summary>
+    /// True for a fighter that took off with missiles, bombs or rockets and has only its gun left. The Winchester plugin
+    /// decides that for the whole pack, and sends home those that fly without a mission from here.
+    /// </summary>
+    internal static bool IsSpent(Aircraft aircraft)
+    {
+        Look();
+        return isSpent != null && isSpent(aircraft);
+    }
+
     /// <summary>True for a weapon kept off ordinary AI aircraft: modded nuclear ones, lasers, railguns and the like.</summary>
     internal static bool IsOversized(WeaponMount mount)
     {
@@ -389,6 +400,12 @@ internal static class CommanderPackRules
     /// </summary>
     internal static float VehicleShare(VehicleDefinition definition, FactionHQ hq)
     {
+        // Equalizer has no entry for squads of soldiers, which it takes for a vehicle that no side may have.
+        if (CommanderInfantry.IsSquad(definition))
+        {
+            return CommanderInfantry.IsCarriersOwn(definition) ? 0f : 1f;
+        }
+
         Look();
         return vehicleShare?.Invoke(definition, hq) ?? 1f;
     }
@@ -551,6 +568,8 @@ internal static class CommanderPackRules
                 FindType("Hydra", "Hydra.AircraftLaunchBooster"), "IsSledAttached", new[] { typeof(Aircraft) });
             isCarried = Bind<Func<Aircraft, bool>>(
                 FindType("DroneOrders", "DroneOrders.Carried"), "Is", new[] { typeof(Aircraft) });
+            isSpent = Bind<Func<Aircraft, bool>>(
+                FindType("Winchester", "Winchester.Rule"), "IsSpent", new[] { typeof(Aircraft) });
             CommanderDroneCarriers.Connect(FindType("DroneOrders", "DroneOrders.Command"));
             readyLoadouts = Bind<Func<AircraftDefinition, StandardLoadout[]>>(
                 FindType("ModpackBalance", "ModpackBalance.ReadyLoadouts"), "For", new[] { typeof(AircraftDefinition) });
@@ -568,7 +587,8 @@ internal static class CommanderPackRules
                 + $"Airfield Limits: {(hangarAllows != null ? "yes" : "not installed")}, "
                 + $"Ground Traffic: {(directsTraffic != null ? "yes" : "not installed")}, "
                 + $"the Hydra's launch sled: {(isSledAttached != null ? "yes" : "not installed")}, "
-                + $"Drone Orders: {(isCarried != null ? "yes" : "not installed")}.");
+                + $"Drone Orders: {(isCarried != null ? "yes" : "not installed")}, "
+                + $"Winchester: {(isSpent != null ? "yes" : "not installed")}.");
     }
 
     private static void FindEqualizer()

@@ -192,9 +192,9 @@ internal static class CommanderFactionVehiclePatches
         }
 
         // An AI side leaves a third of the cap for its aircraft and ships, and fields no more than
-        // 60% of it in one vehicle. Either way the vehicle waits in the reserve.
+        // 60% of it in one vehicle. Either way the vehicle waits in the reserve. Squads take no ground supply.
         if (automatic
-            && ((CommanderUnitCap.IsAiSide(hq) && CommanderUnitCap.IsGroundFull(hq))
+            && ((CommanderUnitCap.IsAiSide(hq) && !CommanderInfantry.IsSquad(vehicleDefinition) && CommanderUnitCap.IsGroundFull(hq))
                 || CommanderUnitCap.IsAiTypeFull(hq, vehicleDefinition)))
         {
             __result = false;
@@ -246,7 +246,8 @@ internal static class CommanderFactionVehiclePatches
     [HarmonyPostfix]
     private static void MoveFromDepotPostfix(GroundVehicle __instance)
     {
-        if (spawningDepot == null)
+        // A squad walks off by itself, and the review of an AI side's squads gives it a place.
+        if (spawningDepot == null || CommanderInfantry.IsSquad(__instance))
         {
             return;
         }

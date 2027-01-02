@@ -75,6 +75,12 @@ internal sealed partial class CommanderEconomyService
         return laser;
     }
 
+    /// <summary>An upgrade for squads of soldiers, which only exist with NO Infantry.</summary>
+    private static bool IsForInfantry(CommanderTech tech)
+    {
+        return tech is CommanderTech.BodyArmour or CommanderTech.Marksmanship or CommanderTech.Barracks;
+    }
+
     /// <summary>The ARMY line <paramref name="unit"/> belongs to, or a ship's NAVAL line: its armour, rate of fire and magazine techs. Lasers have their own.</summary>
     private static (CommanderTech? Armour, CommanderTech? Rate, CommanderTech? Magazine) ArmyTechs(Unit? unit)
     {
@@ -86,6 +92,12 @@ internal sealed partial class CommanderEconomyService
         if (unit?.definition is not VehicleDefinition vehicle || IsLaserUnit(unit))
         {
             return default;
+        }
+
+        // Their weapons have a pace and a load of their own, which the mod sets.
+        if (CommanderInfantry.IsSquad(vehicle))
+        {
+            return (CommanderTech.BodyArmour, null, null);
         }
 
         return vehicle.vehicleType switch

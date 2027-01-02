@@ -312,6 +312,18 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
         }
     }
 
+    /// <summary>Whether the side could take this base: it can change hands and belongs to neither it nor an ally.</summary>
+    internal static bool IsTakeable(Airbase? airbase, FactionHQ hq)
+    {
+        return airbase != null
+            && !airbase.disabled
+            && airbase.center != null
+            && airbase.SavedAirbase != null
+            && airbase.SavedAirbase.Capturable
+            && !ReferenceEquals(airbase.CurrentHQ, hq)
+            && !CommanderFactionsBridge.AreAllied(airbase.CurrentHQ, hq);
+    }
+
     /// <summary>
     /// True while somebody is draining the owner's grip on this base, or did within the last
     /// <see cref="ContestedSeconds"/>. Nothing may be built there meanwhile.
@@ -871,17 +883,6 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
         }
 
         return best;
-    }
-
-    private static bool IsTakeable(Airbase? airbase, FactionHQ hq)
-    {
-        return airbase != null
-            && !airbase.disabled
-            && airbase.center != null
-            && airbase.SavedAirbase != null
-            && airbase.SavedAirbase.Capturable
-            && !ReferenceEquals(airbase.CurrentHQ, hq)
-            && !CommanderFactionsBridge.AreAllied(airbase.CurrentHQ, hq);
     }
 
     /// <summary>Lifts the hold-point pin off every unit a drive had committed.</summary>
@@ -2203,7 +2204,7 @@ internal sealed class CommanderCaptureService : ICommanderTickPersistent, IComma
         // in reach.
         return (anyFighter
                 ? CommanderEnemyCommanderService.IsFightingVehicle(unit)
-                : CanCapture(unit) && !CommanderEnemyCommanderService.IsHomeGuardType(unit))
+                : CanCapture(unit) && !CommanderInfantry.IsSquad(unit) && !CommanderEnemyCommanderService.IsHomeGuardType(unit))
             && !CommanderRepairService.IsRepairUnit(unit)
             && !CommanderEnemyCommanderService.IsRearmVehicle(unit)
             && !CommanderEnemyCommanderService.IsConvoyAirDefence(unit)
