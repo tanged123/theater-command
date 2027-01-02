@@ -159,12 +159,12 @@ internal sealed partial class CommanderEnemyCommanderService
         AirliftScratch.Clear();
     }
 
-    /// <summary>A helicopter with a hook that is not on a lift.</summary>
-    private static Aircraft? FindFreeHookHelo(FactionHQ hq, CommanderSlingLiftService sling)
+    /// <summary>A helicopter that is not on a lift and whose hook can hold the vehicle.</summary>
+    private static Aircraft? FindFreeHookHelo(FactionHQ hq, CommanderSlingLiftService sling, UnitDefinition? load)
     {
         foreach (Aircraft aircraft in EnumerateAircraft(hq))
         {
-            if (CommanderSlingLiftService.GetHook(aircraft) != null && !sling.IsLifting(aircraft))
+            if (!sling.IsLifting(aircraft) && CommanderSlingLiftService.CanHold(CommanderSlingLiftService.GetHook(aircraft), load))
             {
                 return aircraft;
             }
@@ -326,7 +326,7 @@ internal sealed partial class CommanderEnemyCommanderService
 
         state.AirliftWaitUntil = 0f;
         bool stranded = CommanderEconomyService.Instance?.TryGetStrandedBuilder(hq, out _, out _) == true;
-        bool ready = CommanderSlingLiftService.Instance is { } sling && FindFreeHookHelo(hq, sling) != null;
+        bool ready = CommanderSlingLiftService.Instance is { } sling && FindFreeHookHelo(hq, sling, CommanderGameAccess.FindRepairVehicleDefinition(hq)) != null;
         CommanderPlugin.Log.LogInfo(
             $"Enemy commander ({hq.faction.name}) got no airlift going with the helicopter it launched: "
                 + $"{(ready ? "it is still up" : "it is gone")}, {(stranded ? "a builder still waits for it" : "no builder waits for it")}.");
@@ -378,10 +378,10 @@ internal sealed partial class CommanderEnemyCommanderService
             tries = (0, 0f);
         }
 
-        Aircraft? helo = FindFreeHookHelo(hq, sling);
+        Aircraft? helo = FindFreeHookHelo(hq, sling, builder.definition);
         if (helo == null)
         {
-            TryLaunchAirliftHelo(hq, state, null);
+            TryLaunchAirliftHelo(hq, state, null, builder.definition);
             return;
         }
 
@@ -448,10 +448,11 @@ internal sealed partial class CommanderEnemyCommanderService
             }
         }
 
-        Aircraft? helo = FindFreeHookHelo(hq, sling);
+        VehicleDefinition? builderType = CommanderGameAccess.FindRepairVehicleDefinition(hq);
+        Aircraft? helo = FindFreeHookHelo(hq, sling, builderType);
         if (helo == null)
         {
-            TryLaunchAirliftHelo(hq, state, destination);
+            TryLaunchAirliftHelo(hq, state, destination, builderType);
             return;
         }
 
@@ -472,9 +473,9 @@ internal sealed partial class CommanderEnemyCommanderService
         }
     }
 
-    /// <summary>A hook helicopter, off the builderless base itself when that field can fly one, so its
+    /// <summary>A helicopter whose hook can hold the vehicle, off the builderless base itself when that field can fly one, so its
     /// builder drop there is near instant; else the field the roster picks.</summary>
-    private void TryLaunchAirliftHelo(FactionHQ hq, CommanderState state, Airbase? destination)
+    private void TryLaunchAirliftHelo(FactionHQ hq, CommanderState state, Airbase? destination, UnitDefinition? load)
     {
         if (Time.time < state.NextAirliftLaunchAt || CommanderUnitCap.CountAircraft(hq) >= GetAirborneLimit())
         {
@@ -489,7 +490,8 @@ internal sealed partial class CommanderEnemyCommanderService
                 || !CommanderAirCommandService.CanAiFly(definition)
                 || !CommanderPackRules.MayFly(definition, hq)
                 || CommanderSupply.RoomFor(hq, definition) == 0
-                || BuildSlingLoadout(definition) is not Loadout loadout)
+                || BuildSlingLoadout(definition) is not Loadout loadout
+                || !CommanderSlingLiftService.CanHold(loadout, load))
             {
                 continue;
             }
