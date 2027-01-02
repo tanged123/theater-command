@@ -402,20 +402,6 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
         return false;
     }
 
-    /// <summary>True once the side has kept supplies in a building of its own, not only in ships and trucks.</summary>
-    private static bool HasHadFixedStore(FactionHQ hq)
-    {
-        foreach ((FactionHQ Hq, PersistentID Store) key in FixedStores.Keys)
-        {
-            if (ReferenceEquals(key.Hq, hq))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     internal static float GetTotalAmmoKg(List<Unit> stores)
     {
         float total = 0f;
@@ -1709,6 +1695,20 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
         {
             SetAmmoKg(store, rearmer, rearmer.GetMaxCapacity());
         }
+    }
+
+    /// <summary>True once the side has kept supplies in a building of its own, not only in ships and trucks.</summary>
+    private static bool HasHadFixedStore(FactionHQ hq)
+    {
+        foreach ((FactionHQ Hq, PersistentID Store) key in FixedStores.Keys)
+        {
+            if (ReferenceEquals(key.Hq, hq))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>The ammunition twin of <see cref="BuyAiFuel"/>.</summary>
