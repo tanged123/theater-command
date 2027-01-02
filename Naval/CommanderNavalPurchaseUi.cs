@@ -197,7 +197,7 @@ internal sealed class CommanderNavalPurchaseUi
 
             int held = CommanderNavalPurchaseService.GetReserve(hq, ship);
             string price = held > 0 ? $"{held} free" : CommanderEconomyService.FundsLabel(CommanderEconomyService.ShipPriceOf(ship, hq));
-            list.Add(new CommanderShopList.Row(ship, GroupOf(ship), ship.unitName, price, GetReason(ship, hq)));
+            list.Add(new CommanderShopList.Row(ship, GroupOf(ship), ship.unitName, price, GetReason(ship, hq), locked: CommanderEconomyService.IsResearchLocked(hq, ship)));
         }
 
         if (!revealed)

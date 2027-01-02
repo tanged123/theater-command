@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.54
+
+- "Unlocked" beside "Can buy" in Buy and Build lists only what needs no more research, also what you can't pay for yet. It is there while research still locks something on the list.
+
 ## Theater Command 0.36.53
 
 - Helicopters lift only what their hook can hold. AI commanders bought the BT-01 Thunderbolt to fly builders out because it was the cheapest helicopter with a hook, but it has a light rescue hoist, and every M12 Jackknife broke off at once. They now take one with a strong enough hook, such as the UH-90 Ibis, and a player who picks a load that is too heavy is told so. Rescues with the hoist work as before.
