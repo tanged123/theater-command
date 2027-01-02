@@ -18,7 +18,8 @@ namespace GroundControlRts;
 /// <item>Equal heads on both sides is contested: the bar does not move.</item>
 /// <item>The side with more heads pushes the bar at its average capture strength times the head
 /// margin, over the same defence the game divides by. Taking ground needs at least one
-/// capture-capable unit, so aircraft alone can deny a base but never take one.</item>
+/// capture-capable unit. Aircraft in the air only deny a base; one that has landed on a capture order,
+/// or that a player has landed there in the RTS mode, can take it (<see cref="GetStrength"/>).</item>
 /// <item>Nobody pushing and the bar drifts back at <see cref="CommanderSettings.CaptureRecoveryPerSecond"/>:
 /// a held base regains its grip, a neutral base loses the challenger's progress.</item>
 /// </list>
@@ -31,6 +32,12 @@ internal static class CommanderCapturePatches
     private const float AircraftHeadCeilingMeters = 300f;
 
     private const float StalemateLogSeconds = 60f;
+
+    /// <summary>A player's aircraft stands still below this speed. Landing rolls and low hovers don't take a base.</summary>
+    private const float StandingSpeedMetersPerSecond = 2f;
+
+    /// <summary>As high as a large aeroplane's radar altitude reads on its own gear.</summary>
+    private const float StandingRadarAltMeters = 5f;
 
     private static readonly AccessTools.FieldRef<Capture, ICapturable> TargetRef =
         AccessTools.FieldRefAccess<Capture, ICapturable>("target");
@@ -250,7 +257,7 @@ internal static class CommanderCapturePatches
                     continue;
                 }
 
-                float strength = UnityEngine.Mathf.Max(0f, unit.CaptureStrength);
+                float strength = GetStrength(unit);
                 Sides.TryGetValue(unit.NetworkHQ, out Side side);
                 side.Count++;
                 side.Strength += strength;
@@ -260,6 +267,27 @@ internal static class CommanderCapturePatches
                 totalStrength += strength;
             }
         }
+    }
+
+    /// <summary>
+    /// What one unit in the ring is worth. An aircraft has no strength without troops aboard; one sent to
+    /// land and take a base is given it by its order (<c>CommanderAirCommandService</c>). A player who
+    /// flies there has no such order, so in the RTS mode standing on the ground is enough. Checked anew
+    /// each time, so there is nothing to take back at take-off.
+    /// </summary>
+    private static float GetStrength(Unit unit)
+    {
+        float strength = UnityEngine.Mathf.Max(0f, unit.CaptureStrength);
+        if (CommanderFeatureGate.IsRtsMission
+            && unit is Aircraft aircraft
+            && aircraft.Player != null
+            && aircraft.speed < StandingSpeedMetersPerSecond
+            && aircraft.radarAlt < StandingRadarAltMeters)
+        {
+            strength = UnityEngine.Mathf.Max(strength, CommanderSettings.AircraftCaptureStrength);
+        }
+
+        return strength;
     }
 
     /// <summary>Said once per attempt: from the next check on the base has a challenger and is no longer idle.</summary>

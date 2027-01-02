@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.59
+
+- An aircraft you fly yourself takes a base too: land inside the capture ring and stand still. Until now only aircraft sent there from the RTS view, or carrying troops, had any capture strength, so a player's helicopter could sit on a neutral runway for ever. The mission's "Aircraft Capture Strength" applies, and 0 turns it off.
+
 ## Theater Command 0.36.58
 
 - FQ-102 Hydras of a commander get off the ground. Their rocket sled pushed some of them along flat on their belly until they stopped about 400 m from the hangar, because it is too weak to lift the nose of a drone that lies on the ground. Once clear of the hangar the nose now gets a push until it is up.
