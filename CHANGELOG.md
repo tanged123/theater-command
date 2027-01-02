@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Theater Command 0.36.57
+
+- A base is taken from anywhere inside its capture ring. The game only looked at part of the ring, often not its eastern or northern side, so a helicopter, a squad or a vehicle standing there was not counted and the base stayed neutral. At Punta Ceniza on Marisol that was about 40% of the ring.
+- An AI plane on its way to land at a neutral base and take it is no longer given a bombing target on the way.
+- The log says when the capture of a base starts.
+
 ## Theater Command 0.36.56
 
 - The log follows the first 45 seconds of each FQ-102 Hydra an AI side launches, up to 12 a match. At one field they stop 400 m from the hangar on open ground, and the log couldn't say why.
