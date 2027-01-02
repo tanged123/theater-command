@@ -268,6 +268,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
         HeloTakeoffsFailed.Clear();
         SledWaits.Clear();
         CommanderSledLane.Reset();
+        CommanderSledTrace.Reset();
         AbandonLogged.Clear();
         ResetRunwayOverruns();
         ResetServiceStands();
@@ -340,6 +341,7 @@ internal sealed partial class CommanderAirCommandService : ICommanderActivate, I
             SetStatus($"Aircraft spawn timed out for {GetAircraftLabel(timedOutSpawn.Option.Definition)}; cost restored.");
         }
 
+        CommanderSledTrace.Tick();
         TickWaitingFlights();
         if (CommanderScheduler.IsDue(ref nextMissionPruneAt, MissionPruneIntervalSeconds))
         {

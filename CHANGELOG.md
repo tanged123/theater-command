@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## Theater Command 0.36.56
+
+- The log follows the first 45 seconds of each FQ-102 Hydra an AI side launches, up to 12 a match. At one field they stop 400 m from the hangar on open ground, and the log couldn't say why.
+
 ## Theater Command 0.36.55
 
 - A base that never had a building for ammunition no longer asks units for any. In The Strait no vehicle could leave Marisol Main and no aircraft could launch from it, so the assist, the AI commander and the player were all stuck. Fuel is still needed, and a base whose bunker was destroyed still needs ammunition.

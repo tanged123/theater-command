@@ -378,6 +378,7 @@ internal static class CommanderAirCommandPatches
     private static void RegisterFactionUnitPostfix(FactionHQ __instance, Unit unit)
     {
         CommanderAirCommandService.NotifyFactionUnitRegistered(__instance, unit);
+        CommanderSledTrace.Begin(unit);
     }
 
     [HarmonyPatch(typeof(Aircraft), nameof(Aircraft.ReturnToInventory))]

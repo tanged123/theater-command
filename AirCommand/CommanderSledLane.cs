@@ -7,8 +7,8 @@ namespace GroundControlRts;
 /// Whether an FQ-102 Hydra has a clear way out of a shelter.
 /// </summary>
 /// <remarks>
-/// The drone doesn't taxi. A rocket sled pushes it straight ahead along the ground for the first few dozen
-/// metres, so anything standing in front of the doors stops it for good. At some shelters it never got away,
+/// The drone doesn't taxi. A rocket sled burns for 6 s behind it and holds its nose 15 degrees up. It needs the
+/// first few dozen metres to lift off, so anything standing in front of the doors stops it for good. At some shelters it never got away,
 /// at others it usually did. Helipads and revetments launch it from a raised ramp and ships over their stern,
 /// so only shelters and hangars are looked at.
 /// </remarks>
