@@ -90,6 +90,14 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
 
     private static readonly Dictionary<UnitDefinition, bool> HeavyRoundDefinitions = new();
 
+    /// <summary>
+    /// Every building a side has kept supplies in, destroyed ones included, and whether that was ordnance.
+    /// See <see cref="KeepsOrdnance"/>.
+    /// </summary>
+    private static readonly Dictionary<(FactionHQ Hq, PersistentID Store), (GlobalPosition At, bool Ordnance)> FixedStores = new();
+
+    private static readonly HashSet<FactionHQ> LoggedNoOrdnance = new();
+
     private static float? chosenPurchasePercent;
 
     private static float bunkerAmmoKg;
@@ -163,6 +171,8 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
         loggedRoster = false;
         DumpRearmers.RemoveWhere(rearmer => rearmer == null);
         seededStartingStock.Clear();
+        FixedStores.Clear();
+        LoggedNoOrdnance.Clear();
         autoFuel.Clear();
         autoAmmo.Clear();
     }
@@ -359,8 +369,51 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
             if (unitId.TryGetUnit(out Unit unit) && IsSupplyStore(unit))
             {
                 into.Add(unit);
+                if (!IsTruckFed(unit))
+                {
+                    FixedStores[(hq, unitId)] = (unit.GlobalPosition(), GetRearmer(unit) != null);
+                }
             }
         }
+    }
+
+    /// <summary>
+    /// False for a place where the side never had a building that stores ordnance. Nothing could be bought
+    /// there, so asking units for ordnance would stop them for the whole match: they leave without drawing any.
+    /// A base whose bunker was destroyed still asks for it. Read after <see cref="CollectStores"/>.
+    /// </summary>
+    internal static bool KeepsOrdnance(FactionHQ hq, GlobalPosition at)
+    {
+        float range = CommanderSettings.SupplyStoreRangeKm * 1000f;
+        foreach (KeyValuePair<(FactionHQ Hq, PersistentID Store), (GlobalPosition At, bool Ordnance)> store in FixedStores)
+        {
+            if (store.Value.Ordnance && ReferenceEquals(store.Key.Hq, hq) && FastMath.Distance(store.Value.At, at) <= range)
+            {
+                return true;
+            }
+        }
+
+        if (LoggedNoOrdnance.Add(hq))
+        {
+            CommanderPlugin.Log.LogInfo(
+                $"{hq.faction?.name} has a base without any ammunition store: units and aircraft leave it without drawing ammunition.");
+        }
+
+        return false;
+    }
+
+    /// <summary>True once the side has kept supplies in a building of its own, not only in ships and trucks.</summary>
+    private static bool HasHadFixedStore(FactionHQ hq)
+    {
+        foreach ((FactionHQ Hq, PersistentID Store) key in FixedStores.Keys)
+        {
+            if (ReferenceEquals(key.Hq, hq))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     internal static float GetTotalAmmoKg(List<Unit> stores)
@@ -486,6 +539,12 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
     {
         float kg = GetSpawnSupplyKg(definition) + GetTruckLoadKg(definition, fuel: false, hq);
         return IsArtillery(definition) ? kg * ArtilleryAmmoMultiplier : kg;
+    }
+
+    /// <summary>The ordnance a spawn draws at this place: none where the side never had a store for it.</summary>
+    internal static float GetWantedAmmoKg(UnitDefinition? definition, FactionHQ hq, GlobalPosition at)
+    {
+        return KeepsOrdnance(hq, at) ? GetSpawnAmmoKg(definition, hq) : 0f;
     }
 
     /// <summary>
@@ -926,10 +985,27 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
         // is where the ordnance is, and an aircraft parked between them should get both.
         CollectNearbyStores(
             hq, aircraft.GlobalPosition(), CommanderSettings.SupplyStoreRangeKm * 1000f, nearby);
-        if (nearby.Count == 0)
+        if (nearby.Count == 0 && HasHadFixedStore(hq))
         {
             message = $"no supply depot within {CommanderSettings.SupplyStoreRangeKm:0} km";
             return false;
+        }
+
+        if (nearby.Count == 0 || (wantFuel <= GetTotalFuelKg(nearby) && !KeepsOrdnance(hq, aircraft.GlobalPosition())))
+        {
+            Refuel(aircraft, wantFuel);
+            if (nearby.Count > 0 && wantFuel > 0f)
+            {
+                DrawFuel(nearby, Mathf.Max(0f, wantFuel - GetMissingFuelKg(aircraft)));
+            }
+
+            if (wantAmmo > 0f)
+            {
+                Rearm(aircraft, airbase, preferredLoadout);
+            }
+
+            message = "resupplied (this base has no ammunition store)";
+            return true;
         }
 
         string baseName = airbase != null
@@ -1406,7 +1482,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
 
         CollectNearbyStores(hq, at, CommanderSettings.SupplyStoreRangeKm * 1000f, nearby);
         float fuelKg = GetSpawnFuelKg(definition, hq);
-        float ammoKg = GetSpawnAmmoKg(definition, hq);
+        float ammoKg = GetWantedAmmoKg(definition, hq, at);
         float spent = 0f;
         while (spent < budget)
         {
@@ -1514,7 +1590,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
         if (nearby.Count > 0)
         {
             DrawFuel(nearby, GetSpawnFuelKg(definition, hq));
-            DrawAmmo(nearby, GetSpawnAmmoKg(definition, hq));
+            DrawAmmo(nearby, GetWantedAmmoKg(definition, hq!, at));
         }
 
         return true;
@@ -1551,13 +1627,23 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
         CollectNearbyStores(hq, at, CommanderSettings.SupplyStoreRangeKm * 1000f, nearby);
         if (nearby.Count == 0)
         {
+            // Ships are this side's only stores and have sailed: its bases never had any.
+            if (!HasHadFixedStore(hq))
+            {
+                return true;
+            }
+
             message = $"no supply depot within {CommanderSettings.SupplyStoreRangeKm:0} km of the spawn";
             return false;
         }
 
+        wantedAmmo = GetWantedAmmoKg(definition, hq, at) * count;
+
         if (GetTotalFuelKg(nearby) < wantedFuel || GetTotalAmmoKg(nearby) < wantedAmmo)
         {
-            message = $"the depots here hold less than the {wantedFuel:0} kg of fuel and {wantedAmmo:0} kg of ordnance this unit needs";
+            message = wantedAmmo > 0f
+                ? $"the depots here hold less than the {wantedFuel:0} kg of fuel and {wantedAmmo:0} kg of ordnance this unit needs"
+                : $"the depots here hold less than the {wantedFuel:0} kg of fuel this unit needs";
             nearby.Clear();
             return false;
         }
@@ -1584,7 +1670,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
         }
 
         CollectNearbyStores(hq, at, CommanderSettings.SupplyStoreRangeKm * 1000f, nearby);
-        bool covered = FillMissing(hq, definition, Mathf.Max(1, count), buy: false, out cost);
+        bool covered = FillMissing(hq, at, definition, Mathf.Max(1, count), buy: false, out cost);
         nearby.Clear();
         return covered;
     }
@@ -1929,7 +2015,7 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
         }
 
         CollectNearbyStores(hq, at, CommanderSettings.SupplyStoreRangeKm * 1000f, nearby);
-        FillMissing(hq, definition, 1, buy: true, out _);
+        FillMissing(hq, at, definition, 1, buy: true, out _);
         return true;
     }
 
@@ -1937,11 +2023,11 @@ internal sealed class CommanderSupplyStoreService : ICommanderTickPersistent, IC
     /// Spreads what the stores in <c>nearby</c> lack over their free shelves, and prices it like a BUY at each.
     /// Only fills them with <paramref name="buy"/>. False when the shelves cannot hold it all.
     /// </summary>
-    private bool FillMissing(FactionHQ hq, UnitDefinition? definition, int count, bool buy, out float cost)
+    private bool FillMissing(FactionHQ hq, GlobalPosition at, UnitDefinition? definition, int count, bool buy, out float cost)
     {
         // One kilogram over, so that rounding never leaves the spawn a gram short.
         float fuelKg = (GetSpawnFuelKg(definition, hq) * count) - GetTotalFuelKg(nearby);
-        float ammoKg = (GetSpawnAmmoKg(definition, hq) * count) - GetTotalAmmoKg(nearby);
+        float ammoKg = (GetWantedAmmoKg(definition, hq, at) * count) - GetTotalAmmoKg(nearby);
         fuelKg = fuelKg > 0f ? fuelKg + 1f : 0f;
         ammoKg = ammoKg > 0f ? ammoKg + 1f : 0f;
         cost = 0f;
