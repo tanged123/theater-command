@@ -208,6 +208,7 @@ internal sealed partial class CommanderAirCommandService
         if (target == null
             || !missions.TryGetValue(aircraft, out AirMission mission)
             || mission.Returning
+            || mission.LandingBase != null
             || CommanderGameAccess.IsFriendlyUnit(aircraft, CommanderGameAccess.GetLocalHq())
             || (mission.ForcedTarget != null && !mission.ForcedTarget.disabled))
         {

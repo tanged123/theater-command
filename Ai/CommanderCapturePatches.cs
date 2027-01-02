@@ -39,6 +39,7 @@ internal static class CommanderCapturePatches
         AccessTools.FieldRefAccess<Capture, float>("lastCaptureCheck");
 
     private static readonly Dictionary<FactionHQ, Side> Sides = new();
+    private static readonly List<GridSquare> RingSquares = new();
     private static readonly Dictionary<Capture, float> StalemateLoggedAt = new();
     private static readonly HashSet<Capture> Contested = new();
     private static readonly HashSet<Capture> Recovering = new();
@@ -62,7 +63,7 @@ internal static class CommanderCapturePatches
         int count = 0;
         float range = target.CaptureRange;
         UnityEngine.Vector3 center = target.center.position;
-        foreach (GridSquare square in target.gridSquares)
+        foreach (GridSquare square in GetRingSquares(target))
         {
             foreach (Unit unit in square.units)
             {
@@ -175,6 +176,10 @@ internal static class CommanderCapturePatches
             {
                 highestHQ = idle ? leader : null;
                 __result = push;
+                if (idle)
+                {
+                    LogStart(target, leader!, mine, push);
+                }
             }
             else
             {
@@ -196,6 +201,35 @@ internal static class CommanderCapturePatches
         return false;
     }
 
+    /// <summary>
+    /// Every grid square the ring touches. The game's own list (<c>Airbase.gridSquares</c>) is made for
+    /// 1,000 m whatever the ring, and <c>GetGridSquaresInRange</c> leaves out the squares east and north
+    /// of the centre's own. On Marisol a helicopter parked 220 m east of Punta Ceniza's centre, inside
+    /// a 1,500 m ring, was never counted and the base stayed neutral.
+    /// </summary>
+    private static List<GridSquare> GetRingSquares(ICapturable target)
+    {
+        RingSquares.Clear();
+        GlobalPosition center = target.center.GlobalPosition();
+        float range = target.CaptureRange;
+        if (BattlefieldGrid.gridLookup == null
+            || !BattlefieldGrid.TryGetGridXY(new GlobalPosition(center.x - range, 0f, center.z - range), out int minX, out int minY)
+            || !BattlefieldGrid.TryGetGridXY(new GlobalPosition(center.x + range, 0f, center.z + range), out int maxX, out int maxY))
+        {
+            return RingSquares;
+        }
+
+        for (int x = minX; x <= maxX; x++)
+        {
+            for (int y = minY; y <= maxY; y++)
+            {
+                RingSquares.Add(BattlefieldGrid.GetSquare(x, y));
+            }
+        }
+
+        return RingSquares;
+    }
+
     /// <summary>Tallies every live ground vehicle and aircraft inside the ring into <see cref="Sides"/>,
     /// with the same range test as <c>Capture.GetInRangeUnits</c>.</summary>
     private static void CountUnits(ICapturable target, out int totalCount, out float totalStrength)
@@ -205,7 +239,7 @@ internal static class CommanderCapturePatches
         totalStrength = 0f;
         float range = target.CaptureRange;
         UnityEngine.Vector3 center = target.center.position;
-        foreach (GridSquare square in target.gridSquares)
+        foreach (GridSquare square in GetRingSquares(target))
         {
             foreach (Unit unit in square.units)
             {
@@ -226,6 +260,14 @@ internal static class CommanderCapturePatches
                 totalStrength += strength;
             }
         }
+    }
+
+    /// <summary>Said once per attempt: from the next check on the base has a challenger and is no longer idle.</summary>
+    private static void LogStart(ICapturable target, FactionHQ hq, Side side, float push)
+    {
+        string name = target is Airbase airbase ? CommanderCaptureService.GetAirbaseLabel(airbase) : "a base";
+        CommanderPlugin.Log.LogInfo(
+            $"Capture of {name} started by {hq.faction?.name}: {side.Count} unit(s), about {1f / push:0} s to go.");
     }
 
     /// <summary>
