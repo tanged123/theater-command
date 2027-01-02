@@ -379,6 +379,7 @@ internal static class CommanderAirCommandPatches
     {
         CommanderAirCommandService.NotifyFactionUnitRegistered(__instance, unit);
         CommanderSledTrace.Begin(unit);
+        CommanderSledLift.Begin(unit);
     }
 
     [HarmonyPatch(typeof(Aircraft), nameof(Aircraft.ReturnToInventory))]
