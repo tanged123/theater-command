@@ -52,6 +52,8 @@ internal sealed class CommanderShopList
     private Vector2 scroll;
     private string search = string.Empty;
     private bool onlyBuyable;
+    private bool onlyUnlocked;
+    private bool anyLocked;
     private bool typing;
     private bool dropFocus;
     private bool stale = true;
@@ -64,7 +66,7 @@ internal sealed class CommanderShopList
     /// <param name="name">Unique among the lists; it names the search field for the keyboard focus.</param>
     /// <param name="opensWithAll">Lists every group under its name until the player clicks one of them.</param>
     /// <param name="roster">For choosing among everything there is instead of buying: opens with all, stands in as
-    /// many columns as there is room for, and has no filter for what can be bought.</param>
+    /// many columns as there is room for, and has no filters for what is unlocked and what can be bought.</param>
     internal CommanderShopList(string name, bool opensWithAll = false, bool roster = false)
     {
         this.opensWithAll = opensWithAll || roster;
@@ -109,6 +111,7 @@ internal sealed class CommanderShopList
         rows.Clear();
         groups.Clear();
         groupCounts.Clear();
+        anyLocked = false;
         stale = false;
         nextRefresh = Time.unscaledTime + RefreshSeconds;
     }
@@ -128,6 +131,7 @@ internal sealed class CommanderShopList
         }
 
         rows.Add(row);
+        anyLocked |= row.Locked;
         if (Matches(row))
         {
             groupCounts[row.Group]++;
@@ -207,7 +211,7 @@ internal sealed class CommanderShopList
         {
             GUI.Label(
                 new Rect(view.x + 4f, view.y + 4f, view.width - 8f, 44f),
-                onlyBuyable ? "Nothing here that you can buy now." : "Nothing by that name.",
+                onlyBuyable ? "Nothing here that you can buy now." : onlyUnlocked ? "Nothing here that you have unlocked." : "Nothing by that name.",
                 CommanderUiTheme.MutedLabel);
             return null;
         }
@@ -391,6 +395,7 @@ internal sealed class CommanderShopList
     private bool Matches(Row row)
     {
         return (!onlyBuyable || row.Reason == null)
+            && (!onlyUnlocked || !row.Locked)
             && (search.Length == 0
                 || row.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0
                 || row.Group.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0);
@@ -497,7 +502,9 @@ internal sealed class CommanderShopList
             GUI.FocusControl(null);
         }
 
-        Rect field = new(rect.x, rect.y, rect.width - (roster ? 0f : FilterWidth + 8f), rect.height);
+        // Without research, or with all of it done, there is nothing that the filter could leave out.
+        bool offersUnlocked = !roster && (anyLocked || onlyUnlocked);
+        Rect field = new(rect.x, rect.y, rect.width - ((FilterWidth + 8f) * (roster ? 0 : offersUnlocked ? 2 : 1)), rect.height);
         GUI.SetNextControlName(searchField);
         string typed = GUI.TextField(field, search, 32);
         bool focused = GUI.GetNameOfFocusedControl() == searchField;
@@ -515,6 +522,16 @@ internal sealed class CommanderShopList
         {
             typing = focused;
             SetTyping(focused);
+        }
+
+        if (offersUnlocked && CommanderUiTheme.Press(
+            new Rect(rect.xMax - (FilterWidth * 2f) - 8f, rect.y, FilterWidth, rect.height),
+            new GUIContent("Unlocked", "Lists only what needs no more research, also what you can't pay for yet."),
+            onlyUnlocked ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
+        {
+            onlyUnlocked = !onlyUnlocked;
+            scroll = Vector2.zero;
+            Recount();
         }
 
         if (!roster && CommanderUiTheme.Press(
@@ -553,7 +570,7 @@ internal sealed class CommanderShopList
     /// <summary>One unit on the list.</summary>
     internal sealed class Row
     {
-        internal Row(UnitDefinition definition, string group, string name, string price, string? reason, string tooltip = "", string note = "", object? key = null, Texture2D? symbol = null)
+        internal Row(UnitDefinition definition, string group, string name, string price, string? reason, string tooltip = "", string note = "", object? key = null, Texture2D? symbol = null, bool locked = false)
         {
             Definition = definition;
             Group = group;
@@ -564,6 +581,7 @@ internal sealed class CommanderShopList
             Note = note;
             Key = key ?? definition;
             Symbol = symbol;
+            Locked = locked;
         }
 
         internal UnitDefinition Definition { get; }
@@ -576,6 +594,9 @@ internal sealed class CommanderShopList
 
         /// <summary>Why it cannot be bought now, in a few words, or null when it can.</summary>
         internal string? Reason { get; }
+
+        /// <summary>Research still keeps the side from it.</summary>
+        internal bool Locked { get; }
 
         internal string Tooltip { get; }
 
