@@ -54,8 +54,6 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
     /// <summary>How many times a load's weight a hook must hold. A load that jolts onto the rope
     /// pulls about three times its weight (175 kN measured under the 6 t M12 Jackknife).</summary>
     private const float HookSafetyFactor = 3f;
-    private static readonly AccessTools.FieldRef<SlingloadHook, float> HookBreakForceRef =
-        AccessTools.FieldRefAccess<SlingloadHook, float>("breakForce");
 
     /// <summary>Least radar altitude to spawn a vehicle under the hook: rope, vehicle and a margin.</summary>
     private const float SpawnUnderHookMinAltitude = 30f;
@@ -202,6 +200,9 @@ internal sealed class CommanderSlingLiftService : ICommanderTickActive, ICommand
 
     /// <summary>Radius of the downward probes, so a tower a few metres off the line still counts.</summary>
     private const float ObstacleScanRadius = 8f;
+
+    private static readonly AccessTools.FieldRef<SlingloadHook, float> HookBreakForceRef =
+        AccessTools.FieldRefAccess<SlingloadHook, float>("breakForce");
 
     /// <summary>Where along the look-ahead the probes go, as fractions of it.</summary>
     private static readonly float[] ScanFractions = { 0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f };
