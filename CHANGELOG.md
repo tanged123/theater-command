@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Theater Command 0.36.51
+
+- Infantry has a shape of its own on the large maps, a head over shoulders, with the number of squads beside it. Squads were drawn as tanks, and MANPADS teams as SAMs. Needs Vanilla Markers 1.7.7.
+- A squad that rides in a vehicle is no longer counted as a unit beside it on the maps.
+
 ## Theater Command 0.36.50
 
 - AI commanders buy squads of soldiers in the modpack too. Equalizer has no entry for squads, which was read as a vehicle that no side may have, so they never bought or flew in any, and saw no use in Infantry Support and Missile Teams.
