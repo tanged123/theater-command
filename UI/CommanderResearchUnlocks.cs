@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace GroundControlRts;
 
-/// <summary>Which units and buildings a programme opens, by name, dearest first, for the research window.</summary>
+/// <summary>Which units and buildings a programme opens, by name, dearest first, for the research window. The versions of one vehicle are one name.</summary>
 internal static class CommanderResearchUnlocks
 {
     /// <summary>How many names stand in the line itself. The tooltip has them all.</summary>
@@ -51,6 +51,7 @@ internal static class CommanderResearchUnlocks
     private static void Read(Encyclopedia encyclopedia)
     {
         Unlocks.Clear();
+        Dictionary<(CommanderProgramme Programme, string Name), HashSet<string>> versions = new();
         IEnumerable<UnitDefinition> all = encyclopedia.aircraft.Cast<UnitDefinition>()
             .Concat(encyclopedia.ships)
             .Concat(encyclopedia.vehicles)
@@ -70,10 +71,22 @@ internal static class CommanderResearchUnlocks
                 Unlocks[programme] = names;
             }
 
-            if (!names.Contains(definition.unitName))
+            string name = CommanderUnitFamilies.Of(definition, definition.unitName)?.Name ?? definition.unitName;
+            if (!versions.TryGetValue((programme, name), out HashSet<string> units))
             {
-                names.Add(definition.unitName);
+                units = new HashSet<string>();
+                versions[(programme, name)] = units;
+                names.Add(name);
             }
+
+            units.Add(definition.unitName);
+        }
+
+        // One version alone goes by its own name.
+        foreach (((CommanderProgramme programme, string name), HashSet<string> units) in versions)
+        {
+            List<string> names = Unlocks[programme];
+            names[names.IndexOf(name)] = units.Count == 1 ? units.First() : $"{name} ({units.Count.ToString(CultureInfo.InvariantCulture)} versions)";
         }
     }
 }

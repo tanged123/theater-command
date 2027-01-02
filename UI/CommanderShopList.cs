@@ -7,7 +7,7 @@ namespace GroundControlRts;
 /// <summary>
 /// The list at the top of every buying panel: a search field, the groups as plain words of which one is
 /// open, and under them one row per unit or building with its symbol, its name and its price or the reason
-/// it cannot be bought.
+/// it cannot be bought. The versions of one vehicle share a row, which a click opens and closes.
 /// </summary>
 /// <remarks>
 /// The panel that owns the list fills it when <see cref="NeedsRows"/> says so, a few times a second and
@@ -29,6 +29,10 @@ internal sealed class CommanderShopList
     private const float LeastColumn = 300f;
     private const float ColumnGap = 16f;
 
+    /// <summary>The versions under a family's row are set in by this much.</summary>
+    private const float VersionIndent = 22f;
+    private const float ArrowSize = 12f;
+
     private const int SmallestName = 14;
     private const string AllWord = "All";
     private const float RefreshSeconds = 0.5f;
@@ -39,6 +43,9 @@ internal sealed class CommanderShopList
     private static GUIStyle? noteStyle;
     private static GUIStyle? nameStyle;
     private static GUIStyle? wordStyle;
+    private static GUIStyle? countStyle;
+    private static Texture2D? arrowRight;
+    private static Texture2D? arrowDown;
 
     private readonly string searchField;
     private readonly bool opensWithAll;
@@ -47,6 +54,10 @@ internal sealed class CommanderShopList
     private readonly List<string> groups = new();
     private readonly Dictionary<string, int> groupCounts = new();
 
+    private List<CommanderShopPlan.Line>? lines;
+    private int linesColumns;
+    private float linesHeight;
+    private string? openFamily;
     private string? openGroup;
     private float lastWidth = 420f;
     private Vector2 scroll;
@@ -100,6 +111,8 @@ internal sealed class CommanderShopList
 
     private static GUIStyle WordStyle => wordStyle ??= new GUIStyle(CommanderUiTheme.Label) { fontSize = CommanderUiTheme.Label.fontSize + 1, wordWrap = false };
 
+    private static GUIStyle CountStyle => countStyle ??= new GUIStyle(CommanderUiTheme.MutedLabel) { alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Clip };
+
     /// <summary>Has the rows filled again at the next chance: another base, another mission.</summary>
     internal void Refresh()
     {
@@ -109,6 +122,7 @@ internal sealed class CommanderShopList
     internal void Clear()
     {
         rows.Clear();
+        lines = null;
         groups.Clear();
         groupCounts.Clear();
         anyLocked = false;
@@ -131,6 +145,7 @@ internal sealed class CommanderShopList
         }
 
         rows.Add(row);
+        lines = null;
         anyLocked |= row.Locked;
         if (Matches(row))
         {
@@ -154,6 +169,7 @@ internal sealed class CommanderShopList
             if (ReferenceEquals(rows[i].Key, key))
             {
                 openGroup = rows[i].Group;
+                lines = null;
                 scroll = Vector2.zero;
                 return;
             }
@@ -221,52 +237,42 @@ internal sealed class CommanderShopList
         float columnWidth = (width - ((columns - 1) * ColumnGap)) / columns;
         scroll = GUI.BeginScrollView(view, scroll, new Rect(0f, 0f, width, Mathf.Max(contentHeight, view.height)));
         Row? clicked = null;
-        float y = 0f;
-        for (int g = 0; g < groups.Count; g++)
+        CommanderShopPlan.Line? family = null;
+        foreach (CommanderShopPlan.Line line in Plan(columns))
         {
-            string group = groups[g];
-            if (groupCounts[group] == 0)
+            if (line.Caption != null)
+            {
+                GUI.Label(new Rect(0f, line.Y, width, CaptionHeight), line.Caption, CommanderUiTheme.Caption);
+                continue;
+            }
+
+            Rect spot = new(line.Column * (columnWidth + ColumnGap), line.Y, columnWidth, RowHeight);
+            if (spot.yMax < scroll.y || spot.y > scroll.y + view.height)
             {
                 continue;
             }
 
-            if (!IsOpen(group))
+            if (line.Versions != null)
             {
-                continue;
-            }
-
-            if (HasCaptions())
-            {
-                GUI.Label(new Rect(0f, y, width, CaptionHeight), group, CommanderUiTheme.Caption);
-                y += CaptionHeight;
-            }
-
-            int place = 0;
-            for (int i = 0; i < rows.Count; i++)
-            {
-                if (rows[i].Group != group || !Matches(rows[i]))
+                // An open family has its lit row among the versions.
+                if (DrawFamily(spot, line, !line.Open && line.Versions.Exists(row => IsPicked(row, selected))))
                 {
-                    continue;
-                }
-
-                Rect spot = new((place % columns) * (columnWidth + ColumnGap), y + (place / columns * RowHeight), columnWidth, RowHeight);
-                place++;
-                if (spot.yMax < scroll.y || spot.y > scroll.y + view.height)
-                {
-                    continue;
-                }
-
-                bool picked = rows[i].Picked || ReferenceEquals(rows[i].Key, selected);
-                if (DrawRow(spot, rows[i], picked))
-                {
-                    clicked = rows[i];
+                    family = line;
                 }
             }
-
-            y += LinesOf(groupCounts[group], columns) * RowHeight;
+            else if (DrawRow(spot, line.Row!, line.IsVersion, IsPicked(line.Row!, selected)))
+            {
+                clicked = line.Row;
+            }
         }
 
         GUI.EndScrollView();
+        if (family != null)
+        {
+            Turn(family, columns, view.height);
+            lastClicked = null;
+        }
+
         if (clicked != null)
         {
             DoubleClicked = ReferenceEquals(clicked.Key, lastClicked) && Time.unscaledTime - lastClickedAt <= DoubleClickSeconds;
@@ -283,7 +289,134 @@ internal sealed class CommanderShopList
         NuclearOption.MissionEditorScripts.InputFieldChecker.InsideInputField = value;
     }
 
-    private static bool DrawRow(Rect rect, Row row, bool selected)
+    private static bool IsPicked(Row row, object? selected)
+    {
+        return row.Picked || ReferenceEquals(row.Key, selected);
+    }
+
+    /// <summary>A family: its name, how many versions are listed, what they cost, and why none of them can be bought.</summary>
+    private static bool DrawFamily(Rect rect, CommanderShopPlan.Line line, bool selected)
+    {
+        List<Row> versions = line.Versions!;
+        Row lead = versions[0];
+        bool pressed = GUI.Button(rect, new GUIContent(string.Empty, line.Open ? "Closes the versions." : "Lists the versions."), GUIStyle.none);
+        if (Event.current.type != EventType.Repaint)
+        {
+            return pressed;
+        }
+
+        bool buyable = versions.Exists(static row => row.Reason == null);
+        CommanderUiTheme.DrawListRow(rect, selected, rect.Contains(Event.current.mousePosition));
+        Color previous = GUI.color;
+        Color dimmed = new(previous.r, previous.g, previous.b, previous.a * (buyable ? 1f : 0.5f));
+        GUI.color = dimmed;
+        DrawSymbol(rect, 0f, lead);
+
+        string price = PriceOf(versions);
+        float priceWidth = PriceStyle.CalcSize(new GUIContent(price)).x + 2f;
+        float right = rect.xMax - 10f - priceWidth;
+        string count = $"{versions.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)} versions";
+        float countWidth = CountStyle.CalcSize(new GUIContent(count)).x + 2f;
+        float nameX = rect.x + 44f;
+        float nameWidth = Mathf.Min(NameStyle.CalcSize(new GUIContent(lead.Family!.Name)).x + 2f, right - nameX - countWidth - ArrowSize - 26f);
+        float arrowX = nameX + nameWidth + 10f + countWidth + 4f;
+        GUI.Label(new Rect(right, rect.y, priceWidth, rect.height), price, PriceStyle);
+        CommanderUiTheme.FitClipLabel(new Rect(nameX, rect.y, nameWidth, rect.height), lead.Family.Name, NameStyle, SmallestName);
+        GUI.Label(new Rect(nameX + nameWidth + 10f, rect.y, countWidth, rect.height), count, CountStyle);
+        GUI.color = new Color(dimmed.r, dimmed.g, dimmed.b, dimmed.a * 0.7f);
+        GUI.DrawTexture(new Rect(arrowX, rect.y + ((rect.height - ArrowSize) / 2f), ArrowSize, ArrowSize), Arrow(line.Open));
+        GUI.color = previous;
+
+        // One reason for all of them, or how many are waiting, where there is room for it.
+        bool sameReason = !buyable && versions.TrueForAll(row => row.Reason == versions[0].Reason);
+        string extra = sameReason ? lead.Reason! : lead.Cost != null ? HeldOf(versions) : string.Empty;
+        GUIStyle style = sameReason ? ReasonStyle : NoteStyle;
+        float extraWidth = extra.Length > 0 ? style.CalcSize(new GUIContent(extra)).x + 2f : 0f;
+        if (extraWidth > 0f && arrowX + ArrowSize + 8f + extraWidth + 10f <= right)
+        {
+            GUI.Label(new Rect(right - extraWidth - 10f, rect.y, extraWidth, rect.height), extra, style);
+        }
+
+        return pressed;
+    }
+
+    /// <summary>"$5.20m to $15.7m", or what is waiting where nothing is for sale.</summary>
+    private static string PriceOf(List<Row> versions)
+    {
+        float least = float.MaxValue;
+        float most = float.MinValue;
+        foreach (Row row in versions)
+        {
+            if (row.Cost is float cost)
+            {
+                least = Mathf.Min(least, cost);
+                most = Mathf.Max(most, cost);
+            }
+        }
+
+        if (most < least)
+        {
+            return HeldOf(versions);
+        }
+
+        string from = CommanderEconomyService.FundsLabel(least);
+        string to = CommanderEconomyService.FundsLabel(most);
+        return from == to ? from : $"{from} to {to}";
+    }
+
+    private static string HeldOf(List<Row> versions)
+    {
+        int held = 0;
+        foreach (Row row in versions)
+        {
+            held += row.Held;
+        }
+
+        return held > 0 ? $"{held.ToString(System.Globalization.CultureInfo.InvariantCulture)} {versions[0].HeldWord}" : string.Empty;
+    }
+
+    /// <summary>A thin arrow: to the right, or down for an open family.</summary>
+    private static Texture2D Arrow(bool open)
+    {
+        ref Texture2D? arrow = ref open ? ref arrowDown : ref arrowRight;
+        if (arrow != null)
+        {
+            return arrow;
+        }
+
+        const int Pixels = 24;
+        arrow = new Texture2D(Pixels, Pixels, TextureFormat.RGBA32, false) { name = "Family Arrow", wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < Pixels; y++)
+        {
+            for (int x = 0; x < Pixels; x++)
+            {
+                // How far along the way it points, and how far beside its middle line.
+                float along = (open ? Pixels - 1 - y : x) - 7.5f;
+                float beside = Mathf.Abs((open ? x : y) - 11.5f);
+                float off = Mathf.Abs(along + beside - 8f) * 0.707f;
+                float past = Mathf.Max(0f, beside - 8f);
+                arrow.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(2f - off) * Mathf.Clamp01(1f - past)));
+            }
+        }
+
+        arrow.Apply(false, true);
+        return arrow;
+    }
+
+    private static void DrawSymbol(Rect rect, float indent, Row row)
+    {
+        Rect icon = new(rect.x + 6f + indent, rect.y, 30f, rect.height);
+        if (row.Symbol != null)
+        {
+            CommanderUnitGlyph.Draw(icon, row.Symbol, plain: true);
+        }
+        else
+        {
+            CommanderUnitGlyph.Draw(icon, row.Definition, plain: true);
+        }
+    }
+
+    private static bool DrawRow(Rect rect, Row row, bool version, bool selected)
     {
         bool buyable = row.Reason == null;
         string tooltip = row.Tooltip;
@@ -293,23 +426,17 @@ internal sealed class CommanderShopList
             return pressed;
         }
 
+        string name = version ? row.Family!.Version : row.Name;
+        float indent = version ? VersionIndent : 0f;
         CommanderUiTheme.DrawListRow(rect, selected, rect.Contains(Event.current.mousePosition));
         Color previous = GUI.color;
         GUI.color = new Color(previous.r, previous.g, previous.b, previous.a * (buyable ? 1f : 0.5f));
-        Rect icon = new(rect.x + 6f, rect.y, 30f, rect.height);
-        if (row.Symbol != null)
-        {
-            CommanderUnitGlyph.Draw(icon, row.Symbol, plain: true);
-        }
-        else
-        {
-            CommanderUnitGlyph.Draw(icon, row.Definition, plain: true);
-        }
+        DrawSymbol(rect, indent, row);
 
         float priceWidth = PriceStyle.CalcSize(new GUIContent(row.Price)).x + 2f;
         float right = rect.xMax - 10f - priceWidth;
-        float nameX = rect.x + 44f;
-        float nameWidth = NameStyle.CalcSize(new GUIContent(row.Name)).x + 10f;
+        float nameX = rect.x + 44f + indent;
+        float nameWidth = NameStyle.CalcSize(new GUIContent(name)).x + 10f;
         float reasonWidth = row.Reason != null ? ReasonStyle.CalcSize(new GUIContent(row.Reason)).x + 2f : 0f;
         if (row.Reason != null && nameX + nameWidth + reasonWidth + 10f > right)
         {
@@ -336,14 +463,9 @@ internal sealed class CommanderShopList
         }
 
         GUI.color = new Color(previous.r, previous.g, previous.b, previous.a * (buyable ? 1f : 0.5f));
-        CommanderUiTheme.FitClipLabel(new Rect(nameX, rect.y, right - nameX - 8f, rect.height), row.Name, NameStyle, SmallestName);
+        CommanderUiTheme.FitClipLabel(new Rect(nameX, rect.y, right - nameX - 8f, rect.height), name, NameStyle, SmallestName);
         GUI.color = previous;
         return pressed;
-    }
-
-    private static int LinesOf(int count, int columns)
-    {
-        return (count + columns - 1) / columns;
     }
 
     private int ColumnsIn(float width)
@@ -353,14 +475,54 @@ internal sealed class CommanderShopList
 
     private float ContentHeight(int columns)
     {
-        float height = 0f;
-        for (int g = 0; g < groups.Count; g++)
+        Plan(columns);
+        return linesHeight;
+    }
+
+    /// <summary>What is listed now and where each line stands, worked out again only after a change.</summary>
+    private List<CommanderShopPlan.Line> Plan(int columns)
+    {
+        if (lines != null && linesColumns == columns)
         {
-            int count = groupCounts[groups[g]];
-            height += count == 0 || !IsOpen(groups[g]) ? 0f : (LinesOf(count, columns) * RowHeight) + (HasCaptions() ? CaptionHeight : 0f);
+            return lines;
         }
 
-        return height;
+        lines = CommanderShopPlan.Lines(rows, groups.FindAll(IsOpen), Matches, HasCaptions(), openFamily, allOpen: search.Length > 0);
+        linesColumns = columns;
+        linesHeight = 0f;
+        int place = 0;
+        foreach (CommanderShopPlan.Line line in lines)
+        {
+            if (line.Caption != null)
+            {
+                line.Y = linesHeight;
+                linesHeight += CaptionHeight;
+                place = 0;
+                continue;
+            }
+
+            line.Column = place++ % columns;
+            line.Y = line.Column == 0 ? linesHeight : linesHeight - RowHeight;
+            linesHeight += line.Column == 0 ? RowHeight : 0f;
+        }
+
+        return lines;
+    }
+
+    /// <summary>Opens or closes a family. Its row stays under the mouse, although another one over it may close.</summary>
+    private void Turn(CommanderShopPlan.Line family, int columns, float shown)
+    {
+        if (search.Length > 0)
+        {
+            return; // what a search finds stands open
+        }
+
+        string name = family.Row!.Family!.Name;
+        openFamily = family.Open ? null : name;
+        lines = null;
+        CommanderShopPlan.Line? now = Plan(columns).Find(line => line.Versions != null && line.Row!.Family!.Name == name);
+        float moved = now != null ? now.Y - family.Y : 0f;
+        scroll.y = Mathf.Clamp(scroll.y + moved, 0f, Mathf.Max(0f, linesHeight - shown));
     }
 
     /// <summary>How tall the words of the groups are in <paramref name="width"/>, with the gap under them.</summary>
@@ -398,7 +560,8 @@ internal sealed class CommanderShopList
             && (!onlyUnlocked || !row.Locked)
             && (search.Length == 0
                 || row.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0
-                || row.Group.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0);
+                || row.Group.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0
+                || (row.Family != null && row.Family.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0));
     }
 
     /// <summary>
@@ -472,6 +635,7 @@ internal sealed class CommanderShopList
         {
             SetSearch(string.Empty);
             openGroup = group;
+            lines = null;
         }
 
         bool lit = search.Length == 0 && (group == null ? ShowsAll() : !ShowsAll() && IsOpen(group));
@@ -540,6 +704,7 @@ internal sealed class CommanderShopList
             onlyBuyable ? CommanderUiTheme.SelectedButton : CommanderUiTheme.Button))
         {
             onlyBuyable = !onlyBuyable;
+            scroll = Vector2.zero;
             Recount();
         }
     }
@@ -553,6 +718,7 @@ internal sealed class CommanderShopList
 
     private void Recount()
     {
+        lines = null;
         for (int g = 0; g < groups.Count; g++)
         {
             groupCounts[groups[g]] = 0;
@@ -591,6 +757,17 @@ internal sealed class CommanderShopList
         internal string Name { get; }
 
         internal string Price { get; }
+
+        /// <summary>The vehicle this is a version of, or null. Lists without families leave it out.</summary>
+        internal CommanderUnitFamily? Family { get; set; }
+
+        /// <summary>What one costs in numbers, for the range of a family, or null where nothing is for sale.</summary>
+        internal float? Cost { get; set; }
+
+        /// <summary>How many the side has waiting, and the word after that number.</summary>
+        internal int Held { get; set; }
+
+        internal string HeldWord { get; set; } = string.Empty;
 
         /// <summary>Why it cannot be bought now, in a few words, or null when it can.</summary>
         internal string? Reason { get; }

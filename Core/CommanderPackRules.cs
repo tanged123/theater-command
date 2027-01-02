@@ -67,6 +67,8 @@ internal static class CommanderPackRules
     private static Func<ShipDefinition, bool>? isShipSubmarine;
     private static Func<ShipDefinition, bool>? isSuperShip;
     private static Func<AircraftDefinition, StandardLoadout[]>? readyLoadouts;
+    private static Func<string, string[]?>? recordedFamily;
+    private static Func<AircraftDefinition, string[]?>? aircraftFamily;
     private static FieldInfo? depotsSwap;
     private static bool exactDepots;
     private static ConfigEntry<bool>? blockMega;
@@ -524,6 +526,18 @@ internal static class CommanderPackRules
             : definition.aircraftParameters?.StandardLoadouts ?? Array.Empty<StandardLoadout>();
     }
 
+    /// <summary>
+    /// The family of versions a unit belongs to, what this one is called in it or nothing, and its place from 0 up.
+    /// Null for a unit by itself. See <see cref="CommanderUnitFamilies"/>.
+    /// </summary>
+    internal static string[]? FamilyOf(UnitDefinition definition)
+    {
+        Look();
+        return definition is AircraftDefinition aircraft && aircraftFamily != null
+            ? aircraftFamily(aircraft)
+            : string.IsNullOrEmpty(definition.jsonKey) ? null : recordedFamily?.Invoke(definition.jsonKey);
+    }
+
     internal static T? Bind<T>(Type? type, string name, Type[] parameters)
         where T : Delegate
     {
@@ -573,6 +587,10 @@ internal static class CommanderPackRules
             CommanderDroneCarriers.Connect(FindType("DroneOrders", "DroneOrders.Command"));
             readyLoadouts = Bind<Func<AircraftDefinition, StandardLoadout[]>>(
                 FindType("ModpackBalance", "ModpackBalance.ReadyLoadouts"), "For", new[] { typeof(AircraftDefinition) });
+            recordedFamily = Bind<Func<string, string[]?>>(
+                FindType("ModpackBalance", "ModpackBalance.HangarInfo"), "FamilyOf", new[] { typeof(string) });
+            aircraftFamily = Bind<Func<AircraftDefinition, string[]?>>(
+                FindType("NOWT.UI", "NOWT.UI.AircraftSorting"), "FamilyFor", new[] { typeof(AircraftDefinition) });
         }
         catch (Exception exception)
         {
@@ -584,6 +602,7 @@ internal static class CommanderPackRules
                 + $"its superplanes: {(isSuperplane != null ? "yes" : "no")}, its super ships: {(isSuperShip != null ? "yes" : "no")}, "
                 + $"its vehicle rules: {(vehicleShare != null ? "yes" : "no")}, its ship rules: {(shipShare != null ? "yes" : "no")}, its faction arsenals: {(isInArsenal != null ? "yes" : "no")}, its loadouts: {(chooseLoadout != null ? "yes" : "no")}, "
                 + $"ready-made loadouts: {(readyLoadouts != null ? "yes" : "not installed")}, "
+                + $"families of vehicles: {(recordedFamily != null ? "yes" : "no")}, of aircraft: {(aircraftFamily != null ? "yes" : "no")}, "
                 + $"Airfield Limits: {(hangarAllows != null ? "yes" : "not installed")}, "
                 + $"Ground Traffic: {(directsTraffic != null ? "yes" : "not installed")}, "
                 + $"the Hydra's launch sled: {(isSledAttached != null ? "yes" : "not installed")}, "
