@@ -8,8 +8,8 @@ namespace GroundControlRts;
 /// </summary>
 internal static class CommanderBlockRow
 {
-    /// <summary>How many shapes there are, in the order in which they stand: tank, light vehicle, AA gun, SAM, radar, artillery, command, supply.</summary>
-    internal const int Shapes = 8;
+    /// <summary>How many shapes there are, in the order in which they stand: tank, light vehicle, AA gun, SAM, radar, artillery, command, supply, infantry.</summary>
+    internal const int Shapes = 9;
 
     /// <summary>The unit has no shape and keeps the game's own mark.</summary>
     internal const int NoShape = -1;
@@ -24,10 +24,12 @@ internal static class CommanderBlockRow
     internal const float GroundPixels = 26f;
 
     private const int LightVehicle = 1;
+    private const int Infantry = 8;
     private const int PerRow = 4;
     private const float RowPixels = 24f;
     private const float SidePixels = 3f;
     private const string SymbolPrefix = "mapSymbol_";
+    private const string InfantryPrefix = SymbolPrefix + "infantry";
 
     /// <summary>The shape for the name of a unit's map symbol.</summary>
     /// <param name="symbol">The name of the picture, "mapSymbol_tank" for example.</param>
@@ -37,6 +39,12 @@ internal static class CommanderBlockRow
         if (symbol == null || !symbol.StartsWith(SymbolPrefix, StringComparison.Ordinal))
         {
             return vehicle ? LightVehicle : NoShape;
+        }
+
+        // One shape for every kind of squad: "mapSymbol_infantry_at" and the like.
+        if (symbol.StartsWith(InfantryPrefix, StringComparison.Ordinal))
+        {
+            return Infantry;
         }
 
         return symbol.Substring(SymbolPrefix.Length) switch
@@ -70,7 +78,7 @@ internal static class CommanderBlockRow
             width += ColumnWidth(counts, column);
         }
 
-        height = GroundPixels + (shown > PerRow ? RowPixels : 0f);
+        height = GroundPixels + (RowPixels * (Math.Max(0, shown - 1) / PerRow));
     }
 
     /// <summary>Where the left edge of one shape's place and its middle line are, from the middle of the group.</summary>
@@ -87,16 +95,21 @@ internal static class CommanderBlockRow
             left += ColumnWidth(counts, column);
         }
 
-        middle = height > GroundPixels ? (index < PerRow ? 0.5f : -0.5f) * RowPixels : 0f;
+        middle = ((height - GroundPixels) * 0.5f) - (index / PerRow * RowPixels);
     }
 
     /// <summary>Checks the table and the sizes once at the start of the game.</summary>
     internal static void SelfCheck()
     {
-        int[] mixed = { 5, 0, 2, 0, 0, 0, 0, 1 };
+        int[] mixed = { 5, 0, 2, 0, 0, 0, 0, 1, 0 };
         Measure(mixed, out float width, out float height);
         Place(mixed, 1, out float left, out _);
-        if (width != 72f || height != GroundPixels || left != -8f
+        int[] all = { 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+        Measure(all, out _, out float tall);
+        Place(all, 8, out _, out float lowest);
+        if (width != 72f || tall != GroundPixels + (2f * RowPixels) || lowest != -RowPixels
+            || ShapeOf("mapSymbol_infantry_at", vehicle: true) != Infantry
+            || height != GroundPixels || left != -8f
             || ShapeOf("mapSymbol_heavy_tank", vehicle: true) != 0
             || ShapeOf("anything", vehicle: true) != LightVehicle
             || ShapeOf("anything", vehicle: false) != NoShape)
@@ -105,7 +118,7 @@ internal static class CommanderBlockRow
         }
     }
 
-    /// <summary>Both rows share their columns, so a column is as wide as the wider number in it.</summary>
+    /// <summary>All rows share their columns, so a column is as wide as the wider number in it.</summary>
     private static float ColumnWidth(int[] counts, int column)
     {
         float widest = 0f;
