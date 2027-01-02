@@ -261,7 +261,8 @@ internal static class CommanderMapStacks
             return false;
         }
 
-        return !FliesAlone(unit);
+        // NO Infantry only makes the mark of a squad on the road clear, so it still looks like one that is there.
+        return !CommanderRiders.IsRiding(unit, out _) && !FliesAlone(unit);
     }
 
     /// <summary>Where the game puts the mark: an enemy where it was last seen, not where it is.</summary>
