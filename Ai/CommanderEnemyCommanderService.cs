@@ -33,6 +33,9 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
     private const float ReviewIntervalSeconds = 30f;
 
+    /// <summary>A part of a commander's turn that takes this long is named in the log.</summary>
+    private const double SlowPartMilliseconds = 30d;
+
     /// <summary>
     /// Share of the pot spent per review. Scale-free on purpose: faction funds are denominated in
     /// millions and every mission authors its own balance, so an absolute reserve floor cannot be
@@ -223,7 +226,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
     /// <summary>AI factions still waiting for this round's buy review / home-guard review. One is
     /// worked per frame, so an AI-vs-AI match does not do both commanders' work in the same frame.</summary>
-    private readonly Queue<FactionHQ> reviewQueue = new();
+    private readonly Queue<(FactionHQ Hq, ReviewPart Part)> reviewQueue = new();
     private readonly Queue<FactionHQ> defenceQueue = new();
 
     /// <summary>The player's opening airbase. See GetStrikeTarget.</summary>
@@ -262,6 +265,17 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         Spearhead,
         FireSupport,
         AirDefence,
+    }
+
+    /// <summary>
+    /// The parts of a commander's turn. A turn in one frame stopped the game for up to 0.8 s at the start of a
+    /// match, when the first transport took off in the same frame as the first purchases.
+    /// </summary>
+    private enum ReviewPart
+    {
+        Orders,
+        Transports,
+        Spending,
     }
 
     /// <summary>
@@ -1128,6 +1142,38 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
     private void Review(FactionHQ hq, FactionHQ localHq, in ForceRead playerForce)
     {
+        ReviewOrders(hq, localHq, playerForce);
+        ReviewTransports(hq, states[hq]);
+        ReviewSpending(hq, localHq, playerForce);
+    }
+
+    /// <summary>One part of a commander's turn. The parts run in their order, each on a frame of its own.</summary>
+    private void RunReviewPart(FactionHQ hq, FactionHQ localHq, ReviewPart part)
+    {
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        switch (part)
+        {
+            case ReviewPart.Orders:
+                ReviewOrders(hq, localHq, ReadForce(localHq, hq));
+                break;
+            case ReviewPart.Transports when states.TryGetValue(hq, out CommanderState state):
+                ReviewTransports(hq, state);
+                break;
+            case ReviewPart.Spending when states.ContainsKey(hq):
+                ReviewSpending(hq, localHq, ReadForce(localHq, hq));
+                break;
+        }
+
+        double milliseconds = (System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000d / System.Diagnostics.Stopwatch.Frequency;
+        if (milliseconds >= SlowPartMilliseconds)
+        {
+            CommanderPlugin.Log.LogInfo($"Enemy commander ({hq.faction.name}) took {milliseconds:0} ms in one frame, part: {part}.");
+        }
+    }
+
+    /// <summary>The plan, and what the units already on the map are told to do.</summary>
+    private void ReviewOrders(FactionHQ hq, FactionHQ localHq, in ForceRead playerForce)
+    {
         if (!states.TryGetValue(hq, out CommanderState state))
         {
             state = new CommanderState();
@@ -1152,9 +1198,26 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
         UpdatePlan(hq, state, playerForce);
 
-        // Posture comes before spending on purpose: a commander with an empty balance still has to
+        // Orders come before spending on purpose: a commander with an empty balance still has to
         // fly the aircraft and drive the radars it already owns.
-        ReviewPosture(hq, localHq, state);
+        if (CommanderBaseScope.May(CommanderAssist.Area.Ground))
+        {
+            ReviewRecon(hq, localHq, state);
+        }
+
+        // Only on the mod's own map. Every other mission launches its own AI aircraft off
+        // AIAircraftLimit and may script what they do; overriding that is not a bug fix.
+        if (duel && CommanderBaseScope.May(CommanderAssist.Area.Air))
+        {
+            TaskAirWing(hq, localHq);
+        }
+    }
+
+    /// <summary>What the commander buys this turn.</summary>
+    private void ReviewSpending(FactionHQ hq, FactionHQ localHq, in ForceRead playerForce)
+    {
+        CommanderState state = states[hq];
+        bool duel = IsDuelMission;
 
         // A draft buys nothing: the drafted ground reserve rolls out through the base game's depot
         // deployment, and the air wing is launched out of stock here.
@@ -1544,23 +1607,13 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
     }
 
     /// <summary>
-    /// What the commander does with what it already owns, as opposed to what it buys: park the radar
-    /// screen on the approaches, and give every idle airframe a mission. Both run every review and
-    /// on every mission the commander is switched on for, because both are about units that are
-    /// already paid for.
+    /// What the commander flies to where it is needed: troops to an open base, cargo to the front, and
+    /// squads. Only on the mod's own map.
     /// </summary>
-    private void ReviewPosture(FactionHQ hq, FactionHQ localHq, CommanderState state)
+    private void ReviewTransports(FactionHQ hq, CommanderState state)
     {
-        if (CommanderBaseScope.May(CommanderAssist.Area.Ground))
-        {
-            ReviewRecon(hq, localHq, state);
-        }
-
         if (IsDuelMission && CommanderBaseScope.May(CommanderAssist.Area.Air))
         {
-            // Only on the mod's own map. Every other mission launches its own AI aircraft off
-            // AIAircraftLimit and may script what they do; overriding that is not a bug fix.
-            TaskAirWing(hq, localHq);
             if (CommanderAirCommandService.Instance is { } airCommand)
             {
                 TrySendNeutralCaptureLanding(airCommand, hq, state);
@@ -2292,7 +2345,7 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
 
         if (reviewQueue.Count == 0 && CommanderScheduler.IsDue(ref nextReviewAt, ReviewIntervalSeconds))
         {
-            QueueAiFactions(reviewQueue, localHq);
+            QueueReviews(localHq);
         }
 
         // Queued work waits out a pause like the clocks that queued it, and the unit ban vote: what
@@ -2314,10 +2367,10 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
         }
         else if (reviewQueue.Count > 0 && CommanderScheduler.TryClaimHeavyFrame())
         {
-            FactionHQ hq = reviewQueue.Dequeue();
+            (FactionHQ hq, ReviewPart part) = reviewQueue.Dequeue();
             if (hq != null && IsAiFaction(hq, localHq))
             {
-                Review(hq, localHq, ReadForce(localHq, hq));
+                RunReviewPart(hq, localHq, part);
             }
 
             if (reviewQueue.Count == 0)
@@ -2338,6 +2391,19 @@ internal sealed partial class CommanderEnemyCommanderService : ICommanderTickPer
                 {
                     queue.Enqueue(hq);
                 }
+            }
+        }
+    }
+
+    private void QueueReviews(FactionHQ localHq)
+    {
+        foreach (FactionHQ hq in FactionRegistry.GetAllHQs())
+        {
+            if (IsAiFaction(hq, localHq))
+            {
+                reviewQueue.Enqueue((hq, ReviewPart.Orders));
+                reviewQueue.Enqueue((hq, ReviewPart.Transports));
+                reviewQueue.Enqueue((hq, ReviewPart.Spending));
             }
         }
     }

@@ -98,6 +98,7 @@ internal static class CommanderHangarStock
             && hangar.Available
             && Contains(Of(hangar), definition)
             && CommanderPackRules.Allows(hangar, definition)
+            && !CommanderSledLane.IsBlocked(hangar, definition)
             && !CommanderUnitBanService.Holds(definition);
     }
 

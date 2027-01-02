@@ -227,7 +227,7 @@ internal sealed partial class CommanderAirCommandService
         }
 
         return FailedTakeoffs.TryGetValue((airbase, definition), out (int Count, float LastAt) failed)
-            && failed.Count >= HopelessTakeoffs
+            && failed.Count >= FailuresBeforeRest(definition)
             && Time.time < failed.LastAt + HopelessTakeoffSeconds;
     }
 
@@ -1292,6 +1292,15 @@ internal sealed partial class CommanderAirCommandService
         return true;
     }
 
+    /// <summary>
+    /// Failures after which AI commanders leave a type's launches at a field for a while. One is enough for a
+    /// drone on a sled: what stopped it still stands there.
+    /// </summary>
+    private static int FailuresBeforeRest(AircraftDefinition definition)
+    {
+        return CommanderSledLane.UsesSled(definition) ? 1 : HopelessTakeoffs;
+    }
+
     /// <summary>Remembers that this aircraft could not get off the field it is standing on.</summary>
     private static void NoteFailedTakeoff(Aircraft aircraft)
     {
@@ -1305,7 +1314,7 @@ internal sealed partial class CommanderAirCommandService
 
         FailedTakeoffs.TryGetValue((field, aircraft.definition), out (int Count, float LastAt) failed);
         FailedTakeoffs[(field, aircraft.definition)] = (failed.Count + 1, Time.time);
-        if (failed.Count + 1 == HopelessTakeoffs)
+        if (failed.Count + 1 == FailuresBeforeRest(aircraft.definition))
         {
             CommanderPlugin.Log.LogInfo(
                 $"{aircraft.definition.unitName} keeps failing to leave {field.name}; AI commanders leave it there for {HopelessTakeoffSeconds / 60f:0} minutes at a time.");
@@ -1341,7 +1350,7 @@ internal sealed partial class CommanderAirCommandService
             $"{CommanderGameAccess.GetUnitLabel(aircraft)} #{aircraft.persistentID.Id} is being abandoned by its pilot: "
                 + $"{aircraft.radarAlt:0} m up at {aircraft.speed:0} m/s, fuel {aircraft.GetFuelLevel() * 100f:0} %, "
                 + $"{detached * 100f:0} % of parts off, state {pilot?.currentState?.GetType().Name ?? "none"}, "
-                + $"{DescribeDamageTaken(aircraft)}{DescribeTaxiGiveUp(pilot)}{DescribeSled(aircraft)}.");
+                + $"{DescribeDamageTaken(aircraft)}{DescribeTaxiGiveUp(pilot)}{DescribeSled(aircraft)}{CommanderSledLane.DescribeObstacle(aircraft)}.");
     }
 
     /// <summary>Why a taxi is giving up, for the log; its own state does not say.</summary>
